@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createSifritDirector } from '../src/systems/sifrit/sifritDirector.js';
 import { beatWire, validBeat, beatTime, beatAgo, stepAims, BEAT_T_MOD, BEAT_FRESH_S } from '../src/systems/sifrit/sifritBeat.js';
 import { resetBlows } from '../src/ai/foeBlows.js';
-import { SIFRIT_ID } from '../src/systems/sifrit/sifritLaw.js';
+import { SIFRIT_ID, sifritHpFor } from '../src/systems/sifrit/sifritLaw.js';
 import { validFoeRecord } from '../src/net/wire.js';
 
 const DT = 0.05;
@@ -15,9 +15,11 @@ const SHARED0 = BEAT_T_MOD - 30000;   // the shared clock wraps on the wire duri
 function client({ id, feet, owner, epoch, party, synced = true, roll = 0.3125 }) {
   let t = epoch;
   const entity = { sifrit: true, health: 1000, maxHealth: 1000 };
-  const boss = { mobileType: SIFRIT_ID, entity, puppet: owner ? false : 'owner', ai: { feet: [0, 0, 0], target: {}, inSight: true } };
+  // As in her court: both copies are the layout's (no `puppet` mark); the host says which one another client runs, and
+  // that copy's own senses see nobody (its owner's brain does).
+  const boss = { mobileType: SIFRIT_ID, entity, ai: { feet: [0, 0, 0], target: owner || !synced ? {} : null, inSight: owner || !synced } };
   const hurts = [], seen = new Map();
-  const d = createSifritDirector({ foes: () => [boss], feet: () => feet, hurt: (share) => hurts.push([t, share]), say: () => {}, now: () => t, rng: () => roll,
+  const d = createSifritDirector({ foes: () => [boss], feet: () => feet, hurt: (share) => hurts.push([t, share]), say: () => {}, now: () => t, rng: () => roll, runByAnother: (f) => f === boss && !owner,
     ...(synced ? { selfId: () => id, party: () => party(), sharedNow: () => sharedNow() } : {}) });
   let shared = SHARED0;
   const sharedNow = () => shared;
@@ -127,4 +129,14 @@ test('a follower that has heard no beat waits for the owner before playing its o
   const theirs = steps(A);
   assert.ok(steps(B).length > 0);
   for (const k of steps(B)) assert.ok(theirs.includes(k), `a step of its own: ${k}`);
+});
+
+test('only the client that runs her sizes her health to the court', () => {
+  const sized = (another) => {
+    const boss = { mobileType: SIFRIT_ID, entity: { sifrit: true, health: 500, maxHealth: 1000 }, ai: { feet: [0, 0, 0], target: {}, inSight: true } };
+    createSifritDirector({ foes: () => [boss], feet: () => [3, 0, 0], peers: () => [[4, 0, 0]], hurt: () => {}, say: () => {}, now: () => 0, runByAnother: () => another }).frame('court');
+    return boss.entity.maxHealth;
+  };
+  assert.equal(sized(true), 1000, 'a copy another client runs keeps the health its stream says');
+  assert.equal(sized(false), sifritHpFor(2), 'the runner sizes her for two');
 });

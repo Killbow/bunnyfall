@@ -77,11 +77,11 @@ export function zoneFx(z, y) {
 
 /**
  * @param {{ foes: () => any[], feet: () => number[] | null, hurt: (share: number, magic: boolean) => void, push?: (vx: number, vz: number) => void, freeze?: (seconds: number) => void, drag?: (dx: number, dz: number) => void, peers?: () => number[][], sound?: (kind: 'start' | 'call' | 'laugh' | 'laugh2') => void, theme?: (on: boolean) => void, slow?: (k: number) => void, say: (text: string) => void, now?: () => number, rng?: () => number,
- *   selfId?: () => string | null, party?: () => { id: string, feet: number[] }[] | null, sharedNow?: () => number | null }} deps  `party` the other players in the
+ *   selfId?: () => string | null, party?: () => { id: string, feet: number[] }[] | null, sharedNow?: () => number | null, runByAnother?: (f: any) => boolean }} deps  `party` the other players in the
  *   court with their ids; `sharedNow` the relay's shared clock in ms (null offline): with both, the court plays one fight (E4)
  */
 export function createSifritDirector(deps) {
-  const now = deps.now ?? tacticsNow, rng = deps.rng ?? Math.random;
+  const now = deps.now ?? tacticsNow, rng = deps.rng ?? Math.random, runByAnother = deps.runByAnother ?? ((/** @type {any} */ f) => !!f.puppet);
   /** @type {{ z: any, show: number, land: number, y: number, shown: boolean, done: boolean, judged?: boolean }[]} */
   let live = [];
   /** @type {{ at: number, fn: () => void }[]} */
@@ -154,18 +154,19 @@ export function createSifritDirector(deps) {
       const me = deps.feet();
       if (!boss || !me) { if (live.length || nextAt != null || home) clear(); return; }
       if (!home) home = where === 'court' ? [ARENA_CENTRE[0], ARENA_CENTRE[2]] : [boss.ai.feet[0], boss.ai.feet[2]];   // the room is her court's floor, or a ring where she stood
-      if (!boss.puppet && boss.entity.maxHealth > 0) {   // her health follows the players in the court: one takes as long as four
+      const led = runByAnother(boss);   // her copy is driven by another client's stream: that client leads the script (E4)
+      if (!led && boss.entity.maxHealth > 0) {   // her health follows the players in the court: one takes as long as four
         const n = 1 + (deps.peers?.() ?? []).filter((f) => f && Math.hypot(f[0] - boss.ai.feet[0], f[2] - boss.ai.feet[2]) <= SIFRIT_COURT_REACH_M).length, want = sifritHpFor(n);
         if (boss.entity.maxHealth !== want) { const share = (boss.entity.health ?? want) / boss.entity.maxHealth; boss.entity.sifritFree = true; boss.entity.maxHealth = want; boss.entity.health = Math.max(1, Math.round(want * share)); boss.entity.sifritFree = false; }
         if (boss.entity.bossBudget) boss.entity.bossBudget.n = n;   // R4.4: the players her health is sized for (bossBudgetTake)
       }
       boss.entity.sifritStill = true;   // in her court she holds her ground (enemyMotor.js reads it): the script is the fight
-      if (!boss.ai.target && !boss.ai.inSight && nextAt == null) return;
       const t = now(), y = boss.ai.feet[1], hurt = (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.5;
       const shared = deps.sharedNow?.() ?? null, beat = boss.entity.sifritBeat;
-      const follow = !!boss.puppet && shared != null && !!beat && beat.heard != null && t - beat.heard <= BEAT_FRESH_S;
+      const follow = led && shared != null && !!beat && beat.heard != null && t - beat.heard <= BEAT_FRESH_S;
+      if (!boss.ai.target && !boss.ai.inSight && nextAt == null && !follow) return;   // a follower's copy sees nobody: the owner's beat starts it
       // A follower that has heard no beat yet gives the owner time to begin the fight before playing its own copy (an older owner).
-      if (nextAt == null || (follow && !themeOn)) { nextAt ??= t + (boss.puppet && shared != null && !follow ? BEAT_FIRST_WAIT_S : 2); deps.sound?.('start'); if (!themeOn) { themeOn = true; deps.theme?.(true); } }   // her fight begins: the start sound, and her theme
+      if (nextAt == null || (follow && !themeOn)) { nextAt ??= t + (led && shared != null && !follow ? BEAT_FIRST_WAIT_S : 2); deps.sound?.('start'); if (!themeOn) { themeOn = true; deps.theme?.(true); } }   // her fight begins: the start sound, and her theme
       const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
       tangle(t, dt, me);
       if (follow) {   // E4: the owner's step, from its start on the shared clock, once (a new seed is a new fight)
@@ -180,7 +181,7 @@ export function createSifritDirector(deps) {
         seed ??= Math.floor(rng() * 0x100000000) >>> 0;
         const n = step, start = t - nextAt <= BEAT_LATE_S ? nextAt : t;
         played = stepOrder(n, gate);
-        if (!boss.puppet && shared != null) boss.entity.sifritBeat = { n, t: beatTime(shared - (t - start) * 1000), seed, flags: (gate ? BEAT_IRON : 0) | (hurt ? BEAT_HURT : 0), heard: null };
+        if (!led && shared != null) boss.entity.sifritBeat = { n, t: beatTime(shared - (t - start) * 1000), seed, flags: (gate ? BEAT_IRON : 0) | (hurt ? BEAT_HURT : 0), heard: null };
         play(n, gate, hurt, start, t, boss, me, y);
       }
       for (const l of live) {
