@@ -355,7 +355,7 @@ import { questLetterName, itemLongName, shownItemName } from '../items/itemInfo.
 import { createDecorPack, returnUnstood } from '../homes/decorPack.js';   // DECOR2a/2b: the owner's own things' doors (AUDIT FB1025i E1); E8: a save's room's strays
 import { decorItemName, decorOwnBackLine } from '../homes/decorItems.js';   // DECOR2a: an own item's piece named from its numbers
 import { isFurnishing, furnishingDeliveredLine, ownBackLines } from '../homes/decorFurnish.js';   // DECOR2b: furniture delivered, never carried
-import { useDecorPiece } from '../homes/decorUse.js';   // DECOR-USE: a placed bed slept in, a placed fire cooked on
+import { useDecorPiece, decorChair } from '../homes/decorUse.js';   // DECOR-USE: a placed bed slept in, a placed fire cooked on
 import { goldAmount, totalGoldAmount, deductGold, addGold, payUndoable, setCrimeCommitted, CRIMES } from '../justice/court.js';   // PT1: the ONE crime write (V4's SuppressCrime gate rides it)
 // Q4-v: the quest layer's host wiring. The BRIDGE (scenes/quest/questBridge.js)
 // is created by the outer host (world.js) and rides in; this machine owns
@@ -685,8 +685,11 @@ export function createWorldModes(host) {
   // THE FOUR HOSTS: this host's interiors. world.js and exterior.js stand no room; dungeonContext.js's castles keep their
   // chairs as geometry for now (named in bible/01-Overview/handoffs/Five-Asks-2026-10-14.md).
   let chairSeat = null;   // { key, feet, yaw, top, eye } while seated
+  // RP6: a placed chair (`decor:<id>`) is sat on through the same road (homes/decorRoom.js chairOf)
+  const chairAt = (key) => (typeof key === 'string' ? interiorDecor.chairOf(key.slice(6)) : interiorCtx?.chairs?.[key]);
+  const chairGone = (key) => { const ch = chairAt(key); return !ch || !!ch.hidden; };
   function sitOnChair(i) {
-    const ch = interiorCtx?.chairs?.[i];
+    const ch = chairAt(i);
     if (!ch || ch.hidden) return;
     const aabb = ch.aabb ?? worldAabb(ch.cpu.positions, ch.matrix);
     if (Math.abs(aabb.min[1] - player.pos[1]) > CHAIR_FLOOR_STEP) { setMidScreenText(tooFarAwayText()); return; }   // AUDIT FIVE-ASKS C6: never a chair on another floor
@@ -5314,6 +5317,7 @@ export function createWorldModes(host) {
       if (room?.kind === 'home' && !room.template) host.honorLantern?.bind(room, true);
       return;
     }
+    if (decorChair(piece)) { sitOnChair(`decor:${id}`); return; }   // RP6: a placed chair seats whoever presses it
     if (piece?.station === VENDOR_STATION) { openHomeVendor(piece, id); return; }   // HOME-VENDOR: anyone may trade with it
     if (useDecorPiece(piece, interiorCamps, getInteractionMode, restFromInteriorBed, () => forgeOffered() && (interiorKeyCtx.togglePause({ at: stationDoorAt('fire') }), true))) return;   // DECOR-USE (systems/decor/decorUse.js): a placed fire or the cooking station opens what a brazier opens (a fire is nobody's), a placed bed is slept in as the room's own are (the rest window says who may)
     if (piece?.station) { useDecorStation(piece); return; }   // HOME-STATIONS
@@ -11231,7 +11235,7 @@ export function createWorldModes(host) {
     // door. `overlayHeld` is DFU's timeScale-0 pause, the same gate the
     // ticker above rides - a paused game runs no Update at all.
     if (!overlayHeld) host.encounterTick?.();
-    if (chairSeat && (decorTool.flying() || decorTool.panelOpen() || interiorCtx?.chairs?.[chairSeat.key]?.hidden)) standFromChair();   // SIT1 (AUDIT FIVE-ASKS C2): the decorator's panel or its free camera, or the chair taken out of the room, stands you up - before the eye is taken
+    if (chairSeat && (decorTool.flying() || decorTool.panelOpen() || chairGone(chairSeat.key))) standFromChair();   // SIT1 (AUDIT FIVE-ASKS C2): the decorator's panel or its free camera, or the chair taken out of the room, stands you up - before the eye is taken
     cam.pos = player.eyeAt();   // EV1: the interpolated render eye
     // DC1: PlayerDeath.Update's camera sink; the fresh eye array keeps
     // it per-frame, never cumulative. AUDIT 39 (#36) added the dungeon
