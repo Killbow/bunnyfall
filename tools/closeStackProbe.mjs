@@ -8,8 +8,9 @@ const shots = process.argv[2] ?? null;
 const probe = await startProbe({ port: 5233, shots });
 const { page } = probe;
 await probe.open('/play/?world&novideo&test=redguard-archer&play');
-// A test start in the world: the mode and the HUD stand (chargenDone stays unset for a test preset here).
-await probe.check('the character boots into the world', !!(await probe.until(() => !!window.__mode?.() && !!document.querySelector('.hud'), 900000)));
+// A test start in the world: the HUD stands. (`__mode` is only published with ?shot, and a test preset leaves
+// chargenDone unset, so probe.booted() never answers here.)
+await probe.check('the character boots into the world', !!(await probe.until(() => document.querySelector('.hud')?.offsetParent != null, 900000)));
 for (let i = 0; i < 4; i++) { await page.keyboard.press('Space'); await page.waitForTimeout(1500); }
 
 // What stands over the game: visible body children (by id or class), the overlay stack and the kit layers.
