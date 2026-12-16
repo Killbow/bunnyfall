@@ -14,7 +14,7 @@
 //            after R2.2, so the text it lifts is whatever the host holds at that commit.
 //
 // Cases: source (melee / spell / whole / peer / round, plus foe / bypass) x target (plain / staff boss / Sifrit /
-// titanheart / ward, plus traitBoss / shielded / starCircle)
+// titanheart / ward, plus traitBoss / shielded)
 // x fighters (n = 1, 4), each three writes of the same amount (a whole write takes what health is left). Spell writes
 // carry cast ids (two writes of one cast, then a new cast: ENM-16's per-cast caps until R4.4); a DoT round is one cast
 // per round. Since R4.4 (13 C6) a staff boss or Sifrit takes each write through its per-fighter budget
@@ -83,8 +83,6 @@ const TARGETS = {
   // Beyond the plan's five: a trait boss (strikeTraits, bossTakeAt's ward bar, curb, thorns) and a Shield pool.
   traitBoss: () => { const e = baseEntity(1000); e.eliteFoe = true; BT.giveBossTraits(e, ['warded', 'stoneskin', 'thorned']); return { foe: foeRecord(e) }; },
   shielded: () => { const e = baseEntity(3000); e.activeEffects.push({ kind: 'shield', shieldRemaining: 300, roundsRemaining: 5 }); return { foe: foeRecord(e) }; },
-  // and a foe inside a starfall circle (its ward, STAR_CIRCLE_SHARE)
-  starCircle: () => ({ foe: foeRecord(baseEntity(3000), { circleWard: () => true }) }),
 };
 
 const AMOUNT = 240;

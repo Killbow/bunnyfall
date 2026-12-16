@@ -14,7 +14,6 @@ files:
   - "src/worldEvents/gatePool.js"
   - "src/systems/eliteGates/egArch.js"
   - "src/systems/eliteGates/egCall.js"
-  - "src/systems/starfall/starfallHost.js"
   - "src/travel/horseCartPool.js"
   - "src/worldEvents/gateSpoils.js"
   - "src/saves/save.js"

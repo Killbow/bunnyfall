@@ -2,8 +2,11 @@
 // The fallen star's model: a scorched crater, its rim, stones, glass shards, and a thread, built in code.
 // Pure. Every shape comes from the star's own rolls, so every client builds the same crater.
 import { faces } from '../gateModel.js';
-import { STAR_ARCHIVE, STAR_EARTH_RECORD, STAR_RIM_RECORD, STAR_GLASS_RECORD, STAR_THREAD_RECORD } from './starArt.js';
-import { starRoll } from '../../net/starfall/starfallLaw.js';
+import { STAR_ARCHIVE, STAR_EARTH_RECORD, STAR_RIM_RECORD, STAR_GLASS_RECORD, STAR_THREAD_RECORD } from './craterArt.js';
+import { gateHash } from '../../net/gateLaw.js';
+// The crater's own rolls, salted as Starfall's were so a crater keeps its shape.
+const STAR_SALT = 0x5741;
+const starRoll = (n, k, j) => gateHash(STAR_SALT, n, k, j);
 
 export const STAR_CRATER_R = 7;
 export const STAR_RIM_OUT = 2.6;

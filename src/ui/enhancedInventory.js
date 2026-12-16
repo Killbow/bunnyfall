@@ -74,7 +74,7 @@ import { weaponSkillUsed, WEAPONS } from '../characters/weapons.js';
 import { SKILL_NAMES } from '../characters/skills.js';
 import { illustratedUiOn } from './expanderArt.js';
 import { survivalInfoTokens, potionMacroName, potionRecipeIngredientNames } from '../items/itemInfo.js'; import { isPortalStone } from '../worldEvents/gateSpoils.js';
-import { isStarglass } from '../systems/starfall/starglass.js';
+import { isStarglass } from '../items/starglass.js';
 import { isLockpick } from '../systems/lockpick/lockpickItem.js';
 import { isFestivalFace } from '../systems/festival/soulCake.js';
 import { isSurvivalItem } from '../systems/survival/items.js';

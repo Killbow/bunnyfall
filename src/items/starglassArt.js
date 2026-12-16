@@ -1,8 +1,8 @@
 // @ts-check
 // Starglass's picture: a glass sliver painted in code under its own pseudo-archive, the same pixels every boot.
 // It registers as a stand-in archive through addVendorTextures; nothing is read from the player's data.
-import { image, putTexel, ramp, paletteOf, quantize } from '../sdPixelKit.js';
-import { STAR_RAMPS } from './starArt.js';
+import { image, putTexel, ramp, paletteOf, quantize } from '../world/sdPixelKit.js';
+import { STAR_RAMPS } from '../world/engineFall/craterArt.js';
 
 export const STARGLASS_ARCHIVE = 38302;
 export const STARGLASS_ART = Object.freeze({ archive: STARGLASS_ARCHIVE, record: 0 });

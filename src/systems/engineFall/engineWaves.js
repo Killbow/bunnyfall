@@ -1,8 +1,8 @@
 // @ts-check
 // BUNNYFALL (2026-12-02, engine fall): the waves. The relay names one encounter owner (`ow`); that client stands each
 // wave's `wz` foes at level `lv`, held to the circle, and says each kill and the clear. Everyone tints the fall's
-// foes star-touched. The spawning is Starfall's owner's (systems/starfall/starfallHost.js stand, claim and tend):
-// placed foes on the fall's site, granted under the relay's `star` kind, claimed again when handed over.
+// foes star-touched. The owner stands, claims and tends them as Starfall's owner did: placed foes on the fall's
+// site, granted under the relay's `star` kind, claimed again when handed over.
 import { EF_CIRCLE_R } from '../../net/engineFall/engineFallLaw.js';
 import { EF_PHASES } from '../../net/engineFall/engineLedgerLaw.js';
 import { engineWaveFoes, engineStandPlaces } from './engineFallClient.js';

@@ -23,7 +23,7 @@ related:
   - "world-of-daggerfall-overview"
   - "roads-verge-clearance-and-tree-fit"
   - "house-nature-flats-boulder-uvs-and-wod-sea-region"
-  - "starfall-sites-crater-and-client-host"
+  - starfall-retired
 invariants:
   - "`pickLocations` uses `LocationSession.pixelIndex()` and falls back to `pickLocationsScan`; contested pixels resolve by list order."
   - "Placement is tile-local `(terrainX * 6.4 + x, avg * 1923.75 + y, terrainY * 6.4 + z)`."

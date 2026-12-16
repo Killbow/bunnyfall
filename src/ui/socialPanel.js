@@ -1479,9 +1479,9 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     if (!mine) return [];
     const region = REGION_NAMES[v.hall.region] ?? t('social.guild.stat.bay', 'Iliac Bay');
     const out = [el('div', 'dfsocial-sec', t('social.guild.territory.head', 'Territory'))];
-    out.push(el('div', 'dfsocial-note dfguild-decay', t('social.guild.territory.decay', 'Your territory grows as members earn Renown in {region}, and as they gather there, craft, and do farm chores (each member up to a daily limit). At each Turning (Sunday 18:00 UTC), past weeks count half as much and the oldest drops out, so the circle shrinks unless members keep earning.', { region })));
+    out.push(el('div', 'dfsocial-note dfguild-decay', t('social.guild.territory.decay', 'Your territory grows as members earn Renown in {region}. At each Turning (Sunday 18:00 UTC), past weeks count half as much and the oldest drops out, so the circle shrinks unless members keep earning.', { region })));
     const work = territory?.()?.work?.();
-    if (work) out.push(el('div', 'dfsocial-note', t('social.guild.territory.work', 'Your work today: {n, number} of {max, number} toward territory.', { n: work.today, max: work.max })));
+    if (work) out.push(el('div', 'dfsocial-note', t('social.guild.territory.work', 'Gathering in {region}, crafting and farm chores grow it too, up to a daily limit for each member. Your work today: {n, number} of {max, number}.', { region, n: work.today, max: work.max })));
     if (!Array.isArray(mine.weeks)) return out;
     const now = mine.weeks[0] ?? 0, need = territoryKeepXp(mine.weeks);
     if (need <= 0) return out;

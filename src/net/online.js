@@ -106,7 +106,7 @@ import { isBattleRoom, isRoyalRoom } from './siegeRef.js';   // SEAT2a part four
 import { caravanKeyOf } from './privateInterior.js';   // WAGONS2-VISIT: a caravan's own room (NET-SMOOTH's owned interior is wire.js nativePoseRoom's now, SLIM-FRAME)
 import { validCaravanData } from './wire.js';   // WAGONS2-VISIT: what a caravan's owner placed, said to its room
 import { isArenaRoom, validArenaIn } from './arenaLaw.js';   // ARENA4: the arena's hall and its bouts
-import { poseChanged, POSE_TS_MOD, poseTsDiff, SOCKETS_MAX, WORLD_CELL, RANGE_PIXELS, PIXEL_UNITS, CLOSE_REPLACED, CLOSE_POLICY, CLOSE_BUSY, CLOSE_SAME_ROOM, CLOSE_REPARTITION, CELL_HELLO_LAW, HALO_OF_PARAM, HALO_OF_MAX, worldFrameMaxFor, isCellRoom, hitOwnerOf, validPose, validLook, sanitizeName, readBadge, readAura, readIcon, readRibbon, sanitizeChat, validChatItems, chatGate, redGate, dmGate, muteGate, subOf, worldRoom, inRange, relayUrl, isWorldRoom, streamsFoes, isChatRoom, foesGate, FOES_FRAME_MAX, MAX_FRAME_BYTES, hitGate, actGate, actFrameFits, whoGate, WHO_RETRY_MS, HEARTBEAT_MS, PING_MS, FOES_FULL_MS, FOES_STALE_MS, chatInGate, CHAT_ROOM_HZ_MAX, socialGate, partyGate, validPartyPose, PARTY_SEND_MS, validSocialAct, INBOUND_FRAME_MAX, QUEST_SEND_MS, tokenGate, validTradeData, tradeGate, validCastData, castGate, CAST_FRAME_MAX, TRADE_FRAME_MAX, parkGate, CHAT_LINE_CHANNELS, partyChatInGate, PARTY_CHAT_ROOM_HZ_MAX, rollGate, validRollSpec, validCardData, cardGate, CARD_FRAME_MAX, validPageData, pageGate, PAGE_FRAME_MAX, validDuelData, duelGate, DUEL_FRAME_MAX, bodyWordGate, validWedData, wedGate, WED_FRAME_MAX, readRenown, renownGate, RENOWN_ORDER_KEEP_MS, RENOWN_RESEND_MS, lookGate, relayKnowsLiveEvent, eventGate, LIVE_EVENTS, isSocialRoom, validGateIn, gateGate, gatePlaceWire, readGuildTag, readHouse, readVanished, GUILD_ORDER_KEEP_MS, guildChatInGate, GUILD_CHAT_ROOM_HZ_MAX, validRaidIn, raidGate, validRaidTownsIn, isRegionRoom, validTravellerMark, validTravWords, TRAV_SEND_MIN_MS, amapBody, AMAP_SEND_MS, qfBody, qfGate, validSiegeIn, siegeGate, validRiteIn, riteGate, validStarIn, starGate, arenaGate, validWildData, wildDirected, wildGate, WILD_FRAME_MAX, seaVaultCell, validWdunIn, BUSY_TOKEN_UNREAD, WIRE2_BATCH_MAX, GROUND_LAW, groundRoom, GRANT_HELLO_LAW, LOOT_HELLO_LAW, lootRoom, HOME_ORDER_KEEP_MS, SEA_PVP_KINDS } from './wire.js';   // SCALE5a: a busy close's word that the token went unread   // SOC2: the hub's law, at home; AUDIT SOC B3/B11/B20: the act's projection, the inbound gates, the inbound bound
+import { poseChanged, POSE_TS_MOD, poseTsDiff, SOCKETS_MAX, WORLD_CELL, RANGE_PIXELS, PIXEL_UNITS, CLOSE_REPLACED, CLOSE_POLICY, CLOSE_BUSY, CLOSE_SAME_ROOM, CLOSE_REPARTITION, CELL_HELLO_LAW, HALO_OF_PARAM, HALO_OF_MAX, worldFrameMaxFor, isCellRoom, hitOwnerOf, validPose, validLook, sanitizeName, readBadge, readAura, readIcon, readRibbon, sanitizeChat, validChatItems, chatGate, redGate, dmGate, muteGate, subOf, worldRoom, inRange, relayUrl, isWorldRoom, streamsFoes, isChatRoom, foesGate, FOES_FRAME_MAX, MAX_FRAME_BYTES, hitGate, actGate, actFrameFits, whoGate, WHO_RETRY_MS, HEARTBEAT_MS, PING_MS, FOES_FULL_MS, FOES_STALE_MS, chatInGate, CHAT_ROOM_HZ_MAX, socialGate, partyGate, validPartyPose, PARTY_SEND_MS, validSocialAct, INBOUND_FRAME_MAX, QUEST_SEND_MS, tokenGate, validTradeData, tradeGate, validCastData, castGate, CAST_FRAME_MAX, TRADE_FRAME_MAX, parkGate, CHAT_LINE_CHANNELS, partyChatInGate, PARTY_CHAT_ROOM_HZ_MAX, rollGate, validRollSpec, validCardData, cardGate, CARD_FRAME_MAX, validPageData, pageGate, PAGE_FRAME_MAX, validDuelData, duelGate, DUEL_FRAME_MAX, bodyWordGate, validWedData, wedGate, WED_FRAME_MAX, readRenown, renownGate, RENOWN_ORDER_KEEP_MS, RENOWN_RESEND_MS, lookGate, relayKnowsLiveEvent, eventGate, LIVE_EVENTS, isSocialRoom, validGateIn, gateGate, gatePlaceWire, readGuildTag, readHouse, readVanished, GUILD_ORDER_KEEP_MS, guildChatInGate, GUILD_CHAT_ROOM_HZ_MAX, validRaidIn, raidGate, validRaidTownsIn, isRegionRoom, validTravellerMark, validTravWords, TRAV_SEND_MIN_MS, amapBody, AMAP_SEND_MS, qfBody, qfGate, validSiegeIn, siegeGate, validRiteIn, riteGate, arenaGate, validWildData, wildDirected, wildGate, WILD_FRAME_MAX, seaVaultCell, validWdunIn, BUSY_TOKEN_UNREAD, WIRE2_BATCH_MAX, GROUND_LAW, groundRoom, GRANT_HELLO_LAW, LOOT_HELLO_LAW, lootRoom, HOME_ORDER_KEEP_MS, SEA_PVP_KINDS } from './wire.js';   // SCALE5a: a busy close's word that the token went unread   // SOC2: the hub's law, at home; AUDIT SOC B3/B11/B20: the act's projection, the inbound gates, the inbound bound
 import { holdemGate, validHoldemIn, validIliacIn, validGambitIn } from './wire.js';   // CARDS5: the relay's card table, both ways
 import { RAID_TOWNS_CHUNK } from './raidLaw.js';   // RAID-ROLL: the towns table's pieces
 import { dungeonRoomTag } from './wire.js';   // SD-ONLINE: a dungeon's room carries the size it was built at
@@ -910,9 +910,6 @@ export class OnlineSession {
     this.onSerpent = null;        // SERPENT1: (word, room) => void - the serpent's cell's word (its state, its swim, its blows, my receipt) or the hub's (its kill, Bay-wide), projected by the wire's validSerpentOut
     this._serpentBucket = null;   // SERPENT1: my own serpent words out - serpentGate's law
     this._riteBucket = null;      // WB12d: my own rite words out - riteGate's law
-    this.starOk = false;          // STAR3: the relay that welcomed my primary socket keeps a fallen star's ledger (relaySupportsStar) - an older one CLOSES the socket on the frame
-    this.onStar = null;           // STAR3: (word, room) => void - a star's cell's word (its ledger, its hold, my receipt) or the hub's (a hold anywhere, my receipt, the night's held stars), projected by the wire's validStarOut
-    this._starBucket = null;      // STAR3: my own star words out - starGate's law
     this._sdBucket = null;        // SD3: my own Super dungeon words out - sdGate's law
     this._sdPzBucket = null;      // SD6b: my own turns of the Orrery's stones - sdPzGate's law
     this._sdTurnQ = 0;            // SD6b: my last turn's number (the realm takes a number once: a word said twice is one turn)
@@ -1093,7 +1090,6 @@ export class OnlineSession {
       // its welcome said it keeps, and the one stepped down keeps its own (sendRaid/sendRite read the socket's word)
       const old = { ws: this._ws, status: this.status === 'open' ? 'open' : 'connecting', retryAt: null, backoff: BACKOFF_MIN_MS, since: this._now(), raidOk: this.raidOk, riteOk: this.riteOk, serpentOk: this.serpentOk, sdOk: this.sdOk, foeInventoryOk: this.foeInventoryOk, wildOk: this.wildOk, wildCollectOk: this.wildCollectOk, bossOk: this.bossOk };   // SERPENT1: and the serpent's; INT9 (AUDIT): and the zone's; AUDIT INT15: and the count's
       old.egOk = this.egOk;   // EG-PLAY: and the breach's
-      old.starOk = this.starOk;   // STAR3: and the star's
       old.sevOk = this.sevOk;   // STAFF-EVENT: and the staff events'
       old.seaPvpOk = this.seaPvpOk;   // SHIP-PVP: and the open sea's guns'
       this._halo.delete(room);
@@ -1101,7 +1097,6 @@ export class OnlineSession {
       old.ly = this.layer; this.layer = h.ly ?? 0; this._layerRoom = room;   // SCALE5d: each socket's layer goes with it
       this._ws = h.ws; this.status = h.status; this.error = null; this._retryAt = h.retryAt; this._backoff = h.backoff; this._dropAt = h.dropAt ?? null; this._tokenRetry = !!h.tokenRetry;   // DOOR-TOKEN: its wait on a token too
       this.raidOk = !!h.raidOk; this.riteOk = !!h.riteOk; this.serpentOk = !!h.serpentOk; this.sdOk = !!h.sdOk; this.egOk = !!h.egOk;   // SD3: and the find's; EG-PLAY: and the breach's
-      this.starOk = !!h.starOk;   // STAR3: and the star's
       this.sevOk = !!h.sevOk;   // STAFF-EVENT
       this.seaPvpOk = !!h.seaPvpOk;   // SHIP-PVP: and the open sea's guns'
       this.foeInventoryOk = !!h.foeInventoryOk;
@@ -2075,29 +2070,6 @@ export class OnlineSession {
     try { ws.send(JSON.stringify({ t: 'rite', ...w })); } catch { return false; }
     this._riteBucket = gate.bucket; this.stats.sent++;
     return true;
-  }
-
-  /** STAR3: my word at a fallen star (net/wire.js validStarIn) - down the socket of the CELL its pixel stands in (my own
-   *  cell's or a halo's, the rite's law), STAR_HZ_MAX a second, never at a relay that would close the socket for it.
-   *  TRUE MEANS THE WORD LEFT THE SOCKET. */
-  sendStar(word, cell) {
-    const w = validStarIn(word);
-    if (!w || typeof cell !== 'string' || !isCellRoom(cell) || !this.starReady(cell)) return false;
-    const ws = this._mine(cell) ? this._ws : this._haloFor(cell).ws;
-    const gate = starGate(this._starBucket, this._now());
-    if (!gate.pass) return false;
-    this._haloCurrent(ws);   // HALO-THIN (AUDIT D3): starNear reads the pose this socket last brought
-    try { ws.send(JSON.stringify({ t: 'star', ...w })); } catch { return false; }
-    this._starBucket = gate.bucket; this.stats.sent++;
-    return true;
-  }
-  /** STAR3: whether a star word to `cell` would leave a socket now - my own cell's or a halo's, open, at a relay that keeps
-   *  a fallen star (the host asks before it says one, and shows the star as its own machine's alone when none would). */
-  starReady(cell) {
-    if (typeof cell !== 'string' || !isCellRoom(cell)) return false;
-    if (this._mine(cell)) return this.starOk && this.status === 'open' && !!this._ws;
-    const h = this._haloFor(cell);
-    return !!h?.starOk && h.status === 'open' && !!h.ws;
   }
 
   /** SD3: a Super dungeon found (net/wire.js validSdIn - its slot and the map pixel I stand on at its door) - down the

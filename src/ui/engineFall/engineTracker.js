@@ -1,7 +1,6 @@
 // @ts-check
 // BUNNYFALL (2026-12-02, engine fall): the Engine Fall's HUD plate: the fall's place, its phase and wave, who is in
-// the circle and the cinders. Its lines come from systems/engineFall/engineFallClient.js engineTrackerModel; it sits
-// where Starfall's plate does (ui/starfall/starTracker.js), which never stands at the same time.
+// the circle and the cinders. Its lines come from systems/engineFall/engineFallClient.js engineTrackerModel.
 import { frameCss, scopeRules } from '../enhancedFrame.js';
 import { injectEnhancedFonts } from '../enhancedStyle.js';
 import { isTouchDevice } from '../touchDevice.js';

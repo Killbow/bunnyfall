@@ -1,6 +1,5 @@
 import { PARTIES_MAX, HUB_KEEP_MAX, Bounded, RoomMetrics, countedState } from './relayScale.js';
 
-import { STAR_LEDGERS_MAX } from './relay.js';
 
 import { RECS_MAX, RAID_CACHE_MAX, COOL_MAX } from './room/limits.js';
 import { GrantPart } from './world/grant.js';
@@ -19,7 +18,6 @@ import { DuelPart } from './pvp/duel.js';
 import { RoyalPart } from './pvp/royal.js';
 import { RaidPart } from './world/raid.js';
 import { RitePart } from './world/rite.js';
-import { StarPart } from './world/star.js';
 import { EnginePart } from './world/engineFall.js';   // BUNNYFALL (2026-12-01, engine fall)
 import { BossPart } from './world/bossSite.js';   // the bestiary kit's hidden bosses
 import { WildPart } from './world/wild.js';
@@ -104,7 +102,6 @@ export class Room {
     this._noEgRc = new Bounded(HUB_KEEP_MAX);
     this._noSerpentRcpt = new Bounded(HUB_KEEP_MAX);
     this._noRaidRcpt = new Bounded(HUB_KEEP_MAX);
-    this._noStarRcpt = new Bounded(HUB_KEEP_MAX);
     this._worldMemo = undefined;
     this._parks = null;
     this._wardenAt = undefined;
@@ -218,10 +215,6 @@ export class Room {
     this._raidDays = new Map();
     this._raidTownsKept = undefined;
     this._raidDayRolls = new Map();
-    this._stars = new Bounded(4 * STAR_LEDGERS_MAX);
-    this._starSavedAt = new Bounded(4 * STAR_LEDGERS_MAX);
-    this._starHolding = new Set();
-    this._starHeld = undefined;
     this._raidTownsUp = new Map();
     this._raidCleans = undefined;
     this._wdun = null;
@@ -259,7 +252,6 @@ installParts(Room, DuelPart);
 installParts(Room, RoyalPart);
 installParts(Room, RaidPart);
 installParts(Room, RitePart);
-installParts(Room, StarPart);
 installParts(Room, EnginePart);   // BUNNYFALL (2026-12-01, engine fall)
 installParts(Room, BossPart);
 installParts(Room, WildPart);

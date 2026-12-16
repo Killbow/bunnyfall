@@ -73,7 +73,6 @@ import { STEALTH_DETECTED, STEALTH_HIDDEN, stealthIndicatorLabel } from './steal
 import { createOpportunistReadout, opportunistView } from './hudOpportunist.js';
 import { createKitReadout, kitsView } from './hudKits.js';
 import { arrowCountLabel } from './hudArrows.js';
-import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
 import { HURT_EDGE } from './hurtEdge.js';
 
 export const HUD_SCALE_MIN = 0.5;
@@ -223,24 +222,6 @@ function drawSdMark(sd, playerXZ, heading01) {
   if (!sd || !playerXZ) { if (node.style.display !== 'none') node.style.display = 'none'; return; }
   if (node.style.display === 'none') node.style.display = '';
   const at = Math.min(1, Math.max(0, compassMarkerLerp(sd, playerXZ, heading01)));
-  const l = `${(at * 100).toFixed(1)}%`;
-  if (node.style.left !== l) node.style.left = l;
-}
-
-const starMarkCss = () => 'position:absolute;top:50%;width:11px;height:11px;margin:-6px 0 0 -6px;pointer-events:none;'
-  + `background:${STAR_VIOLET_CSS};clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);`
-  + 'filter:drop-shadow(0 0 4px rgba(185,162,255,0.9))';
-function drawStarMark(st, playerXZ, heading01) {
-  if (!parts.starMark) {
-    const node = el('i', 'hud-star');
-    node.style.cssText = starMarkCss();
-    parts.compass.append(node);
-    parts.starMark = node;
-  }
-  const node = parts.starMark;
-  if (!st || !playerXZ) { if (node.style.display !== 'none') node.style.display = 'none'; return; }
-  if (node.style.display === 'none') node.style.display = '';
-  const at = Math.min(1, Math.max(0, compassMarkerLerp(st, playerXZ, heading01)));
   const l = `${(at * 100).toFixed(1)}%`;
   if (node.style.left !== l) node.style.left = l;
 }
@@ -747,7 +728,7 @@ function build(doc) {
   cells.main.cell.addEventListener('pointerdown', tap(() => { liveOpts.quickSwitchHand?.(); }));
 
   doc.body.append(root);
-  return { root, bottom, bars, compass, marks, detectMarks: [], partyMarks: [], shipMarks: [], nodeMarks: [], boatMarks: [], gateMark: null, archMark: null, serpentMark: null, sdMark: null, starMark: null, questMark: null, trackMark: null, trackWord: null, wayOutMark: null, foe, foeName, foeTraits, foeWard, foeFill, foeGhost, foeChunks, foeBladeFull, foePoise, foePoiseFill, foePoiseWord, magicka, health, fatigue,
+  return { root, bottom, bars, compass, marks, detectMarks: [], partyMarks: [], shipMarks: [], nodeMarks: [], boatMarks: [], gateMark: null, archMark: null, serpentMark: null, sdMark: null, questMark: null, trackMark: null, trackWord: null, wayOutMark: null, foe, foeName, foeTraits, foeWard, foeFill, foeGhost, foeChunks, foeBladeFull, foePoise, foePoiseFill, foePoiseWord, magicka, health, fatigue,
     temp: { el: temp, glyph: tempGlyph, num: tempNum, word: tempWord, mark: tempMark },
     stat, quickCap: cap, quickDiamond: diamond, top,
     renown, renownBox, renownFill, renownGhost, renownNum, adv,
@@ -841,7 +822,6 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   drawSerpentMark(opts.serpent ?? null, opts.playerXZ ?? null, heading01);
   drawSdMark(opts.sd ?? null, opts.playerXZ ?? null, heading01);
   drawEventBossMark(opts.eventBoss ?? null, opts.playerXZ ?? null, heading01);
-  drawStarMark(opts.star ?? null, opts.playerXZ ?? null, heading01);
   drawQuestMark(opts.quest ?? null, opts.playerXZ ?? null, heading01);
   drawTrackMark(opts.track ?? null, opts.playerXZ ?? null, heading01);
   drawWayOutMark(opts.wayOut ?? null, opts.playerXZ ?? null, heading01);

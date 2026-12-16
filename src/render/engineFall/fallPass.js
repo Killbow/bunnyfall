@@ -1,5 +1,5 @@
 // @ts-check
-// Starfall sky pass: the omen star, the fall streak, the landing flash and ring, and the beacon, added onto the
+// Engine Fall's sky pass (once Starfall's): the omen star, the fall streak, the landing flash and ring, and the beacon, added onto the
 // frame. Sky things sit past the 6000 m far plane, so each is drawn scaled about the eye to STAR_SKY_R, which
 // keeps its direction and screen size.
 import { BEACON_DRAW_VS, BEACON_DRAW_FS, BEACON_RADIUS_M, beaconVertices, gateClock } from '../gatePass.js';
@@ -167,13 +167,13 @@ const vao = (gl, verts) => {
 };
 const uniforms = (gl, p, names) => Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(p, n)]));
 
-export const STARFALL_PROGRAMS = /** @type {ReadonlyArray<readonly [string, string]>} */ (Object.freeze([[BEACON_DRAW_VS, BEACON_DRAW_FS], [STAR_SKY_VS, STAR_SKY_FS], [STAR_RING_VS, STAR_RING_FS]]));
+export const FALL_PROGRAMS = /** @type {ReadonlyArray<readonly [string, string]>} */ (Object.freeze([[BEACON_DRAW_VS, BEACON_DRAW_FS], [STAR_SKY_VS, STAR_SKY_FS], [STAR_RING_VS, STAR_RING_FS]]));
 
-export class StarfallPassRenderer {
+export class FallPassRenderer {
   /** @param {WebGL2RenderingContext} gl */
   constructor(gl) {
     this.gl = gl;
-    const [beacon, sky, ring] = STARFALL_PROGRAMS;
+    const [beacon, sky, ring] = FALL_PROGRAMS;
     this.beacon = buildProgram(gl, beacon[0], beacon[1], 'star beacon');
     this.ub = uniforms(gl, this.beacon, ['uVP', 'uOrigin', 'uEye', 'uRadius', 'uTime', 'uFade', 'uColor', 'uBelow', 'uHeight', 'uFoot', 'uFogMode', 'uFogDensity', 'uFogRange', 'uCamPos', 'uFocus', 'uJungleHaze']);
     this.sky = buildProgram(gl, sky[0], sky[1], 'star sky');

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   EF_EVERY_MS, EF_PHASE_MS, EF_GATHER_MS, EF_BREAK_MS, EF_LOST_MS, engineTimes, engineFallN, medianLevel, engineCinders, engineFallRuns, engineWaveSize,
 } from '../src/net/engineFall/engineFallLaw.js';
-import { starWaveSize } from '../src/net/starfall/starfallLaw.js';
 import { contentOn } from '../src/mods/contentOff.js';
 import {
   EF_PHASES, EF_SILENT_MS, newEngineLedger, engineEnrolOpen, foldEngineWord, stepEngine, engineEarned,
@@ -32,9 +31,12 @@ test('cinders pay per wave and for the boss', () => {
   assert.equal(engineCinders({ waves: 4, boss: true }), 22);
   assert.equal(engineCinders({ waves: 2, boss: false }), 6);
 });
-test('the switch is read from contentOff.js and wave size is Starfall\'s', () => {
+test('the switch is read from contentOff.js and wave size grows with the wave and the fighters, 4 to 24', () => {
   assert.equal(engineFallRuns(0), contentOn('engineFall'));
-  assert.equal(engineWaveSize(2, 3), starWaveSize(2, 3));
+  assert.equal(engineWaveSize(1, 1), 4);
+  assert.equal(engineWaveSize(2, 3), 9);
+  assert.equal(engineWaveSize(4, 30), 24);
+  assert.equal(engineWaveSize(0, 0), 4);
 });
 
 // ---- Task 2: fall ledger law ----
@@ -372,7 +374,6 @@ test('engine calls validate', () => {
 import {
   ENGINE_RECEIPT_V, ENGINE_RECEIPT_MAX, ENGINE_RECEIPT_TTL_S, mintEngineReceipt, readEngineReceipt, verifyEngineReceipt,
 } from '../src/net/engineFall/engineReceipt.js';
-import { mintStarReceipt } from '../src/net/starfall/starReceipt.js';
 
 const { subtle } = globalThis.crypto;
 const NOW_S = 1_800_000_000;
@@ -408,12 +409,9 @@ test('an unsigned receipt reads but never verifies', async () => {
   assert.equal(readEngineReceipt(r).signed, false);
   assert.equal((await verifyEngineReceipt(r, keyPair.publicKey, env)).why, 'unsigned');
 });
-test('a Starfall j1 receipt is not an engine receipt', async () => {
-  const j = await mintStarReceipt({ n: 3, k: 1, s: 'acct_abc123', c: 9, l: 5 }, keyPair.privateKey, env);
-  assert.equal((await verifyEngineReceipt(j, keyPair.publicKey, env)).ok, false);
-  assert.equal(readEngineReceipt(j), null);
-  // and an engine receipt re-labelled j1 does not read as a star
+test('a receipt of another version (Starfall\'s old j1) is not an engine receipt', async () => {
   const r = await mint();
+  assert.equal(readEngineReceipt(r.replace(/^n1/, 'j1')), null);
   assert.equal((await verifyEngineReceipt(r.replace(/^n1/, 'j1'), keyPair.publicKey, env)).ok, false);
 });
 test('the mint refuses what the claim could not use', async () => {

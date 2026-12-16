@@ -86,7 +86,6 @@ files:
   - "src/ui/enhancedPorts.js"
   - "src/ui/staffFollowBar.js"
   - "src/ui/staffMessageBox.js"
-  - "src/ui/starfall/starTracker.js"
   - "src/ui/partyPanel.js"
   - "src/ui/statsCard.js"
   - "src/ui/statusBox.js"

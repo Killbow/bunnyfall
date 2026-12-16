@@ -12,7 +12,6 @@ files:
   - src/net/eliteGates/egReceipt.js
   - src/net/staffEvent/staffEventReceipt.js
   - src/net/ketch/ketchReceipt.js
-  - src/net/starfall/starReceipt.js
   - src/net/engineFall/engineReceipt.js
   - server-account/src/engineFall.js
   - server/src/index.js

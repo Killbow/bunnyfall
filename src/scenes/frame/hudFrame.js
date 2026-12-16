@@ -54,7 +54,7 @@ export function createHudFrame(shared) {
   };
   const hudOpts = {
     font: null, cursorActive: false, reticleHidden: false, windowCoversHud: false, hudHidden: false, detected: null, playerXZ: null,
-    stealth: null, gate: null, arch: null, serpent: null, star: null, sd: null, eventBoss: null, quest: null, party: null, ships: null,
+    stealth: null, gate: null, arch: null, serpent: null, sd: null, eventBoss: null, quest: null, party: null, ships: null,
     boats: null, nodes: null, largeHud: null, readied: null, weapon: null,
     quickUse: (n) => quickUse(n), quickSwap: () => quickSwap(), quickOffHand: () => quickOffHand(), quickSpell: () => quickSpell(), quickSwitchHand: () => quickSwitchHand(),
     grip: null, steed: null, healthBar: null, weaponSheathed: false,
@@ -112,7 +112,6 @@ export function createHudFrame(shared) {
       o.gate = gateCompassMark();
       o.arch = egClient?.archCompass() ?? null;
       o.serpent = serpentCompassMark();
-      o.star = null;
       o.sd = sdCompassMark();
       o.eventBoss = _mode() === 'exterior' ? shared.eventPillar?.bossMark?.(enchantFeet()) ?? null : null;
       o.quest = vendorCompassMark() ?? townQuestCompassMark() ?? questCompassMark();

@@ -18,7 +18,7 @@ related:
   - event-board-hud-overview
   - event-board-plate-layout-and-filters
   - raiding-parties-overview
-  - starfall-overview
+  - starfall-retired
 invariants:
   - "`eventNotice(kind, text, id)` is the one door. It files every line once into the seated log (`townTalk.hudMessageSink`, the journal Messages page). A kind the player hid is filed only. Unknown kinds become 'gate'. At most `EVENT_NOTICES_KEPT` (32) lines wait."
   - "One card shows at a time for `EVENT_TOAST_MS` (9 s) of shown time; its clock stops while the HUD is hidden. A joining note gets at least `EVENT_NOTE_MIN_MS` (5 s). Limits: `EVENT_TOASTS_KEPT` 6 waiting, `EVENT_TOAST_NOTES` 3 notes per card, and the same note within `EVENT_NOTE_SAME_MS` (60 s) is a duplicate."

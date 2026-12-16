@@ -1,8 +1,8 @@
 // @ts-check
-import { registerCustomTemplates, setItemFields, mintCondition } from '../../items/itemTemplates.js';
-import { t } from '../../ui/textManager.js';
-import { addVendorTextures } from '../../render/textureReplacement.js';
-import { STARGLASS_ART, registerStarglassArt } from '../../world/starfall/starglassArt.js';
+import { registerCustomTemplates, setItemFields, mintCondition } from './itemTemplates.js';
+import { t } from '../ui/textManager.js';
+import { addVendorTextures } from '../render/textureReplacement.js';
+import { STARGLASS_ART, registerStarglassArt } from './starglassArt.js';
 import { STARGLASS_TEMPLATE, STARGLASS_LAW_ROW } from './starglassRow.js';
 export { STARGLASS_TEMPLATE };
 
