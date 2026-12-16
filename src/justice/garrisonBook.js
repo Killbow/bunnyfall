@@ -4,6 +4,16 @@ import { garrisonsRead, garrisonRecruit, garrisonOrders, garrisonDismiss } from 
 export const GARRISON_REFRESH_MS = 2 * 60_000;
 export const GARRISON_RETRY_MS = 30_000;
 
+/** The watch rings the account service reports for garrisons with crossbowmen on patrol, at their towns. */
+export function garrisonWatches(all, townOf) {
+  const out = [];
+  for (const g of all ?? []) {
+    const tw = g?.reach > 0 ? townOf(g.mapId) : null;
+    if (tw) out.push({ x: tw.px + 0.5, y: tw.py + 0.5, r: Number(g.reach) });
+  }
+  return out;
+}
+
 /**
  * @param {{ io: () => any, character: () => (string | null), sectorOf?: (mapId: number) => (number | null),
  *   nowMs?: () => number, }} deps

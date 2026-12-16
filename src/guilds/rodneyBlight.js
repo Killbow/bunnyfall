@@ -4,6 +4,7 @@
 import { blightRead, blightPush } from '../net/accountClient.js';
 import { BLIGHT_SECTORS, BLIGHT_PUSH_REACH, sectorAngle, sectorOf, blightEdge, blightDepth } from '../net/blightLaw.js';
 import { wildInside } from '../world/wildZone.js';
+import { TERRITORY_FULL_XP } from '../net/territoryLaw.js';
 
 export const BLIGHT_REFRESH_MS = 10 * 60_000;
 export const BLIGHT_RETRY_MS = 60_000;
@@ -11,9 +12,10 @@ const ZONE_REACH_PX = 160;
 
 /**
  * @param {{ io: () => any, mask: () => any, territory: () => any, here: () => ({ x: number, y: number } | null),
- *   townPixel: (region: number, location: number) => ({ x: number, y: number } | null), nowMs?: () => number }} deps
+ *   townPixel: (region: number, location: number) => ({ x: number, y: number } | null), nowMs?: () => number,
+ *   watches?: () => { x: number, y: number, r: number }[] }} deps
  */
-export function createRodneyBlight({ io, mask, territory, here, townPixel, nowMs = Date.now }) {
+export function createRodneyBlight({ io, mask, territory, here, townPixel, watches = () => [], nowMs = Date.now }) {
   /** @type {number[]|null} */
   let extras = null;
   let nextAt = 0;
@@ -64,13 +66,16 @@ export function createRodneyBlight({ io, mask, territory, here, townPixel, nowMs
     if (!T) return [];
     return [...T.marks(), ...T.charterMarks()].map((p) => ({ x: p.x, y: p.y, r: p.r, strength: p.strength ?? 0 }));
   }
+  // Crossbowmen on patrol hold a ring round their garrison's town at full strength; the account service reports its reach.
+  const rings = () => (watches?.() ?? []).filter((w) => w.r > 0).map((w) => ({ x: w.x, y: w.y, r: w.r, strength: TERRITORY_FULL_XP }));
+  const ringKey = () => rings().map((w) => `${w.x},${w.y},${w.r}`).join(';');
 
   function edgeNow() {
     refresh();
     const g = geometry();
     if (!g || !extras) return null;
-    const key = `${version}|${territory?.()?.sig?.() ?? ''}`;
-    if (key !== edgeKey || !edge) { edgeKey = key; edge = blightEdge(g.centre, g.zone, extras, patches()); }
+    const key = `${version}|${territory?.()?.sig?.() ?? ''}|${ringKey()}`;
+    if (key !== edgeKey || !edge) { edgeKey = key; edge = blightEdge(g.centre, g.zone, extras, [...patches(), ...rings()]); }
     return edge;
   }
 
@@ -100,6 +105,6 @@ export function createRodneyBlight({ io, mask, territory, here, townPixel, nowMs
       return null;
     },
     sectorAt: (x, y) => { const g = geometry(); return g ? sectorOf(x + 0.5 - g.centre.x, y + 0.5 - g.centre.y) : null; },
-    sig: () => `${version}|${territory?.()?.sig?.() ?? ''}`,
+    sig: () => `${version}|${territory?.()?.sig?.() ?? ''}|${ringKey()}`,
   };
 }

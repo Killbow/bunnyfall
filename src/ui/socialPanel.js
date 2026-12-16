@@ -33,7 +33,7 @@ import { homeSaleRefund } from '../net/homeLaw.js';
 import { REGION_NAMES } from '../formats/mapsTables.js';
 import { CHARTER_COMPANIES_MAX, charterNameOf, charterWordText } from '../net/charterLaw.js';
 import { TERRITORY_YIELD_PCT, territoryKeepXp } from '../net/territoryLaw.js';
-import { TROOPS, ROUTES, SUPPLIES, ROUTE_KEYS, garrisonWordText, troopOf, dismissFit, orderedTotal } from '../net/garrisonLaw.js';
+import { TROOPS, ROUTES, SUPPLIES, ROUTE_KEYS, garrisonWordText, troopOf, dismissFit, orderedTotal, marchMix, marchPushPx, marchLoss, marchSaved, patrolReachPx, patrolSlowPx } from '../net/garrisonLaw.js';
 import { farmChoreDoneText } from '../guilds/farmDoor.js';
 import { callingNodes } from '../guilds/callingNodes.js';
 import { CROPS, CHORE_BONUS, farmWordText, cropOf } from '../net/farmLaw.js';
@@ -545,6 +545,28 @@ export function friendOrder(friends) {
   return rows.sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0)
     || NAME_ORDER.compare(String(a.name), String(b.name))
     || (a.acct < b.acct ? -1 : a.acct > b.acct ? 1 : 0));
+}
+
+const TROOP_ROLE_TEXT = {
+  spear: () => t('social.garrison.role.spear', 'The cheap body: counts once at the front and falls first.'),
+  xbow: () => t('social.garrison.role.xbow', 'On patrol, holds the blight back from a ring round the town.'),
+  knight: () => t('social.garrison.role.knight', 'At the front, pushes the blight as hard as two.'),
+  mage: () => t('social.garrison.role.mage', 'On patrol, slows the blight\'s growth in the town\'s direction.'),
+  healer: () => t('social.garrison.role.healer', 'At the front, saves one soldier a day from falling; pushes nothing.'),
+};
+export const troopRoleText = (key) => TROOP_ROLE_TEXT[key]?.() ?? '';
+/** What these orders would do each day, read from the shared garrison law. */
+export function garrisonOrdersText(troops, orders) {
+  const mix = marchMix(troops, orders.march);
+  const bits = [];
+  const push = marchPushPx(mix);
+  if (push > 0) bits.push(t('social.garrison.orders.push', 'the front pushes the blight {px, number} px', { px: Math.round(push * 10) / 10 }));
+  if (orders.march > 0) bits.push(t('social.garrison.orders.loss', '{n, number} fall', { n: marchLoss(mix) }));
+  if (marchSaved(mix) > 0) bits.push(t('social.garrison.orders.saved', 'healers save {n, number}', { n: marchSaved(mix) }));
+  const reach = patrolReachPx(troops, orders), slow = patrolSlowPx(troops, orders);
+  if (reach > 0) bits.push(t('social.garrison.orders.reach', 'crossbowmen hold a ring of {px, number} px', { px: reach }));
+  if (slow > 0) bits.push(t('social.garrison.orders.slow', 'battlemages slow the blight by {px, number} px', { px: slow }));
+  return bits.length ? t('social.garrison.orders.each', 'Each day: {bits}.', { bits: bits.join(', ') }) : t('social.garrison.orders.none', 'These orders do nothing against the blight yet.');
 }
 
 export function createSocialPanel({ social, send = null, mail = null, guild = null, territory = () => null, garrison = () => null, farms = () => null, keepLetter = null, journey = () => null, canLead = () => false, canOpen = () => true, onOpen = null, onClose = null, above = () => false, overlay = overlayOpen, doc = document, win = globalThis, touch = isTouchDevice(), itemCard = ITEM_CARD, dock = chatDock() } = {}) {
@@ -1350,7 +1372,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       }
       out.push(personRow({ name: `${townName(gv.mapId)}: ${gv.total} of ${gv.max} soldiers`, sub: gv.days == null ? t('social.guild.nothingToFeed', 'Nothing to feed yet.') : `Supplies from the Company Stores last ${gv.days} ${gv.days === 1 ? 'day' : 'days'}.` }));
       for (const tr of TROOPS) {
-        const r = personRow({ name: `${tr.name}: ${gv.troops[tr.key]}`, sub: `${tr.gold.toLocaleString('en-US')} gold each. ${tr.note}. Eats ${Object.entries(tr.upkeep).map(([k, n]) => `${n} ${k}`).join(' and ')} a day.` });
+        const r = personRow({ name: `${tr.name}: ${gv.troops[tr.key]}`, sub: `${troopRoleText(tr.key)} ${tr.gold.toLocaleString('en-US')} gold each. ${tr.note}. Eats ${Object.entries(tr.upkeep).map(([k, n]) => `${n} ${k}`).join(' and ')} a day.` });
         if (mine.command) {
           const acts = rowActs(r);
           for (const n of [1, 5]) {
@@ -1364,10 +1386,11 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       out.push(el('div', 'dfsocial-label', t('social.guild.suppliesInThe', 'Supplies in the Company Stores')));
       out.push(el('div', 'dfsocial-note', SUPPLIES.map((sp) => `${sp.name} ${Number(gv.have?.[sp.key] ?? 0).toLocaleString('en-US')}${gv.upkeep?.[sp.key] ? ` (${gv.upkeep[sp.key]} a day)` : ''}`).join(' · ')));
       const rep = gv.report;
-      if (rep && (rep.deserted || rep.lost || rep.pushed)) {
+      if (rep && (rep.deserted || rep.lost || rep.pushed || rep.saved)) {
         const bits = [];
         if (rep.deserted) bits.push(`${rep.deserted} deserted for want of supplies`);
         if (rep.lost) bits.push(`${rep.lost} fell at the front`);
+        if (rep.saved) bits.push(t('social.garrison.report.saved', 'healers saved {n, number} at the front', { n: rep.saved }));
         if (rep.pushed) bits.push(t('social.guild.theBlightWas', 'the blight was pushed back'));
         out.push(el('div', 'dfsocial-note', `Since the last count: ${bits.join(', ')}.`));
       }
@@ -1388,6 +1411,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
       for (const rt of ROUTES) row(rt.name, () => draft.routes[rt.key], (n) => { draft.routes[rt.key] = Math.max(0, n); });
       row(t('social.guild.toTheFront', 'To the front'), () => draft.march, (n) => { draft.march = Math.max(0, n); });
       out.push(el('div', 'dfsocial-note', `${Math.max(0, gv.total - used())} hold the barracks. Soldiers at the front push Rodney's blight back each day and lose a tenth of their number.`));
+      out.push(el('div', 'dfsocial-note', garrisonOrdersText(gv.troops, draft)));
       if (mine.command) {
         const acts = el('div', 'dfsocial-acts');
         acts.append(btn('Give these orders', { enabled: !g.busy, why: 'a moment', run: () => guildDo(B.orders(which, draft), 'Orders given.', () => { delete d[key]; }) }));

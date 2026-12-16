@@ -39,8 +39,48 @@ export const ROUTE_SHOWN_MAX = 4;
 export const MARCH_PUSH_PER_TEN = 1;
 export const MARCH_PUSH_MAX = 3;
 export const MARCH_LOSS = 0.1;
-export const marchPushPx = (n) => (n > 0 ? BLIGHT_PUSH_PX * Math.min(MARCH_PUSH_MAX, (n / 10) * MARCH_PUSH_PER_TEN) : 0);
-export const marchLoss = (n) => (n > 0 ? Math.max(1, Math.ceil(n * MARCH_LOSS)) : 0);
+
+// Each troop type's role, in one table for tuning (work/L1-garrison-roles.md). push: weight toward the march's
+// push; saves: losses a marching head prevents; reach: px of the town's watch ring per head on patrol; slow: px a
+// day of blight growth held off in the garrison's sector per head on patrol.
+export const TROOP_ROLES = Object.freeze({
+  spear: Object.freeze({ push: 1, saves: 0, reach: 0, slow: 0 }),
+  xbow: Object.freeze({ push: 1, saves: 0, reach: 1, slow: 0 }),
+  knight: Object.freeze({ push: 2, saves: 0, reach: 0, slow: 0 }),
+  mage: Object.freeze({ push: 1, saves: 0, reach: 0, slow: 0.1 }),
+  healer: Object.freeze({ push: 0, saves: 1, reach: 0, slow: 0 }),
+});
+export const PATROL_REACH_MAX = 6;
+export const PATROL_SLOW_MAX = 0.6;
+// The march takes fighters first, healers with them; the patrol takes the rest, crossbows and mages first.
+export const MARCH_ORDER = Object.freeze(['knight', 'spear', 'healer', 'mage', 'xbow']);
+export const PATROL_ORDER = Object.freeze(['xbow', 'mage', 'spear', 'knight', 'healer']);
+export const LOSS_ORDER = Object.freeze(['spear', 'xbow', 'mage', 'knight', 'healer']);
+
+const take = (pool, order, n) => {
+  const mix = troopsOf({});
+  let left = Math.max(0, Math.floor(Number(n) || 0));
+  for (const k of order) { const m = Math.min(pool[k], left); mix[k] = m; pool[k] -= m; left -= m; }
+  return mix;
+};
+/** Which heads march when `n` are ordered to the front. */
+export const marchMix = (troops, n) => take(troopsOf(troops), MARCH_ORDER, n);
+/** Which heads walk the routes: the ones the march leaves, crossbows and mages first. */
+export function patrolMix(troops, orders) {
+  const o = ordersOf(orders);
+  const pool = troopsOf(troops);
+  take(pool, MARCH_ORDER, o.march);
+  return take(pool, PATROL_ORDER, ROUTE_KEYS.reduce((a, k) => a + o.routes[k], 0));
+}
+// A bare number is an all-spear march, the rule before roles.
+const mixOf = (m) => (typeof m === 'number' ? troopsOf({ spear: m }) : troopsOf(m));
+const roleSum = (mix, field) => TROOP_KEYS.reduce((a, k) => a + mix[k] * TROOP_ROLES[k][field], 0);
+export const marchPushPx = (m) => { const w = roleSum(mixOf(m), 'push'); return w > 0 ? BLIGHT_PUSH_PX * Math.min(MARCH_PUSH_MAX, (w / 10) * MARCH_PUSH_PER_TEN) : 0; };
+const marchLossBase = (mix) => { const n = troopTotal(mix); return n > 0 ? Math.max(1, Math.ceil(n * MARCH_LOSS)) : 0; };
+export const marchSaved = (m) => { const mix = mixOf(m); return Math.min(marchLossBase(mix), roleSum(mix, 'saves')); };
+export const marchLoss = (m) => { const mix = mixOf(m); return marchLossBase(mix) - marchSaved(mix); };
+export const patrolReachPx = (troops, orders) => Math.min(PATROL_REACH_MAX, roleSum(patrolMix(troops, orders), 'reach'));
+export const patrolSlowPx = (troops, orders) => Math.min(PATROL_SLOW_MAX, Math.round(roleSum(patrolMix(troops, orders), 'slow') * 100) / 100);
 
 export const GARRISON_DAYS_MAX = 14;
 
@@ -66,10 +106,13 @@ export function garrisonDay(troops, have, march = 0) {
     if (!out[t.key]) continue;
     if (Object.keys(t.upkeep).some((s) => short[s])) { const d = Math.ceil(out[t.key] / 2); out[t.key] -= d; deserted += d; }
   }
-  let lost = Math.min(marchLoss(march), troopTotal(out));
+  // The march is drawn from the soldiers who stayed; its dead come from the march, spearmen first.
+  const mix = marchMix(out, march);
+  const pushPx = marchPushPx(mix), saved = marchSaved(mix);
+  let lost = marchLoss(mix);
   const dead = lost;
-  for (const k of TROOP_KEYS) { const n = Math.min(out[k], lost); out[k] -= n; lost -= n; if (!lost) break; }
-  return { eaten, troops: out, deserted, lost: dead };
+  for (const k of LOSS_ORDER) { const n = Math.min(mix[k], lost); out[k] -= n; lost -= n; if (!lost) break; }
+  return { eaten, troops: out, deserted, lost: dead, marched: troopTotal(mix), pushPx, saved };
 }
 
 export function ordersFit(orders, total) {

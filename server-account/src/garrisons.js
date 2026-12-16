@@ -9,7 +9,7 @@ import { BLIGHT_SECTORS } from '../../src/net/blightLaw.js';
 import { keptWorld, dropWorld } from './worldCache.js';
 import {
   GARRISON_MAX, RECRUIT_MAX, GARRISON_DAYS_MAX, troopOf, troopsOf, troopTotal, ordersOf, orderedTotal, ordersFit,
-  garrisonDay, supplyOf, upkeepOf, supplyDays, marchPushPx, dismissFit,
+  garrisonDay, supplyOf, upkeepOf, supplyDays, dismissFit, patrolReachPx, patrolSlowPx,
 } from '../../src/net/garrisonLaw.js';
 
 const DAY_S = 86400;
@@ -48,18 +48,14 @@ async function reckon(db, row, nowS) {
   let orders = ordersOf(parse(row.orders));
   const { have, rows } = await storesOf(db, await feedersOf(db, row.owner));
   const left = { ...have }, eaten = { food: 0, ingots: 0, planks: 0, herbs: 0 };
-  let deserted = 0, lost = 0, pushed = 0;
+  let deserted = 0, lost = 0, pushed = 0, saved = 0;
   for (let d = 0; d < days; d++) {
-    const march = orders.march;
-    const r = garrisonDay(troops, left, march);
+    const r = garrisonDay(troops, left, orders.march);
     for (const s of Object.keys(eaten)) { eaten[s] += r.eaten[s]; left[s] -= r.eaten[s]; }
-    deserted += r.deserted; lost += r.lost;
-    if (march > 0 && Number.isSafeInteger(row.sector)) {
-      const px = marchPushPx(march);
-      if (await blightNudge(db, nowS, row.sector, px)) pushed += px;
-    }
+    deserted += r.deserted; lost += r.lost; saved += r.saved;
+    if (r.pushPx > 0 && Number.isSafeInteger(row.sector) && await blightNudge(db, nowS, row.sector, r.pushPx)) pushed += r.pushPx;
     troops = r.troops;
-    orders = ordersFit({ ...orders, march: Math.max(0, march - r.lost) }, troopTotal(troops));
+    orders = ordersFit({ ...orders, march: Math.max(0, r.marched - r.lost) }, troopTotal(troops));
   }
   const take = [];
   for (const s of Object.keys(eaten)) {
@@ -68,7 +64,7 @@ async function reckon(db, row, nowS) {
   }
   const stmts = take.map(([rid, k]) => db.prepare("UPDATE guild_prof_stores SET qty = qty - ?2, moved_by = 'Garrison', moved_at = ?3 WHERE rowid = ?1 AND qty >= ?2").bind(rid, k, nowS));
   if (take.length) stmts.push(db.prepare(`DELETE FROM guild_prof_stores WHERE qty = 0 AND rowid IN (${take.map(() => '?').join(',')})`).bind(...take.map((t) => t[0])));
-  const report = { days, eaten, deserted, lost, pushed: Math.round(pushed * 10) / 10 };
+  const report = { days, eaten, deserted, lost, pushed: Math.round(pushed * 10) / 10, saved, reach: patrolReachPx(troops, orders), slow: patrolSlowPx(troops, orders) };
   stmts.push(db.prepare('UPDATE garrisons SET troops = ?2, orders = ?3, report = ?4 WHERE owner = ?1').bind(row.owner, JSON.stringify(troops), JSON.stringify(orders), JSON.stringify(report)));
   await db.batch(stmts);
   return { ...row, day: today, troops: JSON.stringify(troops), orders: JSON.stringify(orders), report: JSON.stringify(report) };
@@ -98,6 +94,7 @@ async function viewOf(db, row, place, kind) {
   return {
     kind, mapId: place.mapId, region: place.region, max: GARRISON_MAX[kind], troops, orders, total: troopTotal(troops),
     have, upkeep: upkeepOf(troops), days: Number.isFinite(days) ? days : null, report: row?.report ? parse(row.report) : null,
+    reach: patrolReachPx(troops, orders), slow: patrolSlowPx(troops, orders),
     sector: row?.sector ?? null,
   };
 }
@@ -120,8 +117,8 @@ export async function garrisonsRead({ db, nowS }, player, { character } = {}) {
       const o = hallOf.get(r.owner) ?? charterOf.get(r.owner);
       if (!o) continue;
       const arms = heraldryOfRow(o.heraldry);
-      const orders = ordersOf(parse(r.orders));
-      list.push({ owner: r.owner, kind: kindOf(r.owner), mapId: Number(o.map_id), tag: o.tag ?? null, name: o.name ?? null, field: arms?.field ?? null, border: arms?.border ?? null, routes: orders.routes, march: orders.march, sector: Number.isSafeInteger(r.sector) ? r.sector : null });
+      const orders = ordersOf(parse(r.orders)), troops = troopsOf(parse(r.troops));
+      list.push({ reach: patrolReachPx(troops, orders), owner: r.owner, kind: kindOf(r.owner), mapId: Number(o.map_id), tag: o.tag ?? null, name: o.name ?? null, field: arms?.field ?? null, border: arms?.border ?? null, routes: orders.routes, march: orders.march, sector: Number.isSafeInteger(r.sector) ? r.sector : null });
     }
     read = new Map(rows.map((r) => [r.owner, r]));
     return list;

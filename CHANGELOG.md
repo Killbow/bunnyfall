@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-16
+
+- Changed: Each kind of garrison soldier now has its own job. Knights push Rodney's blight back twice as hard as spearmen at the front; healers at the front save one soldier a day from falling but push nothing; crossbowmen on patrol keep the blight out of a ring round the garrison's town (1 step each, up to 6); battlemages on patrol slow the blight's growth in their town's direction. Spearmen stay the cheap soldiers who fall first. The Garrison page says what each type does and what your orders will do each day.
+
 ## 2026-12-15
 
 - Removed: Starfall, the night of falling stars from the Witches' Festival, is retired. It had not run since the festival ended, and now nothing of it is left running. Stars you already hold and any starglass you carry are kept.

@@ -573,7 +573,7 @@ import { createCompanyTerritory } from '../guilds/companyTerritory.js';
 import { createRodneyBlight } from '../guilds/rodneyBlight.js';
 import { createEliteDungeonBook } from '../systems/eliteDungeons/edBook.js'; import { createEliteDungeonFight } from '../systems/eliteDungeons/edFight.js'; import { createEliteDungeonPresence } from './eliteDungeonHost.js';
 import { sectorAngle as blightSectorAngle } from '../net/blightLaw.js';
-import { createGarrisonBook } from '../justice/garrisonBook.js';
+import { createGarrisonBook, garrisonWatches } from '../justice/garrisonBook.js';
 import { createGarrisonPatrols } from '../justice/garrisonPatrols.js';
 import { createFishers } from '../characters/fishers/fishersHost.js';
 import { fishersOn, loadFisherSprite, setFishersHost } from '../characters/fishers/fishersInstall.js';
@@ -7322,6 +7322,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     mask: () => wildMapMask(),
     territory: () => companyTerritory,
     here: () => playerTravelPixel(),
+    watches: () => (isOnlinePage() && garrisonBook ? garrisonWatches(garrisonBook.all(), (id) => _townOfMapId.get(id >>> 0)) : []),
     townPixel: (region, location) => { const loc = maps.getLocation(region, location); return loc?.mapTableData ? longitudeLatitudeToMapPixel(loc.mapTableData.longitude, loc.mapTableData.latitude) : null; },
   });
   setBlightProbe(() => !!rodneyBlight?.here());

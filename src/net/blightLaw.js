@@ -4,6 +4,8 @@ import { territoryFill } from './territoryLaw.js';
 
 export const BLIGHT_SECTORS = 32;
 export const BLIGHT_GROW_PX_DAY = 1.5;
+// Battlemages on patrol slow a sector's growth (garrisonLaw TROOP_ROLES), never below this.
+export const BLIGHT_GROW_MIN_PX_DAY = 0.5;
 export const BLIGHT_EXTRA_START = 4;
 export const BLIGHT_EXTRA_MAX = 90;
 export const BLIGHT_PUSH_PX = 4;
@@ -24,7 +26,8 @@ export function blightExtrasOf(raw) {
   const a = Array.isArray(raw) ? raw : [];
   return Array.from({ length: BLIGHT_SECTORS }, (_, i) => { const n = Number(a[i]); return Number.isFinite(n) ? Math.max(0, Math.min(BLIGHT_EXTRA_MAX, n)) : BLIGHT_EXTRA_START; });
 }
-export const blightGrown = (extras, days) => extras.map((e) => Math.min(BLIGHT_EXTRA_MAX, e + BLIGHT_GROW_PX_DAY * Math.max(0, days)));
+export const blightGrowthAt = (slow, i) => Math.max(BLIGHT_GROW_MIN_PX_DAY, BLIGHT_GROW_PX_DAY - Math.max(0, Number(slow?.[i]) || 0));
+export const blightGrown = (extras, days, slow = null) => extras.map((e, i) => Math.min(BLIGHT_EXTRA_MAX, e + blightGrowthAt(slow, i) * Math.max(0, days)));
 export function blightPushed(extras, s, px = BLIGHT_PUSH_PX) {
   const out = extras.slice();
   const at = (k) => ((k % BLIGHT_SECTORS) + BLIGHT_SECTORS) % BLIGHT_SECTORS;
