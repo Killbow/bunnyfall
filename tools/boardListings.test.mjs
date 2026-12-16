@@ -1,5 +1,5 @@
 // RP9: board notes may be listings, an adventure or an event with an optional start time (src/net/boardLaw.js,
-// server-account/src/board.js, migration 0267). Driven through pinNote and readBoard over every migration in node's SQLite.
+// server-account/src/board.js, migration 0268). Driven through pinNote and readBoard over every migration in node's SQLite.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { d1Sqlite, seedPlayer } from './lib/d1Sqlite.mjs';
