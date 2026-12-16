@@ -72,6 +72,7 @@ import { RP_BODY_BYTES } from '../../src/net/rpProfileLaw.js';
 import { writtenRoutes } from './routes/writtenRoutes.js';   // WRITTEN WORLD
 import { storytellerRoutes } from './routes/storytellerRoutes.js';   // BUNNYFALL RP: storyteller grants and scene beacons
 import { momentRoutes } from './routes/momentRoutes.js';   // BUNNYFALL quest files: shared moments
+import { venueRoutes } from './routes/venueRoutes.js';   // BUNNYFALL RP: venues (venues.js)
 
 const service = {
   async fetch(request, env, said = { parts: '' }, exec = null) {
@@ -365,6 +366,7 @@ const service = {
       { const res = await writtenRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }   // WRITTEN WORLD
       { const res = await storytellerRoutes({ request, env, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
       { const res = await momentRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
+      { const res = await venueRoutes({ request, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
       { const res = await storageRoutes({ request, env, subtle, nowS, origin, url, path, slot, realmSlot, poiPath, ctx, body, who }); if (res !== NEXT) return res; }
 
       return no('method', 405, origin);
