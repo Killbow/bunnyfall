@@ -20,7 +20,7 @@ import { survivalHudChips } from '../systems/survival/status.js';
 import { vampireHudChips, vampireStatus } from '../systems/vampire/vitae.js';
 import { beastStageName } from '../systems/vampire/bloodLaw.js';
 import { noMercyOn } from '../combat/noMercy.js';
-import { statusTiles, afflictionRows, statusGlyphSrc, statRoom, statSide, statPlace, statOverflow, STAT_TILE, STAT_GAP, STAT_METRICS, STAT_SHORT_QUERY, STAT_MIDDLE_CLEAR } from './hudStatus.js';
+import { statusTiles, afflictionRows, statusGlyphSrc, statRoom, statSide, statPlace, statOverflow, STAT_TILE, STAT_GAP, STAT_METRICS, STAT_SHORT_QUERY, STAT_MIDDLE_CLEAR, bundleHarmful } from './hudStatus.js';
 import { sigilRuneTileSrc } from './sigilRune.js';
 import { techniqueGlyphTileSrc } from './techniqueGlyph.js';
 import { liveVampirism } from '../afflictions/racialLive.js';
@@ -72,7 +72,8 @@ import { noteFirstUse } from './tutorials.js';
 import { STEALTH_DETECTED, STEALTH_HIDDEN, stealthIndicatorLabel } from './stealthIndicator.js';
 import { createOpportunistReadout, opportunistView } from './hudOpportunist.js';
 import { createKitReadout, kitsView } from './hudKits.js';
-import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
+import { arrowCountLabel } from './hudArrows.js';
+import { HURT_EDGE } from './hurtEdge.js';
 
 export const HUD_SCALE_MIN = 0.5;
 export const HUD_SCALE_MAX = 2;
@@ -221,24 +222,6 @@ function drawSdMark(sd, playerXZ, heading01) {
   if (!sd || !playerXZ) { if (node.style.display !== 'none') node.style.display = 'none'; return; }
   if (node.style.display === 'none') node.style.display = '';
   const at = Math.min(1, Math.max(0, compassMarkerLerp(sd, playerXZ, heading01)));
-  const l = `${(at * 100).toFixed(1)}%`;
-  if (node.style.left !== l) node.style.left = l;
-}
-
-const starMarkCss = () => 'position:absolute;top:50%;width:11px;height:11px;margin:-6px 0 0 -6px;pointer-events:none;'
-  + `background:${STAR_VIOLET_CSS};clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);`
-  + 'filter:drop-shadow(0 0 4px rgba(185,162,255,0.9))';
-function drawStarMark(st, playerXZ, heading01) {
-  if (!parts.starMark) {
-    const node = el('i', 'hud-star');
-    node.style.cssText = starMarkCss();
-    parts.compass.append(node);
-    parts.starMark = node;
-  }
-  const node = parts.starMark;
-  if (!st || !playerXZ) { if (node.style.display !== 'none') node.style.display = 'none'; return; }
-  if (node.style.display === 'none') node.style.display = '';
-  const at = Math.min(1, Math.max(0, compassMarkerLerp(st, playerXZ, heading01)));
   const l = `${(at * 100).toFixed(1)}%`;
   if (node.style.left !== l) node.style.left = l;
 }
@@ -400,6 +383,7 @@ export function effectRows(entity) {
       icon: b.icon ?? 0,
       self: !!b.selfCast,
       ally: !!b.ally,
+      harmful: bundleHarmful(b),
       bundleId: b.bundleId,
       endable: canEndBundle(b),
     };
@@ -444,7 +428,8 @@ const clipInset = (node, key, side) => {
   node.style.clipPath = v;
 };
 export { GHOST_HOLD, GHOST_RATE, stepGhost } from './barLoss.js';
-export const LOW_HEALTH_PCT = 25;
+// One low-health line for the HUD bar's pulse and the hurt edge's heartbeat (READ-03).
+export const LOW_HEALTH_PCT = HURT_EDGE.LOW_SHARE * 100;
 const ghosts = {};
 const foeSeen = new WeakMap();
 export const CHUNK_MIN_LOSS = 1.5;
@@ -631,7 +616,10 @@ function build(doc) {
   const opp = createOpportunistReadout(doc);   // short blade seals and afterimages
   const kits = createKitReadout(doc);          // the other weapon families' counters
   const counters = el('div', 'hud-counters');
-  counters.append(opp.el, kits.el);
+  // The arrows left, under the crosshair while the quick diamond is not drawn (hotbar mode, quick slots off).
+  const arrowRead = el('span', 'hud-opp-row hud-arrowcount');
+  arrowRead.style.display = 'none';
+  counters.append(opp.el, kits.el, arrowRead);
   reticle.append(cross, guardBars, centreWord, stealth, counters);
   root.append(reticle);
 
@@ -740,13 +728,13 @@ function build(doc) {
   cells.main.cell.addEventListener('pointerdown', tap(() => { liveOpts.quickSwitchHand?.(); }));
 
   doc.body.append(root);
-  return { root, bottom, bars, compass, marks, detectMarks: [], partyMarks: [], shipMarks: [], nodeMarks: [], boatMarks: [], gateMark: null, archMark: null, serpentMark: null, sdMark: null, starMark: null, questMark: null, trackMark: null, trackWord: null, wayOutMark: null, foe, foeName, foeTraits, foeWard, foeFill, foeGhost, foeChunks, foeBladeFull, foePoise, foePoiseFill, foePoiseWord, magicka, health, fatigue,
+  return { root, bottom, bars, compass, marks, detectMarks: [], partyMarks: [], shipMarks: [], nodeMarks: [], boatMarks: [], gateMark: null, archMark: null, serpentMark: null, sdMark: null, questMark: null, trackMark: null, trackWord: null, wayOutMark: null, foe, foeName, foeTraits, foeWard, foeFill, foeGhost, foeChunks, foeBladeFull, foePoise, foePoiseFill, foePoiseWord, magicka, health, fatigue,
     temp: { el: temp, glyph: tempGlyph, num: tempNum, word: tempWord, mark: tempMark },
     stat, quickCap: cap, quickDiamond: diamond, top,
     renown, renownBox, renownFill, renownGhost, renownNum, adv,
     breath, breathFill, grip, gripFill, gripLabel, vitaeBar, vitaeFill, vitaeLabel, readied, reticle, cross, centreWord, cornerWord,
     stealth, stealthWord, opp, kits,
-    quick, quickCells: cells, quickTags: tags, hotDock, gemDock,
+    quick, quickCells: cells, quickTags: tags, hotDock, gemDock, arrowRead,
     spellChip: { chip: spellChip, tag: spellTag, img: spellGlyph, text: spellText, name: spellName, icon: spellIcon } };
 }
 
@@ -834,7 +822,6 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   drawSerpentMark(opts.serpent ?? null, opts.playerXZ ?? null, heading01);
   drawSdMark(opts.sd ?? null, opts.playerXZ ?? null, heading01);
   drawEventBossMark(opts.eventBoss ?? null, opts.playerXZ ?? null, heading01);
-  drawStarMark(opts.star ?? null, opts.playerXZ ?? null, heading01);
   drawQuestMark(opts.quest ?? null, opts.playerXZ ?? null, heading01);
   drawTrackMark(opts.track ?? null, opts.playerXZ ?? null, heading01);
   drawWayOutMark(opts.wayOut ?? null, opts.playerXZ ?? null, heading01);
@@ -1378,11 +1365,13 @@ function drawQuickslots(vitals, opts) {
   }
   // Above the early return: the caption keeps the spell chip when the diamond is off.
   drawSpellChip(view, tags.spell);
+  drawArrowRead(view.main ? arrowCountLabel(vitals, opts.weaponSheathed ?? false) : null, off || hb);
   if (off || hb) return;
   const pct = (c) => (Number.isFinite(c) ? String(Math.round(c)) : '');
   const m = view.main, o = view.off;
+  const arrows = m ? arrowCountLabel(vitals, opts.weaponSheathed ?? false) : null;
   const sig = [
-    m ? `${m.name}|${pct(m.condition)}|${m.sheathed ? 1 : 0}` : '',
+    m ? `${m.name}|${pct(m.condition)}|${m.sheathed ? 1 : 0}|${arrows?.text ?? ''}${arrows?.conjured ? 'c' : ''}` : '',
     `${o.kind}|${o.name ?? ''}|${pct(o.condition)}|${o.item ? 1 : 0}`,
     ...['c1', 'c2'].map((k) => (view[k] ? `${view[k].name}|${view[k].count}` : '')),
     ...['main', 'off', 'c1', 'c2'].map((k) => tagKey(tags[k])),
@@ -1395,8 +1384,9 @@ function drawQuickslots(vitals, opts) {
 
   quickCell(parts.quickCells.main, 'main', {
     item: m?.item ?? null, name: m?.name ?? null, condition: m ? m.condition : null,
-    socket: !m, sheathed: !!m?.sheathed, ghost: false, count: null,
+    socket: !m, sheathed: !!m?.sheathed, ghost: false, count: arrows ? arrows.text : null,
   });
+  if (last.qarrowsConj !== !!arrows?.conjured) { last.qarrowsConj = !!arrows?.conjured; parts.quickCells.main.count.classList.toggle('conjured', !!arrows?.conjured); }
   quickCell(parts.quickCells.off, 'off', {
     item: o.item, name: o.name, condition: o.condition,
     socket: o.kind === 'empty', sheathed: false, ghost: o.kind === 'swap' && !o.item && !o.bare, count: null,
@@ -1459,6 +1449,15 @@ const setPowerChips = (vitals) => {
 let _techChips = null;
 export function setHudTechniqueChips(fn) { _techChips = typeof fn === 'function' ? fn : null; }
 const techniqueChips = (vitals) => { try { return _techChips?.(vitals) ?? []; } catch { return []; } };
+
+function drawArrowRead(arrows, shown) {
+  const text = shown && arrows ? t('hud.arrowsLeft', '{n} arrows', { n: arrows.text }) : '';
+  if (last.arrowRead === `${text}|${arrows?.conjured ? 1 : 0}`) return;
+  last.arrowRead = `${text}|${arrows?.conjured ? 1 : 0}`;
+  parts.arrowRead.textContent = text;
+  parts.arrowRead.style.display = text ? '' : 'none';
+  parts.arrowRead.classList.toggle('conjured', !!arrows?.conjured);
+}
 
 function quickCell(part, slot, s) {
   const cls = part.cell.classList;

@@ -16,12 +16,12 @@ import { setMidScreenText } from '../../ui/midScreenText.js';
 import { eventNotice } from '../../worldEvents/eventNotices.js';
 import { setEventGround } from '../../worldEvents/eventGround.js';
 import {
-  StarfallPassRenderer, STARFALL_PROGRAMS, streakAt, skyClamp, shockRingAt, STAR_TRAIL_M, STAR_HEAD_W, STAR_FLASH_W, STAR_FLASH_MS,
+  FallPassRenderer, FALL_PROGRAMS, streakAt, skyClamp, shockRingAt, STAR_TRAIL_M, STAR_HEAD_W, STAR_FLASH_W, STAR_FLASH_MS,
   STAR_RING_WIDTH_M,
-} from '../../render/starfall/starfallPass.js';
+} from '../../render/engineFall/fallPass.js';
 import { warmPrograms } from '../../render/warmPrograms.js';
 import { startPrograms } from '../../render/glProgram.js';
-import { playStarSound, starHeardAfterMs } from '../starfall/starSounds.js';
+import { playStarSound, starHeardAfterMs } from './engineSounds.js';
 import { drawEngineTracker, destroyEngineTracker } from '../../ui/engineFall/engineTracker.js';
 import { createEngineCrater } from './engineCrater.js';
 import { createEngineWaves } from './engineWaves.js';
@@ -101,13 +101,13 @@ export function createEngineFallHost(host) {
   function ensurePass() {
     if (pass || passTried || !renderer?.gl) return;
     passTried = true;
-    try { pass = new StarfallPassRenderer(renderer.gl); } catch (e) { console.warn('[ef] the sky pass would not build', e?.message ?? e); }
+    try { pass = new FallPassRenderer(renderer.gl); } catch (e) { console.warn('[ef] the sky pass would not build', e?.message ?? e); }
   }
   function warmPass() {
     if (pass || passTried || passWarming || !renderer?.gl) return;
     if (!globalThis.requestIdleCallback) { ensurePass(); return; }
     passWarming = true;
-    void warmPrograms([{ start: () => startPrograms(renderer.gl, STARFALL_PROGRAMS), run: ensurePass, need: () => !pass && !passTried }]);
+    void warmPrograms([{ start: () => startPrograms(renderer.gl, FALL_PROGRAMS), run: ensurePass, need: () => !pass && !passTried }]);
   }
 
   const newFall = (n) => ({
@@ -148,7 +148,6 @@ export function createEngineFallHost(host) {
   }
   function avoidList() {
     const out = [];
-    try { for (const s of host.starfall?.starClears?.() ?? NONE) out.push({ px: s.px, py: s.py }); } catch { }
     const sp = host.serpentSite?.() ?? null;
     if (sp && Number.isFinite(sp.px) && Number.isFinite(sp.py)) out.push({ px: sp.px, py: sp.py });
     return out;

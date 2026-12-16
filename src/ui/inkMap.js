@@ -22,7 +22,6 @@ import { wheelPath } from './carriageWheel.js';
 import { paintVendorMark } from './vendorMapMark.js';
 import { paintWagonMark } from './wagonMapMark.js';
 import { seatMapMark, SEAT_RING_SIEGE } from '../net/townSeatLaw.js';
-import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
 import { riverMapChains } from '../world/riverMap.js';
 
 export const INK_RGB = Object.freeze([58, 40, 22]);
@@ -784,7 +783,6 @@ export function paintInkOverlay(ctx, view, opts) {
     ctx.restore();
   }
   for (const m of opts.raids ?? []) if (visible(m.x, m.y)) paintRaidMark(ctx, view, m, pulse);
-  for (const m of opts.stars ?? []) if (visible(m.x, m.y)) paintStarMark(ctx, view, m, pulse);
   for (const m of opts.engines ?? []) if (visible(m.x, m.y)) paintEngineMark(ctx, view, m, toPaper, { line: PEN.line, pulse });
   for (const m of opts.festivals ?? []) if (visible(m.x, m.y)) paintFestivalMark(ctx, view, m, pulse);
   for (const m of opts.quests ?? []) if (visible(m.x, m.y)) paintQuestMark(ctx, view, m);
@@ -929,25 +927,6 @@ export function paintRaidMark(ctx, view, m, pulse = 0) {
   ctx.moveTo(x + s, cy - s); ctx.lineTo(x - s, cy + s);
   ctx.moveTo(x + h - g, cy + h + g); ctx.lineTo(x + h + g, cy + h - g);
   ctx.moveTo(x - h - g, cy + h - g); ctx.lineTo(x - h + g, cy + h + g);
-  ctx.stroke();
-  ctx.restore();
-}
-
-export function paintStarMark(ctx, view, m, pulse = 0) {
-  const [x, y] = toPaper(view, m.x, m.y);
-  const r = 7, w = 2.2;
-  ctx.save();
-  ctx.setLineDash([]);
-  ctx.strokeStyle = STAR_VIOLET_CSS;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.arc(x, y, 10 + pulse * 2, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x, y - r); ctx.lineTo(x + w, y - w); ctx.lineTo(x + r, y); ctx.lineTo(x + w, y + w);
-  ctx.lineTo(x, y + r); ctx.lineTo(x - w, y + w); ctx.lineTo(x - r, y); ctx.lineTo(x - w, y - w); ctx.closePath();
-  ctx.fillStyle = STAR_VIOLET_CSS;
-  ctx.fill();
-  ctx.strokeStyle = PEN.line;
-  ctx.lineWidth = 1;
   ctx.stroke();
   ctx.restore();
 }

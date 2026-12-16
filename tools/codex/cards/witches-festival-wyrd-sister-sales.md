@@ -29,7 +29,7 @@ replacesBible:
 related:
   - witches-festival-overview
   - questlines-service-claims-titles-and-weir-key
-  - starfall-overview
+  - starfall-retired
   - market-vendors-and-professions
 invariants:
   - "Every `/v1/festival/buy` purchase runs a guarded `UPDATE` on `players` that deducts `price` only when `fest_cakes >= price` (and, for account unlock wares, only when `fest_wares` does not already contain the ware), inserting a `fest_sales` row in the same D1 batch."

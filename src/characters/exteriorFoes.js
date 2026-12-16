@@ -8,7 +8,7 @@ import { cromwarkBlightEliteChance, cromwarkBlightLoot } from '../world/wild/cro
 import { CROMWARK_WARDKEEPER, CROMWARK_WARD_HP, CROMWARK_WARD_GLOW, CROMWARK_WARDED_GLOW, cromwarkWardSource } from '../world/wild/cromwarkWards.js';
 import { createCromwarkCombat } from '../world/wild/cromwarkCombat.js';
 import { applyMotion } from '../bestiary/motion.js';
-import { cromwarkPeace } from '../world/wild/cromwark.js';
+import { cromwarkPeace, CROMWARK_ENCOUNTER_CAP } from '../world/wild/cromwark.js';
 import { blightFoeTint, CROMWARK_FOE_TINT } from '../world/wild/cromwark.js';
 import { ENEMY_BASICS, enemyEntityType, isClassEnemyId } from './enemyBasics.js';
 import { setupFoeLook } from './foeLook.js';
@@ -36,6 +36,7 @@ import { feudRevealWeak, feudWeakBlow } from '../revenants/feudLedger.js';
 import { lastStandGlint, lastStandSize, pyreSpell, bandMembers, bandName, bandWord, BAND_SCATTER_S, BAND_SPACING, RALLY_KIN, ROUT, feudWire, feudFromWire, puppetBandName, puppetRevenantBlows, SIG } from '../revenants/revenantFeud.js';
 import { runTargetMachine, boutGate, isPlayerTarget, isLocalPlayerTarget, isPeerTarget, resetAllyTeamOnPlayerAttack, PLAYER_TARGET, PEER_CAST_TARGET, targetAimPoint, enemyArrowOrigin, enemyTransformPoint, arrowAimDirection, wireRecipient, bumpAtkCount, staticTeamOf } from './enemyTargets.js';
 import { CAPSULE_HEIGHT } from '../player/motor.js';
+import { meleeSight } from '../combat/meleeSight.js';
 import { SOUND, hitSoundFor, ENEMY_HIT_VOLUME } from '../audio/soundClips.js';
 import { EnemyCaster, castEnemySpell, hasMagickaToCast, MIN_RANGED_DISTANCE, MAX_RANGED_DISTANCE } from './enemyCasting.js';
 import { assignEnemySpells, SPELL_CAST_SOUND } from './enemySpells.js';
@@ -133,7 +134,7 @@ import { applyFoeFallDamage, foeFrameSpeedDivisor } from './foeFall.js';
 export const PEER_HIT_DMG_MAX = 10000;
 export const MAX_ACTIVE_ENCOUNTER_FOES = 8;
 export const WILD_PACK_MULT = 4;
-export const encounterCap = () => (wildHere() && !cromwarkPeace(wildZoneKind()) ? MAX_ACTIVE_ENCOUNTER_FOES * WILD_PACK_MULT : wildHere() && cromwarkPeace(wildZoneKind()) ? 25 : MAX_ACTIVE_ENCOUNTER_FOES);
+export const encounterCap = () => (wildHere() && !cromwarkPeace(wildZoneKind()) ? MAX_ACTIVE_ENCOUNTER_FOES * WILD_PACK_MULT : wildHere() && cromwarkPeace(wildZoneKind()) ? CROMWARK_ENCOUNTER_CAP : MAX_ACTIVE_ENCOUNTER_FOES);
 export const DEEP_PUPPETS_MAX = 32;
 const validDeepIds = (dz) => new Set(Array.isArray(dz) ? dz.slice(0, CELL_FRAME_RECORDS_MAX).filter((i) => Number.isInteger(i) && i >= 0 && i <= FOE_SEQ_MAX) : []);
 export const QUEST_PUPPETS_MAX = 24;
@@ -1190,12 +1191,8 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     const live = dropFateHeld(foes.filter((f) => !f.dead && !sparedBySwing(f)));
     if (!live.length) return false;
     const canSee = (f) => {
-      const c = [f.ai.feet[0], f.ai.feet[1] + (f.ai.height ?? CAPSULE_HEIGHT) / 2, f.ai.feet[2]];
-      const dx = c[0] - eye[0], dy = c[1] - eye[1], dz = c[2] - eye[2];
-      const dist = Math.hypot(dx, dy, dz);
-      const l = dist || 1;
-      const hit = collider.raycast(eye, [dx / l, dy / l, dz / l], dist);
-      return { dist, inView: inViewFn ? inViewFn(c) : false, losClear: !Number.isFinite(hit) || hit >= dist - 1e-3 };
+      const h = f.ai.height ?? CAPSULE_HEIGHT;
+      return meleeSight(eye, [f.ai.feet[0], f.ai.feet[1] + h / 2, f.ai.feet[2]], { height: h, inView: inViewFn, raycast: (o, d, m) => collider.raycast(o, d, m) });
     };
     let any = false;
     if (!swing?.voiced) {

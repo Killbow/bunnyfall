@@ -253,7 +253,6 @@ export function createOnlineSessionWorld(shared) {
     shared.online.onSerpent = (w) => { if (w?.k === 'bd') shared.serpentHost?.wrecked?.(w); else shared.serpentLink?.word(w); };
     shared.online.onRaid = (f, room) => raidRelayWord(f, room);
     shared.online.onRite = (w) => shared.riteHost?.onBroken(w);
-    shared.online.onStar = (w) => shared.starfall?.onStar(w);
     shared.online.onGrant = (g) => grants.answer(g);
     shared.online.onWatch = (r) => { seatBook?.keepWatch(r); motherlodeBook?.watch(r); townEcon.keepWatch(r); };
     if (seatBook) {
@@ -376,7 +375,7 @@ export function createOnlineSessionWorld(shared) {
       if (tab.room === SOCIAL_ROOM) link.onGate = (g) => shared.gateLink?.word(g);
       if (tab.room === SOCIAL_ROOM) link.onEg = (w, room) => shared.egClient?.word(w, room);
       if (tab.room === SOCIAL_ROOM) link.onSerpent = (w) => shared.serpentLink?.word(w);
-      if (tab.room === SOCIAL_ROOM) { link.onRite = (w) => shared.riteHost?.onBroken(w); link.onStar = (w) => shared.starfall?.onStar(w); }
+      if (tab.room === SOCIAL_ROOM) { link.onRite = (w) => shared.riteHost?.onBroken(w); }
       if (tab.room === SOCIAL_ROOM) link.onSd = (w) => shared.sdHost?.heard(w);
       if (tab.room === SOCIAL_ROOM) link.onKetch = (w) => shared.ketch?.word(w);
       if (tab.room === SOCIAL_ROOM) link.onSdReceipt = (r, room) => { shared.sdClaims?.add(r); shared.sdSpoilsReceipt(r, room); };

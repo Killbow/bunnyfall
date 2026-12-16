@@ -1,5 +1,5 @@
 import { NAME_FULL_MAX, fittingName } from '../characters/names.js';
-import { rollStats, rollSkills, STAT_KEYS_ORDER, statTotal, spellPoints, spellPointMultiplier } from '../characters/chargen.js';
+import { rollStats, rollSkills, STAT_KEYS_ORDER, statTotal, spellPoints, spellPointMultiplier, spendPoolLowest } from '../characters/chargen.js';
 import { QUESTION_COUNT, NO_CLASS_INDEX, displayQuestion, pickQuestionIndices, answerWeightIndex, resolveClassIndex } from '../characters/classQuestions.js';
 
 const QANIM_STUCK_MIN_MS = 2000;
@@ -756,6 +756,21 @@ export class ChargenFlow {
       : statDown(this.stats[key], this.rolledStats[key], pool);
     this.stats[key] = r.working;
     this._setStatPool(r.pool);
+  }
+
+  // "Spend for me" (UX-05): the points left go one at a time to the lowest value, the rule level-ups use.
+  spendForMe() {
+    if (this.state === 'skills') {
+      for (const [group, ids] of this.skillRows()) {
+        spendPoolLowest(this.skills, ids, this.pools[group] ?? 0);
+        this.pools[group] = 0;
+      }
+      return true;
+    }
+    if ((this.state !== 'stats' && this.state !== 'summary') || !this.stats) return false;
+    spendPoolLowest(this.stats, STAT_KEYS_ORDER, this._statPool());
+    this._setStatPool(0);
+    return true;
   }
 
   get statTotalNow() { return statTotal(this.stats); }

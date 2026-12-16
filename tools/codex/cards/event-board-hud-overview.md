@@ -13,8 +13,6 @@ files:
   - src/scenes/world.js
   - src/ui/hud.js
   - src/worldEvents/eventTimers.js
-  - src/systems/starfall/starfallClient.js
-  - src/net/starfall/starfallLaw.js
   - src/worldEvents/raidingParties.js
   - src/ui/eventMapMarks.js
 routes: []
@@ -25,7 +23,7 @@ related:
   - event-board-plate-layout-and-filters
   - event-board-notice-door-and-news-toasts
   - world-events-and-signed-receipts
-  - starfall-overview
+  - starfall-retired
   - raiding-parties-overview
 invariants:
   - "`eventBoardModel` reads the same source as the Timers window (`eventTimerRows`). It keeps only shared events that are live or start within `EVENT_SOON_MS` (15 min). Live rows come first, by least time left; coming rows follow, by soonest start."
@@ -52,4 +50,4 @@ tags:
 
 - **Shared-Event Source and Ordering:** `eventBoardModel` reads `eventTimerRows` (`src/worldEvents/eventTimers.js`) via the `timersSource` callback seated exclusively by `src/scenes/world.js` (`seatEventBoard`). It filters for shared events (`EVENT_KINDS` in `src/mods/features.js`: `gate`, `serpent`, `super`, `star`, `raid`, and news-only `festival`) that are active or start within `EVENT_SOON_MS` (`15` min, also passed to `raidTimerList` as look-ahead in `src/worldEvents/raidingParties.js`). Live rows sort first by shortest remaining duration, followed by upcoming rows sorted by earliest start.
 - **Host Wiring and Toggle Key:** `drawEventBoard` runs from `drawHud` in `src/ui/hud.js` and hides alongside `hideHudTextSurfaces`. The rebindable `EventBoard` action (`src/ui/eventBoardKey.js`, `Equal` by default) is checked before the enabled guard so players can toggle the `eventBoard` preference back on. Removing the `events` piece in the Enhanced Plus HUD editor also disables the plate.
-- **Distance Readouts and Starfall Lead Time:** Rows display distance and compass bearing rather than travel time (`src/ui/eventMapMarks.js`). `src/systems/starfall/starfallClient.js` and `src/net/starfall/starfallLaw.js` reveal each star's target town and map pixel at `STAR_WARN_MS` (`10` min) before impact instead of waiting for `STAR_OMEN_MS` (`90` s). Recurrence rates remain three stars per festival hour, about 22 raids per two-hour day, and one gate per game day.
+- **Distance Readouts and Starfall Lead Time:** Rows display distance and compass bearing rather than travel time (`src/ui/eventMapMarks.js`). Starfall (retired) and Starfall (retired) reveal each star's target town and map pixel at `STAR_WARN_MS` (`10` min) before impact instead of waiting for `STAR_OMEN_MS` (`90` s). Recurrence rates remain three stars per festival hour, about 22 raids per two-hour day, and one gate per game day.

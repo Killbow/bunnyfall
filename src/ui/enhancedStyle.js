@@ -9,7 +9,6 @@ import { pageHas } from '../platform/pageQuery.js';
 import { paceControlsCss } from './travelPaceControls.js';
 import { SERPENT_RING_MAP_CSS } from './serpentMapMark.js';
 import { SD_RING_MAP_CSS } from './sdMapMark.js';
-import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
 import { EG_ARCH_RING_CSS } from './eliteGates/egArchMapMark.js';
 import { heraldCss } from '../net/herald/heraldCard.js';
 import { TIER_MARKS, tierMarkCss } from './lootTierMarks.js';
@@ -2736,7 +2735,7 @@ ${SUPPORT_MARKS_CSS}
    10px above the title of a live row (its clock three lines tall with the "Now") and 11px above a one-line row's */
 .px-timerswin .tm-name::before { content: '\\25c6'; position: absolute; left: -14px; top: 50%; transform: translateY(-50%); font-size: 9px;
   line-height: 1; color: var(--tm-kind, var(--ui-text-dim)); }
-.px-timerswin .tm-gate { --tm-kind: ${heraldCss('gate')}; } .px-timerswin .tm-serpent { --tm-kind: ${SERPENT_RING_MAP_CSS}; } .px-timerswin .tm-super { --tm-kind: ${SD_RING_MAP_CSS}; } .px-timerswin .tm-star { --tm-kind: ${STAR_VIOLET_CSS}; } .px-timerswin .tm-engine { --tm-kind: #ff5a3c; } .px-timerswin .tm-ketch { --tm-kind: ${heraldCss('ketch')}; } .px-timerswin .tm-raid { --tm-kind: #f2c46b; } .px-timerswin .tm-battle { --tm-kind: #d98074; }
+.px-timerswin .tm-gate { --tm-kind: ${heraldCss('gate')}; } .px-timerswin .tm-serpent { --tm-kind: ${SERPENT_RING_MAP_CSS}; } .px-timerswin .tm-super { --tm-kind: ${SD_RING_MAP_CSS}; } .px-timerswin .tm-engine { --tm-kind: #ff5a3c; } .px-timerswin .tm-ketch { --tm-kind: ${heraldCss('ketch')}; } .px-timerswin .tm-raid { --tm-kind: #f2c46b; } .px-timerswin .tm-battle { --tm-kind: #d98074; }
 .px-timerswin .tm-seat { --tm-kind: #c08a3e; } .px-timerswin .tm-reset { --tm-kind: #85a8a1; } .px-timerswin .tm-elite { --tm-kind: ${EG_ARCH_RING_CSS}; }
 .px-timerswin .tm-row.live { background: color-mix(in srgb, var(--ui-accent) 8%, transparent); }
 .px-timerswin .tm-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -2883,7 +2882,7 @@ ${SUPPORT_MARKS_CSS}
 .px-seasonwin .sb-title { margin: 0; font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ui-text); }
 .px-seasonwin .sb-empty { margin: 12px 0 0; color: var(--dim); font-size: 13px; }
 .px-seasonwin .sb-section { --sb-accent: #f3cf86; margin-top: 14px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--ui-accent) 35%, transparent); }
-.px-seasonwin .sb-seats { --sb-accent: #c08a3e; } .px-seasonwin .sb-festival { --sb-accent: ${STAR_VIOLET_CSS}; }
+.px-seasonwin .sb-seats { --sb-accent: #c08a3e; } .px-seasonwin .sb-festival { --sb-accent: #b9a2ff; }
 .px-seasonwin .sb-shead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 12px; }   /* AUDIT SEASON-BOOK U7: a narrow screen's clock goes under its title, never squeezes it to a word a line */
 .px-seasonwin .sb-stext { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .px-seasonwin .sb-stitle { margin: 0; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); overflow-wrap: break-word; }
@@ -4147,6 +4146,7 @@ ${paceControlsCss('tview')}
 .hud-qcell.sheathed { opacity: 0.5; }
 .hud-qcell.ghost .hud-qicon, .hud-qcell.ghost .hud-qinit { filter: grayscale(1); opacity: 0.4; }
 .hud-qcell.ghost .hud-qcount { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+.hud-qcount.conjured, .hud-arrowcount.conjured { color: var(--ui-info); }
 .hud-qcell.socket .hud-qframe { background: rgba(125,116,96,0.35); }
 .hud-qcell.socket .hud-qbody, .hud-qcell.socket .hud-qcount { display: none; }
 /* THE TAGS, at the diamond's four outer points: the keyboard key in
@@ -4281,6 +4281,10 @@ ${paceControlsCss('tview')}
    two marks) */
 .hst-cell.buff { --hst-hi: #b9f0c4; --hst-lo: #216b3b; }
 .hst-cell.debuff { --hst-hi: #f2a597; --hst-lo: #8a2820; }
+/* READ-05: a debuff is told by shape as well as colour - a notch cut from the tile's top-left corner. */
+.hst-cell.debuff .hst-tile::before { content: ''; position: absolute; top: -1px; left: -1px; width: 0; height: 0;
+  border-style: solid; border-width: 11px 11px 0 0; border-color: var(--hst-lo) transparent transparent transparent;
+  filter: drop-shadow(1px 1px 0 var(--ui-outline)); pointer-events: none; }
 /* BUFF-END: with the mouse freed a spell the player may end takes the pointer (the HUD stays pointer-transparent
    otherwise) - a right-click ends it; the hover lights its frame the way a pressed button lights */
 .hud-stat.ending .hst-cell { pointer-events: auto; }   /* STATUS-TIPS: with the mouse freed every tile says what it is on a hover */

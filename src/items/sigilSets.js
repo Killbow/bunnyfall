@@ -26,7 +26,8 @@ export const RAMPAGE_SECONDS = 12;
 export const RAMPAGE_STACKS = 3;
 export const UNBROKEN_LESS = 50;
 // Online a magic round is a classic minute, which the shared clock runs every five real seconds.
-export const ROUND_SECONDS = 5;
+export { ROUND_SECONDS } from '../world/clockRate.js';
+import { ROUND_SECONDS } from '../world/clockRate.js';
 export const CLEAVE_METRES = 3;
 export const WRATH_BELOW = 0.3;
 export const NOVA_METRES = 6;

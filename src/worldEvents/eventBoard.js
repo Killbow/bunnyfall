@@ -2,8 +2,6 @@
 import { eventTimerRows } from './eventTimers.js';
 import { PIXEL_M, gateTimes } from '../net/gateLaw.js';
 import { serpentTimes, serpentBossOf } from '../net/serpentLaw.js';
-import { starTimes } from '../net/starfall/starfallLaw.js';
-import { STAR_WARN_MS } from '../systems/starfall/starfallClient.js';
 import { t } from '../ui/textManager.js';
 import { EVENT_KINDS, EVENT_KIND_ORDER } from '../mods/features.js';
 
@@ -117,10 +115,6 @@ function timerRow(r, src) {
     const site = src?.sd?.site, place = src?.sd?.place ?? site?.cityName ?? null, rec = src?.sd?.rec;
     Object.assign(row, { title: EVENT_BOARD_TEXT.superStands(src?.sd?.name || EVENT_KIND_TEXT.super()), detail: EVENT_BOARD_TEXT.superLive(), since: Number.isFinite(rec?.foundAt) ? rec.foundAt : NaN });
     if (r.where && place) { row.where = EVENT_BOARD_TEXT.near(place); row.way = isPixel(site) ? eventWay(src?.pixel, site) : null; }
-  } else if (r.kind === 'star') {
-    const [n, k] = String(r.id).slice(5).split('.').map(Number), T = starTimes(n, k);
-    row.since = r.live ? T.fallAt : T.fallAt - STAR_WARN_MS;
-    row.way = r.where && isPixel(r) ? eventWay(src?.pixel, /** @type {any} */ (r)) : null;
   } else if (r.kind === 'engine') {
     // BUNNYFALL (2026-12-02, engine fall): the row carries its own start and, once the site is named, its pixel
     row.since = Number.isFinite(/** @type {any} */ (r).since) ? /** @type {any} */ (r).since : NaN;

@@ -63,7 +63,7 @@ export function createSceneFrame(shared) {
     npcMarks, offerCrews, offerStreetPerson, onlineHomes, onlineOn, params, peerGrow, peerTorchLights, player, portBodies,
     portFrame, portLightsInto, presenceFrame, reachBlight, reachEvents, regionHubs, renderer, revealMemberGuildHalls, revenantAshoreTick,
     riteHost, riverWater, waterfalls, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
-    snowfall, snowOutside, spyglass, standingHorses, standingHorsesFrame, starfall, state, stillAt, stirRipples,
+    snowfall, snowOutside, spyglass, standingHorses, standingHorsesFrame, state, stillAt, stirRipples,
     streetLook, streetMarkCtx, streetPeople, syncTopics, tamrielLand, topicTree, townEcon, townTalk, trees, tvSeaY,
     walkMode, warmGateVeil, waterOn, wod, worldAddons, worldLightAnimator, yardCull, yardFigureCtx, yards,
   } = shared;
@@ -77,7 +77,6 @@ export function createSceneFrame(shared) {
     pushAll(peerTorchLights());
     pushAll(gatePool?.lights());
     pushAll(riteHost?.lights());
-    pushAll(starfall?.lights());
     pushAll(camps.lights());
     pushAll(landmarkMoods?.lights());
     pushAll(droppedTorches.lights());
@@ -102,7 +101,6 @@ export function createSceneFrame(shared) {
       !params.has('nofoes') && !shared._loading && !shared._teleporting && _mode() === 'exterior' && !gamePaused() && playerEntity.health > 0);
     reachEvents.frame();
     // Stars, deck camps, shipyards, and Hearth Offerings are posed before the lights, which read their lamps.
-    if (_mode() === 'exterior') starfall?.frame();
     if (_mode() === 'exterior') worldAddons.run('exteriorSim', now, dt);
     try { if (_mode() === 'exterior' && !shared._loading) harbourBook.step(now / 1000); } catch (e) { console.warn('[harbours] book', e?.message ?? e); }
     if (_mode() === 'exterior') camps.ride(dt);
@@ -151,7 +149,7 @@ export function createSceneFrame(shared) {
     revenantAshoreTick();
     // The sky color is the exterior frame's; the interior and dungeon frames clear black in worldModes.
     renderer.setClearColor(SKY_CLEAR);
-    renderer.setFlashLight(sky.lightningLight() ?? shared.boltFrame.flash ?? starfall?.flash() ?? null);
+    renderer.setFlashLight(sky.lightningLight() ?? shared.boltFrame.flash ?? null);
     renderer.setWorldViewport(worldViewportRect(_canvasSize().w, _canvasSize().h));
   }
   function frameOpenPhase(now, dt) {
@@ -178,7 +176,6 @@ export function createSceneFrame(shared) {
     cromwark.draw(renderer);
     shared.mines?.draw(renderer);
     getBazaarGothwayHost(shared)?.drawOpaque(now);
-    starfall?.draw(renderer);
     worldAddons.run('exteriorDraw', renderer);
     gatePool?.draw(renderer);
     ketch?.drawSky(renderer);

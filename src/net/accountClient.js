@@ -1315,7 +1315,6 @@ export function accountSerpents({ fetch, storage }) {
 }
 
 export const claimEventReceipt = (io, receipt) => call(io, '/v1/event/claim', { receipt });
-export const claimStarReceipt = (io, receipt, character, name = null, cid = null) => call(io, '/v1/star/claim', { receipt, character, name, ...(cid ? { cid } : {}) });
 
 export const claimEngineReceipt = (io, receipt, cid = null) => call(io, '/v1/engine/claim', { receipt, ...(cid ? { cid } : {}) });
 export const readEngineCinders = (io) => call(io, '/v1/engine/cinders');
@@ -1360,14 +1359,6 @@ export function accountRoyal({ fetch, storage }) {
     read: async () => { const i = io(); return i ? readRoyal(i) : { ok: false, error: 'no-session' }; },
     buy: async (body) => { const i = io(); return i ? buyRoyalTier(i, body) : { ok: false, error: 'no-session' }; },
     homing: async () => { const i = io(); return i ? useHoming(i) : { ok: false, error: 'no-session' }; },
-    me: () => storedSession(storage)?.id ?? null,
-  };
-}
-
-export function accountStars({ fetch, storage }) {
-  const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
-  return {
-    claim: async (receipt, character, name = null, cid = null) => { const i = io(); return i ? claimStarReceipt(i, receipt, character, name, cid) : { ok: false, error: 'no-session' }; },
     me: () => storedSession(storage)?.id ?? null,
   };
 }

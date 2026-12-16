@@ -41,7 +41,6 @@ export const EVENT_KINDS = Object.freeze({
   gate: Object.freeze({ row: true, single: true, get label() { return t('events.kind.gate', 'Dagon\'s Breach'); } }),
   serpent: Object.freeze({ row: true, single: true, get label() { return t('events.kind.serpent', 'Sea Serpent'); } }),
   super: Object.freeze({ row: true, single: true, get label() { return t('events.kind.super', 'Abyss Dungeon'); } }),
-  star: Object.freeze({ row: true, single: false, get label() { return t('events.kind.star', 'Starfall'); } }),
   engine: Object.freeze({ row: true, single: true, get label() { return t('events.kind.engine', 'Engine Fall'); } }),
   raid: Object.freeze({ row: true, single: false, get label() { return t('events.kind.raid', 'Town Raid'); } }),
   festival: Object.freeze({ row: false, single: true, get label() { return t('events.kind.festival', 'Witches\' Festival'); } }),
@@ -1029,8 +1028,8 @@ export const FEATURES = Object.freeze([
     id: 'near-death-warning',
     group: 'interface',
     get title() { return t('features.nearDeathWarning.title', 'Near Death Warning'); },
-    get note() { return t('features.nearDeathWarning.note', 'The screen pulses as your health gets low: slowly below 40%, fast below 20%. On by default in '
-      + 'Daggerfall Unity.'); },
+    get note() { return t('features.nearDeathWarning.note2', 'The screen flickers red when you are hit below 40% health, and below 20% it keeps pulsing slowly '
+      + 'after the flicker. On by default in Daggerfall Unity. Accessibility, Screen flashes softens or stops it.'); },
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['classic']),
     control: Object.freeze({ store: 'settings', key: 'Enhancements/NearDeathWarning' }),

@@ -1,3 +1,5 @@
+import { screenFlashes } from './screenFlashes.js';
+
 export const INJURED_THRESHOLD = 0.4;
 export const WOUNDED_THRESHOLD = 0.2;
 
@@ -98,8 +100,18 @@ export class HudFlickerController {
    * @param {{health:number, maxHealth:number, healthLost:number, dt:number, enabled?:boolean, fadeInProgress?:boolean, parentAlpha?:number, rolls?:Function}} f
    * @returns {number[]|null}
    */
-  nextCycle({ health, maxHealth, healthLost = 0, dt, enabled = true, fadeInProgress = false, parentAlpha = 0, rolls = Math.random }) {
-    if (!enabled || fadeInProgress || parentAlpha > 0.9) return null;
+  nextCycle({ health, maxHealth, healthLost = 0, dt, enabled = true, fadeInProgress = false, parentAlpha = 0, rolls = Math.random, flashes = screenFlashes() }) {
+    if (!enabled || flashes === 'off' || fadeInProgress || parentAlpha > 0.9) return null;
+    // Reduced (READ-03): the fast flicker (about 8.8 Hz) never runs; low health shows the slow one alone.
+    if (flashes === 'reduced') {
+      const c = playerCondition(health, maxHealth);
+      if (c === 'Dead') return null;
+      if (c === 'Normal') { this.backColor = [0, 0, 0, 0]; return this.backColor; }
+      this.slow.isTimedOut = false;
+      this.slow.cycle(dt, rolls);
+      this.backColor = [this.slow.redValue, 0, 0, this.slow.alphaValue];
+      return this.backColor;
+    }
     const condition = playerCondition(health, maxHealth);
     if (healthLost > 0 && this.fast.isTimedOut) this.fast.init();
     if (-healthLost > 0 && condition !== 'Wounded') this.slow.isTimedOut = true;

@@ -8,14 +8,14 @@ import { getPref } from '../../ui/uiPrefs.js';
 import { KINGS_GAMBIT_KEY } from '../../mods/features.js';
 import { modSetting } from '../../mods/modSettings.js';
 import { revenantHeld } from '../../revenants/revenant.js';
-import { starfallRuns } from '../../net/starfall/starfallLaw.js';
 
 export const NEED_CHECKS = Object.freeze({
   lootRarity: () => lootRarityOn(),
   kingsGambit: () => !!getPref(KINGS_GAMBIT_KEY),
   naval: () => getPref('naval') !== false && (() => { try { return modSetting('come-sail-away', 'Enabled') !== false; } catch { return false; } })(),
   renown: () => !revenantHeld(),
-  starfall: (/** @type {number} */ nowMs) => starfallRuns(nowMs),
+  // Starfall is retired (D-6 b): its steps never open, and progress already made is kept.
+  starfall: () => false,
 });
 
 // Step gaps are in the character's game seconds; claim retries are in real milliseconds.

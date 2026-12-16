@@ -2,10 +2,13 @@
 
 ## Every change
 
-1. `npm run check` (lint, host budget, routes, interface check, quests, bestiary, codex, types, build).
-2. The unit tests touching the change, then the full suite: `node --test tools/*.test.mjs`. The suite is not part of
-   `npm run check` yet (roadmap T1). Under parallel load two wall-clock tests can fail (`cavernBudget.test.mjs`,
-   `royalRelay.test.mjs`); rerun them alone before calling it a regression (roadmap T2).
+1. `npm run check` (lint, host budget, routes, interface check, quests, bestiary, codex, types, the full test suite
+   through `npm test`, build). Set `ARENA2_PATH` first or about 35 tests skip. The suite takes about 7 minutes on 4
+   cores; while iterating, run the unit tests touching the change with `node --test tools/<name>.test.mjs`.
+2. Timing tests must survive a loaded or slower machine without going soft.
+   - A test that waits waits for the state it checks, not a count of ticks (`royalRelay`).
+   - A test that times work stretches its ceiling by the yardstick in `tools/lib/workClock.mjs`: a fixed workload run in the same process, on the same clock, before and after the timed work (`cavernBudget` in CPU time, `cavernMesh` on the wall clock). The ceiling only grows by the slowdown measured there and then, so a real regression still fails.
+   - CPU time alone was not enough. Under the full parallel suite it still rose by about 25% (shared cores and caches).
 3. For gameplay changes, a bench check (below) for player-side timing and rules, a browser probe for what the bench
    does not reach, and otherwise the manual check written in the roadmap item.
 

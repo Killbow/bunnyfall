@@ -2161,7 +2161,10 @@ function portRowsInterface({ pause = false } = {}) {
 }
 
 function spireAccessRows() {
-  const motion = prefRow('reducedMotion', t('menu.spire.motion.name', 'Reduced motion'), t('menu.spire.motion.note', 'Windows, menus, and the HUD stop sliding, pulsing, and shaking. Your system’s reduced-motion setting does the same.'));
+  const motion = prefRow('reducedMotion', t('menu.spire.motion.name', 'Reduced motion'), t('menu.spire.motion.note2', 'Windows, menus, and the HUD stop sliding, pulsing, and shaking. The view no longer kicks, sways or shakes when you are hit. Your system’s reduced-motion setting does the same.'));
+  const flashes = choiceRow('screenFlashes', t('menu.access.flashes.name', 'Screen flashes'), t('menu.access.flashes.note', 'The red flash when you are hit, the flicker at low health and the glow at the screen’s edge. Reduced keeps a dim flash and a slow flicker only; Off shows none of them.'),
+    [['full', t('menu.access.flashes.full', 'Full')], ['reduced', t('menu.access.flashes.reduced', 'Reduced')], ['off', t('menu.access.flashes.off', 'Off')]]);
+  if (flashes?.dataset) { flashes.dataset.opt = 'screenFlashes'; flashes.dataset.pref = 'screenFlashes'; }
   const palette = choiceRow('dangerPalette', t('menu.spire.palette.name', 'Danger colors'), t('menu.spire.palette.note', 'Colors used for incoming attack outlines, safe ground, and hazards.'),
     EG_DANGER_PALETTE_KEYS.map((k) => [k, EG_DANGER_PALETTES[k].name]));
   const fill = choiceRow('telegraphFill', t('menu.spire.fill.name', 'Danger fill'), t('menu.spire.fill.note', 'How strongly incoming attack areas are filled in. The outline always stays visible.'),
@@ -2170,7 +2173,7 @@ function spireAccessRows() {
   // BUNNYFALL (2026-12-09, accessible boss mining): systems/mine/widowMining.js
   const timed = prefRow('bossTimingPress', t('menu.access.bossTiming.name', 'One-press boss mining'),
     t('menu.access.bossTiming.note', 'At Vaskarra, mine a stuck part with one well-timed press of the activate key instead of a run of quick strikes. A hit does the same damage, and the ring starts again while she stays stuck.'));
-  return [motion, palette, fill, timed];
+  return [motion, flashes, palette, fill, timed];
 }
 
 export const SKIP_START_VIDEO_NAME = 'Skip start video';
@@ -4277,7 +4280,7 @@ function render() {
 }
 
 const PATCH_LISTS = '.subrail, .opt-filters, .opt-body, .detail, .look-grid';
-const wholeMenu = () => `${currentLocale()}|${getPref('dfmodTextureDetail')}|${getPref('hudScale')}|${getPref('mapScale')}|${getPref('textScale')}`;
+const wholeMenu = () => `${currentLocale()}|${getPref('dfmodTextureDetail')}|${getPref('hudScale')}|${getPref('mapScale')}`;
 let paintedWhole = '';
 /** @type {ResizeObserver | null} */
 let toolsObserver = null;

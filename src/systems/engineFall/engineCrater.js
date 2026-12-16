@@ -1,11 +1,14 @@
 // @ts-check
-// BUNNYFALL (2026-12-02, engine fall): the engine's crater. Starfall's crater (world/starfall/starModel.js) in dark
-// glass and with no thread, placed on its spot, laid on the ground and made solid the way
-// systems/starfall/starfallHost.js does it for a star.
-import { buildStarModel, rimAt, STAR_RIM_H } from '../../world/starfall/starModel.js';
-import { starArt, STAR_ARCHIVE, STAR_DARK_RECORD } from '../../world/starfall/starArt.js';
-import { STAR_RING_SEGS } from '../../render/starfall/starfallPass.js';
-import { STAR_FLOOR_OFFSET, STAR_COARSE_EVERY, STAR_GROUND_EVERY, STAR_GROUND_TOL } from '../starfall/starfallHost.js';
+// BUNNYFALL (2026-12-02, engine fall): the engine's crater (world/engineFall/craterModel.js, once Starfall's) in dark
+// glass and with no thread, placed on its spot, laid on the ground and made solid.
+import { buildStarModel, rimAt, STAR_RIM_H } from '../../world/engineFall/craterModel.js';
+import { starArt, STAR_ARCHIVE, STAR_DARK_RECORD } from '../../world/engineFall/craterArt.js';
+import { STAR_RING_SEGS } from '../../render/engineFall/fallPass.js';
+// How often the crater rereads the ground (frames), the change that rebuilds it, and the floor's depth offset.
+const STAR_GROUND_EVERY = 20;
+const STAR_GROUND_TOL = 0.01;
+const STAR_COARSE_EVERY = 600;
+const STAR_FLOOR_OFFSET = Object.freeze([-1, -4]);
 import { lateSolidsOf } from '../../player/lateSolid.js';
 import { trs } from '../../world/mat4.js';
 

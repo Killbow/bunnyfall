@@ -57,6 +57,6 @@ Each act and the code that says it:
 - `ketch-boarded`, `ketch-cell-banked` (QLSK01, QLSK02): `src/systems/ketch/ketchClient.js`
 - `warden-felled` (QLSK03): `src/net/ketch/ketchClaims.js`
 - `wyrd-met` (QLTF01): `src/homes/witchesHost.js` and `src/systems/festival/festivalClient.js`
-- `star-held`, `heart-star-held` (QLTF01, QLTF03): `src/net/starfall/starClaims.js`
+- `star-held`, `heart-star-held` (QLTF01, QLTF03): Starfall, retired (`starfall-retired`)
 
 The vampire quests start from the game, not the runner: QLVA01 by courier from `src/systems/vampire/vitae.js`, and QLVA02 and QLVA03 from `src/systems/vampire/masquerade.js`.

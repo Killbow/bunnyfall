@@ -16,7 +16,7 @@ export const ACTIONS = Object.freeze([
   'MoveForwards', 'MoveBackwards', 'TurnLeft', 'MoveLeft', 'TurnRight', 'MoveRight',
   'FloatUp', 'FloatDown', 'Jump', 'Crouch', 'Slide', 'Run',
   'Rest', 'Transport', 'StealMode', 'GrabMode', 'InfoMode', 'TalkMode',
-  'CastSpell', 'RecastSpell', 'AbortSpell', 'UseMagicItem',
+  'CastSpell', 'RecastSpell', 'AbortSpell', 'UseMagicItem', 'Abilities',
   'ReadyWeapon', 'SwingWeapon', 'SwitchHand',
   'Status', 'CharacterSheet', 'Inventory',
   'ActivateCenterObject', 'ActivateCursor',
@@ -246,7 +246,7 @@ export const ACTION_GROUPS = Object.freeze([
     ['ShotCycle', 'Shot (aboard)'],
   ]),
   g('Magic', [
-    ['CastSpell', 'Spellbook'], ['RecastSpell', 'Ready the last spell'], ['AbortSpell', 'Drop the readied spell'],
+    ['CastSpell', 'Spellbook'], ['Abilities', t('input.action.abilities', 'Abilities (the Spellbook\u2019s Abilities page)')], ['RecastSpell', 'Ready the last spell'], ['AbortSpell', 'Drop the readied spell'],
     ['UseMagicItem', 'Use magic item'],
     ['Discipline', t('input.action.discipline', 'Vampire Discipline (tap: last, hold: wheel)')],
   ]),

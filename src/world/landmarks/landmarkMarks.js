@@ -5,6 +5,7 @@
 import { registerModSaveData } from '../../saves/modSaveData.js';
 import { TERRAIN_SIZE } from '../terrainSampler.js';
 import { t } from '../../ui/textManager.js';
+import { landmarkLore } from './landmarkLore.js';
 
 export const LANDMARK_VENDOR = 'Landmarks';
 export const LANDMARK_MARK_CSS = '#d8c690';
@@ -74,8 +75,8 @@ export function createLandmarkMapMarks(sites) {
   };
 }
 
-/** What the player sees on reaching one: its name. @param {string} name */
-export const landmarkFoundText = (name) => t('landmarks.found', '{name}', { name });
+/** What the player sees on reaching one: its name, and its line when it has one. @param {string} name @param {string|null} [lore] */
+export const landmarkFoundText = (name, lore = null) => (lore ? t('landmarks.foundLore', '{name}. {lore}', { name, lore }) : t('landmarks.found', '{name}', { name }));
 
 /**
  * The quarter-second check, beside the dungeon finder: the feet's step since the last check against every site.
@@ -95,7 +96,7 @@ export function createLandmarkFinder({ sites, feet, today, say }) {
     last = here;
     if (Math.hypot(here.x - from.x, here.z - from.z) > 20 * TERRAIN_SIZE) return;   // a teleport, not a step
     const s = reachedSite(all.filter((x) => !isMarked(x.id)), from, here);
-    if (s && markLandmark(s.id, today())) say(landmarkFoundText(s.name));
+    if (s && markLandmark(s.id, today())) say(landmarkFoundText(s.name, landmarkLore(s)));
   };
 }
 

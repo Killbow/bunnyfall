@@ -6,6 +6,10 @@ export const TERRITORY_R_MAX = 34;
 export const TERRITORY_YIELD_PCT = 10;
 // Equals RENOWN_XP_REPORT_MAX in renown.js.
 export const TERRITORY_XP_REPORT_MAX = 5_000;
+// Territory from work the account service decides (D-5 a): xp per act, capped per member (account) per UTC day.
+export const WORK_TERRITORY_XP = Object.freeze({ harvest: 40, craft: 60, chore: 80 });
+export const WORK_TERRITORY_DAY_MAX = 600;
+export const WORK_TERRITORY_KEEP_DAYS = 14;
 
 export function territoryStrength(xpByAgo) {
   let s = 0;

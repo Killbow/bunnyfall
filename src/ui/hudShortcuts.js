@@ -15,10 +15,6 @@ export function _resetHudRender() { _renderHud = true; }
 
 export function hudShortcutKey(e, keys = null) {
   if (!e || e.repeat) return false;
-  if (hotkeyHit('LargeHUDToggle', e.code, e, keys)) {
-    setValue('GUI', 'LargeHUD', !getBool('GUI', 'LargeHUD'));
-    return true;
-  }
   if (hotkeyHit('HUDToggle', e.code, e, keys)) {
     toggleHudRender();
     return true;

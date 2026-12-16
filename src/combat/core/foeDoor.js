@@ -12,7 +12,6 @@ import { strikeTraits, attuneBlow } from '../../characters/foeTraitsHost.js';
 import { bossStrike, bossStrikeAt, bossTakeAt, bossClockS } from '../../characters/bossTraits.js';
 import { combatNotesHeard, tellCombatNote } from './combatNotes.js';
 import { damageShieldPool } from '../../characters/playerEntity.js';
-import { STAR_CIRCLE_SHARE } from '../../net/starfall/starfallLaw.js';
 import { cromwarkWardSource, cromwarkWardDamage } from '../../world/wild/cromwarkWards.js';
 import { cromwarkTitanheart, cromwarkTitanDamage } from '../../world/wild/cromwarkRoster.js';
 import { foeTitle } from '../../characters/foeTitle.js';
@@ -156,10 +155,9 @@ function doorWrite(f, damage, o, deps) {
     tell(lost);
     return { damage, healthDamage, whole: _whole };
   }
-  const warded = !_whole && damage > 0 && f.circleWard?.() ? Math.max(1, Math.round(damage * STAR_CIRCLE_SHARE)) : damage;
   // AUDIT 58: the shield pool is the base DecreaseHealth's (DaggerfallEntity.cs:313-328), consulted at the subtraction only
-  const healthDamage = bypassShield ? warded : damageShieldPool(f.entity, warded);
-  if (kind === 'melee' && !_whole && !bypassShield && warded > 0) deps.shieldWords?.(f, healthDamage);
+  const healthDamage = bypassShield ? damage : damageShieldPool(f.entity, damage);
+  if (kind === 'melee' && !_whole && !bypassShield && damage > 0) deps.shieldWords?.(f, healthDamage);
   if (fromPlayer) noteFighter(f, peer ? peerId : PARTY_ME, deps.now());
   if (ally) noteAllyFighter(f, striker, deps.now());
   const loss = toughLoss(f, healthDamage, !bypassShield && !_whole, deps);

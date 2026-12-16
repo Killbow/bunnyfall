@@ -13,7 +13,7 @@ import { RACES } from '../characters/races.js';
 import { previewRacialModifiers, racialGuardDamage, racialGuardKeep } from './abilities/racialIdentity.js';
 // specialAdvantages.js, not rest.js: rest.js imports this file, and the cycle would leave the binding undefined.
 import { SPECIAL_ABILITY_BITS, PROFICIENCY_BITS } from '../characters/specialAdvantages.js';
-import { weaponMinDamage, weaponMaxDamage, weaponSkillUsed, itemMinDamage, itemMaxDamage } from '../characters/weapons.js';
+import { weaponMinDamage, weaponMaxDamage, weaponSkillUsed, itemMinDamage, itemMaxDamage, WEAPON_MATERIAL_MODIFIER } from '../characters/weapons.js';
 import { equipTableOf, lowerCondition, dfuBlowWear, slotForBodyPart, EQUIP_SLOTS, weaponProficiencyFlag } from '../characters/equip.js';
 import { SHIELD_PARTS } from '../items/armorMaterials.js';
 import { clawMetalDamage } from './clawMetal.js';
@@ -86,7 +86,7 @@ export const handToHandMaxDamage = (skill) => Math.floor(handToHandDiceSkill(ski
 export const baseDamageMin = (weapon) => itemMinDamage(weapon);
 export const baseDamageMax = (weapon) => itemMaxDamage(weapon);
 
-export const WEAPON_MATERIAL_MODIFIER = Object.freeze([-1, 0, 0, 1, 2, 3, 3, 4, 5, 6]);
+export { WEAPON_MATERIAL_MODIFIER } from '../characters/weapons.js';
 
 export const STRUCK_BODY_PARTS = Object.freeze([0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6]);
 export const calculateStruckBodyPart = (roll01 = Math.random()) => STRUCK_BODY_PARTS[Math.floor(roll01 * STRUCK_BODY_PARTS.length)];

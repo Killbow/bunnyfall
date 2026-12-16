@@ -18,6 +18,7 @@ import { readVendorMark, VENDOR_LEGEND_TEXT } from '../vendorMapMark.js';
 import { readWagonMark } from '../wagonMapMark.js';
 import { WILD_TEXT } from '../../world/wildZone.js';
 import { RING_KINDS } from './worldMapFx.js';
+import { LANDMARK_MARK_CSS } from '../../world/landmarks/landmarkMarks.js';
 
 /**
  * A pin on the map. `ax`, `ay` (continuous map units) is the exact spot when it is not a pixel's centre.
@@ -26,7 +27,7 @@ import { RING_KINDS } from './worldMapFx.js';
 
 const FEED_RANK = Object.freeze({ raid: 0, engine: 0.5, gate: 1, elite: 1.5, danger: 2, bounty: 2.5, blight: 3, wild: 3.5, fest: 4, rumour: 5, quest: 6, party: 7 });
 /** Pins that stand on the map but are not news, so "Across the Bay" leaves them out. */
-const NOT_NEWS = new Set(['zone', 'shop', 'poi', 'lode', 'wagon']);
+const NOT_NEWS = new Set(['zone', 'shop', 'poi', 'lode', 'wagon', 'landmark']);
 const GATE_DEPS = Object.freeze(['gate', 'serpent', 'sd', 'arch', 'ketch']);
 
 const call = (fn) => { try { return typeof fn === 'function' ? fn() : null; } catch { return null; } };
@@ -76,6 +77,13 @@ export function collectMarks(deps, size) {
   for (const [fn, fallback] of [[deps.vendor, VENDOR_LEGEND_TEXT], [deps.honorLantern, t('worldMap.mark.lantern', 'Wayfarer Lantern')]]) {
     const v = readVendorMark(fn, size); if (!v) continue;
     out.push({ key: `shop:${v.key}`, type: 'shop', px: v.px, py: v.py, title: v.label || fallback, lines: [v.town].filter(Boolean), hot: false });
+  }
+  // WORLD-02: the landmarks reached and the hidden bosses found (bestiary/bossFound.js), as the Held Map paints them.
+  for (const m of call(deps.landmarks) ?? []) {
+    const px = Math.floor(m?.x), py = Math.floor(m?.y); if (!inside(px, py)) continue;
+    const boss = String(m.id ?? '').startsWith('boss:');
+    out.push({ key: `landmark:${m.id ?? m.name}`, type: 'landmark', px, py, ax: m.x, ay: m.y, title: String(m.name ?? ''),
+      lines: [boss ? t('worldMap.mark.bossFound', 'A foe you found') : t('worldMap.mark.landmark', 'A landmark you reached')], hot: false, colour: LANDMARK_MARK_CSS });
   }
   const wg = readWagonMark(deps.wagon, size);
   if (wg) out.push({ key: 'wagon', type: 'wagon', px: wg.px, py: wg.py, title: wg.label, lines: [wg.town, t('worldMap.mark.wagonLine', 'Parked here. A wagon with trade goods cannot be summoned: walk back to it.')].filter(Boolean), hot: false });

@@ -26,7 +26,7 @@ export function createAirFrame(shared) {
     floorRecords, folkStreet, gamePaused, gatePool, grassDensity, grassNormalScratch, grassRecords, groundMeanColour,
     groundPuddles, hallBanners, hazeGl, hcc, heatHaze, jungleFloor, forestFloor, labGrass, lootLines, maps, navalCrew, npcMarks,
     player, playerTravelPixel, raidSmoke, rainCurtains, renderer, riteHost, rockPaint, sand, sdHost, sdOmenNow, sdOmenPassOf,
-    seatBanners, shipFlagPass, shipFlags, sky, snowCover, starfall, state, streetPeople, tvGroundAt, tvGroundGenNow,
+    seatBanners, shipFlagPass, shipFlags, sky, snowCover, state, streetPeople, tvGroundAt, tvGroundGenNow,
     walkMode, windfall, wisps, worldAddons, wxEye32, yardCull,
   } = shared;
   // The grass callbacks read this frame's state from here, so none is rebuilt per frame.
@@ -136,7 +136,7 @@ export function createAirFrame(shared) {
       const ex = cam.pos[0]; const ez = cam.pos[2];
       // The grass field is anchored to world cells that fill at the leading edge, so walking never swaps it whole.
       gf.ex = ex; gf.ez = ez; gf.near = null; gf.index = null;
-      gf.bare = riteHost?.clearing() ?? starfall?.clearing() ?? null;
+      gf.bare = riteHost?.clearing() ?? null;
       if (!shared.labGrassField) {
         const meadow = createGrassField(labGrass, { keep: grassKeep, ground: grassGround, slope: grassSlope, density: grassDensity }), paired = jungleFloor ? jungleFloor.pair(meadow) : meadow;
         shared.labGrassField = forestFloor ? forestFloor.pair(paired) : paired;
@@ -234,7 +234,6 @@ export function createAirFrame(shared) {
     const sdo = sdHost ? sdOmenNow() : null;
     if (sdo && sdOmenPassOf()?.draw([sdo], proj, view, _eye32, now / 1000,
       { mode: renderer._fogMode, density: renderer._fogDensity, range: renderer._fogRange, color: renderer._fogColor, camPos: renderer._camPos, focus: renderer._focus, haze: renderer._haze })) renderer.markForeignPass();
-    if (starfall?.showing() && starfall.drawSky(proj, view, _eye32, now / 1000)) renderer.markForeignPass();
     if (lootLines.draw(() => [...exteriorFoes.lootFinds(), ...droppedLoot.lootFinds()], proj, view, _eye32, now / 1000,
       { mode: renderer._fogMode, density: renderer._fogDensity, range: renderer._fogRange, color: renderer._fogColor, camPos: renderer._camPos, focus: renderer._focus, haze: renderer._haze })) renderer.markForeignPass();
     if (npcMarks.draw(proj, view, mwv.eye, streetPeople, now / 1000)) renderer.markForeignPass();

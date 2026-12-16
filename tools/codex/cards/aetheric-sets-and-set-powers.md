@@ -31,7 +31,7 @@ related:
   - sea-serpent-world-boss
   - brass-remnant-fight-and-rewards
   - elite-breach-spire-overview
-  - starfall-overview
+  - starfall-retired
   - witches-festival-wyrd-sister-sales
   - eltheric-ocean-overview
 invariants:

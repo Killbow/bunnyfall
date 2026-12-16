@@ -184,12 +184,6 @@ export class PauseOptionsWindow {
       this._saveSettings = true;
       return true;
     }
-    if (inRect(R.fullScreen, vx, vy)) {
-      this._click();
-      setValue('GUI', 'LargeHUD', effBool('GUI', 'LargeHUD') ? 'False' : 'True');
-      this._saveSettings = true;
-      return true;
-    }
     if (inRect(R.headBobbing, vx, vy)) {
       this._click();
       setValue('Controls', 'HeadBobbing', effBool('Controls', 'HeadBobbing') ? 'False' : 'True');
@@ -227,7 +221,7 @@ export class PauseOptionsWindow {
     fill(R.detailBar, detailBarWidth(Math.min(QUALITY_COUNT - 1, Math.max(0, effInt('Video', 'QualityLevel')))));
     const tick = (r) => drawRect(renderer, m,
       px + r[0] + TICK_RECT[0], PAUSE_PANEL_Y + r[1] + TICK_RECT[1], TICK_RECT[2], TICK_RECT[3], TOGGLE_COLOR);
-    if (!effBool('GUI', 'LargeHUD')) tick(R.fullScreen);
+    tick(R.fullScreen);   // the classic Large HUD is retired, so the full-screen HUD is always on
     if (effBool('Controls', 'HeadBobbing')) tick(R.headBobbing);
     const ver = UPDATE ? `Bunnyfall ${UPDATE} (${BUILD_TAG})` : `Bunnyfall ${BUILD_TAG}`;
     shadowText(renderer, font, ver, m, 320 - 2 - measureText(font.fnt, ver), 2,

@@ -23,7 +23,7 @@ replacesBible: []
 related:
   - engine-fall-relay-and-receipts
   - engine-fall-boss-and-shards
-  - starfall-overview
+  - starfall-retired
 invariants:
   - "`engineFallRuns` reads `contentOn('engineFall')`, which is `true` in `contentOff.js` (on since 2026-12-02); off, no omen, frame, or timer runs."
   - "A fall comes every `EF_EVERY_MS` (2 h) at :30 UTC (`engineTimes(n)`): omen 10 min before, window closes 30 min after; `engineFallN` picks the current window."

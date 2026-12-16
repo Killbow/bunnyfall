@@ -14,6 +14,7 @@ import { stringHash, NetRandom as SystemRandom } from '../formats/netRuntime.js'
 import { perlinNoise } from '../world/perlin.js';
 import { setRemoveHealthListener } from '../ui/damageFlash.js';
 import { playerEntity } from '../characters/playerEntity.js';
+import { motionReduced } from '../ui/kit/motion.js';
 
 export const BETTER_AMBIENCE_VENDOR = 'better-ambience';
 export const BETTER_AMBIENCE_MOD = Object.freeze({
@@ -301,7 +302,8 @@ export class CameraShaker {
     this.posAddShake = pos; this.rotAddShake = rot;
   }
   shakeOnce(magnitude, roughness, fadeInTime, fadeOutTime) {
-    if (magnitude === 0) return null;
+    // Reduced motion (READ-02): every shake (blows, spells, quakes) goes through here and stops here.
+    if (magnitude === 0 || motionReduced()) return null;
     const shake = new CameraShakeInstance(magnitude, roughness, fadeInTime, fadeOutTime, this.random);
     shake.PositionInfluence = [...DEFAULT_POS_INFLUENCE]; shake.RotationInfluence = [...DEFAULT_ROT_INFLUENCE];
     this.instances.push(shake);

@@ -20,7 +20,7 @@ import { contractRegionOfRaid } from '../../../src/net/writLaw.js';
 import { claimRaid, raidRecordOf } from '../raids.js';
 import { claimSerpent, serpentRecordOf } from '../serpents.js';
 import { claimEventPay } from '../staffEventPay.js';
-import { claimStar, starRecordOf } from '../stars.js';
+import { starRecordOf } from '../stars.js';
 import { claimEngine, engineCindersOf } from '../engineFall.js';
 import { claimBoss, bossPlaques } from '../bestiary.js';   // BUNNYFALL (2026-12-06, bestiary kit)
 import { royalOf, buyRoyalTier, useHoming } from '../royalWagon.js';
@@ -39,7 +39,7 @@ import { creditTerritory } from '../territory.js';
 import { creditGate, creditRenown } from '../seatInfluence.js';
 import {
   gateStrikeStatement, gateStrikeAnswer, raidStrikeStatement, combatStrikeAnswer, raidStrikeRid, deedStatements,
-  deedAnswer, deedEvent, serpentStrikeStatement, serpentStrikeAnswer, starStrikeStatement, starStrikeRid
+  deedAnswer, deedEvent, serpentStrikeStatement, serpentStrikeAnswer
 } from '../marks.js';
 import { contractPayStatements, contractPaysOf } from '../contracts.js';
 import { grantSpoils, portentPieces } from '../budget.js';
@@ -139,25 +139,8 @@ export async function playRoutes({ request, env, subtle, nowS, origin, path, db,
     return json({ ...answer, order }, 200, origin);
   }
 
-  if (path === '/v1/star/claim' && request.method === 'POST') {
-    const r = await claimStar(ctx, who.player, { receipt: body.receipt, character: body.character, name: body.name ?? null, cid: body.cid ?? null }, await gatePublicKey(env, subtle), {
-      strike: (key, nonce) => starStrikeStatement(ctx, who.player, env, key, nonce),
-    });
-    if (r.error) return json({ error: r.error, ...(r.why ? { why: r.why } : {}) }, r.error === 'no-gate-key' ? 503 : r.error === 'not-yours' ? 403 : 400, origin);
-    await progressSpent(ctx, who.player.id, path, r);
-    let order = null;
-    if (r.renown?.rose) {
-      const key = await signingKey(env, subtle);
-      if (key) order = await mintRenownOrder({ s: who.player.id, lv: r.renown.level }, key, { subtle, nowS });
-    }
-    const answer = { ...r };
-    delete answer.key; delete answer.struck;
-    if (r.recorded) {
-      const marks = await combatStrikeAnswer(ctx, who.player, env, !!r.struck, starStrikeRid(r.key));
-      if (marks) answer.marks = marks;
-    }
-    return json({ ...answer, order }, 200, origin);
-  }
+  // Starfall is retired (renaissance D-6 b): a claim pays nothing. stars_held and the profile's record stay as they are.
+  if (path === '/v1/star/claim' && request.method === 'POST') return json({ error: 'retired' }, 410, origin);
 
   if (path === '/v1/engine/claim' && request.method === 'POST') {
     const r = await claimEngine(ctx, who.player, { receipt: body.receipt, cid: body.cid ?? null }, await gatePublicKey(env, subtle));
