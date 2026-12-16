@@ -6,9 +6,11 @@ import { drinkRound, roundPrice, buskShare, tavernWords, TAVERN_NEAR_M } from '.
 export const BUSK_HOLD_MS = 60_000;
 
 // The tip payer (tipPay.js), set where the realm session lives; without one a tip is not offered as paid.
-/** @type {null | ((o: { to: string, gold: number }) => Promise<any>)} */
+/** @type {null | ((o: { to: string, gold: number, venue?: { mapId: number, buildingKey: number } }) => Promise<any>)} */
 let _tipPay = null;
 export function setTipPayer(/** @type {unknown} */ fn) { _tipPay = typeof fn === 'function' ? /** @type {any} */ (fn) : null; }
+/** A tip to a venue's owner or staff (venueHost.js), through the same payer; null when no payer is set. */
+export const payVenueTip = (/** @type {{ to: string, gold: number, venue: { mapId: number, buildingKey: number } }} */ o) => (_tipPay ? _tipPay(o) : null);
 
 /** @param {{ entity: () => any, online: () => boolean, peers: () => Array<{ id: string, feet: number[] }> | null, peerPose: (id: string) => any, accountOfPeer: (id: string) => string | null, myAccount: () => string | null, nameOf: (id: string) => string | null, feet: () => number[], indoors: () => boolean, say: (s: string) => void, sent: () => void }} deps */
 export function createTavernSocial(deps) {

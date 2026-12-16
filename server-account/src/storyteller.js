@@ -7,6 +7,7 @@ import { maskText } from '../../src/net/nameFilter.js';
 import { displayName } from './accounts.js';
 import { glyphsOf } from './titles.js';
 import { staffRole } from './staff.js';
+import { venueHostClaims } from './venues.js';
 import {
   STORY_GLYPHS, storyGrantHoursOk, storyText, beaconHours, beaconPixelOk, BEACON_TEXT_MAX, BEACON_PLACE_MAX, BEACON_ACTIVE_MAX,
 } from '../../src/net/storytellerLaw.js';
@@ -71,7 +72,9 @@ const face = (/** @type {any} */ r, /** @type {string|null} */ me) => ({
 export async function listBeacons({ db, nowS }, player, env) {
   const rows = await db.prepare('SELECT * FROM scene_beacons WHERE ends_at > ? ORDER BY ends_at LIMIT ?').bind(nowS, BEACON_ACTIVE_MAX).all();
   const st = storytellerOf(player, env, nowS);
-  return { ok: true, beacons: (rows?.results ?? []).map((r) => face(r, player?.id ?? null)), teller: { on: st.on, until: st.until } };
+  // A venue's owner or host holds the tools inside that venue (D-13), carried to the relay by the token's `vh`.
+  const venues = player?.handle ? await venueHostClaims(db, player.id) : [];
+  return { ok: true, beacons: (rows?.results ?? []).map((r) => face(r, player?.id ?? null)), teller: { on: st.on, until: st.until, ...(venues.length ? { venues } : {}) } };
 }
 
 /** Opens (or moves) the asker's one beacon. @param {{ db: any, nowS: number }} ctx */

@@ -19,6 +19,7 @@ import { confirmedSeats } from './townSeats.js';
 import { supplyForts } from './seatForts.js';
 import { heraldryOfRow } from './halls.js';
 import { creditSeatWrit } from './seatInfluence.js';
+import { goldBoardOf } from './goldCommissions.js';   // RP16: commissions paid in gold, shown beside these
 import { saleTax, saleTaxOn, provenanceOk, pieceListable, UNYIELDED, WEAR_WHOLE, wearOf } from '../../src/net/marketLaw.js';
 import {
   WRIT_S, GUILD_WRITS_MAX, WRIT_POSTS_MAX, WRIT_OPS_MAX, GUILD_STORES_OPS_MAX, WRIT_WINDOW_S, WRIT_SETTLE_MAX, WRIT_SHOWN, WRIT_RECENT_S, WRIT_RID_RE,
@@ -164,11 +165,12 @@ export async function writBoard(ctx, player, env, { character, region } = {}) {
   const own = member?.guild_id ?? null;
   const fits = await eligibleHere(db, me, region, nowS);
   const view = (c) => commissionView(c, me, c.crafter === me && Number(c.region) === region && c.state === 'open' ? fits.get(c.id) ?? [] : null);
+  const gold = await goldBoardOf(db, me, region, nowS);
   return {
     guildWrits: here.map((w) => guildWritView(w, me, w.guild_id === own && mayWithdraw(rank, w, me))),
-    commissions: asked.map(view),
+    commissions: [...asked.map(view), ...gold.asked],
     yours: {
-      commissions: mine.map(view),
+      commissions: [...mine.map(view), ...gold.mine],
       guildWrits: ours.map((w) => guildWritView(w, me, mayWithdraw(rank, w, me))),
     },
     ...ourGuild,

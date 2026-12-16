@@ -17,6 +17,7 @@ import { CHAT_SAY_RANGE, inEarshot } from '../../net/chat.js';
 import { keptLetterTokens } from '../../net/journalPage.js';
 import { songOf, songWords, storyNpcName, storySender, STORY_GLYPHS, STORY_HANDOUT_MAX, STORY_NARRATE_MAX, BEACON_TEXT_MAX } from '../../net/storytellerLaw.js';
 import { storyGrant, beaconsList, beaconOpen, beaconClose, storyRefusalText } from '../../net/storytellerClient.js';
+import { venueHostRight } from '../../net/venueLaw.js';
 import { nearestPerson } from '../../talk/townTalk.js';
 import { mobilePersonName } from '../../ui/worldTooltips.js';
 import { t } from '../../ui/textManager.js';
@@ -59,7 +60,7 @@ const W = {
   off: () => t('story.off', 'The storyteller\'s tools are switched off on this server.'),
   offline: () => t('story.offline', 'Connect to the server to use the storyteller\'s tools.'),
   signIn: () => t('story.signIn', 'Sign in to use this.'),
-  notTeller: () => t('story.notTeller', 'Only storytellers (developers, Dungeon Masters, or players staff lend the tools to) can do that.'),
+  notTeller: () => t('story.notTeller', 'Only storytellers (developers, Dungeon Masters, or players staff lend the tools to) can do that, and a venue\'s owner and hosts inside it.'),
   ready: () => t('story.ready', 'Your storyteller\'s tools are ready; reconnecting. Try again in a moment.'),
   muted: () => t('story.muted', 'You are muted.'),
   noOne: () => t('story.noOne', 'No one by that name is here.'),
@@ -197,7 +198,7 @@ export function createStoryteller(deps) {
     if (!door || performance.now() - relinkAt < RELINK_GAP_MS) { note(W.notTeller()); return; }
     // A grant reaches the relay with the next token: if the account holds one, reconnect once to carry it.
     Promise.resolve(beaconsList(door)).then((r) => {
-      if (r?.ok && r.data?.teller?.on) { relinkAt = performance.now(); note(W.ready()); deps.relink(); } else note(W.notTeller());
+      if (r?.ok && (r.data?.teller?.on || venueHostRight({ key: session()?.room, vh: r.data?.teller?.venues }))) { relinkAt = performance.now(); note(W.ready()); deps.relink(); } else note(W.notTeller());
     }).catch(() => note(W.notTeller()));
   }
 

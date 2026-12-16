@@ -825,6 +825,7 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // GROUND_LAW 6: seat rock formations on the ground past the map pixel's edge.
 // world307: the `coop` frame - a co-op throw asked of a party mate and its answer, routed to `to` (COOP_RELAY_MIN).
 // world308: RP1 D3 and RP5 - contest frames carry both account ids (`sub`, `bsub`) and the pose keeps the ground pose `gp`.
+// world309: venue hosts (D-13) - a token's `vh` places let its holder use the storyteller tools in that property's room.
 // world310: Starfall retired (L5) - the relay no longer takes or sends the `star` frame and keeps no star ledgers; the hub
 // still expires stored star receipts.
 export const RELAY_VERSION = 'world310';

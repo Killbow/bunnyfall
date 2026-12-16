@@ -82,6 +82,8 @@ import { createStaffTeleportClient } from './staffTeleport.js';
 import { parseSeatCommand, parseSiegeCommand } from './townSeatBook.js';
 import { trustedServerParam } from './trustedServer.js';
 import { storytellerCommand } from '../rp/storyteller/storytellerHost.js';   // BUNNYFALL RP
+import { venueCommand } from '../homes/venueHost.js';   // BUNNYFALL RP: /venues
+import { clueCommand } from '../rp/clues/clueCommand.js';   // BUNNYFALL RP: /clues
 import { CHAT_LANGS, chatLangRoom, isCellRoom, isWorldRoom, relayKnowsLiveEvent, SOCIAL_ROOM } from './wire.js';
 import { setAwarenessSelfId } from '../combat/foeAwareness.js';
 import { ownGroundPose } from '../rp/groundPoseHost.js';   // RP5: sitting on the ground and kneeling
@@ -418,6 +420,7 @@ export function createOnlineSessionWorld(shared) {
         if (rpCommand(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
         if (shared.written?.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;   // WRITTEN WORLD
         if (storytellerCommand(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
+        if (venueCommand(text) || clueCommand(text)) return true;
         if (shared.staffHost?.claims(tabId)) return shared.staffHost.send(tabId, text);
         { const arg = breachCommandOf(text); if (arg != null) { if (!shared.egClient) shared.chatLog.push(tabId, { text: 'Connect and sign in to use Elite Breaches.', system: true }); else shared.egClient.command(arg); return true; } }
         if (/^\/unstuck(\s+cancel)?$/i.test(text.trim())) {

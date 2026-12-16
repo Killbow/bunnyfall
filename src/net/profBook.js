@@ -17,6 +17,7 @@ import { noteAct } from '../systems/questlines/qlActs.js';
 import { turnedDayOf } from './dayTurn.js';
 import { PREPARES } from './provision/provisionLaw.js';
 import { planOf, inputsOf, FOCUS_TRACKS, FOCUS_HALF_RANK } from './craft/craftLaw.js';
+import { noticeFills } from '../trade/commissionFillNotice.js';
 
 export const PROF_KEPT_KEY = 'prof1.kept';
 export const PROF_QUEUE_MS = HARVEST_LATE_S * 1000;
@@ -1029,6 +1030,7 @@ export function createProfBook({ door, storage = null, character = () => null, n
       writeKept(kept, key);
       for (const st of r.data?.stores ?? []) applyStore(st);
       applyTrack(r.data?.track);
+      noticeFills(r.data?.fills);   // RP17: the commissions this piece fills
       if (w.brew === true) noteMade('brews', w.recipe);
       else if (Array.isArray(w.master)) state.master = { made: state.master.made === true || Number(r.data?.day) === masterDayOf(now() / 1000), last: r.data };
       else if (!counterMade(recipeById(w.recipe)) || r.data?.firstPaid === true) noteMade('crafts', w.recipe);
