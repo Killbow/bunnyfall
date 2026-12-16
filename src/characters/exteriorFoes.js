@@ -18,6 +18,7 @@ import { traitWireKey, attuneField, traitsAuthority, hitDefenseFields, hitDefens
 import { readAttuneWire } from '../combat/balance/spellArmor.js';
 import { applyFoeDamage, FOE_DOOR_EXTERIOR, BLOW_TO_OWNER } from '../combat/core/foeDoor.js';
 import { ownerParryHold } from '../combat/parryRelay.js';
+import { foeDeathArm } from '../combat/core/foeDeath.js';
 import { answerPeerBlow, landBlowAnswer } from '../net/blowAnswer.js';
 import { bossStrikeAt, traitShareOf, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';
 import { wildEncounterLevel, questFoeLevel } from './wildLevel.js';
@@ -43,7 +44,7 @@ import { assignEnemySpells, SPELL_CAST_SOUND } from './enemySpells.js';
 import { revenantArtFrame } from '../revenants/revenantArts.js';
 import { applySpell, isSoulTrapEffect, maxFatigue, entityIsParalyzed, applyEnemyMotorEffectFlags, concealmentFlags, concealFlagsOfBits } from '../magic/effects.js';
 import { calculateCastCost } from '../magic/spellcost.js';
-import { silenceBlocksCast, attemptSoulTrap, SOUL_TRAP_TEXT, fillEmptyTrap, peerSoulTrapOf } from '../magic/mysticism.js';
+import { silenceBlocksCast, attemptSoulTrap, SOUL_TRAP_TEXT, fillEmptyTrap } from '../magic/mysticism.js';
 import { isAzurasStarEquipped, registerFoeDoor } from '../items/artifactEffects.js';
 import { EnemyAttack } from './enemyAttack.js';
 import { makeEnemyEntity, loadEnemyCareer, KNIGHT_CITYWATCH_ID, applyProgressionScaling } from './enemyEntity.js';
@@ -84,7 +85,7 @@ import { CORPSE_ACTIVATION_DISTANCE, liveFoeTargets, liveFoeFor } from '../playe
 import { WEAPON_REACH } from '../combat/playerWeapon.js';
 import { createWeapon, bowDamageArrow } from '../combat/enemyEquipment.js';
 import { startDeathFall, holdCorpse, deathFallBatches } from '../combat/deathFall.js';   // FEEL2: a slain foe falls over
-import { mintCorpseMarker, corpseTextureOf, tickCorpseMarkers, playBodyFall, playRareDrop, corpseLootTargets, physicalCorpseSources, corpseEntryFor, corpseContents, openCorpseLoot, pileBody, sayEnemyDied, raiseEnemyDeath, corpseEntityName } from './corpseMarker.js';
+import { mintCorpseMarker, corpseTextureOf, tickCorpseMarkers, playBodyFall, playRareDrop, corpseLootTargets, physicalCorpseSources, corpseEntryFor, corpseContents, openCorpseLoot, pileBody, raiseEnemyDeath, corpseEntityName } from './corpseMarker.js';
 import { createStreetCorpsePrefabs } from './corpsePrefabHost.js';
 import { rollCorpseKit, savedSummon, restoredSummon, markSummoned } from '../items/foeLootCap.js';
 import { floorLanding } from '../player/enterExit.js';
@@ -111,8 +112,8 @@ import { CAMP_SIGHT_RADIUS, CAMP_ALERT_RADIUS, PACK_ALERT_RADIUS } from './campE
 import { combatVisualsOn, foeDraw, markConcealedHit } from '../combat/combatVisuals.js';
 import { foeHitFlash, setBatchHitFlash, puppetHurtStep, setBatchGlint, prefersReducedMotion } from '../combat/hitFlash.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
-import { revenantRoutable, revenantRouted, revenantRoutedEvent, revenantFleeStep, revenantUnbrokenEvent, revenantFlinch, revenantSignatureEvent, revenantFleeHealth, revenantDeed, revenantSlain, applyRevenant, grantRevenantLoot, revenantById, revenantSay, revenantTauntEvent, revenantFleeEvent, revenantCorneredEvent, revenantEscapeEvent, revenantSlainEvent, REVENANT_TAUNT_DISTANCE, revenantStale } from '../revenants/revenant.js';
-import { revenantMayYield, beginYield, yieldStep, slipEvent, kneelPose, beginExecution, executionStep, finishExecution, beginSpare, spareDone, fateDissolve, fateModel, dropFateHeld, revenantWillHolds, beginTearAway, revenantLastStandDue, beginLastStand, roarStep, ownersWholeKill } from '../revenants/revenantFate.js';
+import { revenantRoutable, revenantRouted, revenantRoutedEvent, revenantFleeStep, revenantUnbrokenEvent, revenantFlinch, revenantSignatureEvent, revenantFleeHealth, revenantDeed, applyRevenant, grantRevenantLoot, revenantById, revenantSay, revenantTauntEvent, revenantFleeEvent, revenantCorneredEvent, revenantEscapeEvent, REVENANT_TAUNT_DISTANCE, revenantStale } from '../revenants/revenant.js';
+import { beginYield, yieldStep, slipEvent, kneelPose, beginExecution, executionStep, finishExecution, beginSpare, spareDone, fateDissolve, fateModel, dropFateHeld, beginTearAway, beginLastStand, roarStep } from '../revenants/revenantFate.js';
 import { setBatchDissolve } from '../render/dissolve.js';
 import { createPortalSet } from '../travel/portalFx.js';
 import { QUARRY_BLOW } from '../systems/livingWorld/quarry.js';
@@ -621,6 +622,29 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     },
   };
 
+  // L3: what this pool lends the shared death arm (combat/core/foeDeath.js). Its revenants are always this client's
+  // (a puppet's blow leaves at the door); its marks (`killedBy`, `_diedAt`) feed its foe stream.
+  const _foeDeathDeps = {
+    player: playerEntity, say: (l) => say?.(l), get fates() { return !!fates; }, fateMine: () => true,
+    subdue: (f, o) => subdueFoe(f, { playerEntity, fromPlayer: o.fromPlayer, peer: o.peer, questFoe: _questLike(f), portals, say }),
+    lastStand: (f) => lastStand(f), tearAway: (f) => tearAway(f), yieldFoe: (f) => yieldFoe(f),
+    markDead: (f, o) => {
+      f.corpse = true;
+      f._diedAt = _now();
+      f._fallUntil = startDeathFall(renderer, f.batch, o.striker?.ai?.feet ?? (o.fromPlayer ? o.playerFeet : null), { ground: fallGround });   // FEEL2: the body falls over before its corpse shows
+      releaseFoeBatch(f);
+      f.killedBy = o.peer ? 'peer' : o.fromPlayer ? 'player' : 'other';
+    },
+    targetedMe: (f) => isLocalPlayerTarget(f.ai?.target),
+    scatterBand: (f) => scatterBand(f), archive: (f) => f.archive,
+    corpse: (f) => {
+      rollCorpseKit(f.entity, { rolls, luck: liveStat(playerEntity, 'luck') });
+      stampWonWeapons(f.entity.items, _sharedFoe(f) ? fightN(f) : 1, { rolls });
+      raiseEnemyDeath(f.entity, { rolls, luck: liveStat(playerEntity, 'luck') });
+      mintCorpse(f);
+    },
+  };
+
   // fromPlayer marks a blow by the player; only those turn hostility, not a fall or another enemy.
   function damageFoe(f, damage, playerFeet, knockDir = null, { fromPlayer = true, bypassShield = false, kind = 'melee', peer = false, peerId = null, whole = false, spell = null, striker = null, weapon = null, round = false, wc = null, element = null, abilityControl = null, cast = null, keepStacks = false } = {}) {
     if (f.dead || (fromPlayer && !peer && sparedBySwing(f))) return;
@@ -632,41 +656,8 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     damage = door.damage;
     const { healthDamage, whole: _whole } = door;
     if (bout && healthDamage > 0) bout.hooks?.hurt?.(f, healthDamage, { fromPlayer: fromPlayer && !peer, striker });
-    if (f.entity.health <= 0) {
-      if (bout) { f.entity.health = 1; if (!bout.out) { bout.out = true; bout.hooks?.floor?.(f, { fromPlayer: fromPlayer && !peer, striker }); } return; }
-      if (f.companion != null) { f.entity.health = 1; if (!f._knockedOut) f._knockedBy = striker; f._knockedOut = true; return; }
-      // A last stand returns before the soul trap, so that blow takes no soul.
-      if (f.entity?.revenant?.id && !ownersWholeKill(_whole, { fromPlayer, peer }) && revenantLastStandDue(f)) { lastStand(f); return; }
-      if (fates && revenantMayYield(f)) { if (!ownersWholeKill(_whole, { fromPlayer, peer }) && revenantWillHolds(f)) tearAway(f); else yieldFoe(f); return; }
-      if (subdueFoe(f, { playerEntity, fromPlayer, peer, questFoe: _questLike(f), portals, say })) return;
-      // A peer's trap reads no gem of mine and names its caster; my own trap works for any striker.
-      const _peerTrap = peerSoulTrapOf(f.entity);
-      const trap = _peerTrap ? { allowDeath: true } : attemptSoulTrap(f.entity, f.mobileType, playerEntity.items, Math.random());
-      if (trap.alert) say?.(SOUL_TRAP_TEXT[trap.alert]);
-      if (!trap.allowDeath && !peer) { f.entity.health = 1; return; }
-      if (_peerTrap) { f._trapBy = _peerTrap.by; f._trapQ = Math.max(0, Math.min(100, Math.trunc(Number(_peerTrap.chance) || 0))); }
-      if (!peer && !isClassEnemyId(f.mobileType) && isAzurasStarEquipped(playerEntity)
-        && fillEmptyTrap(playerEntity.items, f.mobileType, { azurasStarOnly: true })) {
-        say?.(SOUL_TRAP_TEXT.trapSuccess);
-      }
-      f.dead = true;
-      if (fromPlayer && !peer) reportPlayerKill(f.entity, { kind });
-      renownFoeDied(f);
-      f.corpse = true;
-      f._diedAt = _now();
-      f._fallUntil = startDeathFall(renderer, f.batch, striker?.ai?.feet ?? (fromPlayer ? playerFeet : null), { ground: fallGround });   // FEEL2: the body falls over before its corpse shows
-      releaseFoeBatch(f);
-      f.killedBy = peer ? 'peer' : fromPlayer ? 'player' : 'other';
-      if (isLocalPlayerTarget(f.ai?.target) && f.ai?.detected) setEnemyAlert(playerEntity, false);
-      if (!peer) sayEnemyDied(say, f.mobileType, f.entity);
-      if (f.entity?.revenant) scatterBand(f);
-      if (f.entity?.revenant) { const nr = revenantSlain(playerEntity, f.entity); if (nr && !peer) revenantSay(revenantSlainEvent(nr, playerEntity?.name, { archive: f.archive }), say); }
-      rollCorpseKit(f.entity, { rolls, luck: liveStat(playerEntity, 'luck') });
-      stampWonWeapons(f.entity.items, _sharedFoe(f) ? fightN(f) : 1, { rolls });
-      raiseEnemyDeath(f.entity, { rolls, luck: liveStat(playerEntity, 'luck') });
-      mintCorpse(f);
-      return;
-    }
+    // L3: the death arm both pools share (combat/core/foeDeath.js); this pool's own marks and body in `_foeDeathDeps`
+    if (f.entity.health <= 0) { foeDeathArm(f, { fromPlayer, peer, striker, whole: _whole, kind, playerFeet }, _foeDeathDeps); return; }
     const isClass = enemyEntityType(f.mobileType) === 'class';
     const mobileWeight = ENEMY_BASICS[f.mobileType]?.weight ?? 0;
     const _tell = (f.ai?._tac?.state !== 'windup' && f.ai?._tac?.state !== 'overreach') ? null : windupDoor(f, damage, {

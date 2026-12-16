@@ -36,7 +36,7 @@
   "src/render/shadowPass.js": 21,
   "src/render/volumetricClouds.js": 27,
   "src/scenes/dungeon.js": 79,
-  "src/scenes/dungeonContext.js": 718,
+  "src/scenes/dungeonContext.js": 714,
   "src/scenes/exterior.js": 425,
   "src/scenes/frame/motorFrame.js": 106,
   "src/scenes/worldModes.js": 1043,

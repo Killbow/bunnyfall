@@ -86,7 +86,7 @@ landed blow commits the player; a block or glance answers visibly; two players s
 |---|---|---|---|---|---|
 | L1 | LOOP-03 (D-4 a): each garrison troop type has a role (patrol reach, blight push, upkeep) | design | - | Two troop types of the same price differ in what they do | `garrisonLaw` test |
 | L2 | LOOP-04 (D-5 a): Company territory credited from server-decided harvest, craft and farm work, capped per member per day | design | - | A gathering-only Company holds land; one member cannot carry it alone | territory law test |
-| L3 | LOOP-09: one foe death arm (`src/combat/core/foeDeath.js`) | ready | T1 | Dungeon and street pools call one function; their current differences resolved deliberately | foe door cases plus a death test |
+| L3 | LOOP-09: one foe death arm (`src/combat/core/foeDeath.js`) | done (2026-12-16; `tools/foeDeath.test.mjs`; differences listed in card `combat-foe-death-arm`) | T1 | Dungeon and street pools call one function; their current differences resolved deliberately | foe door cases plus a death test |
 | L4 | LOOP-01: Favor legendary | closed | - | Owner kept it as is (D-1 c) | - |
 | L5 | LOOP-07 (D-6 b): retire Starfall: remove its switch path, payout and map marks without touching saves | ready | - | No Starfall code path runs; old saves load | save load test, `routesCheck` |
 
