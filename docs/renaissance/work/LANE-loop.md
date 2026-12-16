@@ -5,6 +5,7 @@ roadmap and handoff.
 
 | ID | Status | Evidence / tests | What is left |
 |---|---|---|---|
+| L2 | done | `tools/territoryWork.test.mjs` (6 tests on the real schema via `tools/lib/d1Sqlite.mjs`: credit and partial cap, next day, second member, no Company or bad input, 14-day sweep, a gathering-only Company's strength and that one member's ceiling is below several members', a real felling credits once and its repeat does not, a farm chore and a cooked dish credit their regions, the client keeps the work line). Each hook, the partial cap and the nonce guard were broken on purpose and a test failed. | Numbers below for the owner. The migration is `0267`; if another lane also takes `0267`, renumber one. Browser check needs a live account service. |
 | L1 | done | `tools/garrisonLaw.test.mjs` (10 tests: roles differ, all-spear equals the old numbers, healers, knights, march and patrol mix, reach, slow, watch ring edge, panel text, a 3-day reckoning over node:sqlite). Each rule was broken on purpose and the test failed. | The numbers below are a first pass for the owner to tune. Browser check of the panel and ring needs a live account service. |
 
 ## L1: garrison troop roles (numbers for the owner)
@@ -31,3 +32,25 @@ Choices made (not owner questions): the crossbow reach is its own ring round the
 territory patch, because a garrison town need not lie in its Company's territory. The march mix is drawn from the
 soldiers left after desertion, so a garrison short of supplies marches fewer (before, the push used the order count).
 Battlemage slow uses the orders standing when the blight grows, read from `garrisons` (no new storage).
+
+## L2: territory from work (numbers for the owner)
+
+One table: `WORK_TERRITORY_XP`, `WORK_TERRITORY_DAY_MAX`, `WORK_TERRITORY_KEEP_DAYS` in `src/net/territoryLaw.js`.
+
+| Work | XP per act | Region credited |
+|---|---|---|
+| Harvest (fresh, not a repeat) | 40 | The node's region, only on confirmed ground (the March's rule). Hides and cave veins: none. |
+| Craft (anvil or bench) | 60 | The crafter's Company hall region (`homes`). No hall: none. |
+| Farm chore (once a farm a day) | 80 | The farm's region as stored at purchase (`company_farms.region`). |
+
+- Cap: 600 xp per account per UTC day across all work and Companies. The act that crosses the cap banks only what is left.
+- Rows in `company_territory_work` are kept 14 days; each credit drops its own account's older rows.
+- Steady state for capped daily work: one member gives strength about 7,875 (fill 0.20, radius about 11.6 px);
+  three give 23,625 (fill 0.34, radius about 15.6 px), above the blight hold minimum. More members, more land.
+- Renown credit is unchanged (the owner chose to add work, not replace kills).
+
+Choices made (not owner questions): the design note had crafts credit "the workstation's town", but the client only
+names the station when its Company holds that seat, so a craft credits the hall region the service already knows.
+Hides and cave veins have no ground region the service can check, so they credit nothing. The credit runs after the
+act's own batch and logs a failure without failing the harvest, craft or chore (as the Renown credit does).
+Additive migration only: `server-account/migrations/0267_company_territory_work.sql` (one new table and index).

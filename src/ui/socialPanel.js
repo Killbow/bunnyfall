@@ -1452,7 +1452,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     out.push(el('div', 'dfsocial-sec', t('social.guild.farmsInYour', 'Farms in your territory')));
     if (!v.hall) { out.push(el('div', 'dfsocial-note', t('social.guild.yourCompanyNeeds', 'Your Company needs a hall, and the territory round it, to buy a farm.'))); return out; }
     const offers = F.offers();
-    if (!offers.length) { out.push(el('div', 'dfsocial-note', t('social.guild.noFreeFarm', 'No free farm stands inside your territory or your Charter\'s yet. Territory grows as members earn Renown in the hall\'s region.'))); return out; }
+    if (!offers.length) { out.push(el('div', 'dfsocial-note', t('social.guild.noFreeFarm', 'No free farm stands inside your territory or your Charter\'s yet. Territory grows as members earn Renown and work in the hall\'s region.'))); return out; }
     const d = guildUi.draft;
     d.farmCrop ??= 'food';
     out.push(el('div', 'dfsocial-note', `A farm costs ${mine.price.toLocaleString('en-US')} gold from the treasury. Crops: ${CROPS.map((c) => `${c.name} (${c.base} a day, ${c.note.toLowerCase()})`).join('; ')}.`));
@@ -1479,13 +1479,15 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     if (!mine) return [];
     const region = REGION_NAMES[v.hall.region] ?? t('social.guild.stat.bay', 'Iliac Bay');
     const out = [el('div', 'dfsocial-sec', t('social.guild.territory.head', 'Territory'))];
-    out.push(el('div', 'dfsocial-note dfguild-decay', t('social.guild.territory.decay', 'Your territory grows as members earn Renown in {region}. At each Turning (Sunday 18:00 UTC), past weeks count half as much and the oldest drops out, so the circle shrinks unless members keep earning.', { region })));
+    out.push(el('div', 'dfsocial-note dfguild-decay', t('social.guild.territory.decay', 'Your territory grows as members earn Renown in {region}, and as they gather there, craft, and do farm chores (each member up to a daily limit). At each Turning (Sunday 18:00 UTC), past weeks count half as much and the oldest drops out, so the circle shrinks unless members keep earning.', { region })));
+    const work = territory?.()?.work?.();
+    if (work) out.push(el('div', 'dfsocial-note', t('social.guild.territory.work', 'Your work today: {n, number} of {max, number} toward territory.', { n: work.today, max: work.max })));
     if (!Array.isArray(mine.weeks)) return out;
     const now = mine.weeks[0] ?? 0, need = territoryKeepXp(mine.weeks);
     if (need <= 0) return out;
     out.push(el('div', 'dfsocial-note dfguild-keep', now >= need
-      ? t('social.guild.territory.keepMet', 'This week: {now, number} Renown XP, enough to keep the circle at least as large as it was when this week began.', { now })
-      : t('social.guild.territory.keepShort', 'This week: {now, number} of {need, number} Renown XP. Members need {left, number} more before the Turning to keep the circle at least as large as it was when this week began.', { now, need, left: need - now })));
+      ? t('social.guild.territory.keepMet', 'This week: {now, number} territory XP, enough to keep the circle at least as large as it was when this week began.', { now })
+      : t('social.guild.territory.keepShort', 'This week: {now, number} of {need, number} territory XP. Members need {left, number} more before the Turning to keep the circle at least as large as it was when this week began.', { now, need, left: need - now })));
     const bar = el('div', 'dfguild-keepbar');
     const fill = el('div', null);
     fill.style.width = `${Math.min(100, (now / need) * 100)}%`;

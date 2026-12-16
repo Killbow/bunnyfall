@@ -23,6 +23,8 @@ export function createCompanyTerritory({ io, townOf, capitalOf = () => null, myG
   /** @type {Promise<any>|null} */
   let asking = null;
   let version = 0;
+  /** @type {{ today: number, max: number }|null} */
+  let work = null;
   /** @type {any[]|null} */
   let placed = null;
   /** @type {any[]|null} */
@@ -39,6 +41,7 @@ export function createCompanyTerritory({ io, townOf, capitalOf = () => null, myG
         rows = r.data.territories;
         // The service sends null for Charters it could not read; the last list stays.
         if (Array.isArray(r.data.charters)) charters = r.data.charters;
+        work = r.data.work && Number.isFinite(r.data.work.today) && Number.isFinite(r.data.work.max) ? { today: r.data.work.today, max: r.data.work.max } : null;
         placed = null;
         placedCharters = null;
         version++;
@@ -134,6 +137,8 @@ export function createCompanyTerritory({ io, townOf, capitalOf = () => null, myG
     leave: () => act(charterLeave, {}),
     loaded: () => version > 0,
     townName: (mapId) => townOf(Number(mapId) >>> 0)?.name ?? null,
+    /** The account's gathering, crafting and farm work banked toward territory today, as the service counts it. */
+    work: () => work,
     yieldMult: () => (inMine() ? 1 + TERRITORY_YIELD_PCT / 100 : 1),
     sig: () => `${version}|${myGuildId?.() ?? ''}`,
   };

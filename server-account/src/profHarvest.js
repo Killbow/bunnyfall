@@ -18,6 +18,7 @@ import { tideYield } from '../../src/net/tideLaw.js';
 import { firmStatement, firmStatsFrom } from './firmament.js';
 import { yieldPct, xpPct, scaleQty, scaleXp } from '../../src/net/firmament/firmamentLaw.js';
 import { TERRITORY_YIELD_PCT } from '../../src/net/territoryLaw.js';
+import { creditWork } from './territory.js';
 import { palHelps, palYieldPct } from '../../src/world/critters/palLaw.js';
 import { contentOn } from '../../src/mods/contentOff.js';
 import { SURVEYOR } from '../../src/net/professionLaw.js';
@@ -441,7 +442,12 @@ export async function harvestNode(ctx, player, env, body = {}) {
   ];
   const rows = await readAll(db, [...decided, ...answer.map(([, st]) => st)]);
   const made = rows[decided.length - 1][0] ?? null;
-  if (made?.n === nonce) return answerOf(made, readsBy(answer, rows, decided.length), nowS, { ...(levy > 0 ? { levy: { qty: levy, key: levyKey } } : {}), ...(n.kind === 'tree' && !carry ? { grade } : {}) }, rank);
+  if (made?.n === nonce) {
+    // Territory credit (D-5 a) goes to the node's region only on confirmed ground, like the March; hides and cave veins have no ground.
+    const workRegion = noGround || !confirmed ? null : factConfirmed(fact) ? fact.region : region;
+    if (workRegion != null) await creditWork(ctx, player, { character, kind: 'harvest', region: workRegion }).catch((e) => console.warn('[territory] work credit failed', e?.message ?? e));
+    return answerOf(made, readsBy(answer, rows, decided.length), nowS, { ...(levy > 0 ? { levy: { qty: levy, key: levyKey } } : {}), ...(n.kind === 'tree' && !carry ? { grade } : {}) }, rank);
+  }
   if (made) return harvestAnswer(db, player, env, made, nowS, { repeat: true });
   if (await db.prepare('SELECT 1 FROM node_harvests WHERE day = ?1 AND node = ?2 AND kind = ?3 AND player = ?4 AND char_id = ?5')
     .bind(day, node, kind, player.id, character).first()) return { error: 'node-taken' };

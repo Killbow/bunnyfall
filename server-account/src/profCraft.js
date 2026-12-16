@@ -23,6 +23,7 @@ import { CARRIED_MAX, DEPOSIT_MAX, DEPOSIT_ORDERS, heldOk, seenOk, depositOrderO
 import { asks, shut, trackView, trackRow, storeOf, silverSql, silverClothIn, silverClothOut, carriedOf } from './profShared.js';
 import { spendOrigins, workStatements, workHeld } from './profSpend.js';
 import { clampStatements, carriedSql, workableSql, PAID_FIRST_SQL } from './profToday.js';
+import { creditWork } from './territory.js';
 
 export async function withdrawStores(ctx, player, env, { character, material: key, qty, rid, carry = false, held = null, seen = null } = {}) {
   const { db, nowS, rand } = ctx;
@@ -483,7 +484,12 @@ export async function craftCore(ctx, player, env, { character, recipe: id, clean
       .bind(player.id, character, rid, nowS, nonce, craft),
   ]);
   const made = await db.prepare('SELECT * FROM prof_crafts WHERE player = ?1 AND rid = ?2').bind(player.id, rid).first();
-  if (made?.n === nonce) return craftAnswer(db, player, made, nowS);
+  if (made?.n === nonce) {
+    // Territory credit (D-5 a): a craft has no place the service can check, so it counts in the crafter's hall region.
+    const hall = await db.prepare('SELECT h.region FROM guild_members m JOIN homes h ON h.guild_id = m.guild_id WHERE m.player = ?1 AND m.char_id = ?2').bind(player.id, character).first();
+    if (hall) await creditWork(ctx, player, { character, kind: 'craft', region: Number(hall.region) }).catch((e) => console.warn('[territory] work credit failed', e?.message ?? e));
+    return craftAnswer(db, player, made, nowS);
+  }
   if (made) return craftAnswer(db, player, made, nowS, { repeat: true });
   if (focusOnly && !(await focusOf(db, player.id, character)).crafts.includes(craft)) return { error: 'prof-focus' };
   for (const inp of inputs) {

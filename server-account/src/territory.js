@@ -1,6 +1,9 @@
 // @ts-check
 import { seatWeekOf } from '../../src/net/townSeatLaw.js';
-import { TERRITORY_WEEK_WEIGHTS, TERRITORY_XP_REPORT_MAX, territoryStrength, territoryRadius, inTerritory } from '../../src/net/territoryLaw.js';
+import {
+  TERRITORY_WEEK_WEIGHTS, TERRITORY_XP_REPORT_MAX, territoryStrength, territoryRadius, inTerritory, WORK_TERRITORY_XP,
+  WORK_TERRITORY_DAY_MAX, WORK_TERRITORY_KEEP_DAYS,
+} from '../../src/net/territoryLaw.js';
 import { charterRadius } from '../../src/net/charterLaw.js';
 import { heraldryOfRow } from './halls.js';
 import { chartersRead } from './charters.js';
@@ -17,6 +20,39 @@ export async function creditTerritory({ db, nowS }, player, { character, region,
       ON CONFLICT (week, guild_id, region) DO UPDATE SET xp = xp + excluded.xp`)
     .bind(week, region, n, player.id, character).run();
   return { credited: r?.meta?.changes ? n : 0 };
+}
+
+const DAY_S = 86_400;
+const workBanked = '(SELECT COALESCE(SUM(xp), 0) FROM company_territory_work WHERE day = ?1 AND player = ?2)';
+
+/**
+ * Banks one act of server-decided work toward the member's Company territory in `region`, under the account's daily
+ * cap, and credits exactly what was banked. Callers pass only acts the service has just decided, never repeats.
+ * @param {{ db: any, nowS: number }} ctx
+ */
+export async function creditWork({ db, nowS }, player, { character, kind, region } = {}) {
+  const xp = Object.hasOwn(WORK_TERRITORY_XP, kind) ? WORK_TERRITORY_XP[kind] : 0;
+  if (!player?.id || typeof character !== 'string' || !character || !regionOk(region) || !(xp > 0)) return { credited: 0 };
+  const day = Math.floor(nowS / DAY_S), n = crypto.randomUUID();
+  const mine = 'day = ?1 AND player = ?2 AND n = ?3';
+  const rows = await db.batch([
+    db.prepare(`INSERT INTO company_territory_work (day, guild_id, player, xp, last, n)
+        SELECT ?1, guild_id, ?2, MIN(?5, ?6 - ${workBanked}), MIN(?5, ?6 - ${workBanked}), ?3 FROM guild_members
+        WHERE player = ?2 AND char_id = ?4 AND ${workBanked} < ?6
+      ON CONFLICT (day, guild_id, player) DO UPDATE SET xp = xp + excluded.xp, last = excluded.last, n = excluded.n`)
+      .bind(day, player.id, n, character, xp, WORK_TERRITORY_DAY_MAX),
+    db.prepare(`INSERT INTO company_territory (week, guild_id, region, xp) SELECT ?4, guild_id, ?5, last FROM company_territory_work WHERE ${mine}
+      ON CONFLICT (week, guild_id, region) DO UPDATE SET xp = xp + excluded.xp`).bind(day, player.id, n, seatWeekOf(nowS * 1000), region),
+    db.prepare('DELETE FROM company_territory_work WHERE player = ?1 AND day < ?2').bind(player.id, day - WORK_TERRITORY_KEEP_DAYS),
+    db.prepare(`SELECT last FROM company_territory_work WHERE ${mine}`).bind(day, player.id, n),
+  ]);
+  return { credited: Number(rows?.[3]?.results?.[0]?.last ?? 0) };
+}
+
+/** The account's work banked toward territory today. */
+export async function workToday(db, player, nowS) {
+  const r = await db.prepare('SELECT COALESCE(SUM(xp), 0) AS n FROM company_territory_work WHERE day = ?1 AND player = ?2').bind(Math.floor(nowS / DAY_S), player).first();
+  return { today: Number(r?.n ?? 0), max: WORK_TERRITORY_DAY_MAX };
 }
 
 export async function farmInReach(db, gid, mapId, nowS) {
@@ -46,7 +82,7 @@ export async function farmInReach(db, gid, mapId, nowS) {
 }
 
 /** @param {{ db: any, nowS: number }} ctx */
-export async function territoriesRead({ db, nowS }) {
+export async function territoriesRead({ db, nowS }, player = null) {
   const week = seatWeekOf(nowS * 1000);
   const oldest = week - (TERRITORY_WEEK_WEIGHTS.length - 1);
   const [halls, rows] = await db.batch([
@@ -74,5 +110,5 @@ export async function territoriesRead({ db, nowS }) {
   });
   // A failed Charter read returns null, and the client keeps the Charters it last received.
   const charters = await chartersRead({ db, nowS }).catch(() => null);
-  return { ok: true, week, territories, charters };
+  return { ok: true, week, territories, charters, ...(player?.id ? { work: await workToday(db, player.id, nowS) } : {}) };
 }
