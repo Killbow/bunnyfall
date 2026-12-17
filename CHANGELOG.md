@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-16
 
+- Changed: A single blow can no longer stagger a giant or other massive enemy out of its attack, however heavy the weapon. Heavy two-handed weapons such as flails and warhammers did this in one hit before; against every other size of enemy they still hit just as hard to stagger.
 - Fixed: Orc raids no longer put an Orc Warlord in front of new characters. Below level 15, orc raids are led by an Orc War-Sergeant, and the Warlords that sometimes joined the raiders are Orc Sergeants instead. From level 15 the Warlord leads as before.
 - Changed: Vaskarra, the cavern boss, now warns before she strikes. While she winds up, the line of her charge is marked on the ground all the way to the wall, and where she spits a circle shows where it will land; both follow your Danger colors setting. She growls as she winds up, the floor rumbles when she charges, her spit hisses as it leaves her and splats where it lands.
 
