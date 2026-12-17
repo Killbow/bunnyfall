@@ -28,6 +28,7 @@ puppet parry, Guard on touch, R2 and the co-op design note are on this branch on
 | F2 melee press buffer | `attackInput` latches a press edge; a refused press waits `MELEE_PRESS_BUFFER_S` (0.2 s), one deep | `tools/inputBuffer.test.mjs`, a sub-frame click through the real rig on the bench (12 mutations caught) |
 | F3 puppet parry | `src/combat/parryRelay.js`: the defender asks the owner (`hd`, `wn`); the owner checks its own blow (landed, at that peer, not iron, once, in reach) and holds; `blowWire` streams holds as `ws: 1` | `tools/puppetParry.test.mjs`, two clients through the real exterior pool (15 mutations caught). Dungeon lanes not covered by a node test |
 | F3 touch Guard | Raise shield can be put on a touch corner button | `tools/touchGuard.test.mjs` |
+| F6 pad Guard (D-19) | Guard on LB (Plus layout 3). LB keeps its binding while it holds the crossbar, until a slot is used in that hold (`gamepadInput.js` `holdUsed`); the bindings card lets only Raise shield take a crossbar bumper | `tools/padGuard.test.mjs` through `attachGamepad` with a fake pad (15 mutations caught); `tools/padGuardProbe.mjs` in the browser: LB reaches the game as the Guard key on the press frame, LB + Y uses the slot and releases LB. The shield itself was not seen rising there: in that boot the weapon stays sheathed, for a real Z press and the keyboard Guard key too |
 | R2 danger palette | `src/render/dangerPalette.js`: Danger colors and fill reach foe telegraphs and gate bosses | `tools/dangerPalette.test.mjs` (11 of 12 mutations; the survivor is harmless), `tools/dangerPaletteProbe.mjs` in the browser (fails without) |
 | Co-op design | `work/COOP-combat.md`, roadmap C1-C5, decision D-16 (answered: party only) | |
 | C2 cover, C3 springboard | Pose field `gd` (crouch, guard, shield class); `shield-cover` guard registrant on the ally, the cost to the holder through `guardCovered`; springboard through the motor's `jumpBoost` off a crouching party mate | `tools/coopMoves.test.mjs` (the wire and interpolation, a real motor's jump, the real blow-taken registry, two hosts; 22 mutations caught). Not seen with two live clients |
@@ -90,8 +91,6 @@ puppet parry, Guard on touch, R2 and the co-op design note are on this branch on
 ## Unresolved blockers
 
 - Browser timing tests are not possible at the container's frame rate; use the bench.
-- Gamepads have no default Guard button: every face button, bumper and trigger is taken (bindable in Controls).
-  Choosing one to give up is a design call for the owner.
 - `tools/foeTelegraphProbe.mjs` and `tools/gateTelegraphProbe.mjs` fail on main: they serve raw files, and the import
   graph now reaches `import.meta.glob` (vite only). `tools/dangerPaletteProbe.mjs` uses the vite runner instead.
 - `tools/guardWallClimb.test.mjs` (roof jumps) fails now and then on main too.

@@ -140,7 +140,7 @@ const mouseMode = () => !!bar && hotbarMode() && !lastHidden && !dropOwners.size
 const editable = () => hotbarAcceptsDrops() || mouseMode();
 const HINT_DROP = 'Drag any item or a spell onto a slot. Drag a slot off the bar to clear it.';
 const HINT_EDIT = 'Click a slot to use it. Drag to move it, drag it off the bar or right-click to clear it.';
-const HINT_XB = 'Drag onto a slot. In play, hold LB or RB and press the button the slot shows. The d-pad alone never uses a slot.';
+const HINT_XB = () => t('hotbar.hintCrossbar', 'Drag onto a slot. In play, hold LB or RB and press the button the slot shows (LB alone raises your shield). The d-pad alone never uses a slot.');
 
 const tuckUnderWindows = () => { try { return true; } catch { return false; } };
 
@@ -389,7 +389,7 @@ function paint() {
     if (!editing && hbDrag) dragEnd(false);
   }
   const hintText = hand ? (xbOn ? PAD_ARRANGE_TEXT.hintHand : PAD_ARRANGE_TEXT.hintHandRow) : arranging ? PAD_ARRANGE_TEXT.hint
-    : xbOn ? HINT_XB : editing ? HINT_EDIT : HINT_DROP;
+    : xbOn ? HINT_XB() : editing ? HINT_EDIT : HINT_DROP;
   if (hint && hint.textContent !== hintText) hint.textContent = hintText;
   paintPresetButton();
   if (!shown) return;
