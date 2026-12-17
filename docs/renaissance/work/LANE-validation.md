@@ -68,12 +68,7 @@ as with Enhanced AI off, instead of along the route.
 
 ## 4. Observations, not bugs
 
-- **Below 20 frames a second the joiner's telegraph lands before its countdown ends.** The foe clock steps at most
-  `FOE_MAX_FRAME_DT` (0.05 s) a frame; here it ran at 0.35x wall time on the host and 0.18x on the joiner. The owner's
-  "landed" record arrives in wall time, so the joiner's puppet blow resolved with 0.34 to 0.46 s still on its
-  countdown (blows 14 to 16: owner lands, joiner lands 0.63 to 0.75 s later). At 20 fps and above the clock is wall
-  time and this goes away; a player on a very slow machine would parry by the drawing too late. A design question
-  (the cap), reported only.
+- Below 20 frames a second the joiner's telegraph landed before its countdown ended: fixed, see section 8.
 - An online death in Privateer's Hold respawns on the start marker, beside whatever killed you; the 60 s death hold
   takes the player out of the room (each client then holds its own seat). As designed (PH1); in a test it looks like
   a dropped session.
@@ -122,10 +117,10 @@ A read of the code with node checks; no change made. READ-02 and READ-03 (`work/
 | HUD CSS (low-health blink, hit numbers, poise flash, glint pulse) | OS setting only, never the game pref (14 and 10 `prefers-reduced-motion` blocks, 0 `data-ui-motion`) | - | - | partial |
 | Bow full-draw flash (F4) | instant | single brightening | arm widens | PASS |
 | Guard bars | static | - | bracket shape | PASS |
-| Parry window open | static | - | colour only: info to mark, 1.31 to 1.80:1, on the blue/yellow axis | FAIL |
+| Parry window open | static | - | was colour only (1.31 to 1.80:1, blue/yellow); now the bars become brackets (section 8) | fixed |
 | Co-op marks (covered, covering, spring) | static | - | bar above, bar below, chevron | PASS |
 | Telegraph iron vs poise | land flash not gated | - | iron keeps its rim and hatch | PASS |
-| Foe body glint during a wind-up | OS setting only | - | does not follow Danger colors: `foeGlint` uses the blow's raw colour, never `blowColorOf`, so on contrast, deutan and tritan the glint stays standard orange or red while the floor mark changes | GAP (R2) |
+| Foe body glint during a wind-up | OS setting only | - | does not follow Danger colors: `foeGlint` uses the blow's raw colour, never `blowColorOf`, so on contrast, deutan and tritan the glint stayed standard orange or red while the floor mark changed; now through `blowColorOf` (section 8) | fixed |
 | Foe spell numbers: fatigue vs magicka drain | OS setting only | - | colour only (green vs blue, same size); green is also the heal colour | FAIL (low) |
 
 Also: three low-health thresholds still (flicker 40 and 20 %, hurt edge 30 %, HUD bar 25 %); heal numbers ignore Hit
@@ -138,3 +133,31 @@ text Off (`enhancedHud.js`). This is roadmap R1, which is `ready`, not built; no
   cover them.
 - The F3 parry is driven from the owner's clock rate, not by eye (see section 4).
 - Outdoors (the exterior foe pool) was not covered by the probe; everything above ran in Privateer's Hold.
+
+## 8. Follow-ups from the parent (2026-12-16)
+
+**Telegraph timing below 20 fps (was section 4).** The cause: `wl` is documented as milliseconds left to the
+landing, but the owner computed it in foe seconds, which equal wall time only at 20 fps or more (the foe clock steps
+at most `FOE_MAX_FRAME_DT` a frame), and the joiner turned it back into its own foe seconds, which run at another
+rate. The cap itself stays: it keeps a hitch from swallowing a wind-up. Fix: `src/ai/tacticsClock.js` measures the foe
+clock's rate against wall time (`tacticsRate`, over the last second; 1 when nothing ticks it, as in tests that set
+the clock); the owner sends `wl` as wall ms (foe seconds left / its rate) and the peer converts with its own rate
+(`src/ai/puppetBlows.js`). No wire or relay change. At 20 fps and above both rates are 1 and nothing changes. `wl` at
+the wire's 3000 ms cap (an owner below about 5 fps with a long wind-up) means "at least that long": the peer draws the
+blow fully wound (`heldUntil`, `blowPhase`) until the owner's landing arrives, and its landing flash plays then; if
+that record never comes it lands after as long again. The owner's own drawing and landing already shared one clock.
+`tools/telegraphClock.test.mjs`: two clients' clocks at 16, 140 and 280 ms a frame in each pairing; it failed by up
+to 5.6 times before the fix, and the hold, the drawn phase and the late flash are each mutation-checked.
+
+**Glint and Danger colors.** `foeGlint` now colours through `blowColorOf` with `dangerOf(getPref)`.
+`tools/glintPalette.test.mjs`: each palette, poise and iron, against the floor mark's colour; six of eight failed
+before (standard already matched), and a signature colour is kept.
+
+**Parry cue.** While the window is open the guard bars close in, thicken and grow inward caps on the canvas reticle
+(`guardBarQuads`), and become `[` `]` brackets on the enhanced reticle (`.hud-reticle.parry`: box 34 to 30 px, a
+4 px border open on the inside, no fill). `tools/parryCue.test.mjs` reads the quads and the real stylesheet (each half
+mutation-checked). Measured in the real page with each theme (a clone of the live reticle, so the theme tokens and the
+Grimoire dress apply): the brackets are `rgb(243,239,44)` (classic, enhanced) and `rgb(244,224,76)` (both Grimoire),
+4 px, over a dark offset outline. Contrast against that outline 13.8 to 16.6:1; against a dark scene 12.9 to 14.2:1;
+against a light scene 1.3 to 1.5:1, which the outline covers. The classic theme's canvas reticle has no outline: its
+brackets are 1.67:1 on a light scene, as its crosshair always was (not changed here).

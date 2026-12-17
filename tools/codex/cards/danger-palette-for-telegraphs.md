@@ -19,6 +19,7 @@ related:
   - enemy-telegraphs-poise-and-punish
   - shield-guard-and-parry
 invariants:
+  - "A winding-up foe's body glint (`foeGlint` in `src/ai/tactics.js`) takes its colour through `blowColorOf` with the Danger colors palette, like the floor mark under it; a signature colour is kept (tools/glintPalette.test.mjs)."
   - "`BLOW_COLOR` and `IRON_COLOR` live in render/dangerPalette.js (ai/foeBlows.js re-exports them); the module imports no settings code, the passes hand in `getPref`."
   - "`blowColorOf` maps the standard orange to the palette's `poise` and the red (or any iron blow) to its `iron`; any other colour (a signature) is kept. The standard palette is the old pair."
   - "FoeTelegraphPass reads `dangerPalette` and `telegraphFill` each draw: colour per blow, `uFillK` dims the inside only (telegraphStyleK), and the High contrast palette turns on the contrast pattern."

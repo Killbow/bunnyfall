@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-16
 
+- Fixed: Online, when your game or another player's runs slowly, the warning shape under an enemy that another player's game runs now finishes filling when the blow actually lands. Before, below about 20 frames a second it could still show a good part of its wind-up when the blow hit, so a parry timed by it came too late.
+- Changed: With the Danger colors setting on Deutan-Protan, Tritan or High contrast, the glow on an enemy's body while it winds up now takes the same colours as the warning shape on the ground. Before, it stayed orange or red.
+- Changed: While your raised shield's parry window is open, the two guard bars beside the crosshair close in and turn into brackets, so you can see the moment without telling the colours apart.
 - Fixed: With Enhanced AI on, enemy archers and spellcasters could stand still in view without ever shooting or casting, facing a little to one side of you (most often in dungeons). They now turn to face you and attack, as they do with Enhanced AI off.
 
 ## 2026-12-15

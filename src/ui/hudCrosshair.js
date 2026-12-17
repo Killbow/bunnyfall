@@ -41,10 +41,33 @@ const nowMs = () => globalThis.performance?.now?.() ?? Date.now();
 /** Brightens the crosshair for CROSSHAIR_FLASH_MS. */
 export const flashCrosshair = (at = nowMs()) => { _flashUntil = at + CROSSHAIR_FLASH_MS; };
 export const crosshairFlashing = (at = nowMs()) => at < _flashUntil;
-// F3: the raised shield guard brackets the crosshair, brighter while its parry window is open.
+// F3: the raised shield guard brackets the crosshair; while its parry window is open the bars become brackets.
 export const CROSSHAIR_GUARD_COLOR = Object.freeze([0.62, 0.78, 1, 0.9]);
 let _guard = { up: false, parry: false };
 export const setCrosshairGuard = (up, parry = false) => { _guard = { up: !!up, parry: !!up && !!parry }; };
+
+/**
+ * The guard bars as screen quads around (cx, cy): [x, y, w, h, colour]. Two bars while the shield is up; while the
+ * parry window is open they close in, thicken and grow inward caps (brackets), so the window reads by shape as well
+ * as by colour. Pure, for both the draw and its test.
+ */
+export function guardBarQuads(cx, cy, scale, g = _guard) {
+  if (!g.up) return [];
+  const out = [], len = (CROSSHAIR_ARM + 2) * scale;
+  if (!g.parry) {
+    const gap = (CROSSHAIR_ARM + 3) * scale, th = CROSSHAIR_THICK * scale;
+    for (const side of [-1, 1]) out.push([cx + side * gap - th / 2, cy - len, th, len * 2, CROSSHAIR_GUARD_COLOR]);
+    return out;
+  }
+  const gap = (CROSSHAIR_ARM + 2) * scale, th = 2 * CROSSHAIR_THICK * scale, cap = 2 * scale;
+  for (const side of [-1, 1]) {
+    const x = cx + side * gap - th / 2;
+    out.push([x, cy - len, th, len * 2, CROSSHAIR_FLASH_COLOR]);
+    const cx0 = side < 0 ? x + th : x - cap;   // the caps point inward, toward the crosshair
+    out.push([cx0, cy - len, cap, th, CROSSHAIR_FLASH_COLOR], [cx0, cy + len - th, cap, th, CROSSHAIR_FLASH_COLOR]);
+  }
+  return out;
+}
 export const crosshairGuard = () => _guard;
 // Co-op marks (net/coopThrowHost.js marks): a bar above while a party mate's raised shield covers me, a bar below while
 // my shield covers a party mate, and a chevron on top while a crouching party mate is a springboard (jump now).
@@ -113,11 +136,7 @@ export function drawCrosshairAndModeIcon(renderer, canvas, font,
       quad(cx - arm, cy - th / 2, arm * 2, th);
       quad(cx - th / 2, cy - arm, th, arm * 2);
     }
-    if (_guard.up) {
-      const gap = (CROSSHAIR_ARM + 3) * scale, len = (CROSSHAIR_ARM + 2) * scale, th = CROSSHAIR_THICK * scale;
-      const colour = _guard.parry ? CROSSHAIR_FLASH_COLOR : CROSSHAIR_GUARD_COLOR;
-      for (const side of [-1, 1]) renderer.drawScreenQuad(null, { x: cx + side * gap - th / 2, y: cy - len, w: th, h: len * 2 }, undefined, colour);
-    }
+    for (const [x, y, w, h, colour] of guardBarQuads(cx, cy, scale)) renderer.drawScreenQuad(null, { x, y, w, h }, undefined, colour);
     for (const [x, y, w, h, colour] of coopMarkQuads(cx, cy, scale)) renderer.drawScreenQuad(null, { x, y, w, h }, undefined, colour);
   }
 
