@@ -59,32 +59,27 @@ each lane's status is in its `work/LANE-*.md` file. Not merged into main without
 
 ## Active tasks
 
-1. **Test bench (T3).** Done: `tools/lib/bench.mjs` (node, fake clock, scripted input; the real character, motor and
-   weapon rig) and `tools/lib/probe.mjs` (shared browser runner; `introOrderProbe` moved onto it and passes). The
-   reason and the limits are in TESTING.md. Next: foes and `resolveHit` in the bench.
-2. **First-hour probe** (2026-12-17: 45 ok, 0 fail, 3 skipped; see the W3/T3 rows). No game bug was found. Every failure was a stale expectation in the probe:
-   - the name is taken on the tavern pages;
-   - 0 gold is a valid roll;
-   - loot opens the enhanced LOOT window;
-   - the travel key opens the 3D World Map, and Begin journey starts the real-time Overworld ride;
-   - the map is refused with enemies near ("You cannot travel with enemies nearby: a Thief ...");
-   - a shop's quality text holds the door until it is dismissed;
-   - the enhanced trade and tavern windows are DOM windows.
-   Still to do: drive the enhanced trade window (a purchase) and the enhanced tavern menu (renting a room). Both
-   stages skip with that reason today.
-3. **Storyforge 0.1 done**: SF1 (project capabilities), SF2 (narrative run over `poiDmCore`: scene, run, campaign
-   and character scopes, read-only world bindings, reward actions refused, fan-out budget of 64 events and a queue of
-   32; without the budget one self-doubling event ran 131071 events in one fire) and SF3 (adventure room keys). Next
-   RP2-RP4.
-4. **POI chains (found while doing SF2)**: the POI law refused only zero-delay `trigger_event` loops. A chain without a
-   loop could still double at each step (2^16 runs at the depth cap), a loop through `start_encounter` and `onStart`
-   was not seen, and the delayed queue grew without limit. Fixed: `eventFanOut` in `poiLawV2.js`, `poiChainProblems`
-   in `poiTradeLaw.js` (save only, since `poiFeed.js` drops any live POI that fails `poiDocProblems`), and a queue cap
-   of 32 in `poiDmCore.js`. SF4 (moments allow-list) is a fix unless the owner objects
-   (D-15).
+None. Every gameplay and roleplay item of the roadmap is built; the integration branch waits for the owner's review.
+Lane notes, with each item's evidence and what was not seen in a browser:
+
+| Lane | File | Items |
+|---|---|---|
+| Combat | rows above | F1, F2, F6, E3, E5, E7, L3, R2, C1-C4 |
+| Validation | `work/LANE-validation.md` | Two-client harness and checks; low-fps telegraph clock; glint and parry cue |
+| Enemy brains | `work/LANE-enemy-brains.md` | E4, E6, C5 |
+| Interface and world | `work/LANE-ui-world.md` | U4, W5, W4, R4, U3, R1 follow-ups |
+| World | rows above | W3, T3, first-hour probe |
+| Loop | `work/LANE-loop.md` | L1, L2, L5 leftovers |
+| Roleplay social | `work/LANE-rp-social.md` | RP1 D3, RP5, RP6, RP7, RP9, RP10, guestbook fix |
+| Roleplay venues | `work/LANE-rp-venues.md` | RP8, RP11-RP17, halls as venues |
+
+Storyforge stays in beta as it is (owner, 2026-12-16): SF4 audit rows and SF5+ wait.
 
 ## Important decisions
 
+- Owner answers 2026-12-16/17: D-16 co-op throws party only; D-18 cap the weight stack against massive foes; D-19 Guard on
+  LB; D-20 Screen flashes keeps the Full default; Company halls may be venues (Captain owns, Officers run; ranks in
+  `work/LANE-rp-venues.md`).
 - Owner answer 2026-12-16: D-17 Cromwark's champions stay ungated (no level or Renown check); the warning says so.
 - Owner answers 2026-12-14: D-8 keep the judge off (rewards only through settled flows); D-9 real tips; D-10 keep
   offline trader income; D-11 keep relay-wide local speech, say so in the rules; D-12 Companies are the social group,
@@ -116,6 +111,11 @@ each lane's status is in its `work/LANE-*.md` file. Not merged into main without
 
 ## Unresolved blockers
 
+- Two lanes saw keyboard input not reach the game in browser probes: a Z press left the weapon sheathed in the
+  dungeon test start (the F6 row above, `tools/padGuardProbe.mjs`), and a Playwright keydown never reached the input ring after an online
+  load (`work/LANE-enemy-brains.md`). Not diagnosed; a probe artefact or a real input hold.
+- `tools/cavernField.test.mjs` "a million samples" has a raw 1500 ms ceiling with no `workClock` yardstick.
+- The classic theme's canvas reticle has no outline: its parry brackets are 1.67:1 on a light scene.
 - Browser timing tests are not possible at the container's frame rate; use the bench.
 - `tools/foeTelegraphProbe.mjs` and `tools/gateTelegraphProbe.mjs` fail on main: they serve raw files, and the import
   graph now reaches `import.meta.glob` (vite only). `tools/dangerPaletteProbe.mjs` uses the vite runner instead.
@@ -124,30 +124,14 @@ each lane's status is in its `work/LANE-*.md` file. Not merged into main without
 
 ## Next steps
 
-0. **Non-combat share, 2026-12-15** (branch `claude/renaissance-world-loop-ui`):
-   - Ask the owner to merge it.
-   - Still to do:
-     - W4: the Info target at each rest spot. The fire's spot comes from `landmarkPixel.js` `restPieces` after the async generator models; use a kit target source as in `bestiary/plaque.js`. Lines for the five named places wait for the owner's words.
-     - W3: the probe can only start at a `loc=`. Add a start-at-pixel URL parameter (a `world.js` change), then the `wilds`, `fort` and `landmark` scenes.
-     - L3: the foe death arm; the combat audit's lane S2 touches it, so coordinate with the combat session.
-     - Build the four design notes; the numbers in L1 and L2 are for the owner to tune.
-     - L5 follow-up: move the Starfall pieces Engine Fall still imports (`starfallPass`, `starModel`, `starfallHost` floor constants, `starSounds`) into Engine Fall and delete the rest.
-     - R4: status tips by touch and pad.
-
-1. D-9 real bard tips: done (`tavernTips.js`, migration 0266, `tipPay.js`, mailbox gold; `tools/tavernTips.test.mjs`).
-   Needs an account-service deploy (the migration runs on start) and a site deploy together; not yet tried with two
-   live players in a browser. Then D-11 rules text; D-13 and D-14 come with venues and player projects.
-2. RP3 (names fit 24 letters; `fittingName` redraws, since High Elf banks reach 25; `tools/names.test.mjs`) and RP4
-   (chat opens on the last clicked tab, else Local; `tools/chatTabLast.test.mjs`) done, not yet tried in a browser.
-   RP2 done: `mayReach` in `src/net/reachLaw.js` (block, per-kind choice, Busy/AFK hold), desk in `reachHost.js`
-   owned by `chatSafetyHost.js`, wired into `_directedIn` asks, `social.js`, contests and touch effects; settings card in
-   the Roleplay tab; `tools/reach.test.mjs` (11 mutations caught). Not yet tried with two live clients.
-3. First-hour probe: drive the enhanced trade window and tavern menu (a purchase, a rented room).
-4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4 audit rows.
-5. Continue the ready gameplay items (T1, T2, U2, W2, R3, E3, E5, F1, F2, L3, L5).
-6. Co-op combat: throw, springboard and cover are built (C1-C4). They need the relay redeployed (world307: the coop
-   frame and the `gd` pose field) and a look with two live clients (C5). Sounds (WebAudio, `audio/coopSounds.js`) and the crosshair marks are built (`tools/coopSoundsHud.test.mjs`,
-   21 mutations caught; `tools/coopSoundsProbe.mjs` renders the sounds and the reticle in a browser).
-7. Remaining combat items: E3 (Vaskarra marks), E5 (raid level), E4 and E6 designs. Seen with two live clients still
-   to do: E2's lane, the puppet parry's hold.
-8. This branch needs the owner's go-ahead for a pull request and a merge.
+1. Owner: review and merge the integration PR; then close the PRs it supersedes. Deploy relay, account service
+   (migrations 0267-0271) and site together.
+2. Owner tuning: L1 and L2 numbers (`work/LANE-loop.md`), hall venue ranks (`work/LANE-rp-venues.md`), the five
+   named-place lore lines (`src/world/landmarks/landmarkLore.js`).
+3. Diagnose the keyboard input blocker above.
+4. Browser checks not yet made: a decor chair in an owned home, the staff content-reports page, the notice board
+   fields, C4 hazard refusals live, two clients outdoors.
+5. First-hour probe: drive the enhanced trade window (a purchase) and tavern menu (a rented room).
+6. Phase 7: re-score `AUDIT.md` with the measured results (`work/LANE-validation.md`, TESTING.md baselines).
+7. Roleplay leftovers: a report button for player POIs; unpublishing reported adventures.
+8. Storyforge 0.2 when the owner takes it out of beta.
