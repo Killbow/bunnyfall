@@ -114,20 +114,9 @@ export function weaponSkillUsed(templateIndex) {
   return WEAPON_SKILL_USED.get(templateIndex) ?? null;
 }
 
-export function weaponMaterialModifier(material) {
-  const M = WEAPON_MATERIALS;
-  switch (material) {
-    case M.Iron: return -1;
-    case M.Steel: case M.Silver: return 0;
-    case M.Elven: return 1;
-    case M.Dwarven: return 2;
-    case M.Mithril: case M.Adamantium: return 3;
-    case M.Ebony: return 4;
-    case M.Orcish: return 5;
-    case M.Daedric: return 6;
-    default: return 0;
-  }
-}
+// One material table for combat (combat/formulas.js re-exports it) and the item card: Iron to Daedric.
+export const WEAPON_MATERIAL_MODIFIER = Object.freeze([-1, 0, 0, 1, 2, 3, 3, 4, 5, 6]);
+export function weaponMaterialModifier(material) { return WEAPON_MATERIAL_MODIFIER[material] ?? 0; }
 export function weaponToHit(material) { return weaponMaterialModifier(material) * 10; }
 
 export function weaponDyeColor(material) {

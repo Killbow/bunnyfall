@@ -1,7 +1,7 @@
 // @ts-check
 // Frames another player sent me: trades, casts, cards, pages, duels, weddings, and wild zones.
 // OnlineSession._frame calls each through ONLINE_FRAME_HANDLERS, with the session as `this`.
-import { subOf, validTradeData, tradeInGate, validCastData, castInGate, CAST_IN_HZ_MAX, TRADE_IN_HZ_MAX, validCardData, cardInGate, CARD_IN_HZ_MAX, validPageData, pageInGate, PAGE_IN_HZ_MAX, validDuelData, duelInGate, DUEL_IN_HZ_MAX, validDuelRefOut, validWedData, wedInGate, WED_IN_HZ_MAX, validWildData, validWildOut, wildDirected, wildInGate, WILD_IN_HZ_MAX, validWildRefOut } from '../wire.js';
+import { subOf, validTradeData, tradeInGate, validCastData, castInGate, CAST_IN_HZ_MAX, TRADE_IN_HZ_MAX, validCardData, cardInGate, CARD_IN_HZ_MAX, validPageData, pageInGate, PAGE_IN_HZ_MAX, validDuelData, duelInGate, DUEL_IN_HZ_MAX, validCoopData, coopInGate, COOP_IN_HZ_MAX, validDuelRefOut, validWedData, wedInGate, WED_IN_HZ_MAX, validWildData, validWildOut, wildDirected, wildInGate, WILD_IN_HZ_MAX, validWildRefOut } from '../wire.js';
 import { scOf } from './shared.js';
 
 export function tradeFrame(m, room, now) {
@@ -36,6 +36,12 @@ export function duelFrame(m, room, now) {
   // (the directed frames' law), projected by the wire, addressed to ME, with the sender's account as the relay verified
   // it. The duel's law decides what it means; nothing is read from it here.
   this._directedIn(m, now, 'duel', this._inDuelBuckets, duelInGate, DUEL_IN_HZ_MAX, validDuelData, (id, d) => this.onDuel?.(id, d, subOf(m)));
+}
+
+export function coopFrame(m, room, now) {
+  // C4: a co-op throw asked of me, or the answer to mine - gated per sender, a block drops it (BLOCKED_KINDS), addressed
+  // to ME. Whether I fly is decided by net/coopThrowHost.js (party mates only, D-16).
+  this._directedIn(m, now, 'coop', this._inCoopBuckets, coopInGate, COOP_IN_HZ_MAX, validCoopData, (id, d) => this.onCoop?.(id, d, subOf(m)));
 }
 
 export function drefFrame(m, room) {

@@ -1,7 +1,8 @@
 // BUNNYFALL: how long an ability's own buffs last. A magic round is ROUND_SECONDS. Every self buff an ability grants
 // (shield, Speed, Strength, concealment, Free Action, and the like) lasts at least BUFF_ROUNDS[25] rounds, and more at
 // a higher rank, up to 20 for a capstone. Tune the table here and every ability follows it.
-export const ROUND_SECONDS = 5;
+export { ROUND_SECONDS } from '../../world/clockRate.js';
+import { ROUND_SECONDS } from '../../world/clockRate.js';
 
 // Weapon and combination abilities, by their unlock rank (a rank between two keys uses the lower one).
 export const BUFF_ROUNDS = Object.freeze({ 25: 10, 50: 13, 75: 16, 100: 20 });

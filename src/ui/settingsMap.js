@@ -101,8 +101,10 @@ export const CATEGORIES = Object.freeze([
     sec("language", "Language", ["port:language"]),
     sec("hud", "HUD", [
       "port:hudScale", "port:hudLock", "port:hudBars", "port:hudReset", "feat:calm-hud", "feat:vital-rates", "feat:shield-bar", "port:foeBarStyle", "port:hitText", "port:foeIcons", "feat:quick-slots", "feat:hotbar-modifiers", "feat:hotbar-rows", "GUI/Crosshair",
-      "GUI/EnableVitalsIndicators", "GUI/InteractionModeIcon", "GUI/EnableArrowCounter", "GUI/IconsPositioningScheme", "feat:near-death-warning",
-      "Enhancements/NearDeathWarning"]),
+      "GUI/InteractionModeIcon", "GUI/EnableArrowCounter", "feat:near-death-warning", "Enhancements/NearDeathWarning",
+      // Retired with the canvas HUD: listed so the section's "Not available here" group says why.
+      "GUI/EnableVitalsIndicators", "GUI/IconsPositioningScheme", "GUI/SwapHealthAndFatigueColors", "GUI/LargeHUD", "GUI/LargeHUDDocked",
+      "GUI/LargeHUDUndockedScale", "GUI/LargeHUDUndockedAlignment", "GUI/LargeHUDUndockedOffsetWeapon", "GUI/LargeHUDOffsetHorse"]),
     sec("messages", "Messages & prompts", [
       "feat:event-board", "feat:mod-world-tooltips", "feat:mod-ambient-text", "GUI/ShowQuestJournalClocksAsCountdown", "GUI/DungeonExitWagonPrompt",
       "GUI/IllegalRestWarning", "GUI/DisableEnemyDeathAlert"]),
@@ -154,18 +156,15 @@ export const CATEGORIES = Object.freeze([
   ]),
   tab("accessibility", "Accessibility", [
     sec("motion", "Motion", [
-      "Controls/HeadBobbing", "Controls/CameraRecoilStrength", "port:techniqueMotion", "port:peerSpellShake", "port:reducedMotion", "Effects/MotionBlurEnable", "Effects/MotionBlurShutterAngle",
+      "Controls/HeadBobbing", "Controls/CameraRecoilStrength", "port:techniqueMotion", "port:peerSpellShake", "port:reducedMotion", "port:screenFlashes", "Effects/MotionBlurEnable", "Effects/MotionBlurShutterAngle",
       "Effects/MotionBlurSampleCount", "Effects/VignetteEnable", "Effects/VignetteIntensity", "Effects/VignetteSmoothness", "Effects/VignetteRoundness",
       "Effects/VignetteRounded"]),
     sec("reading", "Readability", [
-      "GUI/SwapHealthAndFatigueColors", "GUI/DimAlphaStrength", "GUI/SDFFontRendering"]),
+      "GUI/DimAlphaStrength", "GUI/SDFFontRendering"]),
     sec("danger", "Danger shapes", [
       "port:dangerPalette", "port:telegraphFill"]),
     sec("presses", "Presses and timing", [
       "port:bossTimingPress"]),
-    sec("largehud", "Large status bar", [
-      "GUI/LargeHUD", "GUI/LargeHUDDocked", "GUI/LargeHUDUndockedScale", "GUI/LargeHUDUndockedAlignment", "GUI/LargeHUDUndockedOffsetWeapon",
-      "GUI/LargeHUDOffsetHorse"]),
   ]),
   tab("mods", "Mods & files", [
     sec("files", "Your files", [

@@ -13,7 +13,6 @@ import { BLOW_TOTAL_CAP } from '../../net/firmament/firmamentLaw.js';
 import { OPENING } from '../openingPool.js';
 import { STAFF_BOSS_SPELL_TAKEN, STAFF_BOSS_HIT_SHARE, STAFF_BOSS_FIGHTERS_MAX } from '../../characters/eliteFoes.js';
 import { SIFRIT_HIT_CAP, SIFRIT_SPELL_TAKEN } from '../../systems/sifrit/sifritLaw.js';
-import { STAR_CIRCLE_SHARE } from '../../net/starfall/starfallLaw.js';
 
 export const BALANCE = Object.freeze({
   /** R3 / R4: both sides are rules (OFFENCE and DEFENCE, read by the code from their leaves). */
@@ -48,7 +47,6 @@ export const BALANCE = Object.freeze({
   STAFF_BOSS_FIGHTERS_MAX,
   SIFRIT_HIT_CAP,
   SIFRIT_SPELL_TAKEN,
-  STAR_CIRCLE_SHARE,
   CROMWARK_WARD_SHARE: 0.1,
   CROMWARK_TITAN_HIT_SHARE: 0.25,
 });

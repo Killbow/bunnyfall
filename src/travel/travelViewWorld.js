@@ -81,6 +81,8 @@ import { seededRng } from '../weather/wind.js';
 import { setLocationTiles } from '../world/terrainTiles.js';
 import { sharedClockOn, skyMinutes } from '../world/worldTick.js';
 import { createLandmarkFinder } from '../world/landmarks/landmarkMarks.js';
+import { found, markFound } from '../world/discovery/discoveryStore.js';
+import { poiFoundText } from '../ui/poi/poiMapMark.js';
 import {
   shipPassageRows, TRAVEL_VIEW_TEXT, travelTripLine, travelViewLine, travelWalkRate, TV_MOVE_ACTIONS,
 } from './travelView.js';
@@ -815,16 +817,19 @@ export function createTravelViewWorld(shared) {
   }
   // WILD LANDS PART 4: reaching a landmark marks it (world/landmarks/landmarkMarks.js), on foot, riding or travelling.
   const _lmOrigin = [0, 0, 0];
-  const landmarkFindFrame = createLandmarkFinder({
-    sites: () => shared.landmarkSites?.now() ?? null,
-    feet: () => {
-      if ((shared.modes?.mode ?? 'exterior') !== 'exterior' || !shared.playerSpawned || worldMoveBusy()) return null;
-      const p = shared.player.pos, o = shared.state.pixelTranslation(0, 0, _lmOrigin);
-      return { x: p[0] - o[0], z: p[2] - o[2] };
-    },
-    today: () => Math.floor(skyMinutes() / 1440),
-    say: (text) => tvSay(text, 6),
+  const findFeet = () => {
+    if ((shared.modes?.mode ?? 'exterior') !== 'exterior' || !shared.playerSpawned || worldMoveBusy()) return null;
+    const p = shared.player.pos, o = shared.state.pixelTranslation(0, 0, _lmOrigin);
+    return { x: p[0] - o[0], z: p[2] - o[2] };
+  };
+  const findDay = () => Math.floor(skyMinutes() / 1440), findSay = (text) => tvSay(text, 6);
+  const landmarkFind = createLandmarkFinder({ sites: () => shared.landmarkSites?.now() ?? null, feet: findFeet, today: findDay, say: findSay });
+  // W5: a place whose marker waits to be found joins the maps once the player has stood within its reach.
+  const poiFind = createLandmarkFinder({
+    sites: () => shared.poiHost?.findSites?.() ?? null, feet: findFeet, today: findDay, say: findSay,
+    marked: (id) => found('poi', id), mark: (s, day) => (markFound('poi', s.id, day) ? poiFoundText(s.name) : null),
   });
+  const landmarkFindFrame = (now) => { landmarkFind(now); poiFind(now); };
   const bandNowMs = () => Date.now() + (shared.online ? shared._sharedOffsetMs : 0);
 
   const wildStealth = () => skillValue(playerEntity, SKILLS.Stealth);

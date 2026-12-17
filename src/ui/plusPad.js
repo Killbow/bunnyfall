@@ -11,7 +11,7 @@ export function plusPadActive() {
   try { return true; } catch { return false; }
 }
 
-export const PLUS_PAD_LAYOUT_VERSION = 2;
+export const PLUS_PAD_LAYOUT_VERSION = 3;
 
 export const PLUS_PAD_LAYOUT = Object.freeze([
   ['JoystickButton3', 'Jump'],
@@ -26,14 +26,17 @@ export const PLUS_PAD_LAYOUT = Object.freeze([
   ['JoystickAxis7Button1', 'QuickUse2'],
   ['JoystickAxis6Button1', 'QuickSpell'],
   ['JoystickAxis6Button0', 'QuickOffHand'],
+  ['JoystickButton4', 'Guard'],
 ]);
+// The layout version that added a row (2 for the first rows); a pad already on layout 2 or later gets only newer rows.
+const PLUS_PAD_SINCE = Object.freeze({ Guard: 3 });
 export const PLUS_PAD_UI = Object.freeze([
   ['JoystickButton0', 'LeftClick'], ['JoystickAxis10Button0', 'RightClick'], ['JoystickButton19', 'MiddleClick'], ['JoystickButton1', 'Back'],
 ]);
 const PAD1_UI = Object.freeze({ LeftClick: 'JoystickButton0', RightClick: 'JoystickButton3', MiddleClick: 'JoystickButton2', Back: 'JoystickButton1' });
 export const PLUS_PAD_RETIRED = Object.freeze([['JoystickAxis9Button0', 'RecastSpell']]);
 
-export function applyPlusPadLayout(store, { force = false } = {}) {
+export function applyPlusPadLayout(store, { force = false, from = 0 } = {}) {
   const changed = [];
   if (!store?.secondary) return changed;
   for (const [code, action] of [...DEFAULT_SECONDARY_BINDINGS, ...PLUS_PAD_RETIRED]) {
@@ -46,6 +49,7 @@ export function applyPlusPadLayout(store, { force = false } = {}) {
     }
   }
   for (const [code, action] of PLUS_PAD_LAYOUT) {
+    if (!force && (PLUS_PAD_SINCE[action] ?? 2) <= from) continue;
     // Without force, a pad button or an action already on a pad button is left alone; force rewrites every row.
     if (!force) {
       if (store.secondary.has(code)) continue;
@@ -66,8 +70,9 @@ export function applyPlusPadLayout(store, { force = false } = {}) {
 }
 
 export function ensurePlusPadLayout(store, { save = saveKeyBinds } = {}) {
-  if ((Number(getPref('plusPadLayout')) || 0) >= PLUS_PAD_LAYOUT_VERSION) return false;
-  const changed = applyPlusPadLayout(store);
+  const from = Number(getPref('plusPadLayout')) || 0;
+  if (from >= PLUS_PAD_LAYOUT_VERSION) return false;
+  const changed = applyPlusPadLayout(store, { from });
   setPref('plusPadLayout', PLUS_PAD_LAYOUT_VERSION);
   if (changed.length) { console.info(`[plusPad] controller layout: ${changed.join(', ')}`); try { save(store); } catch { } }
   return true;

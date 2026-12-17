@@ -121,7 +121,7 @@ export async function standLandmarks(o) {
     for (const b of rest.benches) await o.addBench?.(b);
     o.addFire?.(rest.fire[0], rest.fire[1], rest.fire[2]);
     boxes.push(boxOf(built.near.positions, m));
-    stood.push({ site, y, meta: built.meta });
+    stood.push({ site, y, meta: built.meta, fire: rest.fire });   // the fire: the rest spot's Info target (landmarkRestInfo.js)
   }
   return { boxes, stood };
 }

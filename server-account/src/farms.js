@@ -4,7 +4,7 @@ import { guildActorOf } from './guilds.js';
 import { displayName, accountKind } from './accounts.js';
 import { mustChange } from './realm.js';
 import { heraldryOfRow } from './halls.js';
-import { farmInReach } from './territory.js';
+import { farmInReach, creditWork } from './territory.js';
 import { GUILD_RANK_OFFICER } from '../../src/net/guildLaw.js';
 import { farmsOpenToAll } from '../../src/net/callingLaw.js';
 import { FARMS_MAX, FARM_PRICE, FARM_DAYS_MAX, CROP_KEYS, cropMaterial, dayYield } from '../../src/net/farmLaw.js';
@@ -173,7 +173,8 @@ export async function farmRelease({ db, nowS }, player, { character, mapId, laps
 }
 
 /** @param {{ db: any, nowS: number }} ctx */
-export async function farmChore({ db, nowS }, player, { character, mapId } = {}) {
+export async function farmChore(ctx, player, { character, mapId } = {}) {
+  const { db, nowS } = ctx;
   let o = await ownFarm(db, player, character, mapId, nowS, false);
   if ('error' in o) {
     const open = await openFarmChore(db, player, character, mapId);
@@ -182,6 +183,9 @@ export async function farmChore({ db, nowS }, player, { character, mapId } = {})
   }
   const r = await db.prepare('INSERT OR IGNORE INTO company_farm_chores (map_id, day, account, name) VALUES (?, ?, ?, ?)').bind(mapId, todayOf(nowS), player.id, o.a.name || displayName(player)).run();
   if (!r?.meta?.changes) return { error: 'farm-chore-done' };
+  // Territory credit (D-5 a) in the farm's region, as the service recorded it when the farm was bought.
+  const f = await db.prepare('SELECT region FROM company_farms WHERE map_id = ?').bind(mapId).first();
+  if (f) await creditWork(ctx, player, { character, kind: 'chore', region: Number(f.region) }).catch((e) => console.warn('[territory] work credit failed', e?.message ?? e));
   return { ok: true };
 }
 

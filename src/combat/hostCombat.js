@@ -35,7 +35,7 @@ import { ATTRACT_RADIUS, ignoreHumanSounds, attractStep } from '../characters/en
 import { enemyDisplayName, ENEMY_BASICS, isClassEnemyId } from '../characters/enemyBasics.js';
 import { getLocalizedEnemyName } from '../ui/textManager.js';
 import { windupHolds, windupStruck, tacticsNow, overreachOpen, poiseTrack, LOCAL_TARGET } from '../ai/tactics.js';
-import { blowK, blowWeight, behind, poiseOf, TELL } from '../ai/tells.js';
+import { blowK, blowWeight, behind, poiseOf, TELL, weightClass, massiveCapped } from '../ai/tells.js';
 import { noteFeud, feudWeakBlow } from '../revenants/feudLedger.js';
 import { BLOW } from '../ai/blowShapes.js';
 import { blowEffectOf, queueBlowEffect, drainBlowEffects, tickBleed } from './blowEffects.js';
@@ -324,15 +324,15 @@ export function windupDoor(f, damage, { kind = 'melee', weapon = null, round = f
   }
   if (!f?.ai || !windupHolds(f.ai)) return null;
   const blow = f.ai._tac.blow;
-  const k = peer ? (wc ? wc.k : blowK({ kind, round, peer }))
+  const w = typeof weight === 'function' ? weight() : weight, target = weightClass(w);   // D-18: a massive foe caps the stack
+  const k = peer ? (wc ? massiveCapped(wc.k, target) : blowK({ kind, round, peer, target }))
     : striker
-      ? blowK({ kind, weapon: striker.entity?.weapon ?? null, claws: !isClassEnemyId(striker.mobileType ?? 0), round, peer })
-      : blowK({ kind, weapon, claws, round, peer });
+      ? blowK({ kind, weapon: striker.entity?.weapon ?? null, claws: !isClassEnemyId(striker.mobileType ?? 0), round, peer, target })
+      : blowK({ kind, weapon, claws, round, peer, target });
   const back = peer ? !!wc?.back : behind(blow.origin, blow.yaw, from);
   const watchful = f.entity?.revenant?.edge?.watchful === true;
   const weak = peer ? !!wc?.weak : !round && feudWeakBlow(f.entity, { kind, weapon: striker ? (striker.entity?.weapon ?? null) : weapon, element, attacker: striker?.entity ?? (fromPlayer ? { isPlayer: true } : null) });
   const v = blowWeight(damage, k, { back: back && !watchful, weak });
-  const w = typeof weight === 'function' ? weight() : weight;
   const extra = mine && damage > 0 && abilityControl?.poiseShare
     ? (Number.isFinite(blow.poise) ? blow.poise : poiseOf(f.entity, w)) * abilityControl.poiseShare : 0;
   const word = windupStruck(f.ai, f.entity, w, v + extra);

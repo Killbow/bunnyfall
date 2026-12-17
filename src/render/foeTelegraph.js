@@ -5,6 +5,7 @@ import { FOG_FACTOR_GLSL } from './labGrass.js';
 import { BLOW, TELL_NOW, blowDimOf, laneOffsets } from '../ai/blowShapes.js';
 import { TELEGRAPH_STYLE_GLSL } from './telegraphStyle.js';
 import { getPref } from '../ui/uiPrefs.js';
+import { dangerOf, blowColorOf } from './dangerPalette.js';
 
 export const telegraphContrastOn = () => getPref('telegraphContrast') === true;
 
@@ -86,6 +87,7 @@ uniform int uKind;
 uniform float uT;
 uniform float uFlash;
 uniform vec3 uColor;
+uniform float uFillK;   // R2: the Danger fill setting
 uniform vec4 uP;   // lunge (TELL6: and the charge): len, halfW / sweep: r, halfArc / slam (and the leap): r, ahead / TELL6 ring: rIn, rOut
 uniform float uNow;   // TELL2: 0..1 through the last stretch before the landing
 uniform float uNearFloor;   // TELL2: the fog's floor for a mark near the player (0 none)
@@ -135,7 +137,7 @@ void main() {
   bool beyond = !inside && dist > 0.5;
   // AUDIT TACT D9: fogged as the ground it lies on - never a glow through the murk; TELL2: never lost a step away
   float fogK = max(fogFactorAt(vWorld), uNearFloor);
-  oColor = telegraphStyle(dist, inside ? 1.0 : 0.0, edge, uT, uNow, uFlash, uColor, fogK);
+  oColor = telegraphStyleK(dist, inside ? 1.0 : 0.0, edge, uT, uNow, uFlash, uColor, fogK, uFillK);
   if (uIron > 0.5) oColor = telegraphIron(oColor, dist, inside ? 1.0 : 0.0, vec2(across, along), uColor, fogK);   // TELL3
   if (uContrast > 0.5) oColor = telegraphContrast(oColor, dist, inside ? 1.0 : 0.0, vec2(across, along), uIron, uColor, fogK);   // TELL9
   if (uShatter > 0.0) {   // AUDIT TELL (3.2): the mark white and whole-filled, broken into shards along two crossing cracks
@@ -158,7 +160,7 @@ export class FoeTelegraphPass {
     this.gl = gl;
     this.program = buildProgram(gl, VS, FS, 'foeTelegraph');
     this.u = {};
-    for (const n of ['uVP', 'uOrigin', 'uYaw', 'uHalf', 'uLift', 'uKind', 'uT', 'uFlash', 'uColor', 'uP', 'uSlope', 'uFogMode', 'uFogDensity', 'uFogRange', 'uCamPos', 'uFocus', 'uJungleHaze', 'uNow', 'uNearFloor', 'uIron', 'uCut', 'uContrast', 'uShatter']) this.u[n] = gl.getUniformLocation(this.program, n);
+    for (const n of ['uVP', 'uOrigin', 'uYaw', 'uHalf', 'uLift', 'uKind', 'uT', 'uFlash', 'uColor', 'uP', 'uSlope', 'uFogMode', 'uFogDensity', 'uFogRange', 'uCamPos', 'uFocus', 'uJungleHaze', 'uNow', 'uNearFloor', 'uIron', 'uCut', 'uContrast', 'uShatter', 'uFillK']) this.u[n] = gl.getUniformLocation(this.program, n);
     this.vao = gl.createVertexArray();
     gl.bindVertexArray(this.vao);
     this.vbo = gl.createBuffer();
@@ -170,7 +172,7 @@ export class FoeTelegraphPass {
     this.drawn = 0;
   }
 
-  draw(list, proj, view, fog = null, { contrast = telegraphContrastOn(), snowRise = 0 } = {}) {
+  draw(list, proj, view, fog = null, { danger = dangerOf(getPref), contrast = telegraphContrastOn() || danger.blows.hatch, snowRise = 0 } = {}) {
     this.drawn = 0;
     if (!list?.length || !proj || !view) return 0;
     const gl = this.gl, U = this.u;
@@ -179,6 +181,7 @@ export class FoeTelegraphPass {
     gl.uniformMatrix4fv(U.uVP, false, this._vp);
     gl.uniform1f(U.uLift, telegraphLift(snowRise));
     gl.uniform1f(U.uContrast, contrast ? 1 : 0);
+    gl.uniform1f(U.uFillK, danger.fill);
     gl.uniform1i(U.uFogMode, fog ? fog.mode : 0);
     gl.uniform1f(U.uFogDensity, fog?.density ?? 0);
     gl.uniform2fv(U.uFogRange, fog?.range ?? NO_FOG_RANGE);
@@ -214,7 +217,7 @@ export class FoeTelegraphPass {
       gl.uniform1f(U.uIron, b.guard === 'iron' ? 1 : 0);
       gl.uniform1f(U.uCut, phase.cut > 0 ? phase.cut : 0);
       gl.uniform1f(U.uShatter, phase.shatter > 0 ? phase.shatter : 0);
-      const c = b.color ?? [1, 0.42, 0.12];
+      const c = blowColorOf(b, danger.blows);
       gl.uniform3f(U.uColor, c[0], c[1], c[2]);
       for (const off of laneOffsets(b)) {   // a fan of lanes (Sifrit's) is one thin quad each, turned about the aim
         gl.uniform1f(U.uYaw, b.yaw + off);

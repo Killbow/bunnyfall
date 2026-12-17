@@ -39,7 +39,7 @@ import { DEEP_WATERS_FISH_TEMPLATES } from '../underwater/deepWatersFishRows.js'
 // the registry (LAW_ONLY), and the side-effect imports below register the rest headless.
 import { WEIR_KEY_LAW_ROW } from '../systems/eliteGates/weirKeyRow.js';
 import { SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW } from '../systems/festival/festivalRows.js';
-import { STARGLASS_LAW_ROW } from '../systems/starfall/starglassRow.js';
+import { STARGLASS_LAW_ROW } from './starglassRow.js';
 import { LOCKPICK_LAW_ROW } from '../systems/lockpick/lockpickRow.js';
 // Shop and reward templates, and the shop Legendary and imprint records, whose homes need the UI (EQP-12).
 import { SHOP_LAW_ROWS } from './lawShopRows.js';

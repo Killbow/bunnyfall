@@ -20,7 +20,7 @@ import { survivalHudChips } from '../systems/survival/status.js';
 import { vampireHudChips, vampireStatus } from '../systems/vampire/vitae.js';
 import { beastStageName } from '../systems/vampire/bloodLaw.js';
 import { noMercyOn } from '../combat/noMercy.js';
-import { statusTiles, afflictionRows, statusGlyphSrc, statRoom, statSide, statPlace, statOverflow, STAT_TILE, STAT_GAP, STAT_METRICS, STAT_SHORT_QUERY, STAT_MIDDLE_CLEAR } from './hudStatus.js';
+import { statusTiles, afflictionRows, statusGlyphSrc, statRoom, statSide, statPlace, statOverflow, STAT_TILE, STAT_GAP, STAT_METRICS, STAT_SHORT_QUERY, STAT_MIDDLE_CLEAR, bundleHarmful } from './hudStatus.js';
 import { sigilRuneTileSrc } from './sigilRune.js';
 import { techniqueGlyphTileSrc } from './techniqueGlyph.js';
 import { liveVampirism } from '../afflictions/racialLive.js';
@@ -52,12 +52,12 @@ import { setIdOf, setById } from '../items/sigilSets.js';
 import { controllerLook } from '../player/lookFilter.js';
 import { bindings } from './input.js';
 import { FOE_ICON_MODES, foeIconsMode, foeTarget, foeTargetRef, tickFoeTarget } from './hudFoeTarget.js';
-import { crosshairEnabled, interactionIconStyle, iconReplacesCrosshair, modeIconEnabled, MODE_LABEL, crosshairFlashing, crosshairGuard } from './hudCrosshair.js';
+import { crosshairEnabled, interactionIconStyle, iconReplacesCrosshair, modeIconEnabled, MODE_LABEL, crosshairFlashing, crosshairGuard, crosshairCoop } from './hudCrosshair.js';
 import { getInteractionMode } from '../player/interactionMode.js';
 import { tickHudLayout, hudArranging } from './hudLayout.js';
-import { bindHudTips, showHudTip, hideHudTip, hudTipShowing } from './hudTip.js';
+import { bindHudTips, bindTapTips, showHudTip, hideHudTip, hudTipShowing } from './hudTip.js';
 import { isTouchDevice } from './touchDevice.js';
-import { statusTip, madeRulesTile } from './statusTips.js';
+import { statusTip, madeRulesTile, statusTipsReach } from './statusTips.js';
 import { madeLevelHere } from '../characters/madeLevel.js';
 import { regenPausedMs } from '../worldEvents/courtRules.js';
 import { bindAdvanceTiles, drawAdvanceTiles } from './hudAdvance.js';
@@ -72,7 +72,8 @@ import { noteFirstUse } from './tutorials.js';
 import { STEALTH_DETECTED, STEALTH_HIDDEN, stealthIndicatorLabel } from './stealthIndicator.js';
 import { createOpportunistReadout, opportunistView } from './hudOpportunist.js';
 import { createKitReadout, kitsView } from './hudKits.js';
-import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
+import { arrowCountLabel } from './hudArrows.js';
+import { HURT_EDGE } from './hurtEdge.js';
 
 export const HUD_SCALE_MIN = 0.5;
 export const HUD_SCALE_MAX = 2;
@@ -221,24 +222,6 @@ function drawSdMark(sd, playerXZ, heading01) {
   if (!sd || !playerXZ) { if (node.style.display !== 'none') node.style.display = 'none'; return; }
   if (node.style.display === 'none') node.style.display = '';
   const at = Math.min(1, Math.max(0, compassMarkerLerp(sd, playerXZ, heading01)));
-  const l = `${(at * 100).toFixed(1)}%`;
-  if (node.style.left !== l) node.style.left = l;
-}
-
-const starMarkCss = () => 'position:absolute;top:50%;width:11px;height:11px;margin:-6px 0 0 -6px;pointer-events:none;'
-  + `background:${STAR_VIOLET_CSS};clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);`
-  + 'filter:drop-shadow(0 0 4px rgba(185,162,255,0.9))';
-function drawStarMark(st, playerXZ, heading01) {
-  if (!parts.starMark) {
-    const node = el('i', 'hud-star');
-    node.style.cssText = starMarkCss();
-    parts.compass.append(node);
-    parts.starMark = node;
-  }
-  const node = parts.starMark;
-  if (!st || !playerXZ) { if (node.style.display !== 'none') node.style.display = 'none'; return; }
-  if (node.style.display === 'none') node.style.display = '';
-  const at = Math.min(1, Math.max(0, compassMarkerLerp(st, playerXZ, heading01)));
   const l = `${(at * 100).toFixed(1)}%`;
   if (node.style.left !== l) node.style.left = l;
 }
@@ -400,6 +383,7 @@ export function effectRows(entity) {
       icon: b.icon ?? 0,
       self: !!b.selfCast,
       ally: !!b.ally,
+      harmful: bundleHarmful(b),
       bundleId: b.bundleId,
       endable: canEndBundle(b),
     };
@@ -444,7 +428,8 @@ const clipInset = (node, key, side) => {
   node.style.clipPath = v;
 };
 export { GHOST_HOLD, GHOST_RATE, stepGhost } from './barLoss.js';
-export const LOW_HEALTH_PCT = 25;
+// One low-health line for the HUD bar's pulse and the hurt edge's heartbeat (READ-03).
+export const LOW_HEALTH_PCT = HURT_EDGE.LOW_SHARE * 100;
 const ghosts = {};
 const foeSeen = new WeakMap();
 export const CHUNK_MIN_LOSS = 1.5;
@@ -545,19 +530,9 @@ function build(doc) {
     const tag = foe.classList.contains('freed') ? target?.closest?.('.hud-foetag') : null;
     return tag?._tip ? { node: tag, tip: tag._tip, key: `foe:${tag._tip.title}` } : null;
   };
-  // A touch screen has no hover: a press on a tile shows its card for a few seconds. The browser follows a touch with
-  // mouse events that would close the card at once, so those are held back while it shows.
-  let foeTipTimer = 0, foeTipHeld = 0;
-  foe.addEventListener('mouseout', (e) => { if (performance.now() < foeTipHeld) e.stopImmediatePropagation(); }, true);
+  // A touch screen has no hover: a press on a tag shows its card for a few seconds (ui/hudTip.js bindTapTips).
+  holds.push({ off: bindTapTips(foe, foeTipOf, 'foe:') });
   holds.push({ off: bindHudTips(foe, foeTipOf) });
-  foe.addEventListener('pointerdown', (e) => {
-    const hit = e.pointerType === 'touch' ? foeTipOf(e.target) : null;
-    if (!hit) return;
-    foeTipHeld = performance.now() + FOE_TIP_TAP_MS;
-    showHudTip(hit.node, hit.tip, hit.key);
-    clearTimeout(foeTipTimer);
-    foeTipTimer = setTimeout(() => { if (String(hudTipShowing() ?? '').startsWith('foe:')) hideHudTip(); }, FOE_TIP_TAP_MS);
-  });
   top.append(foe);
   root.append(top);
 
@@ -622,6 +597,8 @@ function build(doc) {
   const reticle = el('div', 'hud-reticle');
   const cross = el('i', 'hud-cross');
   const guardBars = el('i', 'hud-guardbars');   // F3: the raised shield guard
+  const coverBars = el('i', 'hud-coverbars');   // co-op: a party mate's shield over me (top), mine over them (bottom)
+  const springMark = el('i', 'hud-springmark');   // co-op: a crouching party mate to leap off
   const centreWord = el('span', 'hud-modeword hud-modecentre');
   const stealth = el('div', 'hud-stealth');
   const stealthEye = el('i', 'hud-stealtheye');
@@ -631,8 +608,11 @@ function build(doc) {
   const opp = createOpportunistReadout(doc);   // short blade seals and afterimages
   const kits = createKitReadout(doc);          // the other weapon families' counters
   const counters = el('div', 'hud-counters');
-  counters.append(opp.el, kits.el);
-  reticle.append(cross, guardBars, centreWord, stealth, counters);
+  // The arrows left, under the crosshair while the quick diamond is not drawn (hotbar mode, quick slots off).
+  const arrowRead = el('span', 'hud-opp-row hud-arrowcount');
+  arrowRead.style.display = 'none';
+  counters.append(opp.el, kits.el, arrowRead);
+  reticle.append(cross, guardBars, coverBars, springMark, centreWord, stealth, counters);
   root.append(reticle);
 
   const quick = el('div', 'hud-quick');
@@ -740,13 +720,13 @@ function build(doc) {
   cells.main.cell.addEventListener('pointerdown', tap(() => { liveOpts.quickSwitchHand?.(); }));
 
   doc.body.append(root);
-  return { root, bottom, bars, compass, marks, detectMarks: [], partyMarks: [], shipMarks: [], nodeMarks: [], boatMarks: [], gateMark: null, archMark: null, serpentMark: null, sdMark: null, starMark: null, questMark: null, trackMark: null, trackWord: null, wayOutMark: null, foe, foeName, foeTraits, foeWard, foeFill, foeGhost, foeChunks, foeBladeFull, foePoise, foePoiseFill, foePoiseWord, magicka, health, fatigue,
+  return { root, bottom, bars, compass, marks, detectMarks: [], partyMarks: [], shipMarks: [], nodeMarks: [], boatMarks: [], gateMark: null, archMark: null, serpentMark: null, sdMark: null, questMark: null, trackMark: null, trackWord: null, wayOutMark: null, foe, foeName, foeTraits, foeWard, foeFill, foeGhost, foeChunks, foeBladeFull, foePoise, foePoiseFill, foePoiseWord, magicka, health, fatigue,
     temp: { el: temp, glyph: tempGlyph, num: tempNum, word: tempWord, mark: tempMark },
     stat, quickCap: cap, quickDiamond: diamond, top,
     renown, renownBox, renownFill, renownGhost, renownNum, adv,
     breath, breathFill, grip, gripFill, gripLabel, vitaeBar, vitaeFill, vitaeLabel, readied, reticle, cross, centreWord, cornerWord,
     stealth, stealthWord, opp, kits,
-    quick, quickCells: cells, quickTags: tags, hotDock, gemDock,
+    quick, quickCells: cells, quickTags: tags, hotDock, gemDock, arrowRead,
     spellChip: { chip: spellChip, tag: spellTag, img: spellGlyph, text: spellText, name: spellName, icon: spellIcon } };
 }
 
@@ -834,7 +814,6 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   drawSerpentMark(opts.serpent ?? null, opts.playerXZ ?? null, heading01);
   drawSdMark(opts.sd ?? null, opts.playerXZ ?? null, heading01);
   drawEventBossMark(opts.eventBoss ?? null, opts.playerXZ ?? null, heading01);
-  drawStarMark(opts.star ?? null, opts.playerXZ ?? null, heading01);
   drawQuestMark(opts.quest ?? null, opts.playerXZ ?? null, heading01);
   drawTrackMark(opts.track ?? null, opts.playerXZ ?? null, heading01);
   drawWayOutMark(opts.wayOut ?? null, opts.playerXZ ?? null, heading01);
@@ -900,7 +879,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
       const room = icons === 'name' && traits ? parts.foeTraits.offsetWidth : 0;
       if (room > 0 || icons !== 'name' || !traits) { last.foeTagRoomFor = roomFor; parts.foe.style.setProperty('--foe-tag-room', `${room}px`); }
     }
-    const freed = !overlayOpen() && (FOE_TOUCH || (cursorActive() && !controllerLook()));
+    const freed = statusTipsReach({ cursor: cursorActive(), overlay: overlayOpen(), touch: FOE_TOUCH });   // R4: the pad's cursor reaches them too
     if (last.foeFreed !== freed) { last.foeFreed = freed; parts.foe.classList.toggle('freed', freed); if (!freed && String(hudTipShowing() ?? '').startsWith('foe:')) hideHudTip(); }
     width(parts.foeWard, 'foeWard', Math.max(0, Math.min(100, ((target.ward ?? 0) / target.maxHealth) * 100)));
     if (last.foeWardKind !== (target.wardKind ?? null)) { last.foeWardKind = target.wardKind ?? null; parts.foeWard.className = `hud-foeward${target.wardKind ? ` ward-${target.wardKind}` : ''}`; }
@@ -1054,7 +1033,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   }
   // F4's full-draw flash and F3's guard (hudCrosshair.js), drawn on the reticle as classes.
   const guard = crosshairGuard();
-  const rs = reticleState(crosshairFlashing(), guard.up, guard.parry);
+  const rs = reticleState(crosshairFlashing(), guard.up, guard.parry, crosshairCoop());
   if (last.reticleState !== rs) { last.reticleState = rs; parts.reticle.className = `hud-reticle${rs}`; }
 
   const stealth = opts.stealth === STEALTH_HIDDEN || opts.stealth === STEALTH_DETECTED ? opts.stealth : null;
@@ -1072,8 +1051,10 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   drawTemp(vitals, live);
 }
 
-/** The reticle's state classes: ' flash' at a full draw, ' guard' with the shield raised, ' parry' in its window. */
-export const reticleState = (flash, guardUp, parry) => `${flash ? ' flash' : ''}${guardUp ? ' guard' : ''}${guardUp && parry ? ' parry' : ''}`;
+/** The reticle's state classes: ' flash' at a full draw, ' guard' with the shield raised, ' parry' in its window, and
+ *  the co-op marks ' covered', ' covering' and ' spring' (hudCrosshair.js setCrosshairCoop). */
+export const reticleState = (flash, guardUp, parry, coop = null) => `${flash ? ' flash' : ''}${guardUp ? ' guard' : ''}${guardUp && parry ? ' parry' : ''}`
+  + `${coop?.covered ? ' covered' : ''}${coop?.covering ? ' covering' : ''}${coop?.spring ? ' spring' : ''}`;
 
 export const HUD_CALM_PREF = 'hudCalm';
 export const HUD_RATES_PREF = 'hudVitalRates';
@@ -1153,7 +1134,9 @@ function sigEnd() { if (last.statSig.length !== sigAt) { last.statSig.length = s
 function drawStatus(vitals, opts, live = null) {
   last.statEntity = vitals;
   const ending = cursorActive() && !overlayOpen() && !controllerLook();
-  if (last.statEnding !== ending) { last.statEnding = ending; parts.stat.classList.toggle('ending', ending); if (!ending && String(hudTipShowing() ?? '').startsWith('stat:')) hideHudTip(); }
+  if (last.statEnding !== ending) { last.statEnding = ending; parts.stat.classList.toggle('ending', ending); }
+  const tips = statusTipsReach({ cursor: cursorActive(), overlay: overlayOpen(), touch: FOE_TOUCH });
+  if (last.statTips !== tips) { last.statTips = tips; parts.stat.classList.toggle('tips', tips); if (!tips && String(hudTipShowing() ?? '').startsWith('stat:')) hideHudTip(); }
   const spells = effectRows(vitals);
   const powers = setPowerChips(vitals);
   powers.push(...techniqueChips(vitals));
@@ -1252,20 +1235,23 @@ function setPowerLine(tile) {
 }
 const statTipOf = (cell) => statusTip(cell._tip, last.statEntity, { endHint: END_SPELL_HINT, setLine: setPowerLine });
 function bindStatTips(stat) {
-  const off = bindHudTips(stat, (target) => {
-    if (!stat.classList.contains('ending')) return null;
+  // R4: the tips stand whenever a pointer can reach the tiles: a freed mouse, the pad's cursor, or a touch (a tap
+  // shows one for a few seconds). Ending a spell stays a freed mouse's (bindStatEnding, the 'ending' class).
+  const pick = (target) => {
+    if (!stat.classList.contains('tips')) return null;
     const cell = target?.closest?.('.hst-cell');
     if (!cell?._tip) return null;
     return { node: cell, tip: statTipOf(cell), key: `stat:${cell._tip.key}` };
-  });
-  holds.push({ off });
+  };
+  holds.push({ off: bindHudTips(stat, pick) });
+  holds.push({ off: bindTapTips(stat, pick, 'stat:') });
 }
 function refreshStatTip() {
   const up = hudTipShowing();
   if (typeof up !== 'string' || !up.startsWith('stat:')) return;
   const cell = [...parts.stat.children].find((c) => c._tip && `stat:${c._tip.key}` === up);
   hideHudTip();
-  if (cell && parts.stat.classList.contains('ending')) showHudTip(cell, statTipOf(cell), up);
+  if (cell && parts.stat.classList.contains('tips')) showHudTip(cell, statTipOf(cell), up);
 }
 
 const SHIELD_GLYPH_COLOUR = '#b894ec';
@@ -1273,7 +1259,6 @@ const ALTERATION_GLYPH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-
   + `<path fill="${SHIELD_GLYPH_COLOUR}" fill-rule="evenodd" stroke="#050608" stroke-width="2" paint-order="stroke" `
   + 'd="M3 2H13V4H14V8H13V10H12V12H10V13H9V15H7V13H6V12H4V10H3V8H2V4H3ZM7 5H9V7H10V9H9V11H7V9H6V7H7Z"/></svg>';
 const ALTERATION_GLYPH_SRC = `data:image/svg+xml;utf8,${encodeURIComponent(ALTERATION_GLYPH_SVG)}`;
-const FOE_TIP_TAP_MS = 4000;
 const FOE_TOUCH = isTouchDevice();
 const WARD_GLYPH_COLOURS = Object.freeze({ arcane: '#b078ff', flame: '#ff8c3c', frost: '#96e6ff', iron: '#a0a5af' });
 const _wardGlyphs = new Map();
@@ -1378,11 +1363,13 @@ function drawQuickslots(vitals, opts) {
   }
   // Above the early return: the caption keeps the spell chip when the diamond is off.
   drawSpellChip(view, tags.spell);
+  drawArrowRead(view.main ? arrowCountLabel(vitals, opts.weaponSheathed ?? false) : null, off || hb);
   if (off || hb) return;
   const pct = (c) => (Number.isFinite(c) ? String(Math.round(c)) : '');
   const m = view.main, o = view.off;
+  const arrows = m ? arrowCountLabel(vitals, opts.weaponSheathed ?? false) : null;
   const sig = [
-    m ? `${m.name}|${pct(m.condition)}|${m.sheathed ? 1 : 0}` : '',
+    m ? `${m.name}|${pct(m.condition)}|${m.sheathed ? 1 : 0}|${arrows?.text ?? ''}${arrows?.conjured ? 'c' : ''}` : '',
     `${o.kind}|${o.name ?? ''}|${pct(o.condition)}|${o.item ? 1 : 0}`,
     ...['c1', 'c2'].map((k) => (view[k] ? `${view[k].name}|${view[k].count}` : '')),
     ...['main', 'off', 'c1', 'c2'].map((k) => tagKey(tags[k])),
@@ -1395,8 +1382,9 @@ function drawQuickslots(vitals, opts) {
 
   quickCell(parts.quickCells.main, 'main', {
     item: m?.item ?? null, name: m?.name ?? null, condition: m ? m.condition : null,
-    socket: !m, sheathed: !!m?.sheathed, ghost: false, count: null,
+    socket: !m, sheathed: !!m?.sheathed, ghost: false, count: arrows ? arrows.text : null,
   });
+  if (last.qarrowsConj !== !!arrows?.conjured) { last.qarrowsConj = !!arrows?.conjured; parts.quickCells.main.count.classList.toggle('conjured', !!arrows?.conjured); }
   quickCell(parts.quickCells.off, 'off', {
     item: o.item, name: o.name, condition: o.condition,
     socket: o.kind === 'empty', sheathed: false, ghost: o.kind === 'swap' && !o.item && !o.bare, count: null,
@@ -1459,6 +1447,15 @@ const setPowerChips = (vitals) => {
 let _techChips = null;
 export function setHudTechniqueChips(fn) { _techChips = typeof fn === 'function' ? fn : null; }
 const techniqueChips = (vitals) => { try { return _techChips?.(vitals) ?? []; } catch { return []; } };
+
+function drawArrowRead(arrows, shown) {
+  const text = shown && arrows ? t('hud.arrowsLeft', '{n} arrows', { n: arrows.text }) : '';
+  if (last.arrowRead === `${text}|${arrows?.conjured ? 1 : 0}`) return;
+  last.arrowRead = `${text}|${arrows?.conjured ? 1 : 0}`;
+  parts.arrowRead.textContent = text;
+  parts.arrowRead.style.display = text ? '' : 'none';
+  parts.arrowRead.classList.toggle('conjured', !!arrows?.conjured);
+}
 
 function quickCell(part, slot, s) {
   const cls = part.cell.classList;

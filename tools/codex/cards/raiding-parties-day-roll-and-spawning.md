@@ -18,6 +18,7 @@ related:
   - raiding-parties-overview
   - raiding-parties-relay-ledger-and-receipts
 invariants:
+  - "E5 (D-7 a): `chooseRaider(type, random, level)` draws one roll at every level; below `RAID_WARLORD_LEVEL` (15, the raid runner's encounter level from the host's `encounterLevel`, 1 when none) the Warlord's 5% is an Orc Sergeant (`tools/raidLevel.test.mjs`)."
   - "rollRaidTowns draws in IL order (region, town, start, party, target) and strikes each picked town off the list, so a town is raided at most once per day."
   - "Cleanse reward requires a player strike on a raider (renownStruckAt) and standing on the town's map pixel; any death, including the watch kills, counts toward the target."
   - "During an active raid in town, playerSpares/playerSparesPerson make player blows pass defenders, town guards, and townspeople by, regardless of the friendly-protection setting."

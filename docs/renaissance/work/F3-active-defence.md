@@ -35,8 +35,14 @@ guard. Built after E1 (every creature telegraphs) and E2 (spells wind up), so th
 
 - The defender's client decides its own guard and parry, as it already decides the telegraph verdict of a puppet
   foe's blow on it: a puppet's blow on the local player is resolved locally (`resolveFoeMelee` with `_pupMine`).
-- A parried puppet foe is not held: holding a foe another client owns needs a message to its owner, which is left
-  for later. The parry still takes the whole blow.
+- A parried puppet foe is held by its owner (`src/combat/parryRelay.js`). The defender sends a hit record with
+  `hd: 1` and the parried blow's number `wn`, on the path a blow on that foe takes. The owner holds its foe for
+  `holdS` only when its own copy of that blow landed in the last 1.5 s, was aimed at that peer, is not iron, was not
+  held already, and the peer stands within 8 m. The hold reaches every client as the stagger in the foe stream:
+  `blowWire` sends `ws: 1` while `ai.staggerUntil` runs, so kit holds (Riposte and the others) now show too.
+- Checked by `tools/puppetParry.test.mjs` with two clients in one process (the exterior foe pool on the owner, a
+  puppet on the defender, the request through `parseClient`). The dungeon lanes (own lane and room host) use the same
+  module and are not covered by a node test.
 
 ## Numbers
 

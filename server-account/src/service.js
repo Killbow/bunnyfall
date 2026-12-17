@@ -18,7 +18,10 @@ import { busyRead, BUSY_SHED_MS } from '../../src/net/busyLaw.js';
 // acct214: BESTIARY KIT - a boss's first kill adds its title to the account (migration 0257: players.boss_titles), read by titlesHeld
 // acct215: SHARED MOMENTS - /v1/moments/set and /v1/moments/list (migration 0258, world_moments): a key a quest sets for the whole world, the first set standing; staff list and clear them at /v1/staff/moments and /v1/staff/moments/clear. Deploy before the client.
 // acct216: LEGEND RANKS - /v1/legend/chapter (migration 0262: renown_tracks.legend, players.legend_best): a finished chapter raises the seated character's Legend rank by one once its gate is met; the token mint answers `legend`; titlesHeld grants the Legend titles from legend_best. Renown XP is kept past 50 and the hourly Renown bound is gone. Deploy before the client.
-export const ACCOUNT_VERSION = 'acct216';
+// acct217: GARRISON ROLES and TERRITORY FROM WORK (L1, L2) - garrison reports gain saved, reach and slow, and blight growth reads patrolling battlemages; harvest, craft and farm chores credit Company territory under a daily cap per account (migration 0267, company_territory_work), and /v1/territories answers `work` to a signed-in caller; /v1/star/claim keeps answering 410 with its claim code removed (L5).
+// acct218: ROLEPLAY (lane rp-social) - migration 0268 (board_notes.kind, starts_at): board listings with a category and a start; rpRead and rpLooking hidden from accounts the owner blocked; /v1/written/content/report and the staff panel's /v1/staff/content and /v1/staff/content/act (content reports and moderator unpublish). Deploy before the client.
+// acct219: RP VENUES - /v1/venue/* (migration 0269: venues, venue_staff, venue_audit), venue tips (/v1/tavern/tip `venue`), the token's `vh` claim (D-13); gold commissions /v1/commission/gold/* (migration 0270); clue documents /v1/clue/* (migration 0271). Deploy before the relay (world309) and the client.
+export const ACCOUNT_VERSION = 'acct219';
 // acct203: HUNTERS-MARK and MARKS-OF-MASTERY (acct201, then acct202, on its branch, renumbered past JEWEL-KIN's acct197 and FIELD BUGS 2026-10-26r's acct198 at the merges; bible/06-Systems/Bounty-Boards.md section 12): /v1/hunt/state and /v1/hunt/clear (migration 0181, hunt_clears - 0178, then 0180, on its branch, renumbered at the merges), a seat's influence from a bounty's clear (migration 0182, the hunt source - 0179, then 0181, on its branch), the hunt's, the Masters' and the sea's sixteen titles derived at every ask, the account read's wardrobe carrying the Annals' pages kept, and the Trophy Hunter's harvest. A service without the routes leaves the client keeping its clears to send again, so either side may deploy first. AUDIT HORIZONTAL, in the same release (bible/01-Overview/audits/Audit-Horizontal.md): a Master's work signs its values (B1), a recruit is held by a character and the day's 24 in one statement (C2, C8), the hunt's day is 750 and says its day (F3), a mark's rung reads its week (F10), the Marks of Mastery ride letters and notes (F5), and a living Master needs a realm row.
 // acct202: APPEARANCES (acct200, then acct201, on its branch; bible/04-Characters/Wardrobe.md section 7): a piece's look (`appearance`, { t, m, v }) is a declared item field the judge reads and a receiver's mark the wire's clamp strips (systems/item/itemFields.js, net/realm/realmTradeLaw.js RECEIVER_MARKS, systems/loot/loot.js), so a trade's offer and its checkpoint agree on a piece that wears a look; and POWER-CEILING's two leaf modules (powerCeiling.js, sigil/setReach.js) join the bundle through lootRarity.js without running there. No route, table or migration; deploy the account service before the site (AUDIT HORIZONTAL E8: the new site offers a piece in a look without its look, which an acct199 record still holds, so acct199 refuses the trade, the listing and the vault).
 // acct201: SEA-OPEN (acct199, then acct200, on its branch) - CREW-SIGNED's /v1/crew/hall, /v1/crew/sign and /v1/crew/release (migration 0180, crew_signed; the hourly sweep): a crew hall's recruit held by the account that signed him for the day. A service without the routes leaves the client hiring as before, so either side may deploy first.
@@ -221,10 +224,13 @@ export const ROUTES = new Set([
   '/v1/staffcmd/vanish', '/v1/staffcmd/greed', '/v1/greed/mine', '/v1/greed/claim',
   '/v1/staffcmd/storyteller', '/v1/beacons/list', '/v1/beacons/open', '/v1/beacons/close', '/v1/staff/storyteller',   // BUNNYFALL RP: storyteller.js
   '/v1/moments/set', '/v1/moments/list', '/v1/staff/moments', '/v1/staff/moments/clear',   // BUNNYFALL quest files: moments.js
+  '/v1/venue/set', '/v1/venue/drop', '/v1/venue/open', '/v1/venue/staff', '/v1/venue/list', '/v1/venue/get', '/v1/staff/venues',   // BUNNYFALL RP: venues.js
+  '/v1/commission/gold/post', '/v1/commission/gold/fill', '/v1/commission/gold/withdraw', '/v1/commission/gold/decline', '/v1/commission/gold/mine',   // goldCommissions.js
+  '/v1/clue/write', '/v1/clue/read', '/v1/clue/give', '/v1/clue/cast', '/v1/clue/reveal', '/v1/clue/mine',   // clues.js
   '/v1/festivals/host', '/v1/festivals/list', '/v1/homes/guestbook/sign', '/v1/homes/guestbook/read',
   '/v1/tavern/favor', '/v1/tavern/service', '/v1/counter/shift', '/v1/counter/clerk', '/v1/counter/stall',
   '/v1/bards/service',
-  '/v1/written/draft', '/v1/written/draft/page', '/v1/written/bind', '/v1/written/read', '/v1/written/copy', '/v1/written/report', '/v1/written/mine', '/v1/written/staff/hide',   // WRITTEN WORLD (written.js)
+  '/v1/written/draft', '/v1/written/draft/page', '/v1/written/bind', '/v1/written/read', '/v1/written/copy', '/v1/written/report', '/v1/written/mine', '/v1/written/staff/hide', '/v1/written/content/report',   // WRITTEN WORLD (written.js); RP10 content reports (contentReports.js)
   '/v1/notes/here', '/v1/notes/leave', '/v1/notes/take', '/v1/notes/report', '/v1/notes/remove', '/v1/rumours', '/v1/rumours/optout',
   '/v1/account/insignia', '/v1/account/aura',
   '/v1/broker/settle',
@@ -333,6 +339,7 @@ export const ROUTES = new Set([
   '/v1/staff/cases', '/v1/staff/case', '/v1/staff/claim', '/v1/staff/release', '/v1/staff/strikes',
   '/v1/staff/mute', '/v1/staff/ban', '/v1/staff/unban', '/v1/staff/dismiss',
   '/v1/staff/banned',
+  '/v1/staff/content', '/v1/staff/content/act',   // RP10: the content report queue and its acts (contentReports.js)
   '/v1/staff/notes', '/v1/staff/notes/add', '/v1/staff/watch', '/v1/staff/watch/add', '/v1/staff/watch/remove', '/v1/staff/watch/events',
   '/v1/staff/settings', '/v1/staff/settings/save', '/v1/staff/notice', '/v1/staff/notices', '/v1/staff/notice/remove', '/v1/staff/board/reported', '/v1/staff/board/moderate',
   '/v1/staff/market/reported',

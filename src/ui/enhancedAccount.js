@@ -12,7 +12,7 @@ import { t, localizedTable, intlLocale } from './textManager.js';
 import { serpentRecordText } from '../net/serpentClaims.js';
 import { sdRecordText } from '../net/sdClaims.js';
 import { ketchRecordText } from '../net/ketch/ketchClaims.js';
-import { starRecordText } from '../net/starfall/starClaims.js';
+import { starRecordText } from '../net/starRecord.js';
 
 export function renownTracksOfCard(r) {
   return Array.isArray(r) ? r.filter((t) => renownText(t?.level) && Number.isSafeInteger(t?.xp) && t.xp >= 0) : [];

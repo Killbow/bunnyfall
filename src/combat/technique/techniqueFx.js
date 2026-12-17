@@ -1,6 +1,7 @@
 import { getPref } from '../../ui/uiPrefs.js';
 import { enhancedSoundsOn } from '../../audio/enhancedSounds.js';
 import { SOUND } from '../../audio/soundClips.js';
+import { motionReduced } from '../../ui/kit/motion.js';
 
 const DEG = Math.PI / 180;
 
@@ -151,7 +152,7 @@ function kick(ch, peak) {
  * @param {number} [m]
  */
 export function kickFx(c, hands, m = 1) {
-  if (!(m > 0)) return;
+  if (!(m > 0) || motionReduced()) return;   // Reduced motion: no view or hand kicks (READ-02)
   if (c) { kick(FX_CH.pitch, (c.pitch ?? 0) * DEG * m); kick(FX_CH.roll, -(c.roll ?? 0) * DEG * m); kick(FX_CH.eye, (c.eye ?? 0) * m); kick(FX_CH.fov, (c.fov ?? 0) * m); }
   if (hands?.y > 0) kick(FX_CH.hands, hands.y * m);
 }

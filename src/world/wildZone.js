@@ -5,7 +5,7 @@
 import { placeStep } from '../combat/balance/foes.js';
 import { t } from '../ui/textManager.js';
 import { isLetterOfCredit } from '../net/peerWord.js';
-import { cromwarkPeace, nyxCoinChance, setCromwarkCombatHere } from './wild/cromwark.js';
+import { cromwarkPeace, nyxCoinChance, setCromwarkCombatHere, HAZE_ENABLED, HAZE_RING, CROMWARK_ENCOUNTER_CAP } from './wild/cromwark.js';
 
 export const WILD_REGION = 16;
 export const WILD_NAME = 'Wrothgarian Mountains';
@@ -20,6 +20,26 @@ export const wildRingTier = (ring) => WILD_RING_LOOT[(ring | 0) - 1] ?? WILD_RIN
 export const wildRingLoot = (ring, kind = _kind) => (cromwarkPeace(kind) ? 1 : wildRingTier(ring));
 export const wildRingName = (ring) => ['The Foothills', 'The Passes', 'The High Crags', 'The Heart'][(ring | 0) - 1] ?? 'The Heart';
 export const wildRingBonus = (ring) => (cromwarkPeace(WILD_KIND) ? `${Math.round(nyxCoinChance(ring) * 100)}% Dusk` : `+${Math.round((wildRingLoot(ring) - 1) * 100)}% loot`);
+// WORLD-01: what a plain foe meets in a ring, by the same steps applyWildFoe takes (null in Cromwark, whose creatures
+// are never multiplied), so every warning is built from the rule and cannot drift from it.
+export function wildFoeScale(ring, kind = WILD_KIND) {
+  if (cromwarkPeace(kind)) return null;
+  const tier = wildRingTier(ring);
+  return { health: placeStep(1, WILD_FOE_HEALTH_MULT * tier, 'health'), damage: placeStep(1, WILD_FOE_DAMAGE_MULT * tier, 'damage') };
+}
+const times = (x) => String(Math.round(x * 10) / 10);
+/** "5 to 8 times the health and hit 5 to 6.6 times as hard", edge to heart; null in Cromwark. */
+export function wildStrengthWords(kind = WILD_KIND) {
+  const lo = wildFoeScale(1, kind), hi = wildFoeScale(WILD_RINGS, kind);
+  if (!lo || !hi) return null;
+  return t('wild.strength', '{hLo} to {hHi} times their usual health and hit {dLo} to {dHi} times as hard, more toward the heart',
+    { hLo: times(lo.health), hHi: times(hi.health), dLo: times(lo.damage), dHi: times(hi.damage) });
+}
+/** One ring's foes: "foes x6.3 health, x5.6 blows". */
+export const wildRingFoes = (ring, kind = WILD_KIND) => { const s = wildFoeScale(ring, kind); return s ? t('wild.ringFoes', 'foes x{h} health, x{d} blows', { h: times(s.health), d: times(s.damage) }) : null; };
+const cromwarkWarning = () => t('wild.cromwark.rule', 'Rodney\'s creatures keep their full strength whatever your level, up to {cap} roam at once, and their champions come at any level.', { cap: CROMWARK_ENCOUNTER_CAP });
+const hazeWords = () => (HAZE_ENABLED ? ` ${t('wild.cromwark.haze', 'From the Passes inward a purple haze makes them hit harder every minute you stay.')}` : '');
+
 export const WILD_DEATH_HOLD_S = 120;
 export const WILD_KILL_CREDIT_MS = 10_000;
 export const WILD_NEAR_PX = 6;
@@ -328,10 +348,10 @@ export function createPartyTruce(ms = WILD_PARTY_TRUCE_MS) {
 }
 
 export const WILD_TEXT = Object.freeze({
-  get enter() { if (cromwarkPeace(WILD_KIND)) return t('wild.cromwark.enter', 'You enter the reach of Cromwark. Rodney\'s monsters roam these mountains, four times as strong. Die here and you wake outside.'); return t('wild.zone.enter', 'You enter the {zone}, an open PvP zone. Foes here are four times as strong. If another player kills you, you drop what you carry.', { zone: WILD_NAME }); },
+  get enter() { if (cromwarkPeace(WILD_KIND)) return t('wild.cromwark.enter2', 'You enter the reach of Cromwark. {rule} Die here and you wake outside.', { rule: cromwarkWarning() }); return t('wild.zone.enter2', 'You enter the {zone}, an open PvP zone. Foes here have {strength}. If another player kills you, you drop what you carry.', { zone: WILD_NAME, strength: wildStrengthWords() }); },
   leave: `You leave the ${WILD_NAME}.`,
   get chip() { return cromwarkPeace(WILD_KIND) ? t('wild.cromwark.chip', 'Cromwark') : 'Open PvP'; },
-  get chipTip() { if (cromwarkPeace(WILD_KIND)) return t('wild.cromwark.chipTip', 'The reach of Cromwark: foes are four times as strong, stronger toward the heart. From the Passes inward a purple haze makes them hit harder every minute you stay. Kills may drop Dusk Tokens. Die here and you wake outside.'); return t('wild.zone.chipTip', '{zone}: other players may attack you. Foes are four times as strong and drop up to twice the loot (25% more at the edge, twice in the heart). If another player kills you, you drop what you carry.', { zone: WILD_NAME }); },
+  get chipTip() { if (cromwarkPeace(WILD_KIND)) return t('wild.cromwark.chipTip2', 'The reach of Cromwark: {rule}{haze} Kills may drop Dusk Tokens. Die here and you wake outside.', { rule: cromwarkWarning(), haze: hazeWords() }); return t('wild.zone.chipTip2', '{zone}: other players may attack you. Foes have {strength}, and drop more loot ({edge}% more at the edge, {heart}% more in the heart). If another player kills you, you drop what you carry.', { zone: WILD_NAME, strength: wildStrengthWords(), edge: Math.round((wildRingTier(1) - 1) * 100), heart: Math.round((wildRingTier(WILD_RINGS) - 1) * 100) }); },
   get mapKey() { return cromwarkPeace(WILD_KIND) ? t('wild.cromwark.mapKey', 'Reach of Cromwark') : 'Open PvP zone'; },
   deathPvp: (name) => `${name || 'Another player'} may claim one piece of your worn gear.`,
   deathDrop: (n) => (n > 0 ? `${n} ${n === 1 ? 'thing you carried lies' : 'things you carried lie'} where you fell, for ten minutes.` : ''),
@@ -377,8 +397,8 @@ export const WILD_TEXT = Object.freeze({
   companionStays: (name) => t('wild.companion.stays', '{name} stays at your side until you leave the {zone}.', { zone: zoneName(), name: name || t('wild.companion.yours', 'your companion') }),
   companionAway: (name) => t('wild.companion.away', '{name} is waiting outside the {zone}. Come out to hand over gear.', { zone: zoneName(), name: name || t('wild.companion.yoursFirst', 'Your companion') }),
   companionLeft: (name, n) => t('wild.companion.left', '{name} hands you {n, plural, one {# item} other {# items}} before leaving.', { zone: zoneName(), name: name || t('wild.companion.yoursFirst', 'Your companion'), n }),
-  ring: (r) => (cromwarkPeace(WILD_KIND) ? (r >= 2 ? t('wild.cromwark.ringHaze', '{ring}: the purple haze. The longer you stay, the harder they hit.', { ring: wildRingName(r) }) : t('wild.cromwark.ring', '{ring}.', { ring: wildRingName(r) })) : `${wildRingName(r)}: ${wildRingBonus(r)}.`),
-  ringCross: (r, deeper) => (cromwarkPeace(WILD_KIND) ? `${deeper ? t('wild.cromwark.deeper', 'Deeper') : t('wild.cromwark.backOut', 'Back out')}: ${WILD_TEXT.ring(r)}` : `${deeper ? 'Deeper' : 'Back out'} - ${wildRingName(r)}: ${wildRingBonus(r)}.`),
+  ring: (r) => (cromwarkPeace(WILD_KIND) ? (HAZE_ENABLED && r >= HAZE_RING ? t('wild.cromwark.ringHaze', '{ring}: the purple haze. The longer you stay, the harder they hit.', { ring: wildRingName(r) }) : t('wild.cromwark.ring2', '{ring}: {bonus}.', { ring: wildRingName(r), bonus: wildRingBonus(r) })) : `${wildRingName(r)}: ${wildRingFoes(r)}, ${wildRingBonus(r)}.`),
+  ringCross: (r, deeper) => (cromwarkPeace(WILD_KIND) ? `${deeper ? t('wild.cromwark.deeper', 'Deeper') : t('wild.cromwark.backOut', 'Back out')}: ${WILD_TEXT.ring(r)}` : `${deeper ? 'Deeper' : 'Back out'} - ${WILD_TEXT.ring(r)}`),
 });
 
 export function wildLootOpts(opts = {}, ring = WILD_RINGS) {

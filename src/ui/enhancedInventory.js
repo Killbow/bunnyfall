@@ -74,7 +74,7 @@ import { weaponSkillUsed, WEAPONS } from '../characters/weapons.js';
 import { SKILL_NAMES } from '../characters/skills.js';
 import { illustratedUiOn } from './expanderArt.js';
 import { survivalInfoTokens, potionMacroName, potionRecipeIngredientNames } from '../items/itemInfo.js'; import { isPortalStone } from '../worldEvents/gateSpoils.js';
-import { isStarglass } from '../systems/starfall/starglass.js';
+import { isStarglass } from '../items/starglass.js';
 import { isLockpick } from '../systems/lockpick/lockpickItem.js';
 import { isFestivalFace } from '../systems/festival/soulCake.js';
 import { isSurvivalItem } from '../systems/survival/items.js';
@@ -116,6 +116,7 @@ import { localizedText, t } from './textManager.js';
 import { noteFirstUse } from './tutorials.js';
 import { isLanternItem, waistLanternOf, hangBeltLantern, unhangBeltLantern } from '../items/beltLantern.js';
 import { capturePointer } from './pointerCapture.js';
+import { shownWeaponDamage } from './weaponDamageShown.js';
 export const LIGHT_SLOT = -1;
 
 export const SLOT_MAP = Object.freeze({
@@ -244,7 +245,8 @@ export function itemLine(item, identity = undefined) {
     condition: (item.maxCondition ?? 0) > 0 && !isSurvivalItem(item) ? conditionPercentage(item) : null,
     word: (item.maxCondition ?? 0) > 0 && !isSurvivalItem(item) ? conditionWord(item) : null,
     material: parts.material || null,
-    damage: itemDamageLine(item),
+    damage: shownWeaponDamage(item, identity ?? deps.entity),
+    baseDamage: itemDamageLine(item),
     armour: itemArmourLine(item),
     armorType: itemArmorTypeLine(item),
     hands: itemHandsLine(item),
@@ -1970,7 +1972,7 @@ export function itemChatLabel(item, d = deps) {
 export function itemChatText(item, d = deps) {
   const line = itemLine(item, d?.entity);
   const label = itemChatLabel(item, d);
-  const parts = [line.damage != null ? `Damage ${line.damage}` : null, line.armour != null ? `Armour ${line.armour}` : null,
+  const parts = [line.baseDamage != null ? `Damage ${line.baseDamage}` : null, line.armour != null ? `Armour ${line.armour}` : null,
     ...itemBriefLines(item, d)].filter(Boolean);
   const told = techniqueDetail(techniqueLineOf(item));
   const said = told ? parts.filter((p) => p !== told) : parts;
@@ -2059,6 +2061,7 @@ function infoCard(picked, side, ready = render, { body = false, own = true } = {
   const dl = el('dl', 'stats');
   const pair = (k, v) => { if (v != null) { const g = el('div', 'pair'); g.append(el('dt', null, k), el('dd', null, String(v))); dl.append(g); } };
   pair('Damage', line.damage);
+  if (line.baseDamage !== line.damage) pair('Base', line.baseDamage);
   pair('Armor', line.armour);
   pair('Worth', letterWorthGold(picked));
   pair('Type', line.armorType);

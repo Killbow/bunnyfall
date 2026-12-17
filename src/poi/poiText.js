@@ -212,6 +212,7 @@ const DIFF = {
   'item-changed': (a) => t('poi.diff.itemChanged', '{kind} {name} changed: {what}.', { kind: KIND_ONE[a.kind]?.() ?? a.kind, name: a.name, what: listText(a.what) }),
   lights: (a) => t('poi.diff.lights', 'Its lights changed ({from} to {to}).', a),
   marker: (a) => (!a.show ? t('poi.diff.markerHidden', 'Map marker hidden.')
+    : a.found ? t('poi.diff.markerFound', 'Map marker shown once the place is found.')
     : a.label ? t('poi.diff.markerShown', 'Map marker shown as "{label}".', a) : t('poi.diff.markerShownBare', 'Map marker shown without a label.')),
 };
 /**

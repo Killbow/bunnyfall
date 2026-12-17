@@ -328,7 +328,6 @@ export function replacePromptRows(u, { action, code, holders }) {
 }
 
 export const FIXED_KEY_ROWS = Object.freeze([
-  Object.freeze({ button: 'LargeHUDToggle', label: 'Large HUD on or off' }),
   Object.freeze({ button: 'HUDToggle', label: 'Hide or show the HUD' }),
   Object.freeze({ button: 'ToggleRetroPP', label: 'Retro Mode\u2019s post-processing on or off' }),
 ]);

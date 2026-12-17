@@ -17,6 +17,9 @@ files:
   - src/systems/mine/widowStand.js
   - src/professions/beatAct.js
   - src/audio/widowAudio.js
+  - src/audio/widowSounds.js
+  - src/audio/synthVoices.js
+  - tools/widowCues.test.mjs
   - src/combat/bossAllyHarm.js
   - src/ui/widowBar.js
 routes:
@@ -28,6 +31,7 @@ related:
   - caverns-cavern-plan-and-shape
   - caverns-mines-overview
 invariants:
+  - "FOES-07 (E3): `widowBlowOf` marks her blow on the ground with the foes' telegraph (`setLiveBlow`, iron, so the Danger colors palette paints it): during wind-up and charge a lane her catch reach wide to the wall (`widowChargeEnd`, else toward the aim), during spit a circle of `splashM` at the aim; one per phase, cleared otherwise and on dispose. A player near the den hears each phase once (widowSounds.js windup, charge, spit) and the spit's splat where it lands."
   - "Her fight is a pure timeline (`widowStep`, `widowMine`) in relay milliseconds, in the mine state as `boss`; her random rolls are seeded by the mine, reset, and time (`gateHash`), so a replay gives the same sequence of moves. `cavernBoss` in `contentOff.js` switches her: when it is off, `widowOp` refuses her messages, the tick drops her (`mineWidowKept`), and clients ignore `st.boss`."
   - "The relay runs her (world289, `MINE_WIDOW_RELAY_MIN`): the alarm rings at each phase end; the minute tick refreshes `seen`; after five minutes with nobody in the mine she goes back to sleep, healed."
   - "A state broadcast to everyone carries `boss.now` (the relay clock) and never `boss.rc`; clients pose her at relay time, so everyone sees the same charge."

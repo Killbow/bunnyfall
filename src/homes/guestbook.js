@@ -37,8 +37,10 @@ export function pressGuestbook(verb, { api, mapId, buildingKey, name, show, say,
   }
   Promise.resolve(api.guestbookRead(mapId, buildingKey)).then((r) => {
     if (!r?.ok) { say(refusal(r?.error ?? 'offline')); return; }
-    const lines = r.lines.length
-      ? r.lines.map((/** @type {{ name: string, text: string }} */ l) => `${l.name}: ${l.text}`)
+    // The account client answers { ok, data }: the service's `lines` are in `data`.
+    const got = Array.isArray(r.data?.lines) ? r.data.lines : [];
+    const lines = got.length
+      ? got.map((/** @type {{ name: string, text: string }} */ l) => `${l.name}: ${l.text}`)
       : [t('home.guestbook.empty', 'Nobody has signed the guestbook yet.')];
     show(new ChoiceWindow({ lines: [t('home.guestbook.title', 'The guestbook'), ...lines], options: [] }));
   }).catch(() => say(refusal('offline')));

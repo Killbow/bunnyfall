@@ -197,7 +197,7 @@ console.log('\n=== 1.3 live-obtainable templates and shop records the account wo
       'src/professions/foragingInstall.js','src/professions/profTemplates.js','src/systems/eliteGates/weirKey.js','src/systems/festival/soulCake.js','src/systems/heavyGear.js',
       'src/systems/legacy/heirloom.js','src/systems/livingWorld/keepsake.js','src/systems/lockpick/lockpickItem.js','src/systems/naval/comeSailAwayItems.js',
       'src/systems/naval/navalStores.js','src/systems/naval/tradeGoods.js','src/systems/naval/treasureCharts.js','src/systems/necromancy/necromancy.js',
-      'src/systems/scrolls/spellScrolls.js','src/systems/starfall/starglass.js','src/systems/survival/items.js','src/systems/survival/restItems.js',
+      'src/systems/scrolls/spellScrolls.js','src/items/starglass.js','src/systems/survival/items.js','src/systems/survival/restItems.js',
       'src/systems/upkeep/upkeepItemRows.js','src/systems/vampire/thralls.js','src/underwater/deepWatersFishItems.js','src/world/wild/nyxShop.js','src/worldEvents/gateSpoils.js',
       'src/items/sentinelShop.js'];
     let s = 1; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };

@@ -43,6 +43,7 @@ import { skinIdOk } from './skinLaw.js';
 import { conjuredOf, conjuredChanged } from './conjuredLaw.js';
 import { talkPoseOf, talkPoseChanged, talkChatOf, isTalkGroup } from './talk/talkLaw.js';   // BUNNYFALL RP-TALK
 import { rpStatusPose } from './rpProfileLaw.js';   // BUNNYFALL RP suite: the pose's RP status
+import { groundPoseWire } from './groundPoseLaw.js';   // RP5: the pose's ground pose
 import { isPalKind } from '../world/critters/palLaw.js';   // BUNNYFALL: critter friends, the look's `pa`
 export { validRollSpec, validRoll, rollDice, ROLL_DICE_MAX, ROLL_SIDES_MAX, ROLL_MOD_MAX };
 export { validHoldemIn, validHoldemOut };
@@ -731,6 +732,8 @@ export function validFoeRecord(r) {
   if (r.rt !== undefined) { if (!Number.isInteger(r.rt) || r.rt < 0 || r.rt > FOE_SEQ_MAX) return null; out.rt = r.rt; }
   if (r.rb !== undefined) { if (!Number.isInteger(r.rb) || r.rb < FOE_BLOWS_MIN || r.rb > FOE_BLOWS_MAX) return null; out.rb = r.rb; }
   if (r.lr !== undefined) { if (typeof r.lr !== 'string' || !LIVING_ID_RE.test(r.lr)) return null; out.lr = r.lr; }
+  // E4: Sifrit's beat (systems/sifrit/sifritBeat.js validBeat): step, start on the shared clock mod 2^30, seed, flags 0-3.
+  if (r.sd !== undefined) { const v = r.sd; if (!Array.isArray(v) || v.length !== 4 || !v.every(Number.isInteger) || v[0] < 0 || v[0] > 1e6 || v[1] < 0 || v[1] >= 2 ** 30 || v[2] < 0 || v[2] > 0xffffffff || v[3] < 0 || v[3] > 3) return null; out.sd = [v[0], v[1], v[2], v[3]]; }
   return out;
 }
 
@@ -822,7 +825,12 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // world304: something big wakes in a cavern's deep - its waking, and the `big` word (MINE_BIG_RELAY_MIN).
 // world305: the trapped surveyor - the `sit` word's lead, home and lost (MINE_SURVEYOR_RELAY_MIN).
 // GROUND_LAW 6: seat rock formations on the ground past the map pixel's edge.
-export const RELAY_VERSION = 'world306';
+// world307: the `coop` frame - a co-op throw asked of a party mate and its answer, routed to `to` (COOP_RELAY_MIN).
+// world308: RP1 D3 and RP5 - contest frames carry both account ids (`sub`, `bsub`) and the pose keeps the ground pose `gp`.
+// world309: venue hosts (D-13) - a token's `vh` places let its holder use the storyteller tools in that property's room.
+// world310: Starfall retired (L5) - the relay no longer takes or sends the `star` frame and keeps no star ledgers; the hub
+// still expires stored star receipts.
+export const RELAY_VERSION = 'world310';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -908,6 +916,8 @@ export function poseChanged(a, b, eps = 0.01) {
     || (a.ga | 0) !== (b.ga | 0) || (a.gb | 0) !== (b.gb | 0) || (a.gm | 0) !== (b.gm | 0)
     || talkPoseChanged(a, b)
     || (a.rs | 0) !== (b.rs | 0)
+    || (a.gd | 0) !== (b.gd | 0)
+    || (a.gp | 0) !== (b.gp | 0)
     || conjuredChanged(a, b);
 }
 
@@ -952,7 +962,7 @@ export const poseHandsOf = (usingRightHand, strikeHand) => ({ ...(usingRightHand
 
 export function validPose(p) {
   if (!p || typeof p !== 'object') return null;
-  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew, rs } = p;
+  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew, rs, gd, gp } = p;
   if (![x, y, z, yaw, pitch].every(finite)) return null;
   if (Math.abs(x) > POSE_BOUND || Math.abs(z) > POSE_BOUND || Math.abs(y) > POSE_Y_BOUND) return null;
   // The yaw is wrapped into (-PI, PI], not refused, and a wrapped yaw is unchanged. Pitch is not wrapped.
@@ -976,6 +986,7 @@ export function validPose(p) {
     ...peerFxOf(hk, hp, hb, hq, hu, uq),
     ...(uint(cv, 7) ? { cv: uint(cv, 7) } : {}),
     ...(uint(ef, 63) ? { ef: uint(ef, 63) } : {}),
+    ...(Number.isInteger(gd) && gd >= 1 && gd <= 15 ? { gd } : {}),   // C2/C3: crouch, shield guard and its keep class (combat/coopStance.js)
     ...climbOf(cl, cw, ck, cy, cd),
     ...seatOf(st),
     ...riddenOf(pl),
@@ -985,6 +996,7 @@ export function validPose(p) {
     ...conjuredOf(mt, ew, POSE_BOUND, POSE_Y_BOUND),
     ...talkPoseOf(p),   // BUNNYFALL RP-TALK: typing dots
     ...rpStatusPose(rs),
+    ...groundPoseWire(gp),   // RP5: sitting on the ground or kneeling (net/groundPoseLaw.js)
     ...(Number.isInteger(ts) && ts >= 0 && ts < POSE_TS_MOD ? { ts } : {}),
   };
 }
@@ -1194,6 +1206,12 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (!hasHello) return { error: 'bard before hello' };
     return { t: 'bard', n: m.n, d: m.d };
   }
+  if (m.t === 'coop') {
+    if (!hasHello) return { error: 'coop before hello' };
+    if (text.length > COOP_FRAME_MAX) return { error: 'frame too large' };
+    const data = validCoopData(m.data);
+    return data ? { t: 'coop', data } : { error: 'bad coop' };
+  }
   if (m.t === 'duel') {
     if (!hasHello) return { error: 'duel before hello' };
     if (text.length > DUEL_FRAME_MAX) return { error: 'frame too large' };
@@ -1271,11 +1289,6 @@ export function parseClient(text, { hasHello = false } = {}) {
     if (!hasHello) return { error: 'rite before hello' };
     const r = validRiteIn(m);
     return r ? { t: 'rite', ...r } : { error: 'bad rite' };
-  }
-  if (m.t === 'star') {
-    if (!hasHello) return { error: 'star before hello' };
-    const r = validStarIn(m);
-    return r ? { t: 'star', ...r } : { error: 'bad star' };
   }
   if (m.t === 'ef') {
     if (!hasHello) return { error: 'ef before hello' };
@@ -2523,6 +2536,29 @@ export const relaySupportsLang = (v) => { const m = /^world(\d+)$/.exec(typeof v
 export const TRADE_CHAN_RELAY_MIN = 201;
 export const relaySupportsTradeChan = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= TRADE_CHAN_RELAY_MIN; };
 export const duelGate = (bucket, nowMs) => tokenGate(bucket, nowMs, DUEL_HZ_MAX);
+// Co-op moves (src/net/coopThrowHost.js): `throw` asks a party mate, `thrown` and `nothrow` answer; `cover` tells a
+// shield holder the blow it covered (`n`, damage), `boost` tells a crouching mate they were leapt off. Each client
+// decides for itself; the relay only routes to `to` with the sender's account.
+export const COOP_KINDS = Object.freeze(['throw', 'thrown', 'nothrow', 'cover', 'boost']);
+export const COOP_COVER_MAX = 10000;
+export const COOP_FRAME_MAX = 256;
+export const COOP_HZ_MAX = 4;
+export const COOP_IN_HZ_MAX = COOP_HZ_MAX * 2;
+export const COOP_RELAY_MIN = 307;
+export const relaySupportsCoop = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= COOP_RELAY_MIN; };
+export const coopGate = (bucket, nowMs) => tokenGate(bucket, nowMs, COOP_HZ_MAX);
+export const coopInGate = (bucket, nowMs) => tokenGate(bucket, nowMs, COOP_IN_HZ_MAX);
+/** A coop frame's data, projected: `to`, `k`, and for a throw its ground direction `d` (a unit [x, z]). */
+export function validCoopData(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  const to = typeof d.to === 'string' && ID_RE.test(d.to) ? d.to : null;
+  if (!to || typeof d.k !== 'string' || !COOP_KINDS.includes(d.k)) return null;
+  if (d.k === 'cover') return Number.isInteger(d.n) && d.n >= 0 && d.n <= COOP_COVER_MAX ? { to, k: 'cover', n: d.n } : null;
+  if (d.k !== 'throw') return { to, k: d.k };
+  const v = d.d;
+  if (!Array.isArray(v) || v.length !== 2 || !v.every(finite) || Math.abs(Math.hypot(v[0], v[1]) - 1) > 0.01) return null;
+  return { to, k: 'throw', d: [v[0], v[1]] };
+}
 export const duelInGate = (bucket, nowMs) => tokenGate(bucket, nowMs, DUEL_IN_HZ_MAX);
 const intIn = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 function duelPoint(p) {
@@ -3346,78 +3382,8 @@ export const RITE_HUB_CIRCLES_MAX = 8;
 export const RITE_ASK_EVERY_MS = 15_000;
 export const RITE_ASK_TIMEOUT_MS = 2_000;
 
-// This module imports no law, so the bounds below are written again and held equal to starfallLaw.js.
-export const STAR_RELAY_MIN = 235;
-export const relaySupportsStar = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= STAR_RELAY_MIN; };
-export const STAR_HZ_MAX = 2;
-export const starGate = (bucket, nowMs) => tokenGate(bucket, nowMs, STAR_HZ_MAX);
-export const STAR_RELAY_BURST = 4;
-export const starRelayGate = (bucket, nowMs) => tokenGate(bucket, nowMs, STAR_HZ_MAX, STAR_RELAY_BURST);
-export const STAR_STARS_MAX = 3;
-export const STAR_WAVES_MAX = 4;
-export const STAR_LEVEL_WIRE_MAX = 60;
-export const STAR_KILLS_MAX = 99;
-// Equals STAR_WAVE_MAX in starfall/starfallLaw.js.
-export const STAR_WAVE_SIZE_MAX = 24;
-export const STAR_WAVE_SIZE_OLD_MAX = 9;
-export const STAR_BLOWS_MAX = 9999;
-export const STAR_TOP_WIRE_MAX = 3;
-export const STAR_COUNT_MAX = 64;
-export const STAR_LIGHT_MAX = 100;
-export const STAR_PHASE_MAX = 6;
-const STAR_NIGHT_MAX = 2 ** 31;
-const nightOk = (n) => Number.isSafeInteger(n) && n > 0 && n < STAR_NIGHT_MAX;
-const flag = (v) => v === 0 || v === 1;
-export function validStarIn(m) {
-  if (!m || typeof m !== 'object' || !nightOk(m.n) || !intIn(m.k, 0, STAR_STARS_MAX - 1)) return null;
-  if (!intIn(m.px, 0, 999) || !intIn(m.py, 0, 499) || !intIn(m.lv, 1, STAR_LEVEL_WIRE_MAX)) return null;
-  if (!flag(m.s) || !flag(m.o) || !flag(m.mf) || !intIn(m.kw, 0, STAR_WAVES_MAX) || !intIn(m.kn, 0, STAR_KILLS_MAX) || !intIn(m.wc, 0, STAR_WAVES_MAX) || !intIn(m.hb, 0, STAR_BLOWS_MAX)) return null;
-  return { n: m.n, k: m.k, px: m.px, py: m.py, lv: m.lv, s: m.s, o: m.o, kw: m.kw, kn: m.kn, wc: m.wc, hb: m.hb, mf: m.mf };
-}
-export const STAR_OUT_KINDS = Object.freeze(['st', 'hd', 'rc', 'hds']);
-// Equal to STAR_RECEIPT_MAX and STAR_RECEIPT_V in starfall/starReceipt.js.
-export const STAR_RECEIPT_WIRE_MAX = 400;
-const STAR_RECEIPT_RE = /^j1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/;
-export const STAR_HELD_MAX = 12;
-const starWhere = (m) => nightOk(m.n) && intIn(m.s, 0, STAR_STARS_MAX - 1) && intIn(m.px, 0, 999) && intIn(m.py, 0, 499);
-const msOk = (v) => Number.isSafeInteger(v) && v >= 0;
-const starTopOf = (top) => (Array.isArray(top) ? top.filter((x) => typeof x === 'string' && x).slice(0, STAR_TOP_WIRE_MAX).map(sanitizeName) : []);
-export function validStarOut(m) {
-  if (!m || typeof m !== 'object' || !STAR_OUT_KINDS.includes(m.k)) return null;
-  if (m.k === 'rc') return typeof m.r === 'string' && m.r.length <= STAR_RECEIPT_WIRE_MAX && STAR_RECEIPT_RE.test(m.r) ? { k: 'rc', r: m.r } : null;
-  if (m.k === 'hds') {
-    if (!Array.isArray(m.l)) return null;
-    const l = m.l.slice(0, STAR_HELD_MAX).filter((e) => Array.isArray(e) && e.length === 5 && starWhere({ n: e[0], s: e[1], px: e[2], py: e[3] }) && msOk(e[4]) && e[4] > 0);
-    return { k: 'hds', l: l.map((e) => [e[0], e[1], e[2], e[3], e[4]]) };
-  }
-  if (!starWhere(m)) return null;
-  if (m.k === 'hd') {
-    if (!msOk(m.at) || m.at <= 0) return null;
-    const top = starTopOf(m.top);
-    return { k: 'hd', n: m.n, s: m.s, px: m.px, py: m.py, at: m.at, top, c: intIn(m.c, top.length, STAR_COUNT_MAX) ? m.c : top.length };
-  }
-  if (!intIn(m.p, 0, STAR_PHASE_MAX) || !intIn(m.w, 0, STAR_WAVES_MAX) || !intIn(m.wz, 0, STAR_WAVE_SIZE_MAX) || !intIn(m.kn, 0, STAR_KILLS_MAX)) return null;
-  if (!(Number.isSafeInteger(m.wl) && m.wl >= -1) || !intIn(m.lt, 0, STAR_LIGHT_MAX) || !intIn(m.nd, 0, STAR_COUNT_MAX) || !intIn(m.b, 1, 3)) return null;
-  if (!flag(m.ow) || !intIn(m.hc, 0, STAR_BLOWS_MAX) || !msOk(m.hd) || !msOk(m.lo) || !intIn(m.why, 0, 2)) return null;
-  if (m.hm !== undefined && !intIn(m.hm, 0, STAR_BLOWS_MAX)) return null;
-  if (m.wx !== undefined && !(m.wz === STAR_WAVE_SIZE_OLD_MAX && intIn(m.wx, STAR_WAVE_SIZE_OLD_MAX + 1, STAR_WAVE_SIZE_MAX))) return null;
-  const st = { k: 'st', n: m.n, s: m.s, px: m.px, py: m.py, p: m.p, w: m.w, wz: m.wx ?? m.wz, kn: m.kn, wl: m.wl, lt: m.lt, nd: m.nd, b: m.b, ow: m.ow, hc: m.hc, hd: m.hd, lo: m.lo, why: m.why };
-  return m.hm === undefined ? st : { ...st, hm: m.hm };
-}
-export const STAR_INTERNAL_HELD = '/internal/star/held';
-export const STAR_TELL_RETRY_MS = 5000;
-export const STAR_LEDGER_PREFIX = 'star:';
-export const starLedgerKey = (id) => `${STAR_LEDGER_PREFIX}${id}`;
-export const STAR_LEDGERS_MAX = 4;
-export const STAR_LEDGERS_BY_MAX = 2;
-export const STAR_IDLE_MS = 60_000;
-export const STAR_SAVE_MS = 5_000;
-export const STAR_KEEP_MS = 10 * 60 * 1000;
-export const STAR_HELD_KEY = 'starheld';
+// Starfall is retired (D-6 b). The hub still expires the star receipts it stored (room/alarm.js).
 export const STAR_RC_PREFIX = 'starrc:';
-export const starReceiptKeyOf = (acct) => `${STAR_RC_PREFIX}${acct}`;
-export const STAR_RC_KEEP = 9;
-export const STAR_RC_KEEP_MS = 24 * 60 * 60 * 1000;
 
 // BUNNYFALL (2026-12-01, engine fall): the `ef` frame. In the social room a client proposes the fall's site (`call`)
 // and asks for it (`site?`); in the cell room it says its words to the fall's ledger and strikes the boss (`hit`).

@@ -2,12 +2,13 @@
 // sound go to everyone in range of where they are said; a scene note and a scene's music are kept with the room
 // (storage key `story:here`, STORY_KEEP_MS) and told to everyone in it, and to anyone who asks on entering; a handout
 // goes to one named player in the room or to everyone near; a storyteller's narration goes to everyone in range, like an
-// NPC's line. Only a storyteller (the /dm roles, or a staff grant signed
-// into the token as `sy`) may speak; anyone may ask what the room holds.
+// NPC's line. Only a storyteller (the /dm roles, or a staff grant signed into the token as `sy`), or a venue's host inside
+// that venue (`vh`), may speak; anyone may ask what the room holds.
 import { inRange, isChatRoom, tokenGate } from '../relay.js';
 import { foldFind } from '../../../src/net/hubShards.js';
 import { contentOn } from '../../../src/mods/contentOff.js';
 import { storyRight, STORY_HZ_MAX, STORY_BURST, STORY_KEEP_MS } from '../../../src/net/storytellerLaw.js';
+import { venueHostRight } from '../../../src/net/venueLaw.js';
 
 export const STORY_KEY = 'story:here';
 
@@ -67,7 +68,8 @@ export async function storyFrame(ws, a, m) {
     tell({ k: 'here', ...(h.sc ? { sc: h.sc } : {}), s: h.mu?.s ?? '' });
     return;
   }
-  if (!storyRight(a, nowS)) { tell({ k: 'no', w: 'not-storyteller' }); return; }
+  // Decision D-13: a venue's owner or host may use the tools inside that property only (venueLaw.js).
+  if (!storyRight(a, nowS) && !venueHostRight(a)) { tell({ k: 'no', w: 'not-storyteller' }); return; }
   if (a.mu && a.mu > nowS) { tell({ k: 'no', w: 'muted' }); return; }
   const by = a.name ?? '';
   const at = m.p ? { x: m.p[0], y: m.p[1], z: m.p[2] } : a.pose;

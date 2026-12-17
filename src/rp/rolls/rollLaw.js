@@ -98,20 +98,21 @@ export function validRprOut(m) {
   if (!m || typeof m !== 'object') return null;
   const at = Number.isFinite(m.at) ? m.at : null;
   const sub = typeof m.sub === 'string' && m.sub.length <= 64 ? { sub: m.sub } : {};
+  const bsub = typeof m.bsub === 'string' && m.bsub.length <= 64 ? { bsub: m.bsub } : {};
   if (m.k === 'check') {
     return idOk(m.id) && rpStatOk(m.s) && rpValueOk(m.v) && rpModOk(m.md) && rpDieOk(m.r)
       ? { k: 'check', id: m.id, name: nameOf(m.name), at, ...sub, s: m.s, v: m.v, md: m.md, r: m.r } : null;
   }
   if (m.k === 'ask') {
     return idOk(m.id) && idOk(m.to) && rpStatOk(m.s) && rpStatOk(m.ts)
-      ? { k: 'ask', id: m.id, name: nameOf(m.name), at, ...sub, to: m.to, toName: nameOf(m.toName), s: m.s, ts: m.ts } : null;
+      ? { k: 'ask', id: m.id, name: nameOf(m.name), at, ...sub, ...bsub, to: m.to, toName: nameOf(m.toName), s: m.s, ts: m.ts } : null;
   }
   if (m.k === 'res') {
     const ok = idOk(m.id) && idOk(m.bid) && rpStatOk(m.s) && rpStatOk(m.ts) && rpValueOk(m.v) && rpValueOk(m.bv)
       && rpModOk(m.md) && rpModOk(m.bmd) && rpDieOk(m.r) && rpDieOk(m.br);
-    return ok ? { k: 'res', id: m.id, name: nameOf(m.name), at, s: m.s, v: m.v, md: m.md, r: m.r, bid: m.bid, bname: nameOf(m.bname), ts: m.ts, bv: m.bv, bmd: m.bmd, br: m.br } : null;
+    return ok ? { k: 'res', id: m.id, name: nameOf(m.name), at, ...sub, ...bsub, s: m.s, v: m.v, md: m.md, r: m.r, bid: m.bid, bname: nameOf(m.bname), ts: m.ts, bv: m.bv, bmd: m.bmd, br: m.br } : null;
   }
-  if (m.k === 'no') return idOk(m.id) ? { k: 'no', id: m.id, name: nameOf(m.name), at } : null;
+  if (m.k === 'no') return idOk(m.id) ? { k: 'no', id: m.id, name: nameOf(m.name), at, ...sub } : null;
   if (m.k === 'miss') return ['gone', 'far', 'late', 'busy', 'off'].includes(m.why) ? { k: 'miss', why: m.why } : null;
   return null;
 }

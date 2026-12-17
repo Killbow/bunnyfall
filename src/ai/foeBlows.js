@@ -55,6 +55,8 @@ export function blowPhase(b, now) {
     return { t: Math.max(0, Math.min(1, (b.cut - b.start) / (b.land - b.start))), flash: 0, cut: 1 - after / FEINT_FADE };
   }
   if (now < b.land) return { t: Math.max(0, (now - b.start) / (b.land - b.start)), flash: 0 };
+  // A peer's wind-up held at its end for the owner's landing (ai/puppetBlows.js heldUntil): fully wound, not landed.
+  if (now < (b.heldUntil ?? -Infinity)) return { t: 1, flash: 0 };
   const after = now - b.land;
   if (after > BLOW_FLASH) return null;
   return { t: 1, flash: 1 - after / BLOW_FLASH };
@@ -129,5 +131,5 @@ export function blowScaled(ai, dmg) {
   return dmg > 0 ? Math.max(1, Math.round(dmg * m)) : dmg;
 }
 
-export const BLOW_COLOR = Object.freeze([1.0, 0.42, 0.12]);
-export const IRON_COLOR = Object.freeze([1.0, 0.12, 0.08]);
+// The colours live with the danger palette (render/dangerPalette.js), which maps them to the player's choice.
+export { BLOW_COLOR, IRON_COLOR } from '../render/dangerPalette.js';

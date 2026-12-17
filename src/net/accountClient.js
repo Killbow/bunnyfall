@@ -233,6 +233,17 @@ const REFUSAL_WORDS = {
   'home-unmoved': () => ARENA_TEXT.homeMove.unmoved,
   'home-changed': () => ARENA_TEXT.homeMove.changed,
   'bad-guestbook': () => t('account.refusal.badGuestbook', 'Write a line of up to {max} characters.', { max: GUESTBOOK_TEXT_MAX }),
+  'bad-venue': () => t('account.refusal.badVenue', 'Give the venue a name and a kind.'),
+  'no-venue': () => t('account.refusal.noVenue', 'There is no venue here any more.'),
+  'venue-not-owner': () => t('account.refusal.venueNotOwner', 'Only the venue\'s owner can do that.'),
+  'venue-not-allowed': () => t('account.refusal.venueNotAllowed', 'Your place at this venue does not allow that.'),
+  'venue-private': () => t('account.refusal.venuePrivate', 'Open the home to the public before you open the venue.'),
+  'venue-staff-full': () => t('account.refusal.venueStaffFull', 'This venue has as many staff as it can.'),
+  'venue-staff-self': () => t('account.refusal.venueStaffSelf', 'The owner is not one of the staff.'),
+  'venue-not-staff': () => t('account.refusal.venueNotStaff', 'They do not work here.'),
+  'venue-no-player': () => t('account.refusal.venueNoPlayer', 'No registered player goes by that name.'),
+  'venue-role': () => t('account.refusal.venueRole', 'Choose bartender, host or steward.'),
+  'venue-rate': () => t('account.refusal.venueRate', 'You have changed this venue often this hour. Try again later.'),
   'guestbook-soon': () => t('account.refusal.guestbookSoon', 'You signed this guestbook not long ago. Come back later.'),
   'bad-festival': () => t('account.refusal.badFestival', 'A festival needs a name (up to {name} characters) and a description (up to {text} characters).', { name: FEST_NAME_MAX, text: FEST_TEXT_MAX }),
   'festival-have': () => t('account.refusal.festivalHave', 'You are already hosting a festival.'),
@@ -392,6 +403,8 @@ const REFUSAL_WORDS = {
   'board-rid': () => t('account.refusal.boardRid', 'That request could not be read. Try again.'),
   'bad-note-days': () => t('account.refusal.badNoteDays', 'A note can be posted for {list} or {last} days.', { list: NOTE_DAYS.slice(0, -1).join(', '), last: NOTE_DAYS[NOTE_DAYS.length - 1] }),
   'bad-note-button': () => t('account.refusal.badNoteButton', 'That note cannot include that button.'),
+  'bad-note-kind': () => t('account.refusal.badNoteKind', 'That is not a kind of listing the board takes.'),
+  'bad-note-start': () => t('account.refusal.badNoteStart', 'The start time must be in the future and before the note comes down.'),
   'bad-notice-days': () => t('account.refusal.badNoticeDays', 'A notice can be posted for 1 to {max} days.', { max: NOTICE_DAYS_MAX }),
   'notes-full': () => t('account.refusal.notesFull', 'You have {max} notes up already. Take one down first.', { max: NOTES_LIVE_MAX }),
   'note-no-guild': () => t('account.refusal.noteNoGuild', 'Your character must be in a company to post a recruitment note.'),
@@ -625,6 +638,13 @@ const REFUSAL_WORDS = {
   'commission-elsewhere': () => t('account.refusal.commissionElsewhere', 'That commission must be filled at a board in its own region.'),
   'commission-not-yours': () => t('account.refusal.commissionNotYours', 'That commission names another crafter.'),
   'commission-piece': () => t('account.refusal.commissionPiece', 'That piece is not what the commission asks for.'),
+  'no-clue': () => t('account.refusal.noClue', 'There is no such clue, or it is not yours to read.'),
+  'bad-clue': () => t('account.refusal.badClue', 'Give the clue a title and some words.'),
+  'clue-not-yours': () => t('account.refusal.clueNotYours', 'Only the clue\'s author can do that.'),
+  'clue-full': () => t('account.refusal.clueFull', 'That clue has as many readers as it can, or you have written as many clues as you can.'),
+  'clue-rate': () => t('account.refusal.clueRate', 'You have written many clues this hour. Try again later.'),
+  'clue-no-player': () => t('account.refusal.clueNoPlayer', 'No other registered player goes by that name.'),
+  'clue-needs-account': () => t('account.refusal.clueNeedsAccount', 'Register your account to write and keep clues.'),
   'commission-not-made': () => t('account.refusal.commissionNotMade', 'A commission must be filled with a piece you made.'),
   'commission-worn': () => t('account.refusal.commissionWorn', 'That piece is worn. A commission needs a new piece.'),
   'home-crossed': () => t('account.refusal.homeCrossed', 'This home was brought into the realm through customs, so the Imperial bank will not buy it back.'),
@@ -1315,7 +1335,6 @@ export function accountSerpents({ fetch, storage }) {
 }
 
 export const claimEventReceipt = (io, receipt) => call(io, '/v1/event/claim', { receipt });
-export const claimStarReceipt = (io, receipt, character, name = null, cid = null) => call(io, '/v1/star/claim', { receipt, character, name, ...(cid ? { cid } : {}) });
 
 export const claimEngineReceipt = (io, receipt, cid = null) => call(io, '/v1/engine/claim', { receipt, ...(cid ? { cid } : {}) });
 export const readEngineCinders = (io) => call(io, '/v1/engine/cinders');
@@ -1360,14 +1379,6 @@ export function accountRoyal({ fetch, storage }) {
     read: async () => { const i = io(); return i ? readRoyal(i) : { ok: false, error: 'no-session' }; },
     buy: async (body) => { const i = io(); return i ? buyRoyalTier(i, body) : { ok: false, error: 'no-session' }; },
     homing: async () => { const i = io(); return i ? useHoming(i) : { ok: false, error: 'no-session' }; },
-    me: () => storedSession(storage)?.id ?? null,
-  };
-}
-
-export function accountStars({ fetch, storage }) {
-  const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
-  return {
-    claim: async (receipt, character, name = null, cid = null) => { const i = io(); return i ? claimStarReceipt(i, receipt, character, name, cid) : { ok: false, error: 'no-session' }; },
     me: () => storedSession(storage)?.id ?? null,
   };
 }
@@ -1531,6 +1542,12 @@ export function accountHomes({ fetch, storage }) {
     vote: ({ mapId, buildingKey, vote, owner }) => post('/v1/homes/vote', { mapId, buildingKey, vote, owner }),
     guestbookSign: ({ mapId, buildingKey, name, text }) => post('/v1/homes/guestbook/sign', { mapId, buildingKey, name, text }),
     guestbookRead: (mapId, buildingKey) => post('/v1/homes/guestbook/read', { mapId, buildingKey }),
+    venueSet: (b) => post('/v1/venue/set', b),   // BUNNYFALL RP: venues (server-account/src/venues.js)
+    venueDrop: (mapId, buildingKey) => post('/v1/venue/drop', { mapId, buildingKey }),
+    venueOpen: (mapId, buildingKey, hours) => post('/v1/venue/open', { mapId, buildingKey, hours }),
+    venueStaff: (mapId, buildingKey, to, role) => post('/v1/venue/staff', { mapId, buildingKey, to, role }),
+    venueList: (region = null) => post('/v1/venue/list', region == null ? {} : { region }),
+    venueGet: (mapId, buildingKey) => post('/v1/venue/get', { mapId, buildingKey }),
     festivalHost: ({ mapId, town, host, name, text }) => post('/v1/festivals/host', { mapId, town, host, name, text }),
     festivalList: () => post('/v1/festivals/list', {}),
     arenaMove: ({ mapId, from, to, character, realm = null }) => post('/v1/homes/arena-move', { mapId, from, to, character, ...(realm ? { realm } : {}) }),
@@ -1676,7 +1693,7 @@ export function accountBoard({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
   const post = waitedPost({ fetch, storage }, waitMs);
   return {
     read: (map) => post('/v1/board/read', { map }),
-    pin: ({ map, subject, body, days, button = null, character = null }, rid) => post('/v1/board/pin', { map, subject, body, days, button, character, rid }),
+    pin: ({ map, subject, body, days, button = null, character = null, kind = null, starts = null }, rid) => post('/v1/board/pin', { map, subject, body, days, button, character, rid, ...(kind ? { kind } : {}), ...(starts != null ? { starts } : {}) }),   // RP9: a listing's category and start
     takeDown: (id) => post('/v1/board/take-down', { id }),
     report: (id) => post('/v1/board/report', { id }),
     modRemove: (id) => post('/v1/board/mod/remove', { id }),
@@ -1812,6 +1829,19 @@ export function accountCards({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
   };
 }
 
+// RP8: clue documents (server-account/src/clues.js).
+export function accountClues({ fetch, storage }) {
+  const post = sessionPost({ fetch, storage });
+  return {
+    write: (title, body) => post('/v1/clue/write', { title, body }),
+    read: (id) => post('/v1/clue/read', { id }),
+    give: (id, to) => post('/v1/clue/give', { id, to }),
+    cast: (id, to, on = true) => post('/v1/clue/cast', { id, to, on }),
+    reveal: (id) => post('/v1/clue/reveal', { id }),
+    mine: () => post('/v1/clue/mine', {}),
+  };
+}
+
 export function accountTips({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
   const post = waitedPost({ fetch, storage }, waitMs);
   return { tip: (req) => post('/v1/tavern/tip', req) };
@@ -1899,6 +1929,10 @@ export function accountWrits({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
     fulfil: (req) => post('/v1/writs/fulfil', req),
     cancel: (commission, rid) => post('/v1/writs/cancel', { commission, rid }),
     decline: (commission, rid) => post('/v1/writs/decline', { commission, rid }),
+    goldPost: (req) => post('/v1/commission/gold/post', req),   // RP16: commissions paid in gold (goldCommissions.js)
+    goldFill: (req) => post('/v1/commission/gold/fill', req),
+    goldWithdraw: (commission) => post('/v1/commission/gold/withdraw', { commission }),
+    goldDecline: (commission) => post('/v1/commission/gold/decline', { commission }),
     stores: (character) => post('/v1/stores/guild', { character }),
     deposit: (req) => post('/v1/stores/guild-deposit', req),
     withdrawStores: (req) => post('/v1/stores/guild-withdraw', req),

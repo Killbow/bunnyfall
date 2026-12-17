@@ -218,7 +218,7 @@ export function parseChatLine(text, extra = []) {
   if (['y', 'yell', 'shout'].includes(name)) return rest ? { kind: 'channel', tab: 'local', text: rest, wrap: null, vol: 'shout' } : { kind: 'empty', name };
   if (['low', 'mutter'].includes(name)) return rest ? { kind: 'channel', tab: 'local', text: rest, wrap: null, vol: 'low' } : { kind: 'empty', name };
   if (name === 'find' || name === 'who') return rest ? { kind: 'find', q: rest } : { kind: 'empty', name };
-  if (Object.hasOwn(EMOTES, name)) return { kind: 'emote', text: emoteText(name, rest) };
+  if (Object.hasOwn(EMOTES, name)) return { kind: 'emote', text: emoteText(name, rest), verb: name };
   const chan = CHANNEL_COMMANDS.find((c) => c.names.includes(name));
   if (chan) return rest ? { kind: 'channel', tab: chan.tab, text: rest, wrap: chan.wrap } : { kind: 'empty', name };
   for (const e of extra) {

@@ -1204,6 +1204,8 @@ export const NOTICE_CSS = `/* ── NOTICE1: THE NOTICE BOARD ── */
   -webkit-line-clamp: 5; -webkit-box-orient: vertical; }
 .notice-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding-right: 22px;
   font-size: 12px; color: #5a4630; }
+.notice-kind { display: inline-block; margin: 0 0 2px; padding: 0 5px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ui-text); border: 1px solid var(--ui-accent); }
+.notice-starts, .notice-listing { color: var(--ui-accent); font-size: 12px; }
 .notice-new { padding: 0 5px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #fff4dc; background: #9b2d1f; }
 .notice-pin { position: absolute; top: 5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #f5d9a0, #9a6a2a 60%, #3c2610); box-shadow: 1px 2px 0 rgba(0,0,0,0.5); }

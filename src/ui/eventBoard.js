@@ -7,7 +7,6 @@ import { t } from './textManager.js';
 import { FRAME_TONES, frameCss, scopeRules } from './enhancedFrame.js';
 import { injectEnhancedFonts } from './enhancedStyle.js';
 import { PIXEL_FONT_CSS, PIXEL_TEXT_SHADOW } from './pixelifyFive.js';
-import { STAR_VIOLET_CSS } from './starfall/starMapMark.js';
 import { SERPENT_RING_MAP_CSS } from './serpentMapMark.js';
 import { SD_RING_MAP_CSS } from './sdMapMark.js';
 
@@ -23,7 +22,7 @@ export const EVENT_ABOVE = Object.freeze(['.dfchat', '.dfsocial[data-open="1"]']
 export const EVENT_BELOW = Object.freeze(['.hud .hud-stat', '.hud .hud-quick', '.hud .hb', '.hud .hud-bars', '.hud .hud-temp', '.dftouch-btn', '.travelpanel-bar', '.dfparty']);
 export const EVENT_CLASSIC_FOOT = 0.22;
 export const EVENT_KIND_CSS = Object.freeze({
-  gate: '#e2554c', serpent: SERPENT_RING_MAP_CSS, super: SD_RING_MAP_CSS, star: STAR_VIOLET_CSS, engine: '#ff5a3c', raid: '#f2c46b', festival: '#9fd18b',
+  gate: '#e2554c', serpent: SERPENT_RING_MAP_CSS, super: SD_RING_MAP_CSS, engine: '#ff5a3c', raid: '#f2c46b', festival: '#9fd18b',
 });
 
 /** @param {{ vh: number, left: number, right: number, above?: any[], below?: any[], classic?: boolean }} o */
@@ -293,9 +292,9 @@ export function buildEventBoardPreview(doc) {
   const g = part(doc, 'evhud');
   const b = part(doc, 'evboard');
   b.append(part(doc, 'evboard-title', EVENT_BOARD_TEXT.title()));
-  const row = part(doc, 'evrow ev-star live');
+  const row = part(doc, 'evrow ev-engine live');
   const top = part(doc, 'evrow-top');
-  top.append(part(doc, 'evrow-title', t('menu.hud.preview.events', '{kind} (preview)', { kind: EVENT_KIND_TEXT.star() })), part(doc, 'evrow-clock', EVENT_BOARD_TEXT.left('12:00')));
+  top.append(part(doc, 'evrow-title', t('menu.hud.preview.events', '{kind} (preview)', { kind: EVENT_KIND_TEXT.engine() })), part(doc, 'evrow-clock', EVENT_BOARD_TEXT.left('12:00')));
   row.append(top, part(doc, 'evrow-where', EVENT_BOARD_TEXT.way(4.2, t('events.dir.ne', 'NE'))));
   const rows = part(doc, 'evboard-rows');
   rows.append(row);

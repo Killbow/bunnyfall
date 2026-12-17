@@ -25,7 +25,7 @@ import { isRestItem, restItemLines } from '../systems/survival/restItems.js'; im
 import { maskText } from '../net/nameFilter.js';
 import { isWalletItem, WALLET_CARD_LINES } from './walletItem.js';
 import { isSoulCake, isHearthOffering, SOUL_CAKE_TEXT } from '../systems/festival/soulCake.js';
-import { isStarglass, STARGLASS_TEXT } from '../systems/starfall/starglass.js';
+import { isStarglass, STARGLASS_TEXT } from './starglass.js';
 import { isLockpick, LOCKPICK_TEXT } from '../systems/lockpick/lockpickItem.js';
 import { isWeirKey } from '../systems/eliteGates/weirKey.js'; import { EG_TEXT } from '../net/eliteGates/egLaw.js';
 import { isIliacCard, isCardBinder, iliacCardName, iliacCardLines, BINDER_CARD_LINES, isCardPack, CARD_PACK_LINES } from '../cards/iliacItems.js';

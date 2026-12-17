@@ -129,7 +129,7 @@ import { createBreather, frameFitBudget } from '../platform/buildBreather.js';
 import { meterFor } from '../render/perfMeter.js';
 import { discSlotCount, LAB_GRASS, LAB_DIM, GRASS_TONES, GRASS_TONES_CLASSIC } from '../render/labGrass.js';
 import { partyOnlyQuestShare } from '../systems/quest/questFoeHost.js';
-import { intermittentEnemySpawn, areEnemiesNearby, fightNear } from '../characters/encounters.js';
+import { intermittentEnemySpawn, areEnemiesNearby, fightNear, foeHostile } from '../characters/encounters.js';
 import { ambushNight } from '../systems/survival/restAct.js';
 import { createStandingWatch, installLegalNotices } from '../justice/standingHost.js';
 import { skillValue } from '../characters/skills.js';
@@ -192,7 +192,6 @@ import { createSpawnGroundPlace } from '../world/spawnGroundPlace.js';
 import { createGateOmen, fellLine, courtFellLine, OMEN_SETTLE_MS, GATE_STORM_RING } from '../worldEvents/gateOmen.js';
 import { findGateSite } from '../worldEvents/gateSite.js';
 import { createGatePool, GATE_TEXT } from '../worldEvents/gatePool.js';
-import { createStarfallHost } from '../systems/starfall/starfallHost.js';
 import { createEngineFallHost, engineStarClears, engineBoardRows, engineBossMark, engineBossSpell, engineMapMarksNow } from '../systems/engineFall/engineFallHost.js';
 import { createBossWiring } from '../bestiary/bossWiring.js';
 import { withBossMarks } from '../bestiary/bossFound.js';
@@ -574,7 +573,7 @@ import { createCompanyTerritory } from '../guilds/companyTerritory.js';
 import { createRodneyBlight } from '../guilds/rodneyBlight.js';
 import { createEliteDungeonBook } from '../systems/eliteDungeons/edBook.js'; import { createEliteDungeonFight } from '../systems/eliteDungeons/edFight.js'; import { createEliteDungeonPresence } from './eliteDungeonHost.js';
 import { sectorAngle as blightSectorAngle } from '../net/blightLaw.js';
-import { createGarrisonBook } from '../justice/garrisonBook.js';
+import { createGarrisonBook, garrisonWatches } from '../justice/garrisonBook.js';
 import { createGarrisonPatrols } from '../justice/garrisonPatrols.js';
 import { createFishers } from '../characters/fishers/fishersHost.js';
 import { fishersOn, loadFisherSprite, setFishersHost } from '../characters/fishers/fishersInstall.js';
@@ -1939,7 +1938,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     owSaySpent, params, partyTravelRefusal, partyTripFare, partyWalkBegin, playerTravelPixel, renderer, terrainGen,
     tvSay, tvSpawnAt, tvSpawnGone, uploadRecordFrame, waypointCtx, wod, worldMoveBusy,
     get TV_NEAR_REACH() { return TV_NEAR_REACH; },
-    get landmarkSites() { return landmarkSites; },   // WILD LANDS PART 4
+    get landmarkSites() { return landmarkSites; }, get mapFinds() { return mapFinds; }, get poiHost() { return poiHost; },   // WILD LANDS PART 4, W5
     get _bandFeetHold() { return _bandFeetHold; },
     get _carriageOf() { return _carriageOf; },
     get _inAnyLocationRect() { return _inAnyLocationRect; },
@@ -2316,7 +2315,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     booting: () => !_worldKeysLive,
   });
   const landmarkSites = landmarks ? createWorldLandmarks({ maps, woods, roads: () => terrainGen.roads() }) : null;   // WILD LANDS PART 4
-  const landmarkMapMarks = landmarkSites ? createLandmarkMapMarks(() => landmarkSites.now()) : null;
+  const mapFinds = withBossMarks(landmarkSites ? createLandmarkMapMarks(() => landmarkSites.now()) : () => null);   // W5: one feed for every map
   const { buildPixelNow, settleNear } = createPixelBuild({
     MILL_SAIL_PAD, TERRAIN_INDICES, TERRAIN_INDICES_LOD, _building, _dwRubble, _dwRubbleCarry, _groundBefore,
     _livingPatrons, _locationToBuild, spawnGroundPlace, _lptSway, _lptWindfall, _reskin, adoptWodCarry, archAabb, blocks, boardSplitOf,
@@ -2461,7 +2460,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
 
   const state = new StreamingWorldState(fogDistance); pipeline.keepPlaces('pixel', (2 * state.terrainDistance + 1) ** 2);
   const landmarkFar = landmarkSites ? createLandmarkFar({ renderer, state, built, sites: () => landmarkSites.now(), height: landmarkHorizon }) : null;   // WILD LANDS PART 4: seen from afar
-  const landmarkMoods = landmarkSites ? createLandmarkMoods({ renderer, built, state, minutes: () => skyMinutes(), weather: () => precipMode, eye: () => renderer._camPos, getTexture, uploadRecordFrame }) : null;   // WILD LANDS PART 4: the Beacon's fire, the Crown's ravens
+  const landmarkMoods = landmarkSites ? createLandmarkMoods({ renderer, built, state, minutes: () => skyMinutes(), weather: () => precipMode, eye: () => renderer._camPos, getTexture, uploadRecordFrame, outdoors: () => (modes?.mode ?? 'exterior') === 'exterior', say: (text) => tvSay(text, 6) }) : null;   // WILD LANDS PART 4: the Beacon's fire, the Crown's ravens, the rest spots' Info
   const {
     ARRIVAL_LIFT, ARRIVAL_REACH, OBSTRUCTED_ABOVE, _sceneCache, _streamedLanding, anchorLanding, boardOrDisembark,
     loadingLineNow, loadingPlaceNow, placeHere, positionPlayerAtLocationEntrance, shipPermanentScenes,
@@ -2795,9 +2794,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     betterAmbience.onStartGame();
     reportModCompatibilityIssues({ showText: (lines) => messageBox(lines) });
   };
-  const { _tactDoorSpots, rideOut, seaTest, shiftedDoor, spawnOutsideHold, testEntry, testPreset } = createWorldProbes({
+  const { _tactDoorSpots, probeArrive, rideOut, seaTest, shiftedDoor, spawnOutsideHold, testEntry, testPreset } = createWorldProbes({
     _teleportToPixel, buildingDoors, cam, collider, heightAt, inFlight, locationLandingFor, params, player, queue,
-    setTransportModeHere, startPixel, state, townTalk, tvSeaLandAlong, tvSeaY,
+    setTransportModeHere, startPixel, state, townTalk, tvSeaLandAlong, tvSeaY, landmarkSites,
     get ARRIVAL_LIFT() { return ARRIVAL_LIFT; },
     get ARRIVAL_REACH() { return ARRIVAL_REACH; },
     get building() { return building; },
@@ -3881,7 +3880,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get season() { return season; },
     get seasonsActive() { return seasonsActive; },
     get sifritFight() { return sifritFight; },
-    get starfall() { return starfall; },
     get touch() { return touch; },
     get travelOptions() { return travelOptions; },
     get travelView() { return travelView; },
@@ -4166,7 +4164,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     portHost?.destroyAll();
     wardenShows?.destroyAll();
     riteHost?.destroyAll();
-    starfall?.destroyAll();
     csaReanchor(state.initOffset);
     snowfall.offsetOrigin(state.initOffset);
     windfall.offsetOrigin(state.initOffset);
@@ -4874,7 +4871,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       raids: () => (raidingPartiesOn() ? [...raidMapMarks(raidState().raids, worldMinutes(), { regionName: (r) => REGION_NAMES[r] ?? '', localTime: sharedClockOn() ? eventLocalTime : null, relay: raidRelayState }), ...staffMapMarks(Date.now(), (r) => REGION_NAMES[r] ?? '')] : []),
       serpent: () => serpentOmen?.mapMark() ?? null,
       sd: () => sdHost?.mapMark() ?? null,
-      stars: () => starfall?.mapMarks() ?? [],
       engines: engineMapMarksNow,   // BUNNYFALL: Engine Fall's mark on both maps
       festivals: () => [...playerFestivals.mapMarks(), ...beaconMarks()],
       arch: () => egClient?.archMapMark() ?? null,
@@ -4885,7 +4881,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       lodes: () => lodeMapMarksNow(),
       pois: () => poiMapMarks(poiHost?.marks() ?? []),
       mines: () => mineMapMarks?.(),
-      landmarks: withBossMarks(() => landmarkMapMarks?.()),   // WILD LANDS PART 4, and the hidden bosses found (bestiary/bossFound.js)
+      landmarks: mapFinds,   // WILD LANDS PART 4, and the hidden bosses found (bestiary/bossFound.js)
       honorLantern: () => honorLantern.mark(),
       wagon: () => (hccOn() ? parkedWagonMark(hccRuntime.view().state, worldCoordToMapPixel, (x, y) => locationIndex.get(`${x},${y}`)?.name) : null),   // BUNNYFALL: the parked wagon on both maps
       onHonorTravel: () => honorLantern.go().catch(() => townTalk.say(t('honor.lantern.lookup', 'The Wayfarer Lantern could not be reached.'))),
@@ -4963,7 +4959,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
         gate: { place: gateOmen?.current?.()?.site?.place ?? null, site: gateOmen?.current?.()?.site ?? null, fellAt: (day) => gateLink?.fellAt?.(day) ?? null },
         serpent: { place: serpentOmen?.current?.()?.site?.near ?? null, site: serpentOmen?.current?.()?.site ?? null, fellAt: (day) => { const site = serpentOmen?.current?.()?.site; return site && site.day === day ? serpentLink?.fellAt?.(day, site) ?? null : null; } },
         sd: sdHost ? { rec: sdHost.record(), name: sdHost.hollow()?.loc?.name ?? null, site: sdHost.hollow()?.site ?? null } : null,
-        stars: starfall?.timerRows() ?? null,
         engine: engineBoardRows(),
         elite: egClient?.timers() ?? null,
         doors: egClient ? { board: () => egBoardDoor() } : null,
@@ -6301,7 +6296,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get staffCommands() { return staffCommands; },
     get staffHost() { return staffHost; }, set staffHost(v) { staffHost = v; },
     get staffTeleportClient() { return staffTeleportClient; }, set staffTeleportClient(v) { staffTeleportClient = v; },
-    get starfall() { return starfall; },
     get STRANGER_CAST_SAY_MS() { return STRANGER_CAST_SAY_MS; },
     get tavernBridge() { return tavernBridge; }, set tavernBridge(v) { tavernBridge = v; },
     get touchFx() { return touchFx; },
@@ -6748,7 +6742,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get playerSpawned() { return playerSpawned; },
     get postBox() { return postBox; },
     get sigilBroker() { return sigilBroker; },
-    get starfall() { return starfall; },
   });
   const _sdReceipts = new Map();
   const deadlandsPass = compiledPass(renderer.gl, [[DEAD_SKY_VS, DEAD_SKY_FS], [DEAD_SEA_VS, DEAD_SEA_FS]], () => new DeadlandsRenderer(renderer.gl), (e) => console.warn('[gate] the Deadlands would not build', e?.message ?? e));
@@ -6952,7 +6945,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       try { site = findGateSite(day, _gateScan); } catch (e) { console.warn('[gate] no clearing', e?.message ?? e); }
       _gateClearOf = { day, site, clear: gateClearFor(site) };
     }
-    return _gateClearSetOf(_gateClearOf.clear, egClient?.archClears() ?? null, engineStarClears(starfall?.starClears() ?? null));
+    return _gateClearSetOf(_gateClearOf.clear, egClient?.archClears() ?? null, engineStarClears(null));
   };
   else _gateClearNow = () => _gateClearSetOf(null, null, engineStarClears(null));   // BUNNYFALL (2026-12-02): the engine's crater clears its rocks with the breach off
   let _spentResendAt = -Infinity;
@@ -7105,14 +7098,6 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     loot: { seed: (items, feet, pixelKey) => droppedLoot.seedPile(items, feet, { archive: RANDOM_TREASURE_ARCHIVE, record: 0 }, null, pixelKey, { unsaved: true, drawn: false }), keyOf: (p) => `droppedLoot:${p.id}` },
     level: () => playerEntity.level ?? 1,
   }) : null;
-  const starfall = params.has('online') ? createStarfallHost({
-    renderer, state, exteriorFoes, gateScanOf, warmGateScan, surfaceAt, gateGroundAt, player, gamePaused, townTalk,
-    _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang, _questRegionIndex,
-    get chatNotice() { return chatNotice; },
-    get collider() { return collider; }, get online() { return online; }, get walkMode() { return walkMode; }, get playerSpawned() { return playerSpawned; },
-    get labGrassField() { return labGrassField; }, get _sharedOffsetMs() { return _sharedOffsetMs; },
-    takeSpoil, relayNowS, marksBook, renownXpAdopt, renownAdopt, renownRose, get renownSaid() { return renownSaid; },
-  }) : null;
   let _sdDoorAt = null;
   const sdHost = params.has('online') && arcOn('abyssDungeons') ? (await loadArc('abyssDungeons')).createSdHost({
     now: () => Date.now() + _sharedOffsetMs,
@@ -7237,7 +7222,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   });
   worldAddons.register(sealHost);
   worldAddons.register(createChimneySmoke({ renderer, built: () => built.values(), translation: (px, py) => state.pixelTranslation(px, py), mode: _mode }));   // GRAND CITIES: chimney smoke
-  if (params.has('online')) worldAddons.register(createEngineFallHost({ renderer, state, exteriorFoes, hitEffects, gateScanOf, warmGateScan, surfaceAt, gateGroundAt, player, gamePaused, townTalk, socialLink, starfall, _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang, serpentSite: () => serpentOmen?.current?.()?.site ?? null, alive: () => playerEntity.health > 0 && !modes?.deathUp?.(), get collider() { return collider; }, get online() { return online; }, get walkMode() { return walkMode; }, get playerSpawned() { return playerSpawned; }, get _sharedOffsetMs() { return _sharedOffsetMs; } }));   // BUNNYFALL (2026-12-02): Engine Fall
+  if (params.has('online')) worldAddons.register(createEngineFallHost({ renderer, state, exteriorFoes, hitEffects, gateScanOf, warmGateScan, surfaceAt, gateGroundAt, player, gamePaused, townTalk, socialLink, _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang, serpentSite: () => serpentOmen?.current?.()?.site ?? null, alive: () => playerEntity.health > 0 && !modes?.deathUp?.(), get collider() { return collider; }, get online() { return online; }, get walkMode() { return walkMode; }, get playerSpawned() { return playerSpawned; }, get _sharedOffsetMs() { return _sharedOffsetMs; } }));   // BUNNYFALL (2026-12-02): Engine Fall
   if (params.has('online')) worldAddons.register(createBossWiring({ renderer, state, exteriorFoes, surfaceAt, townTalk, playerEntity, modes: () => modes, online: () => online, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), toWire: (q) => sceneToOnline(q), getTexture, uploadRecord, region: _questRegionIndex, inTown: () => tvInTown(), saved: () => saveSoon.changed() }));   // BUNNYFALL: the bestiary kit's hidden bosses
   const reachEvents = createCromwarkReachHost({
     blight: reachBlight, mask: wildMaskOf(maps), now: () => performance.now(), utc: () => Date.now(),
@@ -7299,6 +7284,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     globalThis.__cromwarkBarrier = () => sealHost.sealInScene();
     globalThis.__cromwarkBarrierState = () => ({walkMode,playerSpawned,boot:_bootLoaded,loading:_loading,pending:sealHost.pending(),mode:_mode(),feet:player.feetAt(),pixel:{...state.current}});
     globalThis.__cromwarkReach = () => reachEvents.state();
+    // tools/firstHourProbe.mjs: hostile foes within r metres beaten through the pool's own damage and death path.
+    globalThis.__defeatFoesNear = (r = 60) => { const p = player.feetAt(); let n = 0; for (const f of exteriorFoes.foes) if (!f.dead && f.ai?.feet && foeHostile(f) && Math.hypot(f.ai.feet[0] - p[0], f.ai.feet[2] - p[2]) < r) { exteriorFoes.damageFoe(f, (f.entity.health ?? 0) + 1, p); n++; } return n; };
   }
   const callingWorld = createCallingWorld({ io: () => (isOnlinePage() ? insigniaIo() : null), character: () => characterIdOf(playerEntity), woods: () => woods, maps, townOfMapId: _townOfMapId });   // BUNNYFALL: what a calling room reads (guilds/callingWorld.js), and the Coalition's Steady Breath
   const cromwark = createCromwarkHost({
@@ -7337,6 +7324,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     mask: () => wildMapMask(),
     territory: () => companyTerritory,
     here: () => playerTravelPixel(),
+    watches: () => (isOnlinePage() && garrisonBook ? garrisonWatches(garrisonBook.all(), (id) => _townOfMapId.get(id >>> 0)) : []),
     townPixel: (region, location) => { const loc = maps.getLocation(region, location); return loc?.mapTableData ? longitudeLatitudeToMapPixel(loc.mapTableData.longitude, loc.mapTableData.latitude) : null; },
   });
   setBlightProbe(() => !!rodneyBlight?.here());
@@ -7744,10 +7732,10 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   _legacyMade(legacyHost);
   const craftWrits = createCraftWritHost({ player: () => playerEntity, session: () => realmSession, checkpoint: () => onlineCheckpoint(), saved: () => saveSoon.changed(), book: () => profBook });
   const hallsHere = () => new Set((townTalk.directory ?? []).map((b) => b.bunnyHall).filter(Boolean));
-  const { openHomeVendorWindow, vendorBoardHost, vendorCollectGold, vendorItemStats, vendorMarketOpen, vendorNameOf, vendorReachable, vendorRegionHere, vendorTake, vendorTownOf, vendorWaypointOn } = createVendorHost({
+  const { venues, openHomeVendorWindow, vendorBoardHost, vendorCollectGold, vendorItemStats, vendorMarketOpen, vendorNameOf, vendorReachable, vendorRegionHere, vendorTake, vendorTownOf, vendorWaypointOn } = createVendorHost({
     _townOfMapId, maps, marketBook, marketDrop, marketGoods, marketHubs, marketMint, marketPutBack, marksBook,
     noticeBook, playerTravelPixel, profBook, showNoticeWindow, townTalk,
-    checkpointGateOpen,
+    checkpointGateOpen, venueApi: homesApi, character: () => characterIdOf(playerEntity),   // BUNNYFALL RP: venues (venueHost.js)
     get social() { return social; },
   });
   setVendorPage({
@@ -7875,6 +7863,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   royalWagon = wireRoyalWagon({ onlineOn, get online() { return online; }, realmSession, onlineCheckpoint, get playerEntity() { return playerEntity; }, get modes() { return modes; }, caravanRooms, townTalk, playerTicker, hccRuntimeOn, portalHoldNow, portalAfloatNow, get wagonRiders() { return wagonRiders; }, walkMode, get travelView() { return travelView; }, player, cam, state, collider, wildTeleportRefused, veilRefused, wildTravelGate, teleportTo, socialLink, get partyTravel() { return partyTravel; }, partyLanding, townWalk, wardenTownAt, campToScene, campToWire, setTransport: setTransportModeHere, hcc }, worldAddons);   // ROYAL-WAGON: the account's tiers, the Star Reader and its menu, Security and the Homing star; the gate rule (royalWiring.js)
   var modes = createWorldModes({
     exteriorWatch: cityGuards,
+    sharedNowMs: () => (_sharedClockHeard ? Date.now() + _sharedOffsetMs : null),   // E4: the relay's clock, for Sifrit's beat
     honorLantern,
     // The decorator's Honor Shop tab and its Friends/Party access lists read the social state through this.
     social: () => social,
@@ -8261,7 +8250,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     livingResidents: (map) => livingTownOfMap(map)?.residents ?? [],   // COUNTER: the town a customer walks in from
     courtDoor: createCourtDoor({ entity: playerEntity, seats: () => courtSeatsHere(), open: (c) => mountWindow(openCourtWindow({ entity: playerEntity, clan: c.clan, seat: c.name, now: () => Math.floor(playerTicker.ownMinutes), seats: () => courtSeatsHere() })) }),
     haven: { rows: () => havenDoorRows(playerEntity), open: () => mountWindow(openHavenWindow({ entity: playerEntity, now: () => Math.floor(playerTicker.ownMinutes) })) },
-    guestbookApi: homesApi,
+    guestbookApi: homesApi, venues,   // BUNNYFALL RP: venue door rows (homes/venueHost.js)
     bardStage,
     tavernSocial,
     playerFestivals,
@@ -8572,6 +8561,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     if (entered) playerSpawned = true;
   }
   _bootLoaded = true; if (testRoomOffline) townTalk.say(TEST_ROOM_OFFLINE_TEXT);
+  if (!_loadedGame) probeArrive().catch((e) => console.warn('[probe] the start pixel was not reached', e));
   if (realmRefused) townTalk.say(REALM_OFFLINE_TEXT);
   if (realmBoot?.restored && realmBoot.missed) townTalk.say(REALM_RESTORED_TEXT);
   if (realmBoot?.stranded) townTalk.say(realmStrandedText());
@@ -8749,7 +8739,7 @@ const _pixelOrder = [];
     bandPlace, cam, carriageTown, csaOn, exteriorFoes, livingHideoutsHostOf, lodeSense, lodeWords, motherlodeBook,
     myGuildTag, owForecast, params, player, playerTravelPixel, questPixel, seaRaidPeerChase, townEcon, state, travelViewBands,
     travelViewCamps, travelViewDungeons, travelViewFarPlaces, travelViewPlaces, travelViewRaiders, travellerBook, tvPlaceRect, tvPlaceSummary,
-    tvRaid, tvSceneKept, tvTrip, tvTripLive, walkMode, wildCampKeys, wildHidesPlayer, landmarkSites,
+    tvRaid, tvSceneKept, tvTrip, tvTripLive, walkMode, wildCampKeys, wildHidesPlayer, landmarkSites, mapFinds,
     get _sharedOffsetMs() { return _sharedOffsetMs; },
     get bountyHost() { return bountyHost; },
     get gatherHost() { return gatherHost; },
@@ -9072,7 +9062,7 @@ const _pixelOrder = [];
     npcMarks, offerCrews, offerStreetPerson, onlineHomes, onlineOn, params, peerGrow, peerTorchLights, player, portBodies,
     portFrame, portLightsInto, presenceFrame, reachBlight, reachEvents, regionHubs, renderer, revealMemberGuildHalls, revenantAshoreTick,
     riteHost, riverWater, waterfalls, sdHost, seaGroundArchive, seatBook, seatEdicts, seatHere, serpentRenderer, sigilBroker, sky, snowCover,
-    snowfall, snowOutside, spyglass, standingHorses, standingHorsesFrame, starfall, state, stillAt, stirRipples,
+    snowfall, snowOutside, spyglass, standingHorses, standingHorsesFrame, state, stillAt, stirRipples,
     streetLook, streetMarkCtx, streetPeople, syncTopics, tamrielLand, topicTree, townEcon, townTalk, trees, tvSeaY,
     walkMode, warmGateVeil, waterOn, wod, worldAddons, worldLightAnimator, yardCull, yardFigureCtx, yards,
     get _dwFogP() { return _dwFogP; },
@@ -9151,7 +9141,7 @@ const _pixelOrder = [];
     floorRecords, folkStreet, gamePaused, gatePool, grassDensity, grassNormalScratch, grassRecords, groundMeanColour,
     groundPuddles, hallBanners, hazeGl, hcc, heatHaze, jungleFloor, forestFloor, labGrass, lootLines, maps, navalCrew, npcMarks,
     player, playerTravelPixel, raidSmoke, rainCurtains, renderer, riteHost, rockPaint, sand, sdHost, sdOmenNow, sdOmenPassOf,
-    seatBanners, shipFlagPass, shipFlags, sky, snowCover, starfall, state, streetPeople, tvGroundAt, tvGroundGenNow,
+    seatBanners, shipFlagPass, shipFlags, sky, snowCover, state, streetPeople, tvGroundAt, tvGroundGenNow,
     walkMode, windfall, wisps, worldAddons, wxEye32, yardCull,
     get _dwFogP() { return _dwFogP; },
     get _travelWeatherOff() { return _travelWeatherOff; },
@@ -9183,7 +9173,7 @@ const _pixelOrder = [];
     navalOn, navalTags, palette, partyCompass, player, playerTravelPixel, pointerSurfaces, professionMarks,
     profHoverOver, questCompassMark, queue, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, renderer,
     rideOnTheRoad, riteHost, rrRidingContacts, sdCompassMark, serpentCompassMark, shipPortraits, shotMode,
-    sigilBroker, socialLink, springTargets, starfall, state, toggleTravelMap, townQuestCompassMark, townTalk,
+    sigilBroker, socialLink, springTargets, state, toggleTravelMap, townQuestCompassMark, townTalk,
     travelControlUI, travelJunctionMap, travellerOnRoad, upkeep, vendorCompassMark, walkMode, weaponRig,
     wildMarksFrame, yards,
     get _strangerRateNow() { return _strangerRateNow; },

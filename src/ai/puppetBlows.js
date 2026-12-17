@@ -6,11 +6,12 @@ import { kitBlowPattern } from '../bestiary/kitWire.js';
 import { bossifyBlow } from './blowShapes.js';
 import { makeBlow, setLiveBlow, shatterBlow, liveBlows, inBlow, fitBlowToGround, BLOW_COLOR, IRON_COLOR, BLOW_VERDICT_LIFE } from './foeBlows.js';
 import { TELL, blowK, behind } from './tells.js';
-import { tacticsNow } from './tacticsClock.js';
+import { tacticsNow, tacticsRate } from './tacticsClock.js';
 import { LOCAL_TARGET, PUPPET_HELD_UNTIL, releaseTactics } from './tactics.js';
 
-// `wk` carries the shape index in its low three bits plus flag bits, and `wl` is milliseconds left to the landing,
-// not a time. A kit move (bestiary/moves.js MOVE_WIRE) also sends `wm`, its index there, with `wk` naming the classic
+// `wk` carries the shape index in its low three bits plus flag bits, and `wl` is wall milliseconds left to the
+// landing, not a time: the owner turns its foe seconds into wall time at its own foe-clock rate and the peer back at
+// its own (ai/tacticsClock.js tacticsRate), so below 20 frames a second the drawing still ends when the blow lands. A kit move (bestiary/moves.js MOVE_WIRE) also sends `wm`, its index there, with `wk` naming the classic
 // shape it stands for, so an older peer draws that; a blow that fires a bullet pattern sends its seed as `wz`.
 export const WIRE_KINDS = Object.freeze(['lunge', 'sweep', 'slam', 'ring', 'charge', 'leap', 'aimed']);
 export const WIRE_IRON = 8;
@@ -25,7 +26,7 @@ export { PUPPET_HELD_UNTIL };
 const q2 = (v) => Math.round(v * 100) / 100;
 const q3 = (v) => Math.round(v * 1000) / 1000;
 
-export function blowWire(ai, now = tacticsNow(), toWire = (p) => p) {
+export function blowWire(ai, now = tacticsNow(), toWire = (p) => p, rate = tacticsRate()) {
   const s = ai?._tac;
   /** @type {{ wk?: number, wy?: number, wl?: number, wo?: number[], wn?: number, wp?: number, ws?: number, wm?: number, wz?: number }} */
   const out = {};
@@ -39,7 +40,7 @@ export function blowWire(ai, now = tacticsNow(), toWire = (p) => p) {
     if (w && w.length === 3 && w.every(Number.isFinite)) {
       out.wk = k | (b.guard === 'iron' ? WIRE_IRON : 0) | (b.feint ? WIRE_FEINT : 0) | (landed ? WIRE_LANDED : 0) | (b.sig ? WIRE_SIG : 0);
       out.wy = q3(b.yaw);
-      out.wl = landed ? 0 : Math.max(0, Math.min(WIRE_LAND_MS, Math.round((b.land - now) * 1000)));
+      out.wl = landed ? 0 : Math.max(0, Math.min(WIRE_LAND_MS, Math.round(((b.land - now) / rate) * 1000)));
       out.wo = [q2(w[0]), q2(w[1]), q2(w[2])];
       out.wn = (b.n ?? 0) & 255;
       if (Number.isFinite(b.ahead)) out.wp = q2(b.ahead);
@@ -48,13 +49,14 @@ export function blowWire(ai, now = tacticsNow(), toWire = (p) => p) {
       if (Number.isInteger(b.seed)) out.wz = b.seed >>> 0;
     }
   }
-  if (s.state === 'staggered' && now < (s.until ?? 0)) out.ws = 1;
+  // A hold (kitCore holdFoe, a parry) is a stagger to the peers too.
+  if ((s.state === 'staggered' && now < (s.until ?? 0)) || now < (ai.staggerUntil ?? -Infinity)) out.ws = 1;
   else if (s.state === 'overreach' && now < (s.until ?? 0)) out.ws = 2;
   return out;
 }
 export const blowWireKey = (r) => `${r.wk ?? ''}/${r.wn ?? ''}/${r.wy ?? ''}/${r.wo ? r.wo.join(':') : ''}/${r.wp ?? ''}/${r.ws ?? 0}/${r.wm ?? ''}/${r.wz ?? ''}`;
 
-export function applyBlowRecord(ai, r, { origin = null, me = false, entity = null, collider = null, now = tacticsNow(), sig = null } = {}) {
+export function applyBlowRecord(ai, r, { origin = null, me = false, entity = null, collider = null, now = tacticsNow(), sig = null, rate = tacticsRate() } = {}) {
   if (!ai || !r) return null;
   if (ai._tac && !ai._tac.puppet) releaseTactics(ai);
   const s = ai._tac?.puppet ? ai._tac : (ai._tac = { puppet: true, state: 'engage', blow: null, key: null, seen: now, cancel: false, landed: null, wn: null, feet: null });
@@ -70,7 +72,7 @@ export function applyBlowRecord(ai, r, { origin = null, me = false, entity = nul
       if (live) landPuppetBlow(ai, s, live, now);
       if (!landedThere && n !== s.wn) {
         const iron = (r.wk & WIRE_IRON) !== 0, feint = (r.wk & WIRE_FEINT) !== 0, signature = (r.wk & WIRE_SIG) !== 0 && !!sig;
-        const left = Math.max(0.001, r.wl / 1000);
+        const left = Math.max(0.001, (r.wl / 1000) * rate);
         const profile = (r.wk & WIRE_SIG) === 0 ? enemyMoveProfile(entity?.mobileType, kind) : null;
         const total = Math.max((profile?.windup ?? BLOW[kind].windup) + (iron ? TELL_IRON_EXTRA : 0), left);
         const b = makeBlow(kind, origin, r.wy, now + left - total, signature ? sig.COLOR : iron ? IRON_COLOR : BLOW_COLOR, iron ? 'iron' : 'poise', total);
@@ -80,6 +82,9 @@ export function applyBlowRecord(ai, r, { origin = null, me = false, entity = nul
         if (signature) { b.sig = true; b.mult = sig.MULT; b.windPitch = sig.WIND_PITCH; }
         if (feint) b.feint = true;
         if (Number.isFinite(r.wp)) b.ahead = r.wp;
+        // `wl` at the wire's cap says only "at least that long" (a very slow owner): hold at the end for the owner's
+        // landing, and land on this clock only after as long again.
+        if (r.wl >= WIRE_LAND_MS) b.heldUntil = b.land + left;
         kitBlowPattern(b, entity, r.wz);
         fitBlowToGround(b, collider);
         setLiveBlow(ai, b);
@@ -116,7 +121,8 @@ function landPuppetBlow(ai, s, b, now, feet = s.feet) {
     ai._blowFx = v ? { kind: b.kind, iron: b.guard === 'iron', at: now } : null;
     if (!v && b.lateIn === true) ai._perfectAt = now;
   }
-  if (b.land > now) b.land = now;
+  if (b.land > now || b.heldUntil != null) b.land = now;   // a held wind-up lands, and flashes, now
+  b.heldUntil = null;
   s.landed = { kind: b.kind, at: now, mine, used: false, blow: b };
   s.blow = null; s.state = 'engage';
 }
@@ -130,7 +136,7 @@ export function puppetBlowTurn(ai, feet = null, now = tacticsNow()) {
   let hold = false;
   const b = s.state === 'windup' ? s.blow : null;
   if (b) {
-    if (now < b.land) {
+    if (now < b.land || now < (b.heldUntil ?? -Infinity)) {
       hold = b.kind !== 'aimed' && !isCastMove(b.kind);
       if (s.key === LOCAL_TARGET && feet && b.kind !== 'aimed' && b.lateIn == null && now >= b.land - TELL.TELL_LATE) b.lateIn = inBlow(b, feet[0], feet[2]);
     } else landPuppetBlow(ai, s, b, now, feet);

@@ -1,9 +1,9 @@
 {
   "file": "src/scenes/world.js",
   "host": "bootWorld",
-  "nonEmptyLines": 16300,
-  "staticImports": 940,
-  "hostBindings": 1220,
+  "nonEmptyLines": 9240,
+  "staticImports": 812,
+  "hostBindings": 1121,
   "allowance": {
     "nonEmptyLines": 60,
     "staticImports": 10,
@@ -21,7 +21,9 @@
   },
   "framePhases": { "dir": "src/scenes/frame", "bytecode": 45000, "registers": 130 },
   "otherNonEmptyLines": {
-    "src/scenes/worldModes.js": 15000,
-    "src/scenes/exterior.js": 7000
+    "src/scenes/worldModes.js": 14832,
+    "src/scenes/exterior.js": 6498,
+    "src/scenes/dungeonContext.js": 11073,
+    "src/characters/exteriorFoes.js": 2281
   }
 }

@@ -4,6 +4,7 @@
 // flight for the same moment on every client (a pure function of the minute), only near enough to see them.
 // Each built pixel holding a landmark carries what landmarkPixel.js stood (site, seat y, meta).
 import { FIRE_FLAT } from '../../systems/survival/camp.js';
+import { createLandmarkRestInfo } from './landmarkRestInfo.js';
 
 /** The ravens' generated sprite (two wing frames), as records 0 and 1. */
 export const RAVEN_ARCHIVE = 9304;
@@ -61,9 +62,12 @@ export function ravenArt() {
 
 /**
  * @param {{ renderer: any, built: Map<string, any>, state: any, minutes: () => number, weather: () => string | null,
- *   eye: () => number[] | null, getTexture?: (a: number) => any, uploadRecordFrame?: Function }} deps
+ *   eye: () => number[] | null, getTexture?: (a: number) => any, uploadRecordFrame?: Function,
+ *   outdoors?: () => boolean, say?: (text: string) => void }} deps
  */
-export function createLandmarkMoods({ renderer, built, state, minutes, weather, eye, getTexture, uploadRecordFrame }) {
+export function createLandmarkMoods({ renderer, built, state, minutes, weather, eye, getTexture, uploadRecordFrame, outdoors = () => true, say }) {
+  // WORLD-04: the rest spots by the landmarks answer a press with the landmark's line (landmarkRestInfo.js).
+  if (say) createLandmarkRestInfo({ built, state, eye, outdoors, say, today: () => Math.floor(minutes() / 1440) });
   // The fire's sprite is loaded from its archive before any frame is uploaded or a batch made (else it draws nothing).
   /** @type {{count: number, size: {w: number, h: number}} | null} */
   let fireArt = getTexture ? null : { count: 1, size: { w: FIRE_H * 0.75, h: FIRE_H } };

@@ -4,6 +4,7 @@ import { SpellbookWindow, spellbookArtLoaded } from './spellbookWindow.js';
 import { setSpellQuickslot } from '../items/quickslots.js';
 import { noteFirstUse } from './tutorials.js';
 import { abilitiesEnabled } from '../combat/abilities/progress.js';
+import { clearSpellbookRequest } from './spellbookPage.js';
 
 export { spellbookArtLoaded };
 
@@ -46,6 +47,7 @@ function enhancedSpellbookOverlay(shared, onClose) {
     try { view?.destroy?.(); } catch { }
     try { host?.remove(); } catch { }
     host = null; view = null;
+    clearSpellbookRequest();
     onClose?.();
   };
   const mount = () => {

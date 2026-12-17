@@ -1,14 +1,15 @@
 // @ts-check
 // SIFRIT'S DIRECTOR: plays the script (sifritScript.js) in her court. While a living Sifrit has someone in sight, it starts each
 // mechanic in turn, shows its zones with the ground telegraph the foes' blows use, lands them on the local player, and plays her
-// pixel effects where they fall. Every client in the court plays its own copy from the moment it first sees her, and judges only
-// its own player.
+// pixel effects where they fall. The client that owns her copy leads and writes each step's beat on her record (sifritBeat.js);
+// the others play that step from its start on the shared clock, so the court sees one fight. Each client judges only its own player.
 import { setLiveBlow } from '../../ai/foeBlows.js';
 import { tacticsNow } from '../../ai/tacticsClock.js';
 import { sifritFxSpawn } from './sifritFx.js';
 import { SIFRIT_ID, sifritHpFor, SIFRIT_COURT_REACH_M } from './sifritLaw.js';
 import { ARENA_R, ARENA_CENTRE } from './sifritArenaLaw.js';
 import { inZone, scriptStep, mIron, mTendrils, mRaid, mTangles, SIFRIT_GAP_S } from './sifritScript.js';
+import { stepRng, stepAims, beatTime, beatAgo, BEAT_FRESH_S, BEAT_GRACE_S, BEAT_FIRST_WAIT_S, BEAT_RESYNC_S, BEAT_IRON, BEAT_HURT } from './sifritBeat.js';
 
 const RED = Object.freeze([0.66, 0.22, 0.98]);
 
@@ -75,21 +76,28 @@ export function zoneFx(z, y) {
 }
 
 /**
- * @param {{ foes: () => any[], feet: () => number[] | null, others?: () => number[][], hurt: (share: number, magic: boolean) => void, push?: (vx: number, vz: number) => void, freeze?: (seconds: number) => void, drag?: (dx: number, dz: number) => void, peers?: () => number[][], sound?: (kind: 'start' | 'call' | 'laugh' | 'laugh2') => void, theme?: (on: boolean) => void, slow?: (k: number) => void, say: (text: string) => void, now?: () => number, rng?: () => number }} deps
+ * @param {{ foes: () => any[], feet: () => number[] | null, hurt: (share: number, magic: boolean) => void, push?: (vx: number, vz: number) => void, freeze?: (seconds: number) => void, drag?: (dx: number, dz: number) => void, peers?: () => number[][], sound?: (kind: 'start' | 'call' | 'laugh' | 'laugh2') => void, theme?: (on: boolean) => void, slow?: (k: number) => void, say: (text: string) => void, now?: () => number, rng?: () => number,
+ *   selfId?: () => string | null, party?: () => { id: string, feet: number[] }[] | null, sharedNow?: () => number | null, runByAnother?: (f: any) => boolean }} deps  `party` the other players in the
+ *   court with their ids; `sharedNow` the relay's shared clock in ms (null offline): with both, the court plays one fight (E4)
  */
 export function createSifritDirector(deps) {
-  const now = deps.now ?? tacticsNow, rng = deps.rng ?? Math.random;
-  /** @type {{ z: any, show: number, land: number, y: number, shown: boolean, done: boolean }[]} */
+  const now = deps.now ?? tacticsNow, rng = deps.rng ?? Math.random, runByAnother = deps.runByAnother ?? ((/** @type {any} */ f) => !!f.puppet);
+  /** @type {{ z: any, show: number, land: number, y: number, shown: boolean, done: boolean, judged?: boolean, step?: number, dropped?: boolean }[]} */
   let live = [];
-  /** @type {{ at: number, fn: () => void }[]} */
+  /** @type {{ at: number, fn: () => void, step?: number }[]} */
   let later = [];
   let step = 0, nextAt = /** @type {number | null} */ (null), ironDone = false, lastT = 0, calledAt = -Infinity, themeOn = false, home = /** @type {number[] | null} */ (null);
+  let seed = /** @type {number | null} */ (null), played = -1;   // E4: the fight's seed, and how far it has played (stepOrder)
+  let onShared = false;   // E4: the fight's clock is the relay's shared one
+  let playedAt = 0, playedHurt = false, playedN = -1, playedOwn = false;   // E4: the last step played: its start, pace, number, and whether this copy chose it
+  /** Steps in the order they play: Twisted Iron takes the number of the step it comes before. */
+  const stepOrder = (/** @type {number} */ n, /** @type {boolean} */ iron) => n * 2 + (iron ? 0 : 1);
   /** Her callouts: a call for the tendrils, a laugh for the raid, the other laugh for the tangles, and a call for the Iron. */
   const CALLOUT = new Map(/** @type {[Function, 'call' | 'laugh' | 'laugh2'][]} */ ([[mTendrils, 'call'], [mRaid, 'laugh'], [mTangles, 'laugh2'], [mIron, 'call']]));
   /** The tangle in play: where its circles are, when it stuns and releases, which circle holds me. @type {any} */
   let tg = null;
 
-  const clear = () => { for (const l of live) setLiveBlow(l.z, null); live = []; later = []; step = 0; nextAt = null; ironDone = false; home = null; if (tg) deps.slow?.(1); tg = null; if (themeOn) { themeOn = false; deps.theme?.(false); } };
+  const clear = () => { for (const l of live) setLiveBlow(l.z, null); live = []; later = []; step = 0; nextAt = null; ironDone = false; home = null; seed = null; played = -1; if (tg) deps.slow?.(1); tg = null; if (themeOn) { themeOn = false; deps.theme?.(false); } };
 
   /** Teasing Tangles, every frame: stun and drag me to my circle, hold me there slowly, burn and drag me back if I leave it. @param {number} t @param {number} dt @param {number[]} me */
   function tangle(t, dt, me) {
@@ -121,6 +129,27 @@ export function createSifritDirector(deps) {
     else if (c.kind === 'void') sifritFxSpawn('portal', P(c.at2[0], c.at2[2] ?? c.at2[1]), { scale: 0.6 });
   };
 
+  /**
+   * Plays step `n` (Twisted Iron when `iron`) as begun at local time `start`: its zones, words and cues, from the fight's seed
+   * and the court's players in one order. A step heard late skips what already landed. Sets the next step's time.
+   * @param {number} n @param {boolean} iron @param {boolean} hurt @param {number} start @param {number} t @param {any} boss @param {number[]} me @param {number} y
+   */
+  function play(n, iron, hurt, start, t, boss, me, y) {
+    const self = deps.selfId?.() ?? 'me', aims = stepAims([{ id: self, feet: me }, ...(deps.party?.() ?? []).filter((p) => p && p.id !== self)], seed ?? 0, n);
+    const at = (/** @type {any} */ p) => [p.feet[0], p.feet[2]];
+    const fn = iron ? mIron : scriptStep(n);
+    const m = fn({ boss: [...boss.ai.feet], me: aims.focus ? at(aims.focus) : [me[0], me[2]], others: aims.others.map(at), rng: stepRng(seed ?? 0, n), hurt, c: home ?? undefined, R: ARENA_R });
+    if ('tangle' in m && m.tangle) { const g = /** @type {any} */ (m).tangle; if (!tg) tg = { cones: g.cones, r: g.r, stunS: g.stunS, start: start + g.showAt, end: start + g.showAt + g.stunS + g.holdS, mine: null, slowed: false, nextDot: 0, nextFx: 0 }; }
+    const call = CALLOUT.get(fn);
+    if (call && t - calledAt > 10) { calledAt = t; deps.sound?.(call); }
+    const order = stepOrder(n, iron);
+    for (const z of m.zones) live.push({ z, show: start + z.show, land: start + z.land, y, shown: start + z.land <= t, done: start + z.land <= t, step: order });
+    for (const s of m.says) if (start + s.at >= t - 1) later.push({ at: start + s.at, fn: () => deps.say(s.text), step: order });
+    for (const c of m.cues) if (start + c.at >= t - 1) cue(c, y, start + c.at);
+    step = iron ? n : n + 1; played = order; playedAt = start; playedHurt = hurt; playedN = n;
+    nextAt = start + m.dur + SIFRIT_GAP_S * (hurt ? 0.7 : 1);
+  }
+
   return {
     /** @param {'court' | 'open' | null} where her court, the open world (a staff event, a summons), or neither */
     frame(where) {
@@ -128,33 +157,51 @@ export function createSifritDirector(deps) {
       const me = deps.feet();
       if (!boss || !me) { if (live.length || nextAt != null || home) clear(); return; }
       if (!home) home = where === 'court' ? [ARENA_CENTRE[0], ARENA_CENTRE[2]] : [boss.ai.feet[0], boss.ai.feet[2]];   // the room is her court's floor, or a ring where she stood
-      if (!boss.puppet && boss.entity.maxHealth > 0) {   // her health follows the players in the court: one takes as long as four
+      const led = runByAnother(boss);   // her copy is driven by another client's stream: that client leads the script (E4)
+      if (!led && boss.entity.maxHealth > 0) {   // her health follows the players in the court: one takes as long as four
         const n = 1 + (deps.peers?.() ?? []).filter((f) => f && Math.hypot(f[0] - boss.ai.feet[0], f[2] - boss.ai.feet[2]) <= SIFRIT_COURT_REACH_M).length, want = sifritHpFor(n);
         if (boss.entity.maxHealth !== want) { const share = (boss.entity.health ?? want) / boss.entity.maxHealth; boss.entity.sifritFree = true; boss.entity.maxHealth = want; boss.entity.health = Math.max(1, Math.round(want * share)); boss.entity.sifritFree = false; }
         if (boss.entity.bossBudget) boss.entity.bossBudget.n = n;   // R4.4: the players her health is sized for (bossBudgetTake)
       }
       boss.entity.sifritStill = true;   // in her court she holds her ground (enemyMotor.js reads it): the script is the fight
-      if (!boss.ai.target && !boss.ai.inSight && nextAt == null) return;
-      const t = now(), y = boss.ai.feet[1], hurt = (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.5;
-      if (nextAt == null) { nextAt = t + 2; deps.sound?.('start'); if (!themeOn) { themeOn = true; deps.theme?.(true); } }   // her fight begins: the start sound, and her theme
+      // Online her fight runs on the relay's shared clock, the same for the whole court (it does not stop for one player's
+      // window); offline on the foes' own clock, as before. A change of clock begins the fight afresh.
+      const shared = deps.sharedNow?.() ?? null, local = now(), beat = boss.entity.sifritBeat;
+      if ((shared != null) !== onShared) { if (nextAt != null) clear(); onShared = shared != null; }
+      const t = onShared ? /** @type {number} */ (shared) / 1000 : local, y = boss.ai.feet[1], hurt = (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.5;
+      const follow = led && shared != null && !!beat && beat.heard != null && local - beat.heard <= BEAT_FRESH_S;
+      if (!boss.ai.target && !boss.ai.inSight && nextAt == null && !follow) return;   // a follower's copy sees nobody: the owner's beat starts it
+      // A follower that has heard no beat yet gives the owner time to begin the fight before playing its own copy (an older owner).
+      if (nextAt == null || (follow && !themeOn)) { nextAt ??= t + (led && shared != null && !follow ? BEAT_FIRST_WAIT_S : 2); deps.sound?.('start'); if (!themeOn) { themeOn = true; deps.theme?.(true); } }   // her fight begins: the start sound, and her theme
       const dt = Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
       tangle(t, dt, me);
-      if (t >= nextAt) {
+      if (follow) {   // E4: the owner's step, from its start on the shared clock, once (a new seed is a new fight)
+        const iron = (beat.flags & BEAT_IRON) !== 0;
+        if (beat.seed !== seed) { seed = beat.seed; played = -1; }
+        const order = stepOrder(beat.n, iron), start = t - beatAgo(beat.t, shared), bHurt = (beat.flags & BEAT_HURT) !== 0;
+        // The step in play, chosen by this copy (the owner's word came late) and not as the owner played it: what has not
+        // landed of it is withdrawn, and the owner's is played instead. A step taken from a beat is never withdrawn.
+        const again = playedOwn && beat.n === playedN && (order !== played || Math.abs(start - playedAt) > BEAT_RESYNC_S || bHurt !== playedHurt);
+        if (again) {
+          for (const l of live) if (l.step === played && !l.done) { setLiveBlow(l.z, null); l.done = true; l.shown = true; l.dropped = true; }
+          live = live.filter((l) => !l.dropped); later = later.filter((q) => q.step !== played);
+          if (played % 2 === 0) ironDone = false;   // the Iron it chose has not come
+        }
+        if (order > played || again) { if (iron) ironDone = true; play(beat.n, iron, bHurt, start, t, boss, me, y); playedOwn = false; }
+      }
+      // The owner's next step at its time; a follower whose owner has gone quiet plays it from its own copy of the fight.
+      if (t >= nextAt + (follow ? BEAT_GRACE_S : 0)) {
         const gate = !ironDone && (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.35;
         if (gate) ironDone = true;
-        const m = (gate ? mIron : scriptStep(step++))({ boss: [...boss.ai.feet], me: [me[0], me[2]], others: deps.others?.() ?? [], rng, hurt, c: home ?? undefined, R: ARENA_R });
-        if ('tangle' in m && m.tangle) { const g = /** @type {any} */ (m).tangle; if (!tg) tg = { cones: g.cones, r: g.r, stunS: g.stunS, start: t + g.showAt, end: t + g.showAt + g.stunS + g.holdS, mine: null, slowed: false, nextDot: 0, nextFx: 0 }; }
-        const call = CALLOUT.get(gate ? mIron : scriptStep(step - 1));
-        if (call && t - calledAt > 10) { calledAt = t; deps.sound?.(call); }
-        for (const z of m.zones) live.push({ z, show: t + z.show, land: t + z.land, y, shown: false, done: false });
-        for (const s of m.says) later.push({ at: t + s.at, fn: () => deps.say(s.text) });
-        for (const c of m.cues) cue(c, y, t + c.at);
-        nextAt = t + m.dur + SIFRIT_GAP_S * (hurt ? 0.7 : 1);
+        seed ??= Math.floor(rng() * 0x100000000) >>> 0;
+        const n = step, start = nextAt;   // at its due time, even after a stall: what fell meanwhile shows as past
+        if (!led && shared != null) boss.entity.sifritBeat = { n, t: beatTime(shared - (t - start) * 1000), seed, flags: (gate ? BEAT_IRON : 0) | (hurt ? BEAT_HURT : 0), heard: null };
+        play(n, gate, hurt, start, t, boss, me, y); playedOwn = !!led;
       }
       for (const l of live) {
-        if (!l.shown && t >= l.show) { l.shown = true; if (!l.z.hidden) setLiveBlow(l.z, zoneBlow(l.z, l.y, l.show, l.land)); for (const [kind, at, o] of zoneTell(l.z, l.y, boss.ai.feet)) sifritFxSpawn(/** @type {any} */ (kind), at, o); }
+        if (!l.shown && t >= l.show) { l.shown = true; if (!l.z.hidden) setLiveBlow(l.z, zoneBlow(l.z, l.y, l.show + local - t, l.land + local - t)); for (const [kind, at, o] of zoneTell(l.z, l.y, boss.ai.feet)) sifritFxSpawn(/** @type {any} */ (kind), at, o); }   // drawn on the foes' clock
         if (!l.done && t >= l.land) {
-          l.done = true;
+          l.done = true; l.judged = true;
           const inside = inZone(l.z, me[0], me[2]);
           // `magic` is advisory: the host deals every zone as a raw share of maximum health (owner decision D19, ENM-17).
           if (l.z.dmg > 0 && inside) deps.hurt(l.z.dmg, !!l.z.magic);
@@ -167,5 +214,8 @@ export function createSifritDirector(deps) {
     },
     clear,
     zones: () => live.map((l) => l.z),
+    /** The zones in play with their landing (the fight's clock; `landMs` on the shared clock online) and whether they were
+     *  judged here; for tests and probes. */
+    timeline: () => live.map((l) => ({ id: l.z.id, shape: l.z.shape, at: [...l.z.at], yaw: l.z.yaw ?? null, land: l.land, landMs: onShared ? Math.round(l.land * 1000) : null, skipped: l.shown && l.done && !l.judged })),
   };
 }

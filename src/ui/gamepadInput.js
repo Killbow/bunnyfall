@@ -93,7 +93,7 @@ export function attachGamepad(canvas, hooks = {}, { getPads = null, dispatch = s
   const cursorHeld = {};
   let cursorEl = null;
   const P = { layout: false, runLatch: false, runPrev: false, runIdle: 0, lbPrev: false, rbPrev: false, setOrder: 0,
-    stale: new Set(), lastOverlay: false, lastFreed: false, btnPrev: null, stickPrev: false, handsOff: false, lootUp: false, lootRep: {}, helmUp: false, helm: {}, xbSet: null, xbHeld: new Set(), xbPrev: new Set(), menuPrev: new Set(), placeTaken: new Set(), dh: {}, padMap: null, padMapCode: null, padMapSeen: false, padMapAge: 0, scroll: 0, domOver: null, promptAt: 0, tabs: false, plusCursor: null };
+    stale: new Set(), lastOverlay: false, lastFreed: false, btnPrev: null, stickPrev: false, handsOff: false, lootUp: false, lootRep: {}, helmUp: false, helm: {}, xbSet: null, xbHeld: new Set(), holdUsed: new Set(), xbPrev: new Set(), menuPrev: new Set(), placeTaken: new Set(), dh: {}, padMap: null, padMapCode: null, padMapSeen: false, padMapAge: 0, scroll: 0, domOver: null, promptAt: 0, tabs: false, plusCursor: null };
   let paneCapturing = () => false;
   import('./enhancedControls.js').then((m) => { if (typeof m.captureArmed === 'function') paneCapturing = m.captureArmed; }).catch(() => {});
   const capturing = () => paneCapturing() || plusBindCapturing();
@@ -207,10 +207,11 @@ export function attachGamepad(canvas, hooks = {}, { getPads = null, dispatch = s
     const downNow = new Set();
     for (const code of CROSSBAR_CODES) if (padDown(code)) downNow.add(code);
     if (xbOn) {
-      for (const c of CROSSBAR_HOLD) wanted.delete(c);
+      // A hold button keeps its own binding (LB: Guard) from the first frame, until a slot is used in that hold.
+      for (const c of CROSSBAR_HOLD) if (!buttons.has(c)) P.holdUsed.delete(c); else if (P.holdUsed.has(c)) wanted.delete(c);
       for (const code of CROSSBAR_CODES) {
         if (!downNow.has(code)) { P.xbHeld.delete(code); continue; }
-        if (set !== null && !P.xbPrev.has(code)) { P.xbHeld.add(code); crossbarApi()?.press?.(crossbarSlot(set, code)); }
+        if (set !== null && !P.xbPrev.has(code)) { P.xbHeld.add(code); crossbarApi()?.press?.(crossbarSlot(set, code)); for (const c of CROSSBAR_HOLD) if (buttons.has(c)) { P.holdUsed.add(c); wanted.delete(c); } }
         if (P.xbHeld.has(code)) { swallowed.add(code); wanted.delete(code); continue; }
         const bare = dpad[code];
         if (bare && !lootUp && !helmUp && !boardUp) {

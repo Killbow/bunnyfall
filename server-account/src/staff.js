@@ -6,6 +6,7 @@ import { mintId, mintSecret, hashSecret, displayName, overRate, clearRate, overA
 import { isDeveloper, canModerate, handleList, developerHandles, moderatorHandles, staffSuspended, TIER_LISTS, MOD_TIERS } from './titles.js';
 import { isBanned, pushLaw, staffCutOrder } from './sanctions.js';
 import { staffCases, CASE_ROUTES } from './staffCases.js';
+import { staffContent, CONTENT_ROUTES } from './contentReports.js';
 import { staffDesk, DESK_ROUTES } from './staffDesk.js';
 import { staffPlayers, PLAYER_ROUTES } from './staffPlayers.js';
 import { staffPanelDesk, PANEL_ROUTES } from './staffPanelDesk.js';
@@ -17,6 +18,7 @@ import { staffFollow, FOLLOW_ROUTES } from './staffFollow.js';
 import { staffMessage, MESSAGE_ROUTES } from './staffMessage.js';
 import { staffStoryteller, STORY_STAFF_ROUTES } from './storyteller.js';   // BUNNYFALL RP
 import { staffMoments, MOMENT_STAFF_ROUTES } from './moments.js';   // BUNNYFALL quest files
+import { staffVenues, VENUE_STAFF_ROUTES } from './venues.js';   // BUNNYFALL RP: venue audit, read only
 import { staffEvents, EVENT_ROUTES, EVENT_STATUS } from './staffEvents.js';
 import { staffNet, NET_ROUTES } from './staffNet.js';
 import { staffMonsters, MONSTER_ROUTES } from './staffMonsters.js';
@@ -346,6 +348,7 @@ export async function staffRoute(ctx, env, path, body, { ip, token }) {
   }
 
   if (CASE_ROUTES.includes(path)) return staffCases(ctx, env, path, body, who, audit);
+  if (CONTENT_ROUTES.includes(path)) return staffContent(ctx, env, path, body, who, audit);   // RP10: reports on books, notes, POIs, adventures
   if (DESK_ROUTES.includes(path)) return staffDesk(ctx, env, path, body, who, audit);
   if (PLAYER_ROUTES.includes(path)) return staffPlayers(ctx, env, path, body, who, audit);
   if (PANEL_ROUTES.includes(path)) return staffPanelDesk(ctx, env, path, body, who, audit);
@@ -357,6 +360,7 @@ export async function staffRoute(ctx, env, path, body, { ip, token }) {
   if (MESSAGE_ROUTES.includes(path)) return staffMessage(ctx, env, path, body, who, audit);
   if (STORY_STAFF_ROUTES.includes(path)) return staffStoryteller(ctx, env, path, body, who, audit);
   if (MOMENT_STAFF_ROUTES.includes(path)) return staffMoments(ctx, env, path, body, who, audit);
+  if (VENUE_STAFF_ROUTES.includes(path)) return staffVenues(ctx, env, path, body);
   if (EVENT_ROUTES.includes(path)) return who.role === 'admin' ? staffEvents(ctx, env, path, body, who, audit) : denied('staff-admin');
   if (NET_ROUTES.includes(path)) return staffNet(ctx, env, path, body, who, audit);
   if (MONSTER_ROUTES.includes(path)) return staffMonsters(ctx, env, path, body, who, audit);

@@ -17,7 +17,7 @@ export const LEGACY_ARCHIVES = Object.freeze([9949]);
 export const POSES = Object.freeze(['idle', 'windup', 'strike', 'hurt', 'dead']);
 export const VIEWS = Object.freeze(['front', 'side', 'back']);
 export const FAMILIES = Object.freeze(['beasts', 'undead', 'daedra', 'monsters', 'humans']);
-export const STANCES = Object.freeze(['presses', 'keeps-distance', 'circles', 'corners', 'flanks']);
+export const STANCES = Object.freeze(['presses', 'keeps-distance', 'circles', 'corners', 'flanks', 'stalks']);
 export const TACTICS = Object.freeze(['always', 'switch']);
 export const SLUG_RE = /^[a-z][a-z0-9-]{1,47}$/;
 

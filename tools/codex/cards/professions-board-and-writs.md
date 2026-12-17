@@ -57,6 +57,7 @@ related:
   - market-vendors-and-professions
 invariants:
   - "`NOTES_LIVE_MAX` allows 3 live notes per account for `NOTE_DAYS` (1, 3, or 7 days), using subject, body, and line limits re-exported from `letterLaw.js` (60, 800, and 40)."
+  - "RP9: a note may be a listing: `kind` adventure or event, and `starts` (unix seconds) at least NOTE_START_LEAD_S ahead and no later than its expiry (columns `kind`, `starts_at`, migration 0268; tools/boardListings.test.mjs)."
   - "`NOTE_REPORTS_HIDE` (3) counts only reports from accounts that are neither muted nor sprouts."
   - "`courtWritCount` seeds `6 * max(1, ceil(active / 100))` regional writs per UTC day, and `COURT_WRITS_PER_DAY` caps fills at 3 per account."
   - "`GUILD_WRITS_MAX` caps open guild writs at 20 per guild; `COMMISSIONS_MAX` allows 5 open commissions per poster and `COMMISSIONS_FOR_MAX` allows 20 per named crafter."

@@ -4,6 +4,10 @@ import { accountRefusalText } from '../net/accountClient.js';
 import { CRAFTED_FAMILIES, marketCatalogue, saleTax, MARKET_PRICE_MAX, WEAR_WHOLE } from '../net/marketLaw.js';
 import { RECIPES, QUALITY_NAMES, MASTERWORK } from '../net/recipeLaw.js';
 import { marksText } from '../net/marksLaw.js';
+import { goldText } from '../net/marketLaw.js';
+// RP16: a commission paid in gold (server-account/src/goldCommissions.js) is shown and acted on beside the Argents ones.
+const isGold = (/** @type {any} */ c) => c?.currency === 'gold';
+const payText = (/** @type {any} */ c, /** @type {number} */ n = c.pay) => (isGold(c) ? goldText(n) : marksText(n));
 import {
   WRIT_UNITS_MAX, writPayMax, commissionable, commissionTakesQuality, COMMISSIONS_MAX, GUILD_WRITS_MAX, writDeliverMay,
   GUILD_CONTRACTS_MAX, CONTRACT_PAY_MAX, CONTRACT_DEEDS_MAX, contractPaidMay,
@@ -107,7 +111,7 @@ export function createWorkTab(w, ui) {
     form: /** @type {string|null} */ (null),
     writ: { material: catalogue.find((m) => m.key === 'log:oak')?.key ?? catalogue[0]?.key ?? '', units: 100, pay: 1 },
     contract: { pay: 20, deeds: 10 },
-    comm: { crafter: '', family: 'weapons', recipe: '', quality: 2, pay: 100 },
+    comm: { crafter: '', family: 'weapons', recipe: '', quality: 2, pay: 100, gold: false },
     supply: /** @type {Record<string, number>} */ ({}),
     pick: /** @type {Record<string, string>} */ ({}),
     arm: /** @type {{ id: string, at: number }|null} */ (null),
@@ -137,7 +141,7 @@ export function createWorkTab(w, ui) {
     const d = button(`work-decline${armed() ? ' armed' : ''}`, armed() ? t('prof.work.declineArmed', 'Decline? Press again') : t('prof.work.decline', 'Decline'), () => {
       if (!armed()) { st.arm = { id: c.id, at: nowMs() }; ui.rerender(); return; }
       st.arm = null;
-      return act(() => w.writs.decline(c.id), t('prof.work.declined', 'Commission declined. The payment has been returned to the poster.'));
+      return act(() => (isGold(c) ? w.writs.goldDecline(c.id) : w.writs.decline(c.id)), t('prof.work.declined', 'Commission declined. The payment has been returned to the poster.'));
     });
     return why(d, busyWhy());
   };
@@ -214,12 +218,12 @@ export function createWorkTab(w, ui) {
     li.append(el('span', 'notice-pin'), el('span', 'writ-kind', t('prof.work.comm.kind', 'Commission')));
     li.append(el('p', 'writ-need', c.crafter != null ? t('prof.work.comm.for', 'For {crafter} only: {piece}', { crafter: c.crafter, piece: commissionPieceText(c) })
       : t('prof.work.comm.forAny', 'For a crafter only: {piece}', { piece: commissionPieceText(c) })));
-    li.append(el('p', 'writ-pay', c.poster ? t('prof.work.comm.payFrom', 'Pays {pay}, from {poster}', { pay: marksText(c.pay), poster: c.poster }) : t('prof.work.comm.pay', 'Pays {pay}', { pay: marksText(c.pay) })));
+    li.append(el('p', 'writ-pay', c.poster ? t('prof.work.comm.payFrom', 'Pays {pay}, from {poster}', { pay: payText(c), poster: c.poster }) : t('prof.work.comm.pay', 'Pays {pay}', { pay: payText(c) })));
     li.append(el('p', 'writ-left', writLeftText(c.expiresAt, ui.nowS())));
     const bar = el('div', 'writ-take');
     if (c.state === 'open' && c.forMe) bar.append(...fillNodes(c), declineButton(c));
     if (c.state === 'open' && c.mine) {
-      bar.append(why(button('work-withdraw', t('prof.work.withdraw', 'Withdraw'), () => act(() => w.writs.cancel(c.id), t('prof.work.comm.withdrawn', 'Commission withdrawn. {pay} has been returned to your account.', { pay: marksText(c.pay) }))), busyWhy()));
+      bar.append(why(button('work-withdraw', t('prof.work.withdraw', 'Withdraw'), () => act(() => (isGold(c) ? w.writs.goldCancel(c.id) : w.writs.cancel(c.id)), isGold(c) ? t('prof.work.comm.withdrawnGold', 'Commission withdrawn. {pay} is on its way back to your mailbox.', { pay: payText(c) }) : t('prof.work.comm.withdrawn', 'Commission withdrawn. {pay} has been returned to your account.', { pay: marksText(c.pay) }))), busyWhy()));
     }
     li.append(bar, el('span', 'notice-seal', ''));
     return li;
@@ -237,8 +241,8 @@ export function createWorkTab(w, ui) {
         : t('prof.work.fill.pieceLabelNone', 'Piece to fill this commission'));
     const go = button('primary work-fill', t('prof.work.fill', 'Fill'), () => {
       const p = picked();
-      const paid = paidText(c.pay - saleTax(c.pay), saleTax(c.pay));
-      return act(() => w.writs.fulfil({ region: w.region, commission: c.id, provenance: p.item.provenance, wear: WEAR_WHOLE }, p),
+      const paid = isGold(c) ? t('prof.work.fill.paidGold', 'You are paid {pay} by letter, after {tax} tax', { pay: goldText(c.pay - saleTax(c.pay)), tax: goldText(saleTax(c.pay)) }) : paidText(c.pay - saleTax(c.pay), saleTax(c.pay));
+      return act(() => (isGold(c) ? w.writs.goldFulfil({ region: w.region, commission: c.id, provenance: p.item.provenance }, p) : w.writs.fulfil({ region: w.region, commission: c.id, provenance: p.item.provenance, wear: WEAR_WHOLE }, p)),
         c.poster != null ? t('prof.work.fill.filled', 'Filled: {piece} is on its way to {poster}. {paid}.', { piece: p.name, poster: c.poster, paid })
           : t('prof.work.fill.filledNone', 'Filled: {piece} is on its way to the poster. {paid}.', { piece: p.name, paid }));
     });
@@ -253,7 +257,7 @@ export function createWorkTab(w, ui) {
     const list = el('ul', 'work-rows');
     for (const c of cs) {
       const li = el('li', 'work-row');
-      const what = { piece: commissionPieceText(c), pay: marksText(c.pay) };
+      const what = { piece: commissionPieceText(c), pay: payText(c) };
       const who = !c.mine ? t('prof.work.yours.commFor', '{poster} commissioned you: {piece}, {pay}', { ...what, poster: c.poster })
         : c.crafter != null ? t('prof.work.yours.commBy', 'You commissioned {crafter}: {piece}, {pay}', { ...what, crafter: c.crafter })
           : t('prof.work.yours.commGone', 'You commissioned a crafter whose account no longer exists: {piece}, {pay}', what);
@@ -262,10 +266,11 @@ export function createWorkTab(w, ui) {
       const said = c.state === 'open' ? writLeftText(c.expiresAt, ui.nowS())
         : c.mine && c.state === 'filled' ? t('prof.work.yours.collect', 'filled. Collect it in the Market tab')
           : !c.mine ? commissionSaid(c.state)
-            : c.returned ? t('prof.work.yours.silverBack', '{state}, Imperial Argents returned', { state: commissionSaid(c.state) }) : t('prof.work.yours.silverToCome', '{state}, Imperial Argents refund pending', { state: commissionSaid(c.state) });
+            : isGold(c) ? (c.returned ? t('prof.work.yours.goldBack', '{state}, gold returned by letter', { state: commissionSaid(c.state) }) : t('prof.work.yours.goldToCome', '{state}, gold refund pending', { state: commissionSaid(c.state) }))
+              : c.returned ? t('prof.work.yours.silverBack', '{state}, Imperial Argents returned', { state: commissionSaid(c.state) }) : t('prof.work.yours.silverToCome', '{state}, Imperial Argents refund pending', { state: commissionSaid(c.state) });
       li.append(el('span', 'work-what', who), el('span', 'work-where', t('prof.work.yours.where', '{where} · {said}', { where, said })));
       if (c.state === 'open' && c.mine) {
-        li.append(why(button('work-withdraw', t('prof.work.withdraw', 'Withdraw'), () => act(() => w.writs.cancel(c.id), t('prof.work.comm.withdrawn', 'Commission withdrawn. {pay} has been returned to your account.', { pay: marksText(c.pay) }))), busyWhy()));
+        li.append(why(button('work-withdraw', t('prof.work.withdraw', 'Withdraw'), () => act(() => (isGold(c) ? w.writs.goldCancel(c.id) : w.writs.cancel(c.id)), isGold(c) ? t('prof.work.comm.withdrawnGold', 'Commission withdrawn. {pay} is on its way back to your mailbox.', { pay: payText(c) }) : t('prof.work.comm.withdrawn', 'Commission withdrawn. {pay} has been returned to your account.', { pay: marksText(c.pay) }))), busyWhy()));
       }
       if (c.state === 'open' && c.forMe) {
         li.append(el('span', 'work-where', here ? t('prof.work.yours.fillAbove', 'Fill it on the card above.') : t('prof.work.yours.fillThere', 'Fill it at the boards in {where}.', { where })), declineButton(c));
@@ -388,10 +393,11 @@ export function createWorkTab(w, ui) {
     pay.min = '1'; pay.max = String(MARKET_PRICE_MAX);
     const said = el('p', 'work-hint');
     said.setAttribute('aria-live', 'polite');
-    const go = button('primary work-post', t('prof.work.comm.go', 'Commission'), () => act(() => w.writs.commission({
-      region: w.region, crafter: f.crafter.trim(), recipe: f.recipe, quality: takesQ ? f.quality : null, pay: f.pay,
-    }), () => { st.form = null; return t('prof.work.comm.done', 'Commissioned from {crafter}. Payment is held until the commission is filled, withdrawn, or declined.', { crafter: f.crafter.trim() }); }));
-    const mineOpen = (data?.yours?.commissions ?? []).filter((c) => c.mine && c.state === 'open').length;
+    const cur = select([['argents', t('prof.work.comm.inArgents', 'Imperial Argents')], ['gold', t('prof.work.comm.inGold', 'Gold')]], f.gold ? 'gold' : 'argents',
+      (v) => { f.gold = v === 'gold'; ui.rerender(); }, t('prof.work.comm.currencyLabel', 'Paid in'));
+    const req = () => ({ region: w.region, crafter: f.crafter.trim(), recipe: f.recipe, quality: takesQ ? f.quality : null, pay: f.pay });
+    const go = button('primary work-post', t('prof.work.comm.go', 'Commission'), () => act(() => (f.gold ? w.writs.goldCommission(req()) : w.writs.commission(req())), () => { st.form = null; return t('prof.work.comm.done', 'Commissioned from {crafter}. Payment is held until the commission is filled, withdrawn, or declined.', { crafter: f.crafter.trim() }); }));
+    const mineOpen = (data?.yours?.commissions ?? []).filter((c) => c.mine && c.state === 'open' && isGold(c) === !!f.gold).length;
     const balance = Number.isSafeInteger(data?.balance) ? data.balance : null;
     const refresh = () => {
       const name = f.crafter.trim();
@@ -401,9 +407,10 @@ export function createWorkTab(w, ui) {
             : data?.me && name.toLowerCase() === String(data.me).toLowerCase() ? t('prof.work.comm.self', 'You cannot commission yourself.')
               : !f.recipe ? t('prof.work.comm.noRecipe', 'Choose the piece.')
                 : mineOpen >= COMMISSIONS_MAX ? t('prof.work.comm.full', 'You have {n} commissions posted already.', { n: COMMISSIONS_MAX })
-                  : balance != null && f.pay > balance ? t('prof.work.comm.short', 'You only have {balance}.', { balance: marksText(balance) }) : '');
+                  : !f.gold && balance != null && f.pay > balance ? t('prof.work.comm.short', 'You only have {balance}.', { balance: marksText(balance) }) : '');
       said.textContent = t('prof.work.comm.said', 'Holds {pay} for 7 days. The crafter receives the payment, minus {tax} tax, for delivering an unworn piece they crafted. Limit {n} at a time.',
-        { pay: marksText(f.pay), tax: marksText(saleTax(f.pay)), n: COMMISSIONS_MAX })
+        { pay: f.gold ? goldText(f.pay) : marksText(f.pay), tax: f.gold ? goldText(saleTax(f.pay)) : marksText(saleTax(f.pay)), n: COMMISSIONS_MAX })
+        + (f.gold ? ` ${t('prof.work.comm.saidGold', 'Gold is taken from your purse now and returned by letter if the commission is not filled.')}` : '')
         + (reason && !busyWhy() ? ` ${reason}` : '');
       why(go, reason);
     };
@@ -412,7 +419,8 @@ export function createWorkTab(w, ui) {
     refresh();
     const row = el('div', 'work-fields');
     row.append(labelled(t('prof.work.label.crafter', 'Crafter'), who, 'work-label-wide'), labelled(t('prof.work.label.kind', 'Kind'), fam), labelled(t('prof.work.label.piece', 'Piece'), rec, 'work-label-wide'),
-      ...(q ? [labelled(t('prof.work.label.leastQuality', 'Least quality'), q)] : []), labelled(t('prof.work.label.paySilver', 'Pay (Imperial Argents)'), pay), go);
+      ...(q ? [labelled(t('prof.work.label.leastQuality', 'Least quality'), q)] : []), labelled(t('prof.work.label.paidIn', 'Paid in'), cur),
+      labelled(f.gold ? t('prof.work.label.payGold', 'Pay (gold)') : t('prof.work.label.paySilver', 'Pay (Imperial Argents)'), pay), go);
     box.append(row, said);
     return box;
   }

@@ -137,7 +137,7 @@ export const BOSS_BAR_CSS = `
 .wb-boss-bar.sea .wb-boss-fill { background: linear-gradient(180deg, #4fe0c0 0%, #1a8a86 55%, #0b3a4a 100%); }
 .wb-boss-bar.sea .wb-boss-tag { background: rgba(2,14,18,0.55); border-color: rgba(90,210,190,0.25); }
 .wb-boss-bar.sea .wb-boss-wrath { color: #ffd2a0; border-color: rgba(255,160,80,0.55); }
-/* STAR6: a fallen star's master - the same readout in the star's violet (its model's \`theme\`, ui/starfall/starBar.js) */
+/* The violet star theme (once Starfall's master; now the Orrery's, systems/legend/orreryShow.js) */
 .wb-boss-bar.star { color: #e6defa; }
 .wb-boss-bar.star .wb-boss-name { color: #c9b6ff; text-shadow: 0 0 3px #000, 0 0 10px rgba(150,110,255,0.55); }
 .wb-boss-bar.star .wb-boss-sub { color: #b7a9d8; }

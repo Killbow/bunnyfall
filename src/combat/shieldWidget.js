@@ -3,6 +3,7 @@
 // first person while a shield is in the left hand. Its coroutines are generators: yield seconds or FRAME.
 
 import { modSettingsOf } from '../mods/modSettings.js';
+import { motionReduced } from '../ui/kit/motion.js';
 import { getInt } from '../platform/settings.js';
 import { liveStat } from '../characters/statMods.js';
 import { IDLE_BREATH, moveTowards, moveTowards2, snap, STEP_CONDITION } from './weaponWidgetMotion.js';
@@ -348,7 +349,9 @@ export function createShieldWidget({
     else kick = true;
     if (kick) {
       const magnitude = 0.1 + damage * 0.01;
-      if (w.s.recoilOffset && !w.attacked) {
+      // Reduced motion (READ-02): the block is still heard, but the shield does not jolt.
+      if (motionReduced()) playImpactSound();
+      else if (w.s.recoilOffset && !w.attacked) {
         startRecoiling(blockCoroutine(magnitude));
       } else {
         w.recoilCurrent = add2(w.recoilCurrent, [magnitude, magnitude]);

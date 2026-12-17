@@ -215,3 +215,11 @@ test('both settings sit with the other HUD switches and start on layout A', asyn
   }
   assert.deepEqual([PREF_DEFAULTS.hitText, PREF_DEFAULTS.foeIcons], ['above', 'centered']);
 });
+
+test('fatigue and magicka drains on an enemy name their pool; health stays a bare number (READ-05)', async () => {
+  const { foeDamageText } = await import('../src/ui/spellFeedbackIndicators.js');
+  assert.equal(foeDamageText(12.4, 'health'), '12');
+  assert.equal(foeDamageText(7, 'fatigue'), '7 fatigue');
+  assert.equal(foeDamageText(9, 'magicka'), '9 magicka');
+  assert.notEqual(foeDamageText(7, 'fatigue'), foeDamageText(7, 'magicka'), 'not told apart by colour alone');
+});

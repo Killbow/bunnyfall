@@ -13,7 +13,8 @@ export const CONTRAST_BAND_CAP = 0.0625;
 export const TELEGRAPH_STYLE_GLSL = `
 // edge: metres to the shape's outline (unsigned); fin: 1 inside, 0 outside; s: the fill coordinate (0 its root, 1 its far
 // edge); t: how far the fill has reached; nowK: 0..1 through the last stretch; flash: the landing's 1..0; col: its colour
-vec4 telegraphStyle(float edge, float fin, float s, float t, float nowK, float flash, vec3 col, float fogK) {
+// R2: fillK (0.5..1, the Danger fill setting) dims the inside only; the outline stays whole
+vec4 telegraphStyleK(float edge, float fin, float s, float t, float nowK, float flash, vec3 col, float fogK, float fillK) {
   float aa = min(max(fwidth(edge), 1e-4), ${TELEGRAPH_BAND_CAP.toFixed(4)});
   float core = 1.0 - smoothstep(aa, 2.2 * aa, edge);
   float keyl = (1.0 - fin) * (1.0 - core) * (1.0 - smoothstep(2.2 * aa, 5.0 * aa, edge));
@@ -21,14 +22,17 @@ vec4 telegraphStyle(float edge, float fin, float s, float t, float nowK, float f
   float fs = max(fwidth(s), 1e-4);
   float filled = fin * (1.0 - smoothstep(t - fs, t + fs, s));
   vec3 lineCol = mix(col, vec3(1.0, 0.95, 0.85), 0.45 * nowK);
-  vec3 rgb = col * (fin * 0.10 + filled * (0.22 + 0.40 * t * t + 0.25 * nowK)) + lineCol * (core * (0.9 + 0.6 * nowK) + glow * 0.2);
-  float a = fin * (0.20 + 0.20 * filled) + keyl * 0.55 + core * 0.6;
+  vec3 rgb = col * (fin * 0.10 + filled * (0.22 + 0.40 * t * t + 0.25 * nowK)) * fillK + lineCol * (core * (0.9 + 0.6 * nowK) + glow * 0.2);
+  float a = fin * (0.20 + 0.20 * filled) * fillK + keyl * 0.55 + core * 0.6;
   if (flash > 0.0) {
     vec3 hot = mix(col, vec3(1.0, 0.96, 0.88), 0.6);
     rgb = hot * fin * (0.25 + 1.1 * flash) + lineCol * core;
     a = fin * (0.35 + 0.35 * flash) + core * 0.6;
   }
   return vec4(rgb * fogK, clamp(a, 0.0, 1.0) * fogK);
+}
+vec4 telegraphStyle(float edge, float fin, float s, float t, float nowK, float flash, vec3 col, float fogK) {
+  return telegraphStyleK(edge, fin, s, t, nowK, flash, col, fogK, 1.0);
 }
 // TELL3: the iron mark over the style's colour - p the fragment's place in the shape's own frame (across, along)
 vec4 telegraphIron(vec4 o, float edge, float fin, vec2 p, vec3 col, float fogK) {

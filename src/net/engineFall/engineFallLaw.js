@@ -1,7 +1,6 @@
 // @ts-check
 // Engine Fall law: the switch, the schedule and the small sums. Pure, so the client and the relay both import it.
 import { contentOn } from '../../mods/contentOff.js';
-import { starWaveSize } from '../starfall/starfallLaw.js';
 
 export const EF_EVERY_MS = 7_200_000; // a fall every two hours
 export const EF_PHASE_MS = 1_800_000; // at half past (00:30, 02:30, ... UTC), clear of Starfall's top of the hour
@@ -36,7 +35,10 @@ export function medianLevel(/** @type {number[]} */ levels) {
   return Math.max(1, Math.min(EF_LEVEL_MAX, s[Math.ceil(s.length / 2) - 1]));
 }
 
-export const engineWaveSize = starWaveSize;
+// A wave's size by its number k and the fighters n, as Starfall's was: 4 to 24 foes.
+export const EF_WAVE_MIN = 4;
+export const EF_WAVE_MAX = 24;
+export const engineWaveSize = (/** @type {number} */ k, /** @type {number} */ n) => Math.min(EF_WAVE_MAX, EF_WAVE_MIN + 2 * (Math.max(1, n | 0) - 1) + Math.max(0, (k | 0) - 1));
 
 export const engineCinders = (/** @type {{ waves: number, boss: boolean }} */ { waves, boss }) =>
   Math.max(0, waves | 0) * EF_CINDERS_WAVE + (boss ? EF_CINDERS_BOSS : 0);

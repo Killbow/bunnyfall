@@ -30,8 +30,6 @@ import { drawText, measureText } from './text.js';
 import { HudFlickerController } from './hudFlicker.js';
 import { lastHealthLost, lastHealthLostPercent, hudHealth } from './hudVitals.js';
 import { getBool } from '../platform/settings.js';
-import { getItem, isSummoned, ARROW_TEMPLATE } from '../items/inventory.js';
-import { EQUIP_SLOTS } from '../characters/equip.js';
 import { nativeMetrics } from './nativePanel.js';
 import { uiCanvas, onUiScreen } from './uiScreen.js';
 import { hurtEdgeFrame } from './hurtEdge.js';
@@ -216,24 +214,8 @@ export function drawNearDeathFlicker(renderer, canvas, cur, dt, paint = true) {
   return paint ? hudFade.draw(renderer, canvas) : null;
 }
 
-export const BOW_TEMPLATES = Object.freeze([129, 130, 563, 564]);
-export const REAL_ARROWS_COLOR = Object.freeze([0.6, 0.6, 0.6, 1]);
-export const CONJURED_ARROWS_COLOR = Object.freeze([0.18, 0.32, 0.48, 0.5]);
-
-export function arrowCountLabel(entity, weaponSheathed, {
-  enabled = getBool('GUI', 'EnableArrowCounter'),
-  leftHand = getBool('Enhancements', 'BowLeftHandWithSwitching'),
-} = {}) {
-  if (!enabled || weaponSheathed) return null;
-  const slot = leftHand ? EQUIP_SLOTS.LeftHand : EQUIP_SLOTS.RightHand;
-  const held = entity?.equip?.slots?.[slot] ?? null;
-  if (!held || held.group !== 'Weapons' || !BOW_TEMPLATES.includes(held.templateIndex)) return null;
-  const arrows = getItem(entity?.items ?? [], 'Weapons', ARROW_TEMPLATE, { allowQuestItem: false, priorityToConjured: true });
-  return {
-    text: arrows ? String(arrows.stackCount ?? 1) : '0',
-    color: (arrows && isSummoned(arrows)) ? CONJURED_ARROWS_COLOR : REAL_ARROWS_COLOR,
-  };
-}
+export { BOW_TEMPLATES, REAL_ARROWS_COLOR, CONJURED_ARROWS_COLOR, arrowCountLabel } from './hudArrows.js';
+import { arrowCountLabel } from './hudArrows.js';
 
 function drawArrowCount(renderer, canvas, font, entity, weaponSheathed, compass, s) {
   if (!font) return;

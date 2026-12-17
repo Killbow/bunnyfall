@@ -6,7 +6,7 @@ import { validStaffEventOut } from '../staffEvent/staffEventLaw.js';
 import { validGrantOut } from '../grantLaw.js';
 import { isBattleRoom } from '../siegeRef.js';
 import { caravanKeyOf } from '../privateInterior.js';
-import { isCellRoom, streamsFoes, isChatRoom, PARK_CELL_MAX, PARK_KEY_RE, PARK_TTL_MS, isSocialRoom, validGateOut, validRaidOut, validSiegeOut, validRiteOut, validStarOut, readArenaOut, validWdunOut, validParkYeet, validSdOut, validEgOut, validKetchOut, validOwOut, validSerpentOut, validEngineOut } from '../wire.js';
+import { isCellRoom, streamsFoes, isChatRoom, PARK_CELL_MAX, PARK_KEY_RE, PARK_TTL_MS, isSocialRoom, validGateOut, validRaidOut, validSiegeOut, validRiteOut, readArenaOut, validWdunOut, validParkYeet, validSdOut, validEgOut, validKetchOut, validOwOut, validSerpentOut, validEngineOut } from '../wire.js';
 import { isEgRoom } from '../eliteGates/egLaw.js';
 import { isSdRoom } from '../sdLaw.js';
 import { isKetchRoom } from '../ketch/ketchLaw.js';
@@ -86,14 +86,6 @@ export function efFrame(m, room) {
   const rc = r.k === 'rc' ? /** @type {{ r: string }} */ (r).r : null;
   if (rc && !this.onEngine) { const q = (this._efRcHeld ??= []); if (q.length < EF_RC_HELD_MAX && !q.includes(rc)) q.push(rc); return; }
   this._deliver('ef', () => this.onEngine?.(r, room));
-}
-
-export function starFrame(m, room) {
-  // STAR3: a star's cell's word (its ledger, its hold, my receipt - on any cell socket I hold, my own cell's or a halo's)
-  // or the hub's (a hold anywhere, my receipt, the night's held stars at my hello), projected by the wire's own law; a
-  // kind from a room that never says it is dropped. What it means is the Starfall's to decide (scenes/starfall/starfallHost.js)
-  const r = validStarOut(m);
-  if (r && (r.k === 'hd' || r.k === 'rc' ? isCellRoom(room) || isSocialRoom(room) : r.k === 'hds' ? isSocialRoom(room) : isCellRoom(room))) this._deliver('star', () => this.onStar?.(r, room));
 }
 
 export function sdFrame(m, room) {

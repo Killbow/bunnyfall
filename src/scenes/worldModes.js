@@ -355,7 +355,7 @@ import { questLetterName, itemLongName, shownItemName } from '../items/itemInfo.
 import { createDecorPack, returnUnstood } from '../homes/decorPack.js';   // DECOR2a/2b: the owner's own things' doors (AUDIT FB1025i E1); E8: a save's room's strays
 import { decorItemName, decorOwnBackLine } from '../homes/decorItems.js';   // DECOR2a: an own item's piece named from its numbers
 import { isFurnishing, furnishingDeliveredLine, ownBackLines } from '../homes/decorFurnish.js';   // DECOR2b: furniture delivered, never carried
-import { useDecorPiece } from '../homes/decorUse.js';   // DECOR-USE: a placed bed slept in, a placed fire cooked on
+import { useDecorPiece, decorChair } from '../homes/decorUse.js';   // DECOR-USE: a placed bed slept in, a placed fire cooked on
 import { goldAmount, totalGoldAmount, deductGold, addGold, payUndoable, setCrimeCommitted, CRIMES } from '../justice/court.js';   // PT1: the ONE crime write (V4's SuppressCrime gate rides it)
 // Q4-v: the quest layer's host wiring. The BRIDGE (scenes/quest/questBridge.js)
 // is created by the outer host (world.js) and rides in; this machine owns
@@ -411,7 +411,8 @@ import {
   homeVoteRows, homeVotePressable, homeVoteOfVerb, homeVoteChoices, homeVoteLines, isHomeVoteVerb,   // HOME-VOTE: the town's word on it, at its door
   homeStationsServe,   // FB1018D HOME-BENCH: a home's stations serve its owner's account, as its door does
 } from '../homes/onlineHomes.js';
-import { guestbookRows, isGuestbookVerb, pressGuestbook } from '../homes/guestbook.js';   // GUESTBOOK: signed at the door, read by its people
+import { guestbookRows, isGuestbookVerb, pressGuestbook } from '../homes/guestbook.js';
+import { isVenueVerb } from '../homes/venueHost.js';   // BUNNYFALL RP: venues   // GUESTBOOK: signed at the door, read by its people
 import { bloodHoverLine } from './vampire/vampireFeed.js';   // BUNNYFALL VAMPIRE EXPANSION: Blood Sight on the plaque
 import { HAVEN_VERB } from '../ui/vampire/havenWindow.js';   // BUNNYFALL VAMPIRE EXPANSION, PHASE 2: the Haven's door row
 import { HOME_HIDE_VERB, homeHideRows, homeHideLine, homeHideVersion, homeDecorSeenByMe, toggleHomeDecorHidden } from '../homes/homeDecorHide.js';   // DECOR-HIDE: another's home's decorations hidden for me alone
@@ -685,8 +686,11 @@ export function createWorldModes(host) {
   // THE FOUR HOSTS: this host's interiors. world.js and exterior.js stand no room; dungeonContext.js's castles keep their
   // chairs as geometry for now (named in bible/01-Overview/handoffs/Five-Asks-2026-10-14.md).
   let chairSeat = null;   // { key, feet, yaw, top, eye } while seated
+  // RP6: a placed chair (`decor:<id>`) is sat on through the same road (homes/decorRoom.js chairOf)
+  const chairAt = (key) => (typeof key === 'string' ? interiorDecor.chairOf(key.slice(6)) : interiorCtx?.chairs?.[key]);
+  const chairGone = (key) => { const ch = chairAt(key); return !ch || !!ch.hidden; };
   function sitOnChair(i) {
-    const ch = interiorCtx?.chairs?.[i];
+    const ch = chairAt(i);
     if (!ch || ch.hidden) return;
     const aabb = ch.aabb ?? worldAabb(ch.cpu.positions, ch.matrix);
     if (Math.abs(aabb.min[1] - player.pos[1]) > CHAIR_FLOOR_STEP) { setMidScreenText(tooFarAwayText()); return; }   // AUDIT FIVE-ASKS C6: never a chair on another floor
@@ -2502,6 +2506,7 @@ export function createWorldModes(host) {
    *  as world.js's `foeSinks` takes it - a foe's spell on a watchman
    *  in a shop is not the player's attack. */
   const insideFoeSinks = (foe, fromPlayer = true) => ({
+    toOwner: (fields) => !!foe._encounter && !!interiorFoes?.foeToOwner?.(foe, fields),   // F3: a parry's hold
     hurt: (n, o) => {
       if (n <= 0) return;
       const fp = o?.fromPlayer ?? fromPlayer;   // AUDIT 68 review: a round's tick says whose it is (effects.js runEffectRound)
@@ -5314,6 +5319,7 @@ export function createWorldModes(host) {
       if (room?.kind === 'home' && !room.template) host.honorLantern?.bind(room, true);
       return;
     }
+    if (decorChair(piece)) { sitOnChair(`decor:${id}`); return; }   // RP6: a placed chair seats whoever presses it
     if (piece?.station === VENDOR_STATION) { openHomeVendor(piece, id); return; }   // HOME-VENDOR: anyone may trade with it
     if (useDecorPiece(piece, interiorCamps, getInteractionMode, restFromInteriorBed, () => forgeOffered() && (interiorKeyCtx.togglePause({ at: stationDoorAt('fire') }), true))) return;   // DECOR-USE (systems/decor/decorUse.js): a placed fire or the cooking station opens what a brazier opens (a fire is nobody's), a placed bed is slept in as the room's own are (the rest window says who may)
     if (piece?.station) { useDecorStation(piece); return; }   // HOME-STATIONS
@@ -7960,15 +7966,15 @@ export function createWorldModes(host) {
   /** The door's cached text also depends on state outside the door, so all of it goes into this key. It covers whether
    *  verbs are listed (Steal lists none), the decoration-hide version, and the live buy arm, whose lapse repaints the
    *  row back to "Buy it". It also covers the farm chore row (the farm book and the player's map pixel). */
-  const homeVerbsSig = () => `${host.onlineHomes && getInteractionMode() !== 'steal' ? 'v' : ''}|${homeHideVersion()}|${_homeArm && performance.now() - _homeArm.at <= HOME_BUY_ARM_MS ? _homeArm.id : ''}|${host.farmDoor?.sig() ?? ''}|${host.haven?.rows().length ?? 0}|${host.courtDoor?.sig() ?? ''}`;   // BUNNYFALL VAMPIRE EXPANSION: the Haven's row comes with the awakening
+  const homeVerbsSig = () => `${host.onlineHomes && getInteractionMode() !== 'steal' ? 'v' : ''}|${homeHideVersion()}|${_homeArm && performance.now() - _homeArm.at <= HOME_BUY_ARM_MS ? _homeArm.id : ''}|${host.farmDoor?.sig() ?? ''}|${host.haven?.rows().length ?? 0}|${host.courtDoor?.sig() ?? ''}|${host.venues?.sig() ?? ''}`;   // BUNNYFALL VAMPIRE EXPANSION: the Haven's row comes with the awakening
   /** The door's verbs, or null: my own home's, or a house's I could buy (homeOfferPrice), in any mode but Steal. */
   function homeDoorVerbs(bd, home) {
     if (!host.onlineHomes || getInteractionMode() === 'steal') return null;
-    if (home?.own) return [...homeOwnerRows(home.entry, home), ...(host.guestbookApi ? guestbookRows(home) : []), ...(host.haven?.rows() ?? [])];
+    if (home?.own) return [...homeOwnerRows(home.entry, home), ...(host.guestbookApi ? guestbookRows(home) : []), ...(host.venues?.rows(home, Number(homeTownOf(bd)) >>> 0, bd.buildingKey) ?? []), ...(host.haven?.rows() ?? [])];   // BUNNYFALL RP: venues
     if (home) {
       // HOME-RENT: a tenant's own room, or a room to rent; GUILD1d: a hall's members go in, its keepers say who may;
       // HOME-VOTE: and the town's word on it, under whatever else the door does, to anyone who is not its insider - where the plaque DRAWS a list (AUDIT HOME-VOTE II D1: the classic face folds a door's rows it never draws, and a wheel notch lit a vote the click cast unseen; there the Info box asks)
-      const rows = [...(homeVisitorRows(home, homeDoorFor(bd, home)) ?? []), ...(worldPlaqueOn() ? [...homeVoteRows(home), ...(host.guestbookApi ? guestbookRows(home) : []), ...homeHideRows(home, homeTownOf(bd), bd.buildingKey)] : [])];   // GUESTBOOK: signed by a visitor   // DECOR-HIDE: last, and only where a plaque lists it
+      const rows = [...(homeVisitorRows(home, homeDoorFor(bd, home)) ?? []), ...(worldPlaqueOn() ? [...homeVoteRows(home), ...(host.guestbookApi ? guestbookRows(home) : []), ...homeHideRows(home, homeTownOf(bd), bd.buildingKey)] : []), ...(host.venues?.rows(home, Number(homeTownOf(bd)) >>> 0, bd.buildingKey) ?? [])];   // GUESTBOOK: signed by a visitor   // DECOR-HIDE: last, and only where a plaque lists it
       return rows.length ? rows : null;
     }
     const price = homeOfferPrice(bd);
@@ -7983,7 +7989,7 @@ export function createWorldModes(host) {
    *  law). `text` the door's word so far (null: none), `verbs` its rows (homeDoorVerbs). */
   function homeVoteDoorText(text, bd, home, verbs) {
     if (!text || !home) return text;
-    const voteOnly = isHomeVoteVerb(verbs?.[0]?.id) || verbs?.[0]?.id === HOME_HIDE_VERB || isGuestbookVerb(verbs?.[0]?.id) || verbs?.[0]?.id === host.farmDoor?.verb;   // DECOR-HIDE: a plain click never hides
+    const voteOnly = isHomeVoteVerb(verbs?.[0]?.id) || verbs?.[0]?.id === HOME_HIDE_VERB || isGuestbookVerb(verbs?.[0]?.id) || isVenueVerb(verbs?.[0]?.id) || verbs?.[0]?.id === host.farmDoor?.verb;   // DECOR-HIDE: a plain click never hides
     const lines = [...(voteOnly && homeDoorFor(bd, home) === 'locked' ? ['Locked'] : []), ...homeVoteLines(home)];
     const said = lines.length ? { ...text, subs: [...(text.subs ?? []), ...lines] } : text;
     return voteOnly ? { ...said, actionsUnlit: true } : said;
@@ -8263,6 +8269,7 @@ export function createWorldModes(host) {
           // the plaque lists no rows (AUDIT B1: a touch screen, World Tooltips off; a drawn plaque's plain click goes in)
           if (!isBash && !homeAsked && getInteractionMode() !== 'steal') {
             if (verb === HAVEN_VERB) { if (home?.own) host.haven?.open(); return true; }   // BUNNYFALL VAMPIRE EXPANSION, PHASE 2: the Haven window
+            if (isVenueVerb(verb)) { if (home) void host.venues?.press(verb, { mapId: Number(homeTownOf(bd)) >>> 0, buildingKey: bd.buildingKey }, (l) => townTalk?.say?.(l)); return true; }   // BUNNYFALL RP: venues
             if (isGuestbookVerb(verb)) { if (home) pressGuestbook(verb, { api: host.guestbookApi, mapId: Number(homeTownOf(bd)) >>> 0, buildingKey: bd.buildingKey, name: playerEntity?.name ?? '', show: (w) => townTalk?.showOverlay?.(w), say: (l) => townTalk?.say?.(l), refusal: (w) => accountRefusalText(w) }); return true; }   // GUESTBOOK
             if (verb === HOME_HIDE_VERB) { if (home) townTalk?.say?.(homeHideLine(toggleHomeDecorHidden(Number(homeTownOf(bd)) >>> 0, bd.buildingKey))); return true; }   // DECOR-HIDE
             if (isHomeVoteVerb(verb)) { if (homeVotePressable(home, homeVoteOfVerb(verb))) pressHomeVote(bd, homeVoteOfVerb(verb)); else if (!home) townTalk?.say?.(HOME_VOTE_GONE_LINE); return true; }
@@ -9924,7 +9931,7 @@ export function createWorldModes(host) {
   let pendingSifritArena = null;
   const sifritArenaHost = createSifritArenaHost({ renderer, say: (x) => say(x), loc: () => dungeonLoc, feet: () => (playerEntity.health > 0 ? player.pos : null), collider: () => (mode === 'dungeon' ? dungeonCtx?.collider ?? null : null), enter: (r) => { if (mode === 'exterior') void enterSifritArena(r); else pendingSifritArena = r; }, leave: () => { if (mode === 'dungeon' && dungeonCtx && isSifritArena(dungeonLoc)) pendingDungeonExit = true; } });
   const sifritDirector = createSifritDirector({ foes: () => (mode === 'dungeon' ? dungeonCtx?.foes : host.exteriorFoes?.()) ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share))), say: (x) => say(x),
-    peers: () => (host.peers?.() ?? []).map((p) => p.feet),
+    peers: () => (host.peers?.() ?? []).map((p) => p.feet), party: () => host.peers?.() ?? [], selfId: () => host.selfId?.() ?? null, sharedNow: () => host.sharedNowMs?.() ?? null, runByAnother: (f) => (mode === 'dungeon' ? !!dungeonCtx?.isPuppetFoe?.(f) : !!f?.puppet),   // E4: the court plays one fight, led by the client that runs her
     sound: (k) => { void sifritSound(k); }, theme: (on) => { if (on) void sifritThemeStart(); else sifritThemeStop(); },
     push: (vx, vz) => player.blowPush(vx, vz), freeze: (s) => { player.freezeMotor = Math.max(player.freezeMotor || 0, s); }, drag: (dx, dz) => { player.collider.move(player.pos, dx, 0, dz, player.height, true); },
     slow: (k) => { const f = k < 1 ? () => k : null; registerRunSpeedMod('sifrit-tangle', f); registerFootSpeedMod('sifrit-tangle', f); } });
@@ -11231,7 +11238,7 @@ export function createWorldModes(host) {
     // door. `overlayHeld` is DFU's timeScale-0 pause, the same gate the
     // ticker above rides - a paused game runs no Update at all.
     if (!overlayHeld) host.encounterTick?.();
-    if (chairSeat && (decorTool.flying() || decorTool.panelOpen() || interiorCtx?.chairs?.[chairSeat.key]?.hidden)) standFromChair();   // SIT1 (AUDIT FIVE-ASKS C2): the decorator's panel or its free camera, or the chair taken out of the room, stands you up - before the eye is taken
+    if (chairSeat && (decorTool.flying() || decorTool.panelOpen() || chairGone(chairSeat.key))) standFromChair();   // SIT1 (AUDIT FIVE-ASKS C2): the decorator's panel or its free camera, or the chair taken out of the room, stands you up - before the eye is taken
     cam.pos = player.eyeAt();   // EV1: the interpolated render eye
     // DC1: PlayerDeath.Update's camera sink; the fresh eye array keeps
     // it per-frame, never cumulative. AUDIT 39 (#36) added the dungeon

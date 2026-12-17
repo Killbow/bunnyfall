@@ -22,7 +22,7 @@ replacesBible:
 related:
   - weir-key-hold-lift-and-ground-gate-overview
   - shared-ground-agreement-overview
-  - starfall-relay-cells-and-version-floors
+  - starfall-retired
   - weapon-glow-look-wire-and-peer-bodies
 invariants:
   - "GROUND_LAW = 6; a gl above GROUND_LAW_WIRE_MAX (65535) reads as none."

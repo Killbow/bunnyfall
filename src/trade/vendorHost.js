@@ -10,6 +10,9 @@ import { createMarketArrivals } from '../net/marketArrivals.js';
 import { t } from '../ui/textManager.js';
 import { isStallId } from '../net/counterStallLaw.js';
 import { counterRefusalText, stallTitle } from './counter/counterWords.js';
+import { createVenueHost } from '../homes/venueHost.js';
+import { openVenueWindow, openVenueDirectory } from '../ui/venueWindow.js';
+import { payVenueTip } from './tavernSocial.js';
 
 /** @param {any} host */
 export function createVendorHost(host) {
@@ -112,5 +115,12 @@ export function createVendorHost(host) {
       },
     });
   };
-  return { openHomeVendorWindow, vendorBoardHost, vendorCollectGold, vendorItemStats, vendorMarketOpen, vendorNameOf, vendorReachable, vendorRegionHere, vendorSaid, vendorTake, vendorTownOf, vendorWaypointOn };
+  // Venues (RP11-RP15): the menu is this trader's stock, ordered with vendorBuy; tips go through the tavern's payer.
+  const venues = createVenueHost({
+    api: host.venueApi ?? null, character: () => host.character?.() ?? null, myAccount: () => host.social?.acct ?? null,
+    menuRead: (v) => marketBook?.vendorStock(v) ?? Promise.resolve({ ok: false, error: 'offline' }), nameOf: vendorNameOf, gold: vendorGoldText,
+    buy: (v, row) => vendorBuy(v, row, 1), tip: payVenueTip, townOf: vendorTownOf, refusal: accountRefusalText,
+    waypoint: (o) => setVendorWaypoint(o), window: { open: openVenueWindow, directory: openVenueDirectory },
+  });
+  return { venues, openHomeVendorWindow, vendorBoardHost, vendorCollectGold, vendorItemStats, vendorMarketOpen, vendorNameOf, vendorReachable, vendorRegionHere, vendorSaid, vendorTake, vendorTownOf, vendorWaypointOn };
 }

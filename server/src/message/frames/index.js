@@ -6,6 +6,7 @@ import { tradeFrame } from './trade.js';
 import { castFrame } from './cast.js';
 import { cardFrame } from './card.js';
 import { duelFrame } from './duel.js';
+import { coopFrame } from './coop.js';
 import { wedFrame } from './wed.js';
 import { wdunFrame } from './wdun.js';
 import { wildFrame } from './wild.js';
@@ -20,7 +21,6 @@ import { sevFrame } from './sev.js';
 import { raidFrame } from './raid.js';
 import { serpentFrame } from './serpent.js';
 import { riteFrame } from './rite.js';
-import { starFrame } from './star.js';
 import { efFrame } from './ef.js';   // BUNNYFALL (2026-12-01, engine fall)
 import { bwFrame } from './bw.js';   // the bestiary kit's hidden bosses (world/bossSite.js)
 import { bkFrame } from './bk.js';
@@ -70,6 +70,7 @@ export const FRAMES = new Map([
   ['cast', castFrame],
   ['card', cardFrame],
   ['duel', duelFrame],
+  ['coop', coopFrame],
   ['wed', wedFrame],
   ['wdun', wdunFrame],
   ['wild', wildFrame],
@@ -84,7 +85,6 @@ export const FRAMES = new Map([
   ['raid', raidFrame],
   ['serpent', serpentFrame],
   ['rite', riteFrame],
-  ['star', starFrame],
   ['ef', efFrame],   // BUNNYFALL (2026-12-01, engine fall): the site, the fall's words and the boss's blows
   ['bw', bwFrame],   // the bestiary kit's hidden bosses (world/bossSite.js)
   ['bk', bkFrame],

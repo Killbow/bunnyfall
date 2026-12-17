@@ -11,11 +11,12 @@ import { POI_RING_CSS } from '../poi/poiMapMark.js';
 import { VENDOR_MARK_CSS } from '../vendorMapMark.js';
 import { WAGON_MARK_CSS } from '../wagonMapMark.js';
 import { TRAVELLER_MARK_CSS } from '../partyMapMarks.js';
+import { LANDMARK_MARK_CSS } from '../../world/landmarks/landmarkMarks.js';
 
 const SITE_LAYERS = ['home', 'temple', 'graveyard'];
 
 export const LAYER_GROUPS = Object.freeze([
-  { g: 'around', items: ['roads', 'tracks', 'city', 'town', 'village', ...SITE_LAYERS, 'dungeon', 'names', 'poi', 'shop'] },
+  { g: 'around', items: ['roads', 'tracks', 'city', 'town', 'village', ...SITE_LAYERS, 'dungeon', 'names', 'landmark', 'poi', 'shop'] },
   { g: 'trade', items: ['net', 'rumours', 'danger', 'lode'] },
   { g: 'holds', items: ['companies', 'charters'] },
   { g: 'now', items: ['raid', 'engine', 'gate', 'elite', 'wild', 'march', 'zone', 'blight', 'bounty', 'fest'] },
@@ -24,7 +25,7 @@ export const LAYER_GROUPS = Object.freeze([
 export const ALL_LAYERS = Object.freeze(LAYER_GROUPS.flatMap((g) => g.items));
 export const PRESETS = Object.freeze([
   { k: 'all', on: ALL_LAYERS },
-  { k: 'plan', on: ['roads', 'tracks', 'city', 'town', 'village', ...SITE_LAYERS, 'dungeon', 'names', 'poi', 'shop', 'danger', 'raid', 'engine', 'gate', 'elite', 'wild', 'march', 'zone', 'blight', 'bounty', 'fest', 'party', 'quest', 'wagon'] },
+  { k: 'plan', on: ['roads', 'tracks', 'city', 'town', 'village', ...SITE_LAYERS, 'dungeon', 'names', 'landmark', 'poi', 'shop', 'danger', 'raid', 'engine', 'gate', 'elite', 'wild', 'march', 'zone', 'blight', 'bounty', 'fest', 'party', 'quest', 'wagon'] },
   { k: 'trade', on: ['roads', 'tracks', 'city', 'town', 'shop', 'net', 'rumours', 'danger', 'lode', 'companies', 'charters', 'raid', 'blight', 'wagon'] },
   { k: 'now', on: ['roads', 'city', 'town', 'names', 'raid', 'engine', 'gate', 'elite', 'wild', 'march', 'zone', 'blight', 'bounty', 'fest', 'party', 'quest', 'wagon', 'trav'] },
 ]);
@@ -44,7 +45,7 @@ export const layerLabel = (k) => ({
   raid: t('worldMap.layer.raid', 'Raids'), engine: t('worldMap.layer.engine', 'Engine Falls'), gate: t('worldMap.layer.gate', 'Gates and omens'), zone: t('worldMap.layer.zone', 'Event zones'), blight: t('worldMap.layer.blight', 'Blight'), fest: t('worldMap.layer.fest', 'Festivals'),
   party: t('worldMap.layer.party', 'My party'), quest: t('worldMap.layer.quest', 'My quests'), wagon: t('worldMap.layer.wagon', 'My wagon'),
   elite: t('worldMap.layer.elite', 'Sifrit dungeons'), wild: t('worldMap.layer.wild', "Cromwark's reach"), march: t('worldMap.layer.march', 'Attacks on Cromwark'),
-  bounty: t('worldMap.layer.bounty', 'Bounties and lairs'), lode: t('worldMap.layer.lode', 'Motherlodes and mines'), poi: t('worldMap.layer.poi', 'Points of interest'),
+  bounty: t('worldMap.layer.bounty', 'Bounties and lairs'), lode: t('worldMap.layer.lode', 'Motherlodes and mines'), poi: t('worldMap.layer.poi', 'Points of interest'), landmark: t('worldMap.layer.landmark', 'Landmarks found'),
   shop: t('worldMap.layer.shop', 'Traders and lanterns'), trav: t('worldMap.layer.trav', 'Other travellers'),
 })[k] ?? k;
 export const presetLabel = (k) => ({
@@ -58,21 +59,21 @@ export const MARK_COLOUR = Object.freeze({
   raid: '#e0284b', engine: ENGINE_RED_CSS, fest: '#17b3a9', gate: '#8b6bf0', zone: '#e0603a', blight: '#a85bd0', party: '#3fbf62', quest: '#e0a335',
   rumour: '#b8871c', danger: '#c0301f', trade: '#e3b440', company: '#e2876f',
   elite: ED_CSS, wild: CROMWARK_BORDER_CSS, march: '#d9b45a', bounty: BOUNTY_RING_CSS, lode: LODE_RING_CSS, poi: POI_RING_CSS, shop: VENDOR_MARK_CSS, trav: TRAVELLER_MARK_CSS,
-  wagon: WAGON_MARK_CSS,
+  wagon: WAGON_MARK_CSS, landmark: LANDMARK_MARK_CSS,
 });
 export const LAYER_ICON = Object.freeze({
   roads: 'road', tracks: 'track', city: 'city', town: 'town', village: 'village', dungeon: 'dungeon', names: 'names',
   home: 'home', temple: 'temple', graveyard: 'graveyard',
   net: 'trade', rumours: 'rumour', danger: 'danger', companies: 'company', charters: 'charter',
   raid: 'raid', engine: 'engine', gate: 'gate', zone: 'zone', blight: 'blight', fest: 'fest', party: 'party', quest: 'quest',
-  elite: 'elite', wild: 'wild', march: 'march', bounty: 'bounty', lode: 'lode', poi: 'poi', shop: 'shop', trav: 'trav', wagon: 'wagon',
+  elite: 'elite', wild: 'wild', march: 'march', bounty: 'bounty', lode: 'lode', poi: 'poi', shop: 'shop', trav: 'trav', wagon: 'wagon', landmark: 'landmark',
 });
 export const LAYER_COLOUR = Object.freeze({
   roads: '#e8d29a', tracks: '#c99a5e', city: '#ff9a6a', town: '#ffb26a', village: '#e3c48a', dungeon: '#b7b3c9', names: '#e9e4d9',
   home: '#f6ce90', temple: '#aadde9', graveyard: '#dcc6ed',
   net: MARK_COLOUR.trade, rumours: MARK_COLOUR.trade, danger: '#e8412f', companies: MARK_COLOUR.company, charters: MARK_COLOUR.company,
   raid: MARK_COLOUR.raid, engine: MARK_COLOUR.engine, gate: MARK_COLOUR.gate, zone: MARK_COLOUR.zone, blight: MARK_COLOUR.blight, fest: MARK_COLOUR.fest, party: MARK_COLOUR.party, quest: MARK_COLOUR.quest,
-  elite: MARK_COLOUR.elite, wild: MARK_COLOUR.wild, march: MARK_COLOUR.march, bounty: MARK_COLOUR.bounty, lode: MARK_COLOUR.lode, poi: MARK_COLOUR.poi, shop: MARK_COLOUR.shop, trav: MARK_COLOUR.trav, wagon: MARK_COLOUR.wagon,
+  elite: MARK_COLOUR.elite, wild: MARK_COLOUR.wild, march: MARK_COLOUR.march, bounty: MARK_COLOUR.bounty, lode: MARK_COLOUR.lode, poi: MARK_COLOUR.poi, shop: MARK_COLOUR.shop, trav: MARK_COLOUR.trav, wagon: MARK_COLOUR.wagon, landmark: MARK_COLOUR.landmark,
 });
 const PATHS = Object.freeze({
   raid: '<path d="M3 3l10 10M13 3L3 13M2 10l4 4M14 10l-4 4"/>',
@@ -83,6 +84,7 @@ const PATHS = Object.freeze({
   blight: '<circle cx="8" cy="8" r="3"/><path d="M8 1v3M8 12v3M1 8h3M12 8h3M3 3l2 2M11 11l2 2M13 3l-2 2M5 11l-2 2"/>',
   party: '<circle cx="8" cy="5" r="2.5"/><path d="M3 14c0-3 2.2-5 5-5s5 2 5 5"/>',
   quest: '<path d="M8 2l5 6-5 6-5-6z"/>',
+  landmark: '<path d="M8 1.5l3.5 6.5L8 14.5 4.5 8z"/><path d="M8 4.5v7"/>',
   rumour: '<path d="M2.5 3h11v7H8l-3 3v-3H2.5z"/>',
   elite: '<path d="M8 1.5l4 6-4 7-4-7z"/><path d="M8 1.5v13M4 7.5h8"/>',
   wild: '<path d="M3 2c1 4 0 8-1 12M7 2c1 4 1 8 0 12M11 2c1 4 1 8 2 12"/>',

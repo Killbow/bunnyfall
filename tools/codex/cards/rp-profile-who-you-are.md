@@ -32,6 +32,7 @@ invariants:
   - "Profile text and relationship notes are masked by `maskText` on save and capped per field by `RP_FIELDS`; writing them takes a linked account."
   - "The pose's `rs` (1 IC, 2 OOC, 3 Looking for RP, 4 Busy, 5 AFK) is omitted at 0 and dropped by `validPose` when the `rpProfile` switch is off."
   - "Relationships are one-sided; `mutual` is shown only when both rows are public."
+  - "RP7: rpRead answers `rp-none` (as for no profile) to an account the owner blocked, and rpLooking leaves such profiles out (tools/rpProfileBlock.test.mjs). The inspect window opens on Story with the peer's doll as a portrait (rp/rpPortrait.js)."
 traps:
   - "`/v1/rp/profile/save` reads up to `RP_BODY_BYTES`, set in index.js's body-size ternary; the default 4 KB is too small."
   - "Busy and AFK are not restored on a new session (`rpStatusKept`)."

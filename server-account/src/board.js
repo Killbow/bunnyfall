@@ -36,6 +36,7 @@ function noteView(n, row, env, nowS, { mine = false, mod = false, reports = 0 } 
     id: n.id, from: n.author_name, by: n.author, ...badgeOf(row, env, nowS), subject: maskText(n.subject), body: maskText(n.body),
     button: n.button === 'guild' && !guildOk ? null : (n.button ?? null),
     ...(guildOk ? { guild: { name: n.guild_name, tag: n.guild_tag, heraldry: heraldryOfRow(n.guild_heraldry) } } : {}),
+    ...(n.kind ? { kind: n.kind } : {}), ...(Number.isSafeInteger(n.starts_at) ? { starts: n.starts_at } : {}),   // RP9: a listing
     at: n.at, expiresAt: n.expires_at, mine,
     ...(mod ? { hidden: n.hidden === 1, restored: n.hidden === 2, reports } : mine && n.hidden === 1 ? { hidden: true } : {}),
   };
@@ -99,7 +100,7 @@ function gate(player, env, nowS) {
 }
 
 /** @param {{db: any, rand: (b: Uint8Array) => void, nowS: number}} ctx */
-export async function pinNote({ db, rand, nowS }, author, env, { map, subject, body, days, button, rid, character } = {}) {
+export async function pinNote({ db, rand, nowS }, author, env, { map, subject, body, days, button, kind, starts, rid, character } = {}) {
   const shut = gate(author, env, nowS);
   if (shut) return shut;
   const mapId = Number(map);
@@ -107,7 +108,7 @@ export async function pinNote({ db, rand, nowS }, author, env, { map, subject, b
   if (typeof rid !== 'string' || !BOARD_RID_RE.test(rid)) return { error: 'board-rid' };
   const prior = await db.prepare(`${NOTE_ROW} WHERE n.author = ? AND n.rid = ?`).bind(author.id, rid).first();
   if (prior) return { ok: true, repeat: true, note: noteView(prior, author, env, nowS, { mine: true }) };
-  const words = noteWords({ subject, body, days, button });
+  const words = noteWords({ subject, body, days, button, kind, starts }, nowS);
   if ('error' in words) return words;
   let guildId = null;
   if (words.button === 'guild') {
@@ -122,9 +123,9 @@ export async function pinNote({ db, rand, nowS }, author, env, { map, subject, b
   let r;
   try {
     // The live-note cap is checked inside the INSERT, so two pins racing for the last slot cannot both land.
-    r = await db.prepare(`INSERT INTO board_notes (id, map_id, author, author_name, subject, body, button, guild_id, char_id, at, expires_at, rid)
-      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM board_notes WHERE author = ? AND expires_at > ?) < ?`)
-      .bind(id, mapId, author.id, displayName(author), words.subject, words.body, words.button, guildId, guildId ? character : null, nowS, expires, rid, author.id, nowS, NOTES_LIVE_MAX).run();
+    r = await db.prepare(`INSERT INTO board_notes (id, map_id, author, author_name, subject, body, button, guild_id, char_id, at, expires_at, rid, kind, starts_at)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM board_notes WHERE author = ? AND expires_at > ?) < ?`)
+      .bind(id, mapId, author.id, displayName(author), words.subject, words.body, words.button, guildId, guildId ? character : null, nowS, expires, rid, words.kind, words.starts, author.id, nowS, NOTES_LIVE_MAX).run();
   } catch (e) {
     // A unique clash means a twin request landed first. Any other error stays a 500, so the client retries.
     if (!/UNIQUE/i.test(String(/** @type {any} */ (e)?.message ?? e))) throw e;

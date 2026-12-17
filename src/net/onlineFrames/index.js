@@ -2,8 +2,8 @@
 // The online session's frame handlers by frame type, looked up by OnlineSession._frame.
 import { welcomeFrame } from './welcome.js';
 import { hostFrame, worldFrame, foesFrame, ownFrame, hitFrame, actFrame, joinFrame, leaveFrame, travFrame, poseFrame, errorFrame } from './roomWorld.js';
-import { tradeFrame, castFrame, cardFrame, pageFrame, duelFrame, drefFrame, wedFrame, wildFrame, wrefFrame } from './peers.js';
-import { arenaFrame, gateFrame, siegeFrame, raidFrame, sevFrame, serpentFrame, wdunFrame, riteFrame, starFrame, efFrame, sdFrame, mnFrame, ktFrame, egFrame, watchFrame, grantFrame, owFrame, parkFrame, parksFrame, parkYeetFrame, caravanFrame, cwFrame } from './cells.js';
+import { tradeFrame, castFrame, cardFrame, pageFrame, duelFrame, coopFrame, drefFrame, wedFrame, wildFrame, wrefFrame } from './peers.js';
+import { arenaFrame, gateFrame, siegeFrame, raidFrame, sevFrame, serpentFrame, wdunFrame, riteFrame, efFrame, sdFrame, mnFrame, ktFrame, egFrame, watchFrame, grantFrame, owFrame, parkFrame, parksFrame, parkYeetFrame, caravanFrame, cwFrame } from './cells.js';
 import { renownFrame, guildFrame } from './standing.js';
 import { chatFrame, chatTypingFrame } from './chat.js';
 import { holdemFrame, iliacFrame, gambitFrame, rollFrame, bardFrame } from './tables.js';
@@ -26,6 +26,7 @@ export const ONLINE_FRAME_HANDLERS = new Map([
   ['card', cardFrame],
   ['page', pageFrame],
   ['duel', duelFrame],
+  ['coop', coopFrame],
   ['dref', drefFrame],
   ['wed', wedFrame],
   ['wild', wildFrame],
@@ -38,7 +39,6 @@ export const ONLINE_FRAME_HANDLERS = new Map([
   ['serpent', serpentFrame],
   ['wdun', wdunFrame],
   ['rite', riteFrame],
-  ['star', starFrame],
   ['ef', efFrame],
   ['bw', bossFrame],
   ['bk', bossFrame],

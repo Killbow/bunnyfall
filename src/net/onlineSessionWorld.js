@@ -82,8 +82,11 @@ import { createStaffTeleportClient } from './staffTeleport.js';
 import { parseSeatCommand, parseSiegeCommand } from './townSeatBook.js';
 import { trustedServerParam } from './trustedServer.js';
 import { storytellerCommand } from '../rp/storyteller/storytellerHost.js';   // BUNNYFALL RP
+import { venueCommand } from '../homes/venueHost.js';   // BUNNYFALL RP: /venues
+import { clueCommand } from '../rp/clues/clueCommand.js';   // BUNNYFALL RP: /clues
 import { CHAT_LANGS, chatLangRoom, isCellRoom, isWorldRoom, relayKnowsLiveEvent, SOCIAL_ROOM } from './wire.js';
 import { setAwarenessSelfId } from '../combat/foeAwareness.js';
+import { ownGroundPose } from '../rp/groundPoseHost.js';   // RP5: sitting on the ground and kneeling
 
 const dmBanner = createDmBanner();
 
@@ -253,7 +256,6 @@ export function createOnlineSessionWorld(shared) {
     shared.online.onSerpent = (w) => { if (w?.k === 'bd') shared.serpentHost?.wrecked?.(w); else shared.serpentLink?.word(w); };
     shared.online.onRaid = (f, room) => raidRelayWord(f, room);
     shared.online.onRite = (w) => shared.riteHost?.onBroken(w);
-    shared.online.onStar = (w) => shared.starfall?.onStar(w);
     shared.online.onGrant = (g) => grants.answer(g);
     shared.online.onWatch = (r) => { seatBook?.keepWatch(r); motherlodeBook?.watch(r); townEcon.keepWatch(r); };
     if (seatBook) {
@@ -376,7 +378,7 @@ export function createOnlineSessionWorld(shared) {
       if (tab.room === SOCIAL_ROOM) link.onGate = (g) => shared.gateLink?.word(g);
       if (tab.room === SOCIAL_ROOM) link.onEg = (w, room) => shared.egClient?.word(w, room);
       if (tab.room === SOCIAL_ROOM) link.onSerpent = (w) => shared.serpentLink?.word(w);
-      if (tab.room === SOCIAL_ROOM) { link.onRite = (w) => shared.riteHost?.onBroken(w); link.onStar = (w) => shared.starfall?.onStar(w); }
+      if (tab.room === SOCIAL_ROOM) { link.onRite = (w) => shared.riteHost?.onBroken(w); }
       if (tab.room === SOCIAL_ROOM) link.onSd = (w) => shared.sdHost?.heard(w);
       if (tab.room === SOCIAL_ROOM) link.onKetch = (w) => shared.ketch?.word(w);
       if (tab.room === SOCIAL_ROOM) link.onSdReceipt = (r, room) => { shared.sdClaims?.add(r); shared.sdSpoilsReceipt(r, room); };
@@ -418,6 +420,7 @@ export function createOnlineSessionWorld(shared) {
         if (rpCommand(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
         if (shared.written?.command(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;   // WRITTEN WORLD
         if (storytellerCommand(text, (line) => shared.chatLog.push(tabId, { text: line, system: true }))) return true;
+        if (venueCommand(text) || clueCommand(text)) return true;
         if (shared.staffHost?.claims(tabId)) return shared.staffHost.send(tabId, text);
         { const arg = breachCommandOf(text); if (arg != null) { if (!shared.egClient) shared.chatLog.push(tabId, { text: 'Connect and sign in to use Elite Breaches.', system: true }); else shared.egClient.command(arg); return true; } }
         if (/^\/unstuck(\s+cancel)?$/i.test(text.trim())) {
@@ -566,7 +569,7 @@ export function createOnlineSessionWorld(shared) {
         if (cmd.kind === 'rp') return chatSend(tabId, cmd.text, tabId, opts);
         if (cmd.kind === 'find') { shared.findTab = tabId; const hub = shared.chatLinks?.get('world'); if (!hub?.sendFind(cmd.q)) note(hub?.welcomed && !hub.findOk ? FIND_RELAY_TEXT : FIND_OFFLINE_TEXT); return 'read'; }
         if (cmd.kind === 'me') return chatSend(tabId, cmd.text, tabId, { ...opts, me: true });
-        if (cmd.kind === 'emote') return chatSend('local', cmd.text, tabId, { ...opts, me: true });
+        if (cmd.kind === 'emote') { const sent = chatSend('local', cmd.text, tabId, { ...opts, me: true }); if (sent) ownGroundPose.fromEmote(cmd.verb); return sent; }   // RP5: /sit and /kneel pose the body
         if (cmd.kind === 'unknown') { note(unknownCommandText(cmd.name)); return false; }
         if (cmd.kind === 'empty') { note(emptyCommandText(cmd.name)); return false; }
         if (cmd.kind === 'host') { note(hostMisuseText(cmd.name)); return false; }

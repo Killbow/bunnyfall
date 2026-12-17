@@ -12,12 +12,12 @@ import { ketchVoyageAt } from '../net/ketch/ketchLaw.js';
 import { t } from '../ui/textManager.js';
 import { contentOn } from '../mods/contentOff.js';
 
-const OFF_KINDS = Object.freeze({ gate: 'dagonBreaches', serpent: 'seaSerpent', super: 'abyssDungeons', ketch: 'skyKetch', star: 'witchesFestival', eg: 'eliteBreach', engine: 'engineFall' });
+const OFF_KINDS = Object.freeze({ gate: 'dagonBreaches', serpent: 'seaSerpent', super: 'abyssDungeons', ketch: 'skyKetch', eg: 'eliteBreach', engine: 'engineFall' });
 
 const DAY_MS = 86_400_000;
 
 export const TIMER_GROUPS = Object.freeze([
-  Object.freeze({ id: 'world', kinds: Object.freeze(['gate', 'serpent', 'super', 'star', 'engine', 'ketch']) }),
+  Object.freeze({ id: 'world', kinds: Object.freeze(['gate', 'serpent', 'super', 'engine', 'ketch']) }),
   Object.freeze({ id: 'spire', kinds: Object.freeze(['elite']) }),
   Object.freeze({ id: 'raids', kinds: Object.freeze(['raid']) }),
   Object.freeze({ id: 'seats', kinds: Object.freeze(['seat', 'battle']) }),
@@ -90,7 +90,6 @@ export function eventTimerRows(src) {
   else if (sdNow === 'fell') { live(`sd:${sdRec.s}`, 'super', `${sdName} collapses`, sdRec.fellAt + SD_COLLAPSE_MS, sdWhere, 'Its Hour is broken. It collapses when this runs out'); rows[rows.length - 1].shut = true; }
   else if (sdNow === 'gone' && Number.isFinite(sdRec?.next) && sdRec.next > now) coming(`sd:${(sdRec.s ?? 0) + 1}`, 'super', 'An Abyss Dungeon rises', sdRec.next, null, 'Not before this. Watch the Bay for its brass omen');
 
-  for (const r of src?.stars ?? []) if (r?.kind === 'star' && !switchedOff('star') && typeof r.id === 'string' && Number.isFinite(r.at)) rows.push(r);
   // BUNNYFALL (2026-12-02, engine fall): the host's rows (systems/engineFall/engineFallClient.js engineTimerRows)
   for (const r of src?.engine ?? []) if (r?.kind === 'engine' && !switchedOff('engine') && typeof r.id === 'string' && Number.isFinite(r.at)) rows.push(r);
 

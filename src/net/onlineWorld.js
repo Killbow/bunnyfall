@@ -62,9 +62,11 @@ import { createEmoteWheel } from '../ui/emoteWheel.js';
 import { createTouchFx } from '../scenes/touchFx.js';
 import { getBazaarGothwayHost } from '../scenes/bazaarBetwixtRoom.js';
 import { emoteText } from './chatCommands.js';
+import { ownGroundPose } from '../rp/groundPoseHost.js';
+import { portraitNode } from '../rp/rpPortrait.js';   // RP7: the inspect window's portrait   // RP5: sitting on the ground and kneeling
 import { createHeartbeat, whileLive } from './heartbeat.js';
 import { createPageWindow, pageView } from '../ui/pageWindow.js';
-import { createProfileWindow, profileView } from '../ui/profileWindow.js';
+import { createProfileWindow, profileView, setProfilePortrait } from '../ui/profileWindow.js';
 import {
   createRenownTracker, renownAnswer, renownFoeLevel, renownReportSoon, setRenownKillHandler,
 } from './renownTracker.js';
@@ -185,6 +187,13 @@ import { worldPlaqueOn } from '../ui/worldPlaque.js';
 import { timeScale as worldTimeScale } from '../world/timeScale.js';
 import { worldViewportRect } from '../ui/hudLarge.js';
 import { YesNoBoxWindow } from '../ui/yesNoBox.js';
+import { createCoopThrow } from './coopThrowHost.js';
+import { playCoopSound } from '../audio/coopSounds.js';
+import { setCrosshairCoop } from '../ui/hudCrosshair.js';
+import { stanceBits } from '../combat/coopStance.js';
+import { setCoverSource } from '../combat/shieldCover.js';
+import { guardState } from '../combat/shieldGuard.js';
+import { heldShield } from '../combat/meleeRework.js';
 
 /** @param {any} shared */
 export function createOnlineWorld(shared) {
@@ -677,6 +686,7 @@ export function createOnlineWorld(shared) {
     peerAct = (act) => {
       if (act.k === 'emote.wheel') { emoteWheel?.show({ peerId: act.peer, name: peerName(act.peer) ?? 'Someone' }); return; }
       if (act.k === 'page.read') { readPage(act.peer); return; }
+      if (act.k === 'coop.throw') { coopThrow().throwAt(act.peer); return; }
       if (act.k === 'profile.inspect') { inspectPeer(act.peer); return; }
       if (act.k === 'duel.accept') { const r = shared.duelMgr.accept(act.peer); if (!r.ok) tradeSay(r.why === 'try again' ? TRY_AGAIN_TEXT : `You cannot accept: ${r.why}.`); return; }
       if (act.k === 'duel.decline') { shared.duelMgr.decline(act.peer); return; }
@@ -712,6 +722,7 @@ export function createOnlineWorld(shared) {
         chatSend('local', emoteText(verb, who) ?? '', 'local', { me: true });
       },
     });
+    setProfilePortrait((peerId, doc) => portraitNode(doc, shared.online?.peers?.get?.(peerId)?.look ?? null, (look) => shared.remotePlayers?.portrait(look) ?? Promise.resolve(null)));   // RP7
     shared.profileWin = createProfileWindow({
       doc: document, win: globalThis,
       canOpen: socialMenuCanOpen,
@@ -737,6 +748,27 @@ export function createOnlineWorld(shared) {
       onClose: () => surfaceClose('page'),
       onKeep: (peerId, view) => keepPage(peerId, view),
     });
+  };
+  // C4 co-op throw (net/coopThrowHost.js): made on first use. Each frame hands the live session's coop frames to it
+  // (a reconnect makes a new session), so no other module needs to know about it.
+  let _coopThrow = null, _coverSet = false;
+  const coopThrow = () => (_coopThrow ??= createCoopThrow({
+    send: (d) => shared.online?.sendCoop?.(d) === true, isPartyMate, motor: player, yaw: () => cam.yaw,
+    peerFeet: (id) => peersNear()?.find((p) => p.id === id)?.feet ?? null, name: (id) => peerName(id) ?? 'Someone',
+    say: (l) => townTalk.say(l), sound: (kind) => playCoopSound(kind), now: () => performance.now() / 1000,
+    mates: () => (peersNear() ?? []).filter((p) => isPartyMate(p.id)), entity: playerEntity,
+  }));
+  const coopStanceBits = () => stanceBits({ crouching: !!player.crouching, guardUp: guardState().up, shield: heldShield(playerEntity)?.templateIndex ?? null });
+  const coopFrame = () => {
+    const s = shared.online;
+    if (s && !s.onCoop) s.onCoop = (id, d) => { coopThrow().receive(id, d); };
+    // C3: the jump asks the springboard first (motor.js multiplies its jumpBoost into the launch); wrapped once
+    if (!player._coopJump) { const base = player.jumpBoost; player.jumpBoost = () => (base ? base() : 1) * (shared.online ? coopThrow().springBoost() : 1); player._coopJump = true; }
+    // C2: party mates' shields cover me; a covered blow goes to its holder
+    if (!_coverSet) { _coverSet = true; setCoverSource(() => (shared.online ? coopThrow().mates() : []), (id, dmg) => coopThrow().covered(id, dmg)); }
+    _coopThrow?.frame();
+    // The reticle's co-op marks (hudCrosshair.js): only while online with a party
+    setCrosshairCoop(s ? coopThrow().marks(guardState().up) : null);
   };
   let _noAccountSaid = false;
   const socialMenuCanOpen = () => !gamePaused() && !(townTalk.hudCovered || (shared.modes?.hudCovered ?? false));
@@ -764,7 +796,7 @@ export function createOnlineWorld(shared) {
       default: return tradeNear(peerId) ? { canTrade: true } : far;
     }
   };
-  const peerActsFor = (peerId) => ({ ...shared.social.actionsFor(peerId), ...tradeActionsFor(peerId), canInspect: true, canReadPage: !!pageOffers.get(peerId), canEmote: !!emoteWheel, ...duelActionsFor(peerId) });
+  const peerActsFor = (peerId) => ({ ...shared.social.actionsFor(peerId), ...tradeActionsFor(peerId), canInspect: true, canReadPage: !!pageOffers.get(peerId), canEmote: !!emoteWheel, ...duelActionsFor(peerId), ...coopThrow().actionsFor(peerId) });
   const tradeFrame = () => {
     const s = shared.tradeMgr.session;
     if (s && (!shared.online || !shared.online.reachesPeer(s.peer))) shared.tradeMgr.peerGone(s.peer, 'left');
@@ -1300,7 +1332,7 @@ export function createOnlineWorld(shared) {
       if (!shared.online.visible(p, undefined, true)) continue;
       const h = shared.peerBodies?.heightOf(p.id) || 0;
       if (h > 0) shared._peerHeights.set(p.id, h);
-      out.push({ id: p.id, feet: shared.onlineToScene(p.shown), height: shared._peerHeights.get(p.id), cv: p.shown?.cv | 0, ...(p.vn ? { vn: true } : {}), ...(p.look?.pa ? { pa: p.look.pa } : {}) });
+      out.push({ id: p.id, feet: shared.onlineToScene(p.shown), height: shared._peerHeights.get(p.id), cv: p.shown?.cv | 0, ...(p.shown?.gd ? { gd: p.shown.gd } : {}), ...(p.vn ? { vn: true } : {}), ...(p.look?.pa ? { pa: p.look.pa } : {}) });
     }
     if (shared._peerHeights.size > shared.online.peers.size) for (const id of [...shared._peerHeights.keys()]) if (!shared.online.peers.has(id)) shared._peerHeights.delete(id);
     return out;
@@ -1649,6 +1681,7 @@ export function createOnlineWorld(shared) {
     renownTracker?.tick();
     rollTracker?.tick();
     peerMenuFrame();
+    coopFrame();
     peerFxFrame();
     nameAsFrame();
     // The relay shut its door on this token (no realm character for the account): go to the Online door.
@@ -1775,6 +1808,7 @@ export function createOnlineWorld(shared) {
       ...rpPoseField(),
       ef: effectVfxBits(playerEntity) || undefined,
       cv: lookConcealBits(playerEntity) || undefined,
+      gd: coopStanceBits() || undefined,   // C2/C3: crouch and the raised shield, for party mates
       hl: waistLanternPoseBit(playerEntity.lightSource),
       lc: hasActiveEffect(playerEntity, 'light') ? 1 : undefined,
       lt: torchPoseByte(playerEntity),
@@ -1782,7 +1816,8 @@ export function createOnlineWorld(shared) {
       ...climbPoseOf(player),
       ...shared.peerConjured.out(),
     };
-    if (seated) arm.st = seated.st;
+    if (seated) { arm.st = seated.st; ownGroundPose.stand(); }   // RP5: a chair ends a ground pose
+    else if (ownGroundPose.step({ pos: player.pos, an: arm.an, cn: arm.cn, ar: arm.ar, hp: playerEntity.health, room: key, riding, climbing: !!arm.cl })) Object.assign(arm, ownGroundPose.poseField());   // RP5
     shared.staffCommands?.tick(Date.now(), (line) => chatNotice(line));
     shared.staffDock?.frame();
     if (shared.staffFollow.frame()) key = null;

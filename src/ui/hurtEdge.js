@@ -5,10 +5,12 @@
 // drawHud (ui/hud.js) steps them once a frame and hides them under any window.
 import { audio } from '../audio/audio.js';
 import { enhancedSoundsOn } from '../audio/enhancedSounds.js';
+import { flashScale, motionHeld } from './screenFlashes.js';
+import { LOW_HEALTH_SHARE } from './hudFlicker.js';
 
 export const HURT_EDGE = Object.freeze({
   FLASH_S: 0.75, FLASH_ALPHA: 0.85,
-  LOW_SHARE: 0.3, LOW_ALPHA: 0.9,
+  LOW_SHARE: LOW_HEALTH_SHARE, LOW_ALPHA: 0.9,
   /** Beats a minute at LOW_SHARE and near death. */
   BPM_LOW: 64, BPM_DEATH: 118,
   BEAT_LEVEL: 0.34,
@@ -96,8 +98,7 @@ export function hurtEdgeFrame(cur, dt, shown) {
   if (!el) return;
   if (!on || !shown) { el.root.style.display = 'none'; _beatClock = 0; return; }
   el.root.style.display = '';
-  const age = nowS() - _flashAt;
-  const flash = age >= 0 && age < HURT_EDGE.FLASH_S ? (1 - age / HURT_EDGE.FLASH_S) ** 1.6 * HURT_EDGE.FLASH_ALPHA * (0.45 + 0.55 * _flashK) : 0;
+  const flash = edgeFlashOpacity(nowS() - _flashAt, _flashK, flashScale());
   el.edge.style.opacity = flash > 0.005 ? flash.toFixed(3) : '0';
   _lowK = lowHealthK(cur?.health, cur?.maxHealth);
   if (!(_lowK > 0)) { el.low.style.opacity = '0'; _beatClock = 0; return; }
@@ -105,8 +106,18 @@ export function hurtEdgeFrame(cur, dt, shown) {
   const before = _beatClock;
   _beatClock += (dt > 0 ? dt : 0) * bpm / 60;
   if (dt > 0 && Math.floor(_beatClock) !== Math.floor(before)) beatSound(_lowK);
-  const pulse = beatPulse(_beatClock - Math.floor(_beatClock));
-  el.low.style.opacity = (HURT_EDGE.LOW_ALPHA * (0.35 + 0.65 * _lowK) * (0.55 + 0.45 * pulse)).toFixed(3);
+  el.low.style.opacity = lowLayerOpacity(_lowK, beatPulse(_beatClock - Math.floor(_beatClock)), motionHeld()).toFixed(3);
+}
+
+/** The blow's edge `age` seconds after it, at strength k, times the Screen flashes scale. */
+export function edgeFlashOpacity(age, k, scale = 1) {
+  if (!(age >= 0 && age < HURT_EDGE.FLASH_S)) return 0;
+  return (1 - age / HURT_EDGE.FLASH_S) ** 1.6 * HURT_EDGE.FLASH_ALPHA * (0.45 + 0.55 * k) * scale;
+}
+
+/** The low-health layer; with motion held (Reduced motion) it stays at the beat's mean instead of pulsing. */
+export function lowLayerOpacity(lowK, pulse, held = false) {
+  return HURT_EDGE.LOW_ALPHA * (0.35 + 0.65 * lowK) * (held ? 0.7 : 0.55 + 0.45 * pulse);
 }
 
 export const hurtEdgeState = () => ({ flashBearing: _flashBearing, lowK: _lowK, beat: _beatClock });

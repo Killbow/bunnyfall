@@ -48,7 +48,7 @@ export const PREF_DEFAULTS = Object.freeze({
   spellVisualsThirdPerson: 1,
   aurasFirstPerson: 1,
   aurasThirdPerson: 1,
-  dangerPalette: 'standard', telegraphFill: 1, reducedMotion: false,
+  dangerPalette: 'standard', telegraphFill: 1, reducedMotion: false, screenFlashes: 'full',
   peerMenuKey: null, peerMenuPad: null,
   onlineServer: '',
   chatHidden: false,
@@ -105,7 +105,6 @@ export const PREF_DEFAULTS = Object.freeze({
   proceduralSky: true,
   ...FEATURE_PREF_DEFAULTS,
   pdeFillGaps: true, weeberfallDibellan: false,
-  textScale: 0,
   category: 'game',
   open: {},
 });

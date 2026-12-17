@@ -10,8 +10,8 @@
 //   - no sheet still writes a tone tools/uiTokenize.mjs can move onto a token;
 //   - every var(--ui-*) names something that exists; every kit role is in the frame's role table.
 // Counts, which may fall and may not rise (tools/uiCheck.baseline.json): literal colours in the old sheets (inline
-// style.cssText and setAttribute('style') strings included), style
-// elements made by hand, the pre-token colour names, z-index written as a number, rounded corners, and the
+// style.cssText and setAttribute('style') strings included), style elements made by hand, the pre-token colour
+// names, z-index written as a number, Escape listeners outside the close stack, rounded corners, and the
 // selectors listed by hand in the frame's role table.
 
 import fs from 'node:fs';
@@ -128,6 +128,10 @@ const COUNTS = {
   rawZIndex: { what: 'z-index written as a number', skip: [/^src\/ui\/kit\/layers\.js$/], of: (css) => (css.match(/z-index\s*:\s*-?\d+/g) ?? []).length },
   // The look-ahead stands after the colon's spaces, so `border-radius: var(--ui-radius)` reads as the token it is.
   roundCorners: { what: 'rounded corners', of: (css) => (css.match(/border-radius\s*:(?!\s*(?:0\b|0px|var\(--ui-radius|var\(--r\)|inherit))[^;}]+/g) ?? []).length },
+  // U4: capture key listeners in files that read Escape decide it for themselves; the close stack decides it for
+  // kit layers (ui/kit/layerStack.js), so windows move onto it and this count only falls.
+  escapeListeners: { what: 'capture keydown listeners in files that read Escape (move the window onto the close stack)', raw: true,
+    of: (text) => (/['"]Escape['"]|overlayAction\(/.test(text) ? (text.match(/addEventListener\(\s*['"]keydown['"][^;\n]*?,\s*(?:true|\{\s*capture:\s*true)/g) ?? []).length : 0) },
 };
 
 const now = {};

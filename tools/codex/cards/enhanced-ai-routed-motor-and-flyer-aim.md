@@ -25,6 +25,7 @@ related:
 invariants:
   - "A waypoint counts as reached within WP_REACH = 0.45 m. Intermediate corners are projected out to stopDistance + PROJECT_MARGIN (0.05) so the enemy does not stop at a corner."
   - "Waypoints set x and z only. The enemy keeps its own y, so flyers do not stall on waypoint height."
+  - "In sight, a routed enemy's destination is the predicted target, not the next corner, inside stopDistance or whenever it has a ranged attack (a bow, or magicka to cast), as the classic `_getDestination` does; the ranged branch turns toward the destination and the shot and cast gates (`SPELL_YAW_DEG`) ask for the target (tools/rangedFacing.test.mjs)."
   - "The routed final leg aims y through EnemyAI._aimY(predictedFeetY) (src/characters/enemyMotor.js:1366), the same height classic destination targeting uses (AUDIT 62 F1)."
   - "_stuckWatch runs _fallCheck along its heading before nudging, and moves feet only through collider.move."
   - "The stuck nudge probes `_fallCheck` with `obstacleDetected`, `foundUpwardSlope`, and `foundDoor` cleared, because `_fallCheck` (`src/characters/enemyMotor.js`) reports no fall while any of them is set. It restores all three afterward."

@@ -22,6 +22,11 @@ export const NOTE_BUTTON_LABEL = Object.freeze({
   party: 'Ask to join the party', guild: 'Ask to join the guild', duel: 'Challenge to a duel', commission: 'Commission a piece',
 });
 
+// RP9: a note may be a listing with a category and a start time, which must fall within the note's own life.
+export const NOTE_KINDS = Object.freeze(['adventure', 'event']);
+export const NOTE_KIND_LABEL = Object.freeze({ adventure: 'Adventure', event: 'Event' });
+export const NOTE_START_LEAD_S = 60;
+
 export const BOARD_SWITCH = Object.freeze(['off', 'dev', 'on']);
 export const boardSwitchOf = (v) => (BOARD_SWITCH.includes(v) ? v : 'off');
 
@@ -30,15 +35,35 @@ export const NOTE_ID_RE = /^[A-Za-z0-9_-]{16,40}$/;
 export const BOARD_RID_RE = /^[A-Za-z0-9_-]{8,40}$/;
 
 /**
- * @param {{ subject?: unknown, body?: unknown, days?: unknown, button?: unknown }} note
- * @returns {{ subject: string, body: string, days: number, button: string|null } | { error: string }}
+ * `kind` and `starts` (unix seconds) are optional; a start needs `nowS`, comes at least NOTE_START_LEAD_S ahead and
+ * no later than the note's expiry, so a listing is on the board until it starts.
+ * @param {{ subject?: unknown, body?: unknown, days?: unknown, button?: unknown, kind?: unknown, starts?: unknown }} note
+ * @param {number} [nowS]
+ * @returns {{ subject: string, body: string, days: number, button: string|null, kind: string|null, starts: number|null } | { error: string }}
  */
-export function noteWords({ subject, body, days, button } = {}) {
+export function noteWords({ subject, body, days, button, kind, starts } = {}, nowS = NaN) {
   const words = letterWords({ subject, body });
   if ('error' in words) return words;
   if (!NOTE_DAYS.includes(/** @type {number} */ (days))) return { error: 'bad-note-days' };
   if (button != null && !NOTE_BUTTONS.includes(/** @type {string} */ (button))) return { error: 'bad-note-button' };
-  return { ...words, days: /** @type {number} */ (days), button: /** @type {string|null} */ (button ?? null) };
+  if (kind != null && !NOTE_KINDS.includes(/** @type {string} */ (kind))) return { error: 'bad-note-kind' };
+  if (starts != null) {
+    const s = /** @type {number} */ (starts);
+    if (!Number.isSafeInteger(s) || !Number.isFinite(nowS)) return { error: 'bad-note-start' };
+    if (s < nowS + NOTE_START_LEAD_S || s > nowS + /** @type {number} */ (days) * NOTE_DAY_S) return { error: 'bad-note-start' };
+  }
+  return { ...words, days: /** @type {number} */ (days), button: /** @type {string|null} */ (button ?? null), kind: /** @type {string|null} */ (kind ?? null), starts: /** @type {number|null} */ (starts ?? null) };
+}
+
+/** RP9: how long until a listing starts, `{ unit: 'started'|'min'|'h'|'days', n }`; null without a start.
+ *  @param {unknown} starts unix seconds @param {number} nowS */
+export function noteStartsIn(starts, nowS) {
+  if (!Number.isSafeInteger(starts)) return null;
+  const d = /** @type {number} */ (starts) - nowS;
+  if (d <= 0) return { unit: 'started', n: 0 };
+  if (d < 3600) return { unit: 'min', n: Math.max(1, Math.round(d / 60)) };
+  if (d < 2 * NOTE_DAY_S) return { unit: 'h', n: Math.round(d / 3600) };
+  return { unit: 'days', n: Math.round(d / NOTE_DAY_S) };
 }
 
 /**

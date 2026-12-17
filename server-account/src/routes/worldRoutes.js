@@ -124,7 +124,7 @@ export async function worldRoutes({ request, env, nowS, origin, path, ctx, body,
 
   if (path === '/v1/territories') {
     if (request.method !== 'POST') return no('method', 405, origin);
-    return json(await territoriesRead(ctx), 200, origin);
+    return json(await territoriesRead(ctx, who?.player ?? null), 200, origin);
   }
   if (path === '/v1/farms' || path === '/v1/farms/buy' || path === '/v1/farms/crop' || path === '/v1/farms/release' || path === '/v1/farms/chore' || path === '/v1/farms/garden' || path === '/v1/farms/market' || path === '/v1/farms/pal') {
     if (request.method !== 'POST') return no('method', 405, origin);
