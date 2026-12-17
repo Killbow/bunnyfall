@@ -131,7 +131,7 @@ text Off (`enhancedHud.js`). This is roadmap R1, which is `ready`, not built; no
 - C4's hazard refusals and the movement-key cancel were not tried live (the Hold has no ledge or water near the
   start, and a 0.15 s window cannot be hit at 5 fps); `tools/coopThrow.test.mjs` and `tools/benchThrow.test.mjs`
   cover them.
-- The F3 parry is driven from the owner's clock rate, not by eye (see section 4).
+- The F3 parry is timed by the joiner's drawing in code, not by a person's eye.
 - Outdoors (the exterior foe pool) was not covered by the probe; everything above ran in Privateer's Hold.
 
 ## 8. Follow-ups from the parent (2026-12-16)
@@ -148,6 +148,10 @@ blow fully wound (`heldUntil`, `blowPhase`) until the owner's landing arrives, a
 that record never comes it lands after as long again. The owner's own drawing and landing already shared one clock.
 `tools/telegraphClock.test.mjs`: two clients' clocks at 16, 140 and 280 ms a frame in each pairing; it failed by up
 to 5.6 times before the fix, and the hold, the drawn phase and the late flash are each mutation-checked.
+Live, two clients: with the fix the probe's F3 times the joiner's raise by the joiner's own drawing (the landing in
+the middle of the 0.2 s window), as a player would. Owner foe clock at 0.33x wall: 4 raises, 3 parries, each held by
+the owner. The run before it, on the fixed build but still raising by the old owner-clock workaround, parried 0 of 7:
+the drawing is now the clock to trust.
 
 **Glint and Danger colors.** `foeGlint` now colours through `blowColorOf` with `dangerOf(getPref)`.
 `tools/glintPalette.test.mjs`: each palette, poise and iron, against the floor mark's colour; six of eight failed
