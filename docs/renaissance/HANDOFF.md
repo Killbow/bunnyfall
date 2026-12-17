@@ -39,6 +39,9 @@ combat (F1, F2, E3-E6, R2, co-op combat).
 | W4 landmark lines (part) | A line per built landmark and natural wonder on the first reach (`landmarkLore.js`), from the spec's descriptions | `tools/landmarkLore.test.mjs` |
 | L5 Starfall retired | `starfallRuns` false, no host, claim answers 410 retired; saves untouched | `tools/starfallRetired.test.mjs` |
 | Design notes | U4, W5, L1, L2 in `work/` | |
+| W3 frame scenes | `?shot&at=<px>,<py>` or `at=landmark:<id>` (`world/worldProbes.js`, probe pages only) travels there after boot; `wilds`, `fort`, `landmark` scenes in `tools/frameProbe.mjs` | `tools/probeStart.test.mjs`; all three scenes measured, baselines in TESTING.md |
+| T3 bench foes | `bench.foe` and `bench.strike` (the real `PlayerWeapon.resolveHit`) | `tools/benchStrike.test.mjs` (reach and view mutations caught) |
+| First-hour probe | Stale expectations fixed: biography leads to stats, 0 gold is valid, Spend for me, the LOOT window's Take all, the 3D World Map and the Overworld ride (then a probe jump). Chromium fallback in it and in frameProbe | Browser: 45 passed, 0 failed, 3 skipped (buying and renting, until the probe drives the enhanced trade and tavern windows) |
 | Docs | README, DIRECTION, AUDIT (baseline and scorecard), ROADMAP, DECISIONS (D-1..D-7 answered), TESTING, six area audits in `work/` | |
 
 ## Active tasks
@@ -46,11 +49,16 @@ combat (F1, F2, E3-E6, R2, co-op combat).
 1. **Test bench (T3).** Done: `tools/lib/bench.mjs` (node, fake clock, scripted input; the real character, motor and
    weapon rig) and `tools/lib/probe.mjs` (shared browser runner; `introOrderProbe` moved onto it and passes). The
    reason and the limits are in TESTING.md. Next: foes and `resolveHit` in the bench.
-2. **First-hour probe** (latest: 23 ok, 7 fail). Chargen passes race, gender and class. Two chargen failures are the
-   probe's own expectations: the name is now taken on the tavern pages, so the flow goes from the biography to stats;
-   and gold comes only from biography answers, as in DFU (only 3 answers in the Mage file give gold), so 0 gold is a
-   valid roll. Still to diagnose: the corpse opens an overlay that is not the container window, and the travel map
-   does not open on the road stage.
+2. **First-hour probe** (2026-12-17: 45 ok, 0 fail, 3 skipped; see the W3/T3 rows). No game bug was found. Every failure was a stale expectation in the probe:
+   - the name is taken on the tavern pages;
+   - 0 gold is a valid roll;
+   - loot opens the enhanced LOOT window;
+   - the travel key opens the 3D World Map, and Begin journey starts the real-time Overworld ride;
+   - the map is refused with enemies near ("You cannot travel with enemies nearby: a Thief ...");
+   - a shop's quality text holds the door until it is dismissed;
+   - the enhanced trade and tavern windows are DOM windows.
+   Still to do: drive the enhanced trade window (a purchase) and the enhanced tavern menu (renting a room). Both
+   stages skip with that reason today.
 3. **Storyforge 0.1 done**: SF1 (project capabilities), SF2 (narrative run over `poiDmCore`: scene, run, campaign
    and character scopes, read-only world bindings, reward actions refused, fan-out budget of 64 events and a queue of
    32; without the budget one self-doubling event ran 131071 events in one fire) and SF3 (adventure room keys). Next
@@ -109,7 +117,6 @@ combat (F1, F2, E3-E6, R2, co-op combat).
      - Build the four design notes; the numbers in L1 and L2 are for the owner to tune.
      - L5 follow-up: move the Starfall pieces Engine Fall still imports (`starfallPass`, `starModel`, `starfallHost` floor constants, `starSounds`) into Engine Fall and delete the rest.
      - R4: status tips by touch and pad.
-   - First-hour probe: not touched this session. Its two stale chargen expectations, the loot overlay and the travel map remain.
 
 1. D-9 real bard tips: done (`tavernTips.js`, migration 0266, `tipPay.js`, mailbox gold; `tools/tavernTips.test.mjs`).
    Needs an account-service deploy (the migration runs on start) and a site deploy together; not yet tried with two
@@ -119,7 +126,7 @@ combat (F1, F2, E3-E6, R2, co-op combat).
    RP2 done: `mayReach` in `src/net/reachLaw.js` (block, per-kind choice, Busy/AFK hold), desk in `reachHost.js`
    owned by `chatSafetyHost.js`, wired into `_directedIn` asks, `social.js`, contests and touch effects; settings card in
    the Roleplay tab; `tools/reach.test.mjs` (11 mutations caught). Not yet tried with two live clients.
-3. First-hour probe: fix its two stale chargen expectations; diagnose the loot overlay and the travel map.
+3. First-hour probe: drive the enhanced trade window and tavern menu (a purchase, a rented room).
 4. Storyforge 0.2: lift the POI condition and action validators to exports (`work/SF-NARRATIVE.md` 4.5), then SF4 audit rows.
 5. Continue the ready gameplay items (T1, T2, U2, W2, R3, E3, E5, F1, F2, L3, L5).
 6. E1, F4, E2 and F3 are done on the branch: a pull request and merge need the owner's go-ahead. Worth a look with

@@ -130,5 +130,9 @@ export function createWorldProbes(shared) {
     return true;
   };
 
+  // A probe's jump to a map pixel (tools/firstHourProbe.mjs, after it has seen a journey set out, which a player rides in
+  // real time). Only on ?shot pages.
+  if (params.has('shot')) globalThis.__probeTravel = async (x, y) => { await _teleportToPixel(x | 0, y | 0, null, { grounded: true }); return true; };
+
   return { _tactDoorSpots, probeArrive, rideOut, seaTest, shiftedDoor, spawnOutsideHold, testEntry, testPreset };
 }
