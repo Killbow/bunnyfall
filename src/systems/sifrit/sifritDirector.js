@@ -88,6 +88,7 @@ export function createSifritDirector(deps) {
   let later = [];
   let step = 0, nextAt = /** @type {number | null} */ (null), ironDone = false, lastT = 0, calledAt = -Infinity, themeOn = false, home = /** @type {number[] | null} */ (null);
   let seed = /** @type {number | null} */ (null), played = -1;   // E4: the fight's seed, and how far it has played (stepOrder)
+  let onShared = false;   // E4: the fight's clock is the relay's shared one
   let playedAt = 0, playedHurt = false, playedN = -1, playedOwn = false;   // E4: the last step played: its start, pace, number, and whether this copy chose it
   /** Steps in the order they play: Twisted Iron takes the number of the step it comes before. */
   const stepOrder = (/** @type {number} */ n, /** @type {boolean} */ iron) => n * 2 + (iron ? 0 : 1);
@@ -163,9 +164,12 @@ export function createSifritDirector(deps) {
         if (boss.entity.bossBudget) boss.entity.bossBudget.n = n;   // R4.4: the players her health is sized for (bossBudgetTake)
       }
       boss.entity.sifritStill = true;   // in her court she holds her ground (enemyMotor.js reads it): the script is the fight
-      const t = now(), y = boss.ai.feet[1], hurt = (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.5;
-      const shared = deps.sharedNow?.() ?? null, beat = boss.entity.sifritBeat;
-      const follow = led && shared != null && !!beat && beat.heard != null && t - beat.heard <= BEAT_FRESH_S;
+      // Online her fight runs on the relay's shared clock, the same for the whole court (it does not stop for one player's
+      // window); offline on the foes' own clock, as before. A change of clock begins the fight afresh.
+      const shared = deps.sharedNow?.() ?? null, local = now(), beat = boss.entity.sifritBeat;
+      if ((shared != null) !== onShared) { if (nextAt != null) clear(); onShared = shared != null; }
+      const t = onShared ? /** @type {number} */ (shared) / 1000 : local, y = boss.ai.feet[1], hurt = (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.5;
+      const follow = led && shared != null && !!beat && beat.heard != null && local - beat.heard <= BEAT_FRESH_S;
       if (!boss.ai.target && !boss.ai.inSight && nextAt == null && !follow) return;   // a follower's copy sees nobody: the owner's beat starts it
       // A follower that has heard no beat yet gives the owner time to begin the fight before playing its own copy (an older owner).
       if (nextAt == null || (follow && !themeOn)) { nextAt ??= t + (led && shared != null && !follow ? BEAT_FIRST_WAIT_S : 2); deps.sound?.('start'); if (!themeOn) { themeOn = true; deps.theme?.(true); } }   // her fight begins: the start sound, and her theme
@@ -195,7 +199,7 @@ export function createSifritDirector(deps) {
         play(n, gate, hurt, start, t, boss, me, y); playedOwn = !!led;
       }
       for (const l of live) {
-        if (!l.shown && t >= l.show) { l.shown = true; if (!l.z.hidden) setLiveBlow(l.z, zoneBlow(l.z, l.y, l.show, l.land)); for (const [kind, at, o] of zoneTell(l.z, l.y, boss.ai.feet)) sifritFxSpawn(/** @type {any} */ (kind), at, o); }
+        if (!l.shown && t >= l.show) { l.shown = true; if (!l.z.hidden) setLiveBlow(l.z, zoneBlow(l.z, l.y, l.show + local - t, l.land + local - t)); for (const [kind, at, o] of zoneTell(l.z, l.y, boss.ai.feet)) sifritFxSpawn(/** @type {any} */ (kind), at, o); }   // drawn on the foes' clock
         if (!l.done && t >= l.land) {
           l.done = true; l.judged = true;
           const inside = inZone(l.z, me[0], me[2]);
@@ -210,7 +214,8 @@ export function createSifritDirector(deps) {
     },
     clear,
     zones: () => live.map((l) => l.z),
-    /** The zones in play with their landing (local seconds) and whether they were judged here; for tests and probes. */
-    timeline: () => live.map((l) => ({ id: l.z.id, shape: l.z.shape, at: [...l.z.at], yaw: l.z.yaw ?? null, land: l.land, skipped: l.shown && l.done && !l.judged })),
+    /** The zones in play with their landing (the fight's clock; `landMs` on the shared clock online) and whether they were
+     *  judged here; for tests and probes. */
+    timeline: () => live.map((l) => ({ id: l.z.id, shape: l.z.shape, at: [...l.z.at], yaw: l.z.yaw ?? null, land: l.land, landMs: onShared ? Math.round(l.land * 1000) : null, skipped: l.shown && l.done && !l.judged })),
   };
 }

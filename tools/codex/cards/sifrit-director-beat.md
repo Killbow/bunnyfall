@@ -22,6 +22,7 @@ invariants:
   - "A step always starts at its due time, on the owner too (after a stall what fell meanwhile shows as past), so a follower can predict it: it waits `BEAT_GRACE_S` for the owner's beat, then plays the step from its own copy; a step it chose that the owner's beat contradicts (start, pace or Twisted Iron) is withdrawn where not yet landed and replaced. With no beat heard it waits `BEAT_FIRST_WAIT_S`."
   - "\"The owner\" is the client the host says runs her copy (`runByAnother`, the dungeon's `isPuppetFoe`): in her court she is a layout or own-lane foe with no `puppet` mark. `validFoeRecord` keeps `sd`."
 traps:
+  - "Online the director runs on the relay's shared clock (`sharedNow`), not `tacticsNow`: the foes' clock advances by clamped frame steps and stops under a window, so it cannot be mapped onto the court's time. Zones are drawn on the foes' clock by the offset at the moment they show; offline nothing changed (her script still pauses under a window)."
   - "Zones aimed at a player are placed from each client's view of that player, so they can differ by a pose's lag; the mechanic, its cardinals, its target and its start agree."
   - "The relay passes `sd` untouched (foe records are filtered only by stat bounds), and older clients ignore it."
 dfu: []

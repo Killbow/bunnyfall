@@ -12,7 +12,7 @@ import { validFoeRecord } from '../src/net/wire.js';
 const DT = 0.05;
 const SHARED0 = BEAT_T_MOD - 30000;   // the shared clock wraps on the wire during the fight
 
-function client({ id, feet, owner, epoch, party, synced = true, roll = 0.3125, sees = false }) {
+function client({ id, feet, owner, epoch, party, synced = true, roll = 0.3125, sees = false, hold = null }) {
   let t = epoch;
   const entity = { sifrit: true, health: 1000, maxHealth: 1000 };
   // As in her court: both copies are the layout's (no `puppet` mark); the host says which one another client runs, and
@@ -25,26 +25,27 @@ function client({ id, feet, owner, epoch, party, synced = true, roll = 0.3125, s
   const sharedNow = () => shared;
   return {
     id, boss, entity, hurts, seen, withdrawn, d,
-    // One frame at shared time `s` (ms): this client's local clock is the shared one shifted by its own epoch.
+    // One frame at shared time `s` (ms): this client's local (foes') clock is the shared one shifted by its own epoch,
+    // and stands still while a window holds its foes.
     frame(s) {
-      shared = s; t = epoch + (s - SHARED0) / 1000;
+      const dt = (s - shared) / 1000;
+      if (!(hold && s >= SHARED0 + hold[0] * 1000 && s < SHARED0 + hold[1] * 1000)) t += dt;
+      shared = s;
       d.frame('court');
       const now = new Set();
-      for (const z of d.timeline()) now.add(`${z.id}@${Math.round((z.land - epoch) * 1000 + SHARED0)}`);
-      for (const [k, z] of seen) if (!now.has(k) && z.land > t) { seen.delete(k); withdrawn.n++; }   // withdrawn before it landed
-      for (const z of d.timeline()) {
-        const k = `${z.id}@${Math.round((z.land - epoch) * 1000 + SHARED0)}`;
-        if (!seen.has(k)) seen.set(k, { ...z, landShared: (z.land - epoch) * 1000 + SHARED0 });
-      }
+      const msOf = (z) => (z.landMs ?? Math.round((z.land - epoch) * 1000 + SHARED0));
+      for (const z of d.timeline()) now.add(`${z.id}@${msOf(z)}`);
+      for (const [k, z] of seen) if (!now.has(k) && z.landShared > s) { seen.delete(k); withdrawn.n++; }   // withdrawn before it landed
+      for (const z of d.timeline()) { const k = `${z.id}@${msOf(z)}`; if (!seen.has(k)) seen.set(k, { ...z, landShared: msOf(z) }); }
     },
     local: () => t,
   };
 }
 
-function court({ seconds = 140, lagMs = 120, synced = true, joinAt = 0, stopAt = Infinity, bFeet = [-5, 0, 4], healthLagMs = 0, hitch = null, bSees = false } = {}) {
+function court({ seconds = 140, lagMs = 120, synced = true, joinAt = 0, stopAt = Infinity, bFeet = [-5, 0, 4], healthLagMs = 0, hitch = null, bSees = false, bHold = null } = {}) {
   resetBlows();
   const A = client({ id: 'pa', feet: [6, 0, 1], owner: true, epoch: 1000, party: () => [{ id: 'pb', feet: B.feetNow }], synced });
-  const B = client({ id: 'pb', feet: bFeet, owner: false, epoch: 37.5, party: () => [{ id: 'pa', feet: [6, 0, 1] }], synced, roll: 0.75, sees: bSees });
+  const B = client({ id: 'pb', feet: bFeet, owner: false, epoch: 37.5, party: () => [{ id: 'pa', feet: [6, 0, 1] }], synced, roll: 0.75, sees: bSees, hold: bHold });
   B.feetNow = bFeet;
   A.boss.entity.maxHealth = B.boss.entity.maxHealth = 1000;
   const wire = [];
@@ -167,4 +168,24 @@ test('after the owner\'s Twisted Iron, a follower carrying on alone never plays 
   assert.ok(steps(full.A).filter((k) => k.startsWith('iron|')).length === 1);
   assert.ok(after(full.A).length > 5);
   assert.deepEqual(after(cut.B), after(full.A));
+});
+
+test('a window that holds one player\'s foes does not pause the court\'s fight for that player', () => {
+  const { A, B } = court({ seconds: 70, bHold: [20, 26] });
+  assert.deepEqual(steps(B), steps(A));
+});
+
+test('a page that hears the relay\'s clock mid-fight begins afresh on it, not through a run of steps long past', () => {
+  let t = 5, shared = null;
+  const boss = { mobileType: SIFRIT_ID, entity: { sifrit: true, health: 1000, maxHealth: 1000 }, ai: { feet: [0, 0, 0], target: {}, inSight: true } };
+  const d = createSifritDirector({ foes: () => [boss], feet: () => [3, 0, 0], hurt: () => {}, say: () => {}, now: () => t, rng: () => 0.5, runByAnother: () => false, sharedNow: () => shared });
+  let afterSwitch = 0;
+  for (let k = 0; k < 600; k++) {
+    t += 0.05;
+    if (k === 300) shared = 1.7e12;   // the clock heard, 15 s in
+    if (shared != null) shared += 50;
+    d.frame('court');
+    if (shared != null) afterSwitch += d.timeline().filter((z) => !z.skipped).length;
+  }
+  assert.ok(afterSwitch > 0, 'her fight goes on, from a fresh start on the shared clock');
 });

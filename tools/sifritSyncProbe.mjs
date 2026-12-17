@@ -20,7 +20,7 @@ export const SIFRIT_SYNC_EDITS = Object.freeze([
       const now = tacticsNow(), sh = host.sharedNowMs?.() ?? null, her = (dungeonCtx?.foes ?? []).find((f) => f?.entity?.sifrit && !f.dead);
       return JSON.stringify({ sh, court: mode === 'dungeon' && isSifritArena(dungeonLoc), seat: dungeonCtx?.isAuthority?.() ?? null, loc: dungeonCtx?.locationKey?.() ?? null,
         her: her ? { led: !!dungeonCtx?.isPuppetFoe?.(her), feet: [...her.ai.feet], beat: her.entity.sifritBeat ?? null } : null,
-        zones: sifritDirector.timeline().map((z) => ({ ...z, landShared: sh == null ? null : Math.round((z.land - now) * 1000 + sh) })) });
+        zones: sifritDirector.timeline().map((z) => ({ ...z, landShared: z.landMs ?? (sh == null ? null : Math.round((z.land - now) * 1000 + sh)) })) });
     };
     window.__dungeonSpawn = (type, dist = 5, fixed = null) => {`]] },
 ]);
@@ -52,10 +52,13 @@ async function main() {
     }
     console.log(`== watching ${WATCH_S} s`);
     const seen = { [a.label]: new Map(), [b.label]: new Map() };
+    const withdrawn = { [a.label]: 0, [b.label]: 0 };
     for (const end = Date.now() + WATCH_S * 1000; Date.now() < end;) {
       for (const p of [a, b]) {
         const s = await p.sync();
-        for (const z of s.zones) if (z.landShared != null) { const k = `${z.id}@${Math.round(z.landShared / 1000)}`; if (!seen[p.label].has(k)) seen[p.label].set(k, z); }
+        const key = (z) => `${z.id}@${Math.round(z.landShared / 1000)}`, here = new Set(s.zones.filter((z) => z.landShared != null).map(key));
+        for (const [k, z] of seen[p.label]) if (!here.has(k) && z.landShared > s.sh) { seen[p.label].delete(k); withdrawn[p.label]++; }   // withdrawn before it landed
+        for (const z of s.zones) if (z.landShared != null) { const k = key(z); if (!seen[p.label].has(k)) seen[p.label].set(k, z); }
       }
       await sleep(1000);
     }
@@ -64,7 +67,7 @@ async function main() {
     const both = zs(lead.label).filter((z) => match(z, zs(other.label)));
     const onlyLead = zs(lead.label).filter((z) => !match(z, zs(other.label))), onlyOther = zs(other.label).filter((z) => !match(z, zs(lead.label)));
     const worst = Math.max(0, ...both.map((z) => Math.abs(match(z, zs(other.label)).landShared - z.landShared)));
-    console.log(`   seen by both: ${both.length} zones (worst landing gap ${worst} ms); only on ${lead.label}: ${onlyLead.map((z) => z.id).join(', ') || 'none'}; only on ${other.label}: ${onlyOther.map((z) => z.id).join(', ') || 'none'}`);
+    console.log(`   seen by both: ${both.length} zones (worst landing gap ${worst} ms); only on ${lead.label}: ${onlyLead.map((z) => z.id).join(', ') || 'none'}; only on ${other.label}: ${onlyOther.map((z) => z.id).join(', ') || 'none'}; withdrawn ${JSON.stringify(withdrawn)}`);
     const errors = [...a.errors, ...b.errors];
     if (errors.length) console.log(`== page errors: ${errors.slice(0, 6).join(' | ')}`);
     const ok = both.length >= 5 && !onlyLead.length && !onlyOther.length && !errors.length;

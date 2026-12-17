@@ -26,6 +26,12 @@ into ROADMAP, HANDOFF and DECISIONS.
   both clients led the script and sized her health. Fixed (`sd` in `validFoeRecord`; the director asks the host's
   `isPuppetFoe`; a follower starts on the first beat because its copy's own senses see nobody). The node test now goes
   through `validFoeRecord` and builds both copies as layout foes; each fix's removal fails it.
+- E4, second browser round: steps drifted between the pages. The director ran on `tacticsNow`, the foes' clock, which
+  advances by clamped frame steps and stops while a window holds the dungeon, so it cannot be mapped onto the relay's
+  clock (in software GL a page draws a frame every few seconds). Online the director now runs on the shared clock
+  (implementation choice: her script no longer pauses for one player's open window online, since the court is one
+  fight; offline it still does). Steps always begin at their due time, and a step a follower chose that the owner's
+  beat contradicts is withdrawn where not landed and replaced.
 - Full suite on this branch: 3500 tests, 3495 pass, 5 fail; three are the known wall-clock tests (pass alone) and two
   were the puppetParry flake above (fixed).
 ## E6 design: fight profiles by creature id
