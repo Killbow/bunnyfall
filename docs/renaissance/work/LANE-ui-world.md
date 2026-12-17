@@ -42,6 +42,10 @@ the inventory and over the pause menu and presses Escape twice.
 | Kit dialog over the inventory: first Escape the dialog, second the inventory | not reached | ok |
 | Pad cursor freed (controller look on): the status tiles take tips | (no such gate) | ok (`tips` on, `ending` off) |
 
+Final run on this branch: every check above ok, 0 page errors. The probe's own boot check failed in that run (`.hud`
+is fixed, so its offsetParent is null); it now waits on the HUD's client rects, not yet run since that change.
+`npm run check` 2026-12-17: 3503 tests, 3503 pass, 0 skipped, build ok.
+
 Not covered by the probe: the event board (Equal), chat, social and conversations, which need the online world or
 someone to talk to.
 
