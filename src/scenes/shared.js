@@ -124,6 +124,7 @@ import { audio } from '../audio/audio.js';
 import { messageBox } from '../ui/notify.js';
 
 import { getBytes, forgetBytes, storedMusicNames, loadMusicFile, registerTextureStore, registerMorrowindData } from './dataSource.js';
+import { bossFightOn } from '../combat/bossFight.js';
 
 
 export async function fetchBytes(name) {
@@ -1256,7 +1257,8 @@ export function createRestDeps(entity, opts = {}) {
     // Any dep a host passes reaches the window through the spread; only the composed deps below override its key.
     ...rest,
     restPlace: place ?? rest.restPlace ?? undefined,
-    enemiesNearby: rest.enemiesNearby ?? (() => false),
+    // A boss fight the foe pools do not hold (the Orrery Heart, Sifrit's court) counts as enemies nearby (bossFight.js).
+    enemiesNearby: () => bossFightOn() || !!(rest.enemiesNearby?.() ?? false),
     // Placed after the spread so a host key cannot shadow it; it writes the variable setResting reads.
     overrideRestKind: (fn) => { _restKindOverride = fn ?? null; },
     preventedRestMessage: getPreventedRestMessage,

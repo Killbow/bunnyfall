@@ -15,6 +15,7 @@ import { calculateAttackDamage } from './formulas.js';
 import { makePacket, addTerm, resolveDamage } from './core/damagePacket.js';
 import { registerModifier } from './core/modifiers.js';
 import { newOpening, plainOfOpening, techniqueOpening, withLanding } from './openingPool.js';
+import { noteOpeningTags } from './core/openingTags.js';
 import { shortBladeStruck } from './shortBlades/shortBlades.js';
 import { kitStruck } from './kits/kits.js';
 // R2.4: a swing's terms after calculateAttackDamage (arrowFlight.js registers the same technique term for a shaft)
@@ -523,6 +524,7 @@ export class PlayerWeapon {
       if (damage > 0 && damage !== rolled) retellHit(foe.entity, damage);
       if (damage > 0 && !tb && !playerBody(foe)) playBasicImpact(this.strikingWeapon);
       if (damage > 0) tb?.noteDamage?.(foe, damage);
+      if (damage > 0) noteOpeningTags(foe.entity, opening);   // the combat log's sneak attack / backstab / critical tags
       // Short blades: seals and the vanish after a killing backstab (shortBlades/shortBlades.js).
       shortBladeStruck(playerCombat, this.strikingWeapon, foe, damage, opening, { off, paired: !!this.pairedShortBlade, before: foe.entity.health, ability: !!tb?.ability });
       // The other families' kits: Edge, Rend and Fury, Daze, Momentum (kits/kits.js).

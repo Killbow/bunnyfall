@@ -20,6 +20,23 @@ const amountOf = (/** @type {number} */ n, /** @type {number|null} */ el) => (Nu
   ? t('chat.combat.amountElement', '{n} {element}', { n: Math.round(n), element: elementWord(el) })
   : String(Math.round(n)));
 
+/** What made the player's own blow bigger, as words for the hit line ('sneak attack, critical'), or ''. @param {any} o */
+export function openingWords(o) {
+  if (!o) return '';
+  const words = [];
+  if (o.sneak) words.push(t('chat.combat.tagSneak', 'sneak attack'));
+  if (o.backstab) words.push(t('chat.combat.tagBackstab', 'backstab'));
+  if (o.critical) words.push(t('chat.combat.tagCritical', 'critical'));
+  return words.join(t('chat.combat.tagJoin', ', '));
+}
+/** "You hit" with the blow's tags and the share resisted, when there are any. @param {string} enemy @param {string} amount @param {string} tags @param {number} pct */
+function youHit(enemy, amount, tags, pct) {
+  if (tags && pct) return t('chat.combat.youHitTaggedResisted', 'You hit {enemy} for {amount} ({tags}, {pct}% resisted).', { enemy, amount, tags, pct });
+  if (tags) return t('chat.combat.youHitTagged', 'You hit {enemy} for {amount} ({tags}).', { enemy, amount, tags });
+  if (pct) return t('chat.combat.youHitResisted', 'You hit {enemy} for {amount} ({pct}% resisted).', { enemy, amount, pct });
+  return t('chat.combat.youHit', 'You hit {enemy} for {amount}.', { enemy, amount });
+}
+
 /** The lines one combat note writes. @param {any} note @param {(id: string) => string|null} [peerName] */
 export function combatLines(note, peerName = () => null) {
   const enemy = enemyName(note);
@@ -31,7 +48,7 @@ export function combatLines(note, peerName = () => null) {
     const amount = amountOf(note.dealt, note.kind === 'spell' ? note.element : null);
     if (note.round) return [t('chat.combat.overTime', '{enemy} takes {amount} over time.', { enemy, amount })];
     return [note.ally ? t('chat.combat.otherHit', '{who} hits {enemy} for {amount}.', { who: t('chat.combat.yourAlly', 'Your ally'), enemy, amount })
-      : t('chat.combat.youHit', 'You hit {enemy} for {amount}.', { enemy, amount })];
+      : youHit(enemy, amount, openingWords(note.opening), 0)];
   }
   if (note?.type !== 'hit') return [];
   const out = [];
@@ -47,8 +64,7 @@ export function combatLines(note, peerName = () => null) {
   if (hitLine && note.round) out.push(t('chat.combat.overTime', '{enemy} takes {amount} over time.', { enemy, amount }));
   else if (hitLine && who) out.push(pct ? t('chat.combat.otherHitResisted', '{who} hits {enemy} for {amount} ({pct}% resisted).', { who, enemy, amount, pct })
     : t('chat.combat.otherHit', '{who} hits {enemy} for {amount}.', { who, enemy, amount }));
-  else if (hitLine) out.push(pct ? t('chat.combat.youHitResisted', 'You hit {enemy} for {amount} ({pct}% resisted).', { enemy, amount, pct })
-    : t('chat.combat.youHit', 'You hit {enemy} for {amount}.', { enemy, amount }));
+  else if (hitLine) out.push(youHit(enemy, amount, openingWords(note.opening), pct));
   if (note.ward?.ward > 0 && (!allyQuiet || note.ward.broke)) {
     const ward = wardTitle(note.ward.wardKind);
     if (!allyQuiet) out.push(note.ward.wardX >= 2 ? t('chat.combat.wardShatter', 'The {ward} on {enemy} takes {n} (wears twice as fast).', { ward, enemy, n: note.ward.ward })

@@ -18,7 +18,7 @@ import { abilityLoad, restoreAbilityProgress } from '../src/combat/abilities/pro
 import { windupDoor } from '../src/combat/hostCombat.js';
 import { getPref, setPref } from '../src/ui/uiPrefs.js';
 import { calculateSuccessfulHit, KB_UNIT, racialModifiers, registerPlayerStrikeListener, techniqueKnockbackSpeed, weaponKnockbackSpeed } from '../src/combat/formulas.js';
-import { abilityOpening, newOpening, openingFactor, openingBonus } from '../src/combat/openingPool.js';
+import { abilityOpening, newOpening, openingFactor, openingBonus, OPENING } from '../src/combat/openingPool.js';
 import { blowSeqNow } from '../src/net/peerBlowLaw.js';
 import { abilitiesEnabled } from '../src/combat/abilities/progress.js';
 import { contentOn } from '../src/mods/contentOff.js';
@@ -779,12 +779,16 @@ test('ability arrows take the unaware opening like plain ones, and the archer\'s
   const plainUnaware = bare();
   plainUnaware.ai.detected = false;
   const sneak = newOpening(true);
+  sneak.sneak = true;
+  sneak.stealth = OPENING.STEALTH;
   sneak.bonus = openingBonus(sneak);
   sneak.factor = openingFactor(sneak);
-  // R6.3: Quiet Shot's +0.8 joins the sneak in the opening pool, and the ability and the pool pass the curve together.
+  // R6.3: Quiet Shot's +0.8 passes the curve with the ability's weight; the sneak attack's x2 multiplies after the
+  // curve (owner rule 2026-12-17), so an ability keeps the whole x2 on an unaware foe.
   const want = plain(plainUnaware) / plain(bare()) * abilityOpening(mult, .8, sneak) / mult;
   assert.ok(plain(plainUnaware) / plain(bare()) > 1.8, `an unaware foe takes the sneak on a plain arrow: ${plain(plainUnaware)} / ${plain(bare())}`);
-  assert.ok(want < (mult + .8) / mult * 2, 'the pooled ability opening lands under the old product');
+  assert.ok(want <= (mult + .8) / mult * 2 + 1e-9, 'the pooled ability opening lands at most at the old product');
+  assert.ok(abilityOpening(mult, 0, sneak) / mult >= 1 - 1e-9, 'with no bonus of its own the ability keeps the whole sneak x2');
   assert.ok(Math.abs(unaware / aware - want) < .05 * want, `unaware ${unaware} vs aware ${aware}: x${(unaware / aware).toFixed(2)}, want x${want.toFixed(2)}`);
   // An axe opening (+0.85) on the foe adds to the arrow's weight: (mult + 0.85), not (mult) x 1.85.
   const marked = bare();
@@ -1611,6 +1615,8 @@ test('an ability blow and its openings pass the opening curve together (R6.3, AB
   const opened = (backstab) => {
     const o = newOpening(true);
     o.backstab = backstab;
+    o.sneak = true;
+    o.stealth = OPENING.STEALTH;
     o.bonus = openingBonus(o);
     o.factor = openingFactor(o);
     return o;
@@ -1623,12 +1629,15 @@ test('an ability blow and its openings pass the opening curve together (R6.3, AB
       const total = abilityOpening(mult, bonus, o) * factor;
       assert.ok(total >= mult - 1e-9, `never below the ability's own x${mult}`);
       assert.ok(total <= factor * (mult + bonus) + 1e-9, 'never above the old product');
-      assert.ok(total < 3, `x${mult} + ${bonus} opened ${!!o}: x${total.toFixed(2)} of the plain blow, under x3`);
+      // The curve bounds the pool and the ability's weight below x3; the sneak attack's x2 comes after it.
+      const most = 3 * (o ? OPENING.STEALTH : 1);
+      assert.ok(total < most, `x${mult} + ${bonus} opened ${!!o}: x${total.toFixed(2)} of the plain blow, under x${most}`);
+      if (o) assert.ok(total >= mult * OPENING.STEALTH - 1e-9, `an unaware foe takes at least the whole sneak x2 on x${mult}`);
     }
   }
-  // A capstone already past x3 alone gains nothing from rear, unaware or backstab: ability x opening is bounded jointly.
+  // A capstone already past x3 alone gains nothing from rear, unaware lines or backstab, only the sneak attack's x2.
   for (const o of [null, opened(false), opened(true)]) {
-    assert.equal(abilityOpening(9.4, 1.4, o) * (o?.factor ?? 1), 9.4);
+    assert.ok(Math.abs(abilityOpening(9.4, 1.4, o) * (o?.factor ?? 1) - 9.4 * (o ? OPENING.STEALTH : 1)) < 1e-9);
   }
 });
 

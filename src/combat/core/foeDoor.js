@@ -11,6 +11,7 @@ import { bossBudgetTake, allyBudgetTake, isAllyStriker, FOES } from '../balance/
 import { strikeTraits, attuneBlow } from '../../characters/foeTraitsHost.js';
 import { bossStrike, bossStrikeAt, bossTakeAt, bossClockS } from '../../characters/bossTraits.js';
 import { combatNotesHeard, tellCombatNote } from './combatNotes.js';
+import { takeOpeningTags } from './openingTags.js';
 import { damageShieldPool } from '../../characters/playerEntity.js';
 import { cromwarkWardSource, cromwarkWardDamage } from '../../world/wild/cromwarkWards.js';
 import { cromwarkTitanheart, cromwarkTitanDamage } from '../../world/wild/cromwarkRoster.js';
@@ -129,10 +130,12 @@ function doorWrite(f, damage, o, deps) {
   }
   const nameOf = () => foeTitle(f.entity, enemyDisplayName(f.mobileType)) ?? '';
   const told = (fromPlayer || ally) && !bypassShield && combatNotesHeard();
+  // A sneak attack, a backstab or a critical on this player's own blow: the combat log names them on the hit line.
+  const opening = fromPlayer && !peer && kind !== 'spell' && !o.round ? takeOpeningTags(f.entity) : null;
   const went = deps.between(f, damage, _whole, o);
   if (went) {
     _diverted = damage;
-    if (told && !peer) tellCombatNote({ type: 'sent', ally, kind, element, round: !!o.round, dealt: damage, spell: !!o.spell, answer: went === BLOW_TO_OWNER, foe: f, name: nameOf() });
+    if (told && !peer) tellCombatNote({ type: 'sent', ally, kind, element, round: !!o.round, dealt: damage, spell: !!o.spell, answer: went === BLOW_TO_OWNER, foe: f, name: nameOf(), opening });
     return null;
   }
   const share = told && kind === 'spell' && !_whole ? bossStrike(f.entity, 1e6, { kind, element, by, cast: o.cast ?? null }).damage / 1e6 : 1;
@@ -141,7 +144,7 @@ function doorWrite(f, damage, o, deps) {
   damage = bossTakeAt(f.entity, damage, _whole || bypassShield, bossClockS(), deps.say, nameOf, { blow: fromPlayer || striker != null || kind !== 'melee', mine: fromPlayer, kind, element, note: wardNote });
   // The note goes out after the health write, so its amount is what the enemy lost after the split between fighters.
   const tell = (/** @type {number} */ lost) => { if (told) tellCombatNote({ type: 'hit', by, peer: !!peer, ally, kind, element, round: !!o.round, cast: o.cast ?? null, whole: _whole, dealt: Math.max(0, lost),
-    resisted: 1 - share, attune, ward: wardNote.ward ? wardNote : null, foe: f, name: nameOf() }); };
+    resisted: 1 - share, attune, ward: wardNote.ward ? wardNote : null, foe: f, name: nameOf(), opening }); };
   if (!street) {
     const healthDamage = bypassShield ? damage : damageShieldPool(f.entity, damage);
     if (fromPlayer) noteFighter(f, peer ? peerId : PARTY_ME, deps.now());

@@ -3,6 +3,15 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-17
+
+- Changed: A sneak attack (a hit on an enemy that has not noticed you) now doubles the final damage. It used to share one pool with backstabs and criticals, so an ability or a backstab got little or nothing extra from it. Now it stacks: a backstab on an unaware enemy hits twice as hard as a backstab on one that sees you, and abilities get the full double too.
+- Changed: The Combat tab now says what made a hit bigger, for example "You hit Knight for 324 (sneak attack, backstab, critical)."
+- Fixed: Short blade afterimages (and broadsword and staff guard charges) now stop the Orrery Heart's falling shards and Sifrit's attacks on the floor. Before, those went straight through.
+- Fixed: Vanish now works on Sifrit. While she has lost you, the attacks she starts are aimed at where you vanished, not at where you are.
+- Fixed: The Orrery Heart has no back, so every side of it counts as its back: backstabs can land on it, Kidney Step and Phantom Grip get their bonus from behind, and dash abilities can aim at it.
+- Fixed: You can no longer rest or loiter in the middle of the Orrery Heart fight or Sifrit's fight to get your health, magicka and fatigue back.
+
 ## 2026-12-16
 
 - Changed: Company territory now also grows from work, not only from Renown. Gathering on confirmed ground, crafting, and farm chores each add to your Company's land in that region (crafting counts in your hall's region), up to a daily limit for each member, so a Company of gatherers and crafters can hold land too. The Company page shows how much of today's limit your work has reached.
