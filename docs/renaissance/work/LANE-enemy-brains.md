@@ -9,7 +9,7 @@ into ROADMAP, HANDOFF and DECISIONS.
 |---|---|---|---|
 | E6 | done | `src/bestiary/profiles.js`, `src/ai/profileTactics.js`; `node tools/tellDuel.mjs --profiles` (each archetype leads on its signature with profiles, none does without); `tools/fightProfiles.test.mjs` (17 mutations caught); `tools/fightProfilesProbe.mjs` in the browser: a bear pack engages and the last bear runs once two fall, no page error. `tellDuel --tell` and `--guard` targets as on the base (MASSIVE was already missed on main) | Not seen with two live clients (nothing new travels: the owner runs the brain). Profiles act with Enhanced AI on only, as every tell |
 | E4 | done | `src/systems/sifrit/sifritBeat.js`, the director, `sd` on her record (kept by `validFoeRecord`); `tools/sifritBeat.test.mjs` (14 tests: two directors with different clocks, players and copies through the record's door; a late joiner, an owner gone quiet, an owner page stalled, lagging health and the Iron gate, a held window, the clock arriving mid-fight; every mutation of these checks fails it). `tools/sifritSyncProbe.mjs`, two online pages in one court on a local relay: rounds 1-3 found the three bugs below (fixed); rounds 4-5 ended when her zones killed the level-1 probe characters (the probe now makes them hardy and refuses a run where a page leaves); round 6 **PASS**: 43 zones seen by both pages, the same landing time on the shared clock (0 ms apart), none on one page only, none withdrawn | The probe compares zone, shape and landing time, not aimed positions (those are pinned by the node test). Her loose stand passing to an heir when the owner leaves was not tried in the browser |
-| C5 | probe written, not run | Design below. `tools/coopPairProbe.mjs` on the shared `tools/lib/onlinePair.mjs` (party through the relay's social frames, springboard by the real C and Space keys, throw with up to eight facings, lines and sounds on both pages). Not run: each two-page online round takes about 50 minutes here and the E4 rounds came first | Run it: `ARENA2_PATH=... node tools/coopPairProbe.mjs`. Cover stays on `tools/coopMoves.test.mjs` |
+| C5 | done (throw, springboard); cover in node | `tools/coopPairProbe.mjs` on `tools/lib/onlinePair.mjs`, two online pages on a local relay (this branch's, with the `coop` frame), **PASS**: a party formed through the relay's social frames; the second crouched and the first saw the springboard mark, leapt off and was told so, the second was told "leaps off you", both heard it; the first threw the second (4.17 m), both were told and heard it; no page error. Changelog lines were already in | Cover stays on `tools/coopMoves.test.mjs` (a browser guard needs a shield, a drawn weapon and the Guard button). Keys go into the game's input ring through a probe hook: in these online pages a real keydown never reached it (`keys` empty while C was held, no window or text field up, the page focused). Not diagnosed; worth a look, see below. Production needs the relay deployed (world307) |
 | C2 pip | already built | The pip and marks landed on the base branch in 5290e77b (`hudCrosshair.js` `setCrosshairCoop`: bar above when covered, bar below when covering, gold chevron for the springboard); `tools/coopSoundsHud.test.mjs` 7/7 pass here. ROADMAP's C2 row ("HUD pip not built") is stale | Nothing to build; fold the row |
 
 ### Found on the way
@@ -32,7 +32,7 @@ into ROADMAP, HANDOFF and DECISIONS.
   (implementation choice: her script no longer pauses for one player's open window online, since the court is one
   fight; offline it still does). Steps always begin at their due time, and a step a follower chose that the owner's
   beat contradicts is withdrawn where not landed and replaced.
-- Full suite on this branch: 3500 tests, 3495 pass, 5 fail; three are the known wall-clock tests (pass alone) and two
+- Full suite at the end: 3514 tests, 3512 pass, 2 fail (the cavern wall-clock pair, pass alone). Earlier: 3500, 5 fail, two of them
   were the puppetParry flake above (fixed).
 ## E6 design: fight profiles by creature id
 
@@ -111,3 +111,13 @@ boundary (D-16 settled who may throw whom), so it is built as a probe, not new g
 - Cover is left to `tools/coopMoves.test.mjs` (two hosts in node through the real blow-taken registry): raising a
   guard in a browser needs a shield, a drawn weapon and a held Guard button, which the probe cannot press (the default
   is the mouse's back button).
+
+
+## Open findings for the parent
+
+- In the online probe pages (`tools/coopPairProbe.mjs`), a Playwright keydown never reached the world's input ring:
+  `keys` stayed empty while C was held, with no window up (`overlayHeld` false, no talk overlay), keys live, the page
+  focused and no text field focused. An empty `#enhanced-notice .notice` stayed on both pages. Offline probes press keys
+  fine (`climbProbe.mjs`). Not diagnosed; it may be a probe artefact or a real input hold after an online load.
+- Sifrit's script now runs on the relay's shared clock online, so it no longer pauses while one player has a window
+  open (offline it still does). An implementation choice, noted in case the owner wants otherwise.

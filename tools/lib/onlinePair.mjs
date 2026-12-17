@@ -90,3 +90,33 @@ export async function standPair({ root, port, svcPort, edits, size = [480, 270],
     return { players, close };
   } catch (e) { await close(); throw e; }
 }
+
+/** Clears what holds a fresh character's input: the name window, the opening notices and any overlay (as the dungeon
+ *  probes do). Answers what is still up, or null. @param {any} page */
+export async function settleInput(page) {
+  for (let i = 0; i < 30; i++) {
+    const done = page.locator('button', { hasText: 'Done' });
+    if (await done.count()) {
+      const inputs = page.locator('input[type="text"], input:not([type])');
+      if (await inputs.count() >= 2) { await inputs.nth(0).fill('Probe'); await inputs.nth(1).fill(`Pair${i}`); await inputs.nth(1).press('Enter').catch(() => {}); } else await done.first().click({ timeout: 1500 }).catch(() => {});
+      await sleep(600); continue;
+    }
+    const notice = page.locator('#enhanced-notice .notice:not(.notice-toast)');
+    const up = (await page.evaluate(() => window.__overlayKind?.() ?? null).catch(() => null)) || (await notice.count());
+    if (!up) return null;
+    await page.keyboard.press('Space');
+    if (i % 3 === 2 && await notice.count()) await notice.first().click({ timeout: 1500 }).catch(() => {});
+    if (i % 5 === 4) await page.keyboard.press('Escape');
+    await sleep(600);
+  }
+  return String((await page.evaluate(() => window.__overlayKind?.() ?? null).catch(() => null)) ?? `a notice: ${(await page.locator('#enhanced-notice .notice:not(.notice-toast)').first().innerText().catch(() => '')).slice(0, 120)}`);
+}
+
+/** A key into the game's input ring, held for `holdMs`. The page's keydown did not reach the ring in the online probe
+ *  pages (tools/coopPairProbe.mjs logs why), so this needs the probe hook `__gameKey` (keys and the press latch).
+ *  @param {any} page @param {string} code @param {number} holdMs */
+export async function gameKey(page, code, holdMs = 1500) {
+  await page.evaluate((c) => window.__gameKey(c, true), code);
+  await sleep(holdMs);
+  await page.evaluate((c) => window.__gameKey(c, false), code);
+}

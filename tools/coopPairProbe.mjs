@@ -6,14 +6,16 @@
 // Usage: ARENA2_PATH=<dir> node tools/coopPairProbe.mjs  (env: PORT SVC_PORT)
 import { fileURLToPath } from 'node:url';
 import { isMain } from './lib/isMain.mjs';
-import { standPair, until, sleep } from './lib/onlinePair.mjs';
+import { standPair, until, sleep, settleInput, gameKey } from './lib/onlinePair.mjs';
 
 const ROOT = process.env.TREE || fileURLToPath(new URL('..', import.meta.url));
 const PORT = Number(process.env.PORT || 5253);
 const SVC_PORT = Number(process.env.SVC_PORT || 8876);
 
 // Probe-only seams in the online host: the co-op lines and sounds as they are said and played, and a handle.
-export const COOP_PAIR_EDITS = Object.freeze([{ file: 'src/net/onlineWorld.js', edits: [
+export const COOP_PAIR_EDITS = Object.freeze([{ file: 'src/scenes/world.js', edits: [
+  ["  addEventListener('keydown', (e) => {\n", "  window.__inputState = () => ({ held: !!modes?.overlayHeld, talk: !!townTalk.overlayActive, live: !!_worldKeysLive, focus: document.hasFocus(), keys: [...keys] });\n  window.__gameKey = (code, down) => { if (down) { keys.add(code); noteKeyDown(latch.edge, code, false); } else { keys.delete(code); noteKeyUp(latch.edge, code); } return [...keys]; };\n  addEventListener('keydown', (e) => {\n"],
+] }, { file: 'src/net/onlineWorld.js', edits: [
   ['    say: (l) => townTalk.say(l), sound: (kind) => playCoopSound(kind), now: () => performance.now() / 1000,',
     '    say: (l) => { (window.__coopSaid ??= []).push(l); townTalk.say(l); }, sound: (kind) => { (window.__coopSounds ??= []).push(kind); playCoopSound(kind); }, now: () => performance.now() / 1000,'],
   ['  let _noAccountSaid = false;\n', `  let _noAccountSaid = false;
@@ -45,20 +47,22 @@ async function main() {
     await until(b.page, (id) => window.__coopProbe.mate(id), ids.a, { what: 'the second seeing a party mate', timeout: 120000 });
     check(true, 'party formed on both');
 
+    for (const p of [a, b]) { const up = await settleInput(p.page); if (up) console.log(`   ${p.label}: still up: ${up}`); }
     console.log('== springboard');
     const at = await ev(a, () => window.__coopProbe.pos());
     await ev(b, (p) => window.__warpTo([p[0] + 0.7, p[1], p[2]], 0), at);
     await sleep(3000);
-    await b.page.keyboard.down('KeyC'); await sleep(1500); await b.page.keyboard.up('KeyC');
-    await until(b.page, () => window.__coopProbe.crouching(), null, { what: 'the second crouching', timeout: 60000 });
+    await gameKey(b.page, 'KeyC');
+    await until(b.page, () => window.__coopProbe.crouching(), null, { what: 'the second crouching', timeout: 60000 })
+      .catch(async (e) => { console.log(`   the second: overlay ${await ev(b, () => window.__overlayKind?.() ?? null)}, focus ${await ev(b, () => document.activeElement?.tagName ?? null)}, input ${JSON.stringify(await ev(b, () => window.__inputState?.()))}`); throw e; });
     const spring = await until(a.page, () => window.__coopProbe.marks().spring, null, { what: 'the springboard mark on the first', timeout: 60000 }).catch(() => false);
     check(spring, 'the first sees the springboard mark (a crouching mate beside)');
-    await a.page.keyboard.down('Space'); await sleep(2500); await a.page.keyboard.up('Space');
+    await gameKey(a.page, 'Space', 2500);
     const leapt = await until(a.page, () => window.__coopProbe.said().some((l) => /You leap off/.test(l)), null, { what: 'the leap', timeout: 60000 }).catch(() => false);
     check(leapt, 'the first leaps off the second');
     check(await until(b.page, () => window.__coopProbe.said().some((l) => /leaps off you/.test(l)), null, { what: 'the base told', timeout: 60000 }).catch(() => false), 'the second is told: leaps off you');
     check((await ev(a, () => window.__coopProbe.sounds())).includes('spring') && (await ev(b, () => window.__coopProbe.sounds())).includes('spring'), 'both hear the springboard');
-    await b.page.keyboard.down('KeyC'); await sleep(1500); await b.page.keyboard.up('KeyC');
+    await gameKey(b.page, 'KeyC');
     await sleep(3000);
 
     console.log('== throw');
