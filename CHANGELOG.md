@@ -37,6 +37,8 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: With Reduced motion on, your shield no longer jolts when it takes a blow (you still hear it), and the low-health flicker never runs faster than a slow pulse, even with Screen flashes on Full.
 - Changed: The low-health flicker now starts at the same point where the health bar turns red (30% health) instead of at 40%. The faster flicker near death is unchanged.
 - Fixed: Fatigue and magicka damage from your spells on an enemy now say which they are ("7 fatigue", "9 magicka") instead of differing only by colour.
+- Fixed: In Sifrit's court, everyone in the group now sees the same fight: the same attack at the same moment, the same marked spots and safe spots, and her aimed attacks go at the same player on every screen. Before, each player's game ran its own version, so calling out "go left" could be wrong for the others, and Demon Spray only ever marked you.
+- Changed: With Enhanced AI on, creatures now fight in six different ways. Brutes (giants, ogres, atronachs, orc warlords) wind up slower and stand still for a moment after each heavy blow: that is the time to hit back. Duelists (orcs, knights, warriors) attack more often and fake attacks. Pack hunters (bears, wolves, spiders) wait at your side and bite from there, and the rest run once half the pack is down. Casters (mages, shamans, liches, archers) keep further away. Swarms (rats, bats, goblins) crowd in more at once, and the last one runs. Stalkers (ghosts, wraiths, nightblades, assassins) circle to your back, strike when you look away, and slip back out of reach.
 
 ## 2026-12-15
 

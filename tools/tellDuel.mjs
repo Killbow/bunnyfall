@@ -2,10 +2,13 @@
 // Measures the telegraphed-blow and revenant balance targets with the real enemy AI, motor, and damage roll
 // against a scripted player, every fight seeded. Exits 1 when a target is missed.
 // Class enemies need ARENA2's CLASS*.CFG files.
-// Usage: node tools/tellDuel.mjs [--fights 1000] [--seconds 30] [--json] [--tell | --feud | --guard] [--dex]
+// Usage: node tools/tellDuel.mjs [--fights 1000] [--seconds 30] [--json] [--tell | --feud | --guard | --profiles] [--dex]
 import { MOD_SETTINGS, setModSetting, _resetModSettings } from '../src/mods/modSettings.js';
 import { setPref, getPref, _resetForTests } from '../src/ui/uiPrefs.js';
-import { setTacticsClock, resetTactics, noteLocalPlayer, windupStruck, LOCAL_TARGET } from '../src/ai/tactics.js';
+import { setTacticsClock, resetTactics, noteLocalPlayer, windupStruck, LOCAL_TARGET, TACT, tokensOut } from '../src/ai/tactics.js';
+import { attackSlots } from '../src/ai/encounterPressure.js';
+import { setProfilesOn } from '../src/ai/profileTactics.js';
+import { ARCHETYPES } from '../src/bestiary/profiles.js';
 import { resetBlows, inBlow, BLOW_TIER_LEVEL } from '../src/ai/foeBlows.js';
 import { blowK, blowWeight, behind, poiseOf, weightClass, TELL } from '../src/ai/tells.js';
 import { EnemyAI } from '../src/characters/enemyMotor.js';
@@ -239,6 +242,95 @@ export function measureGuard({ fights = 200, seconds = 30 } = {}) {
     HOLDS: { parries: rows.reduce((a, x) => a + x.parry.parries, 0), held: rows.some((x) => x.parry.parries > 0) && rows.every((x) => x.parry.held === x.parry.parries) },
   };
   return { fights, seconds, rows, verdict };
+}
+
+// E6 (renaissance): the six fight profiles, each fought as a small group by a player who stands, turns toward the
+// nearest foe at PLAYER_TURN and is struck without harm; at KILL_AT all but one of the group fall. Each archetype has
+// one signature measure, and the target is that it leads the six on it (and, for morale, that only pack and swarm run).
+export const PROFILE_REPS = Object.freeze([
+  ['brute', 'Orc Warlord', M.OrcWarlord, 2], ['duelist', 'Orc', M.Orc, 2], ['pack', 'Grizzly Bear', M.GrizzlyBear, 3],
+  ['caster', 'Orc Shaman', M.OrcShaman, 2], ['swarm', 'Rat', M.Rat, 5], ['stalker', 'Nymph', M.Nymph, 2],
+]);
+const PLAYER_TURN = Math.PI / 2;
+const KILL_AT = 0.6;
+const bearingOf = (p, fwd, feet) => { const vx = feet[0] - p[0], vz = feet[2] - p[2], l = Math.hypot(vx, vz) || 1; return Math.acos(Math.max(-1, Math.min(1, (vx * fwd[0] + vz * fwd[2]) / l))); };
+export function profileFight({ type, n, seconds = 40, seed = 1, caster = false }) {
+  const rand = seeded(seed);
+  const was = Math.random, wasDf = getSeed();
+  Math.random = rand; setSeed(seed);
+  let T = 0;
+  setTacticsClock(() => T);
+  resetTactics(); resetBlows();
+  try {
+    const p = [0, 0, 0];
+    let yaw = 0;
+    const foes = Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2 + rand() * 0.5, ent = makeFoe(type).entity;
+      const ai = new EnemyAI(new Collider(() => 0), [Math.sin(a) * 6, 0, Math.cos(a) * 6], a + Math.PI, { vitals: () => ent, liveSpeed: () => liveStat(ent, 'speed'), canCastRangedSpell: caster ? () => true : null });
+      const atk = new EnemyAttack({ liveSpeed: () => liveStat(ent, 'speed'), playerLevel: () => 10, reflexes: 2 });
+      return { ent, ai, atk, dead: false, blow: null, state: null, recoverAt: null };
+    });
+    const out = { windups: 0, windS: 0, feints: 0, fromSide: 0, fromBack: 0, recovers: 0, standS: 0, backoffs: 0, waitS: 0, flankS: 0, distSum: 0, distN: 0, crowd: 0, broke: false };
+    const killAt = seconds * KILL_AT;
+    for (let step = 0; step < Math.round(seconds / DT); step++) {
+      T += DT;
+      const live = foes.filter((f) => !f.dead);
+      if (T >= killAt && live.length === n && n > 1) for (const f of live.slice(1)) { f.dead = true; f.ent.health = 0; releaseTactics(f.ai); }
+      const near = live.reduce((a, f) => (!a || Math.hypot(f.ai.feet[0], f.ai.feet[2]) < Math.hypot(a.ai.feet[0], a.ai.feet[2]) ? f : a), null);
+      if (near) { let d = Math.atan2(near.ai.feet[0], near.ai.feet[2]) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += Math.max(-PLAYER_TURN * DT, Math.min(PLAYER_TURN * DT, d)); }
+      const fwd = [Math.sin(yaw), 0, Math.cos(yaw)];
+      for (const f of foes) {
+        if (f.dead) continue;
+        noteLocalPlayer(p, fwd);
+        f.ai.update(DT, p);
+        f.atk.update(DT, f.ai, p);
+        f.ai._blowFx = null;
+        if (T >= killAt && f.ai.fleeLeft > 0) out.broke = true;
+        const s = f.ai._tac;
+        if (!s || f.ai.fleeLeft > 0) continue;
+        const b = s.state === 'windup' ? s.blow : null;
+        if (b && b !== f.blow && b.kind !== 'cast') { f.blow = b; out.windups++; out.windS += b.land - b.start; if (b.feint) out.feints++; const g = bearingOf(p, fwd, f.ai.feet); if (g >= (TACT.BACK_TURNED_DEG * Math.PI) / 180) out.fromBack++; else if (g >= Math.PI / 3) out.fromSide++; }
+        if (s.state === 'recover' && f.state !== 'recover') out.recovers++;
+        if (s.state === 'recover' && !f.ai.moving) out.standS += DT;
+        if (s.state === 'backoff' && f.state !== 'backoff') out.backoffs++;
+        f.state = s.state;
+        if (T < killAt) {
+          if (s.state === 'wait') { out.waitS += DT; const g = bearingOf(p, fwd, f.ai.feet); if (g >= Math.PI / 3 && g <= (2 * Math.PI) / 3) out.flankS += DT; }
+          if (s.state !== 'windup') { out.distSum += Math.hypot(f.ai.feet[0], f.ai.feet[2]); out.distN++; }
+          out.crowd = Math.max(out.crowd, tokensOut(LOCAL_TARGET, 'melee'));
+        }
+      }
+    }
+    return out;
+  } finally {
+    Math.random = was; setSeed(wasDf);
+    setTacticsClock(null);
+  }
+}
+export function measureProfiles({ fights = 40, seconds = 40, profiles = true } = {}) {
+  setProfilesOn(profiles);
+  try {
+    const rows = PROFILE_REPS.map(([arch, foe, type, n]) => {
+      const sum = { windups: 0, windS: 0, feints: 0, fromSide: 0, fromBack: 0, recovers: 0, standS: 0, backoffs: 0, waitS: 0, flankS: 0, distSum: 0, distN: 0, crowd: 0, broke: 0 };
+      for (let i = 0; i < fights; i++) {
+        const r = profileFight({ type, n, seconds, seed: 0x9f1e + i * 7919, caster: arch === 'caster' });
+        for (const k of Object.keys(sum)) sum[k] += k === 'crowd' ? r.crowd / fights : k === 'broke' ? (r.broke ? 1 : 0) : r[k];
+      }
+      const r3 = (v) => +v.toFixed(3);
+      return { arch, foe, n, windups: sum.windups, wind: sum.windups ? r3(sum.windS / sum.windups) : 0, stand: sum.recovers ? r3(sum.standS / sum.recovers) : 0, feint: sum.windups ? r3(sum.feints / sum.windups) : 0,
+        flank: sum.waitS ? r3(sum.flankS / sum.waitS) : 0, keep: sum.distN ? r3(sum.distSum / sum.distN) : 0, crowd: r3(sum.crowd / attackSlots(n, TACT.MELEE_TOKENS)),
+        side: sum.windups ? r3(sum.fromSide / sum.windups) : 0, back: sum.windups ? r3(sum.fromBack / sum.windups) : 0, backoffs: r3(sum.backoffs / fights), broke: r3(sum.broke / fights) };
+    });
+    const by = (k) => Object.fromEntries(rows.map((x) => [x.arch, x[k]]));
+    const leads = (arch, k) => { const v = by(k); return { [arch]: v[arch], next: Math.max(...rows.filter((x) => x.arch !== arch).map((x) => x[k])), held: rows.every((x) => x.arch === arch || x[k] < v[arch]) }; };
+    const caster = rows.find((x) => x.arch === 'caster');
+    const verdict = {
+      BRUTE_STANDS: leads('brute', 'stand'), DUELIST_FEINTS: leads('duelist', 'feint'), PACK_FLANKS: { ...leads('pack', 'side'), floor: 0.4, held: leads('pack', 'side').held && rows.find((x) => x.arch === 'pack').side >= 0.4 },
+      CASTER_KEEPS: { ...leads('caster', 'keep'), band: ARCHETYPES.caster.kite[0] - 1, held: leads('caster', 'keep').held && caster.keep >= ARCHETYPES.caster.kite[0] - 1 }, SWARM_CROWDS: leads('swarm', 'crowd'), STALKER_BACKS: leads('stalker', 'back'),
+      MORALE: { broke: by('broke'), held: rows.every((x) => (x.arch === 'pack' || x.arch === 'swarm' ? x.broke >= 0.9 : x.broke === 0)) },
+    };
+    return { fights, seconds, profiles, rows, verdict };
+  } finally { setProfilesOn(true); }
 }
 
 export function massive(rolls = 20000) {
@@ -502,6 +594,18 @@ if (isMain(import.meta.url)) {
   const wantFeud = process.argv.includes('--feud'), wantTell = process.argv.includes('--tell');
   const onlyFeud = wantFeud && !wantTell, onlyTell = wantTell && !wantFeud;
   if (process.argv.includes('--dex')) { const { installEnemyExpansion } = await import('../src/mods/enemyExpansion/dexInstall.js'); installEnemyExpansion({ on: true }); }
+  if (process.argv.includes('--profiles')) {
+    const runs = [measureProfiles({ fights: arg('--fights', 40), seconds: arg('--seconds', 40) }), measureProfiles({ fights: arg('--fights', 40), seconds: arg('--seconds', 40), profiles: false })];
+    if (process.argv.includes('--json')) console.log(JSON.stringify(runs, null, 2));
+    else for (const g of runs) {
+      console.log(`\nFIGHT PROFILES (E6) ${g.profiles ? 'ON' : 'OFF (classic, for comparison)'} - ${g.fights} fights a group, ${g.seconds} s; all but one fall at ${KILL_AT * 100}%`);
+      console.log('  archetype foe           n  wind-ups  wind s  stand s  feints  flank  keep m  crowd  from side  from back  back-offs/fight  broke');
+      for (const x of g.rows) console.log(`  ${x.arch.padEnd(9)} ${x.foe.padEnd(13)} ${x.n}  ${String(x.windups).padStart(8)}  ${String(x.wind).padStart(6)}  ${String(x.stand).padStart(7)}  ${String(x.feint).padStart(6)}  ${String(x.flank).padStart(5)}  ${String(x.keep).padStart(6)}  ${String(x.crowd).padStart(5)}  ${String(x.side).padStart(9)}  ${String(x.back).padStart(9)}  ${String(x.backoffs).padStart(15)}  ${String(x.broke).padStart(5)}`);
+      console.log('TARGETS');
+      for (const [k, v] of Object.entries(g.verdict)) console.log(`  ${v.held ? 'held  ' : 'MISSED'} ${k} ${JSON.stringify(v)}`);
+    }
+    process.exit(Object.values(runs[0].verdict).every((v) => v.held) ? 0 : 1);
+  }
   if (process.argv.includes('--guard')) {
     const g = measureGuard({ fights: arg('--fights', 200), seconds: arg('--seconds', 30) });
     if (process.argv.includes('--json')) console.log(JSON.stringify(g, null, 2));

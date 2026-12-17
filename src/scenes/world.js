@@ -7863,6 +7863,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   royalWagon = wireRoyalWagon({ onlineOn, get online() { return online; }, realmSession, onlineCheckpoint, get playerEntity() { return playerEntity; }, get modes() { return modes; }, caravanRooms, townTalk, playerTicker, hccRuntimeOn, portalHoldNow, portalAfloatNow, get wagonRiders() { return wagonRiders; }, walkMode, get travelView() { return travelView; }, player, cam, state, collider, wildTeleportRefused, veilRefused, wildTravelGate, teleportTo, socialLink, get partyTravel() { return partyTravel; }, partyLanding, townWalk, wardenTownAt, campToScene, campToWire, setTransport: setTransportModeHere, hcc }, worldAddons);   // ROYAL-WAGON: the account's tiers, the Star Reader and its menu, Security and the Homing star; the gate rule (royalWiring.js)
   var modes = createWorldModes({
     exteriorWatch: cityGuards,
+    sharedNowMs: () => (_sharedClockHeard ? Date.now() + _sharedOffsetMs : null),   // E4: the relay's clock, for Sifrit's beat
     honorLantern,
     // The decorator's Honor Shop tab and its Friends/Party access lists read the social state through this.
     social: () => social,
