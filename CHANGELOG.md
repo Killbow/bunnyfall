@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-17
+
+- Changed: You can now decorate almost anywhere outdoors around your house. Yard pieces can go up to 48 m from the house in any direction, on roads and streets, on the ground next to other buildings, and right up against or into your own walls. Only the 48 m edge and the height limit still stop a piece.
+
 ## 2026-12-16
 
 - Changed: Company territory now also grows from work, not only from Renown. Gathering on confirmed ground, crafting, and farm chores each add to your Company's land in that region (crafting counts in your hall's region), up to a daily limit for each member, so a Company of gatherers and crafters can hold land too. The Company page shows how much of today's limit your work has reached.
