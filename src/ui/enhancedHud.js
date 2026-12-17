@@ -4,6 +4,7 @@ import { stepGhost, chunkFrame, GHOST_HOLD } from './barLoss.js';
 import { mountHitNumbers, healNumberFor, showNumber } from './hitNumbers.js';
 import { mountDefenseWords } from './defenseWords.js';
 import { mountSpellFeedback } from './spellFeedbackIndicators.js';
+import { drawSensedFoes } from './sensedFoes.js';
 import { maxRoundsRemaining } from './hudActiveSpells.js';
 import { hudHealth } from './hudVitals.js';
 import { createShieldBar, shieldView } from './hudShield.js';
@@ -116,10 +117,11 @@ export function compassPlace(point01, heading01, span = COMPASS_SPAN) {
   return (d + half) / span;
 }
 
-const detectMarkCss = () => 'position:absolute;bottom:0;width:0;height:0;margin-left:-3px;'
-  + 'border-left:3px solid transparent;border-right:3px solid transparent;'
-  + `border-top:4px solid rgb(${DETECT_MARKER_RGB[0]},${DETECT_MARKER_RGB[1]},${DETECT_MARKER_RGB[2]});`
-  + 'pointer-events:none';
+// Classic's marker is 5 px wide; this one is drawn larger, with a light edge, so it reads on every compass skin.
+const detectMarkCss = () => 'position:absolute;bottom:-2px;width:0;height:0;margin-left:-6px;'
+  + 'border-left:6px solid transparent;border-right:6px solid transparent;'
+  + `border-top:9px solid rgb(${DETECT_MARKER_RGB[0]},${DETECT_MARKER_RGB[1]},${DETECT_MARKER_RGB[2]});`
+  + 'filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px rgba(255,80,40,0.9));pointer-events:none';
 
 function drawDetectMarkers(detected, playerXZ, heading01) {
   const list = (detected && playerXZ) ? detected : [];
@@ -779,6 +781,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   tickFoeTarget(dt);
   drawEnhancedHotbar(vitals, opts);
   if (hidden) {
+    drawSensedFoes(null, { hidden: true });
     if (last.hidden !== true) { last.hidden = true; host.style.display = 'none'; stowAllChunks(parts); }
     if (hudTipShowing()) hideHudTip();
     // A hidden frame forgets the last health, so a window's restore (rest, load) floats no heal.
@@ -809,6 +812,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
     }
   }
   drawDetectMarkers(opts.detected ?? null, opts.playerXZ ?? null, heading01);
+  drawSensedFoes(opts.detected ?? null, { scale });
   drawGateMark(opts.gate ?? null, opts.playerXZ ?? null, heading01);
   drawArchMark(opts.arch ?? null, opts.playerXZ ?? null, heading01);
   drawSerpentMark(opts.serpent ?? null, opts.playerXZ ?? null, heading01);

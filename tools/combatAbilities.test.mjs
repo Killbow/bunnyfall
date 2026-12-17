@@ -313,6 +313,8 @@ test('all universal utilities use trained ranks and the nine new actions produce
     assert.ok(cast(id).ok, id);
     assert.ok(hasActiveEffect(entity, kind), kind);
   }
+  // Hunter's Awareness senses farther than classic Detect Enemy's 14 m, and its markers are flagged for the on-screen marks.
+  assert.equal(entity.activeEffects.find((a) => a.kind === 'detectEnemy' && !a.ended)?.detectRange, 40);
   entity.activeEffects.push({ kind: 'poison', roundsRemaining: 9 });
   assert.ok(cast('field-antidote').ok);
   assert.equal(hasActiveEffect(entity, 'poison'), false);

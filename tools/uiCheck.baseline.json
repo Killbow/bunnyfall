@@ -1,6 +1,6 @@
 {
   "counts": ["literalColours","styleSites","legacyNames","rawZIndex","roundCorners","escapeListeners"],
-  "total": [3666,155,1077,329,274,69],
+  "total": [3657,155,1077,329,274,69],
   "frameSelectors": 465,
   "files": {
     "src/characters/chargenSession.js": [1,0,0,2,0,0],
@@ -180,6 +180,7 @@
     "src/ui/rpProfileEditor.js": [4,1,6,1,1,1],
     "src/ui/rpStoryView.js": [10,1,25,0,7,0],
     "src/ui/sdTitleCard.js": [4,1,0,1,0,0],
+    "src/ui/sensedFoes.js": [1,1,0,1,0,0],
     "src/ui/sentinelWindow.js": [9,1,0,1,1,1],
     "src/ui/shipyardWindow.js": [13,1,0,0,0,1],
     "src/ui/shotsPane.js": [3,1,4,0,0,0],
@@ -201,7 +202,6 @@
     "src/ui/starChartWindow.js": [4,1,0,1,1,1],
     "src/ui/starMenuWindow.js": [5,1,0,1,0,1],
     "src/ui/starReaderMenu.js": [10,1,0,1,1,1],
-    "src/ui/starfall/starTracker.js": [10,1,0,1,0,0],
     "src/ui/statsCard.js": [7,1,0,2,0,0],
     "src/ui/supportAsks.js": [0,0,1,0,0,0],
     "src/ui/talk/talkBubbles.js": [3,1,0,0,0,0],

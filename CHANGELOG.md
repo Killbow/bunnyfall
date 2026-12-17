@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-17
+
+- Fixed: Hunter's Awareness now shows you enemies. While it lasts, every hostile creature within 40 m is marked with a red arrow over its head, even through walls, and on your compass. Before, it only marked enemies within 14 m, with a mark too small to notice, so it seemed to do nothing. The Detect Enemy spell still reaches 14 m, but its compass marks are now larger and easier to see.
+
 ## 2026-12-16
 
 - Changed: Company territory now also grows from work, not only from Renown. Gathering on confirmed ground, crafting, and farm chores each add to your Company's land in that region (crafting counts in your hall's region), up to a daily limit for each member, so a Company of gatherers and crafters can hold land too. The Company page shows how much of today's limit your work has reached.
