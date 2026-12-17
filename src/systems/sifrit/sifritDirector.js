@@ -9,7 +9,7 @@ import { sifritFxSpawn } from './sifritFx.js';
 import { SIFRIT_ID, sifritHpFor, SIFRIT_COURT_REACH_M } from './sifritLaw.js';
 import { ARENA_R, ARENA_CENTRE } from './sifritArenaLaw.js';
 import { inZone, scriptStep, mIron, mTendrils, mRaid, mTangles, SIFRIT_GAP_S } from './sifritScript.js';
-import { stepRng, stepAims, beatTime, beatAgo, BEAT_FRESH_S, BEAT_GRACE_S, BEAT_LATE_S, BEAT_FIRST_WAIT_S, BEAT_IRON, BEAT_HURT } from './sifritBeat.js';
+import { stepRng, stepAims, beatTime, beatAgo, BEAT_FRESH_S, BEAT_GRACE_S, BEAT_FIRST_WAIT_S, BEAT_RESYNC_S, BEAT_IRON, BEAT_HURT } from './sifritBeat.js';
 
 const RED = Object.freeze([0.66, 0.22, 0.98]);
 
@@ -82,12 +82,13 @@ export function zoneFx(z, y) {
  */
 export function createSifritDirector(deps) {
   const now = deps.now ?? tacticsNow, rng = deps.rng ?? Math.random, runByAnother = deps.runByAnother ?? ((/** @type {any} */ f) => !!f.puppet);
-  /** @type {{ z: any, show: number, land: number, y: number, shown: boolean, done: boolean, judged?: boolean }[]} */
+  /** @type {{ z: any, show: number, land: number, y: number, shown: boolean, done: boolean, judged?: boolean, step?: number, dropped?: boolean }[]} */
   let live = [];
-  /** @type {{ at: number, fn: () => void }[]} */
+  /** @type {{ at: number, fn: () => void, step?: number }[]} */
   let later = [];
   let step = 0, nextAt = /** @type {number | null} */ (null), ironDone = false, lastT = 0, calledAt = -Infinity, themeOn = false, home = /** @type {number[] | null} */ (null);
   let seed = /** @type {number | null} */ (null), played = -1;   // E4: the fight's seed, and how far it has played (stepOrder)
+  let playedAt = 0, playedHurt = false, playedN = -1, playedOwn = false;   // E4: the last step played: its start, pace, number, and whether this copy chose it
   /** Steps in the order they play: Twisted Iron takes the number of the step it comes before. */
   const stepOrder = (/** @type {number} */ n, /** @type {boolean} */ iron) => n * 2 + (iron ? 0 : 1);
   /** Her callouts: a call for the tendrils, a laugh for the raid, the other laugh for the tangles, and a call for the Iron. */
@@ -140,10 +141,11 @@ export function createSifritDirector(deps) {
     if ('tangle' in m && m.tangle) { const g = /** @type {any} */ (m).tangle; if (!tg) tg = { cones: g.cones, r: g.r, stunS: g.stunS, start: start + g.showAt, end: start + g.showAt + g.stunS + g.holdS, mine: null, slowed: false, nextDot: 0, nextFx: 0 }; }
     const call = CALLOUT.get(fn);
     if (call && t - calledAt > 10) { calledAt = t; deps.sound?.(call); }
-    for (const z of m.zones) live.push({ z, show: start + z.show, land: start + z.land, y, shown: start + z.land <= t, done: start + z.land <= t });
-    for (const s of m.says) if (start + s.at >= t - 1) later.push({ at: start + s.at, fn: () => deps.say(s.text) });
+    const order = stepOrder(n, iron);
+    for (const z of m.zones) live.push({ z, show: start + z.show, land: start + z.land, y, shown: start + z.land <= t, done: start + z.land <= t, step: order });
+    for (const s of m.says) if (start + s.at >= t - 1) later.push({ at: start + s.at, fn: () => deps.say(s.text), step: order });
     for (const c of m.cues) if (start + c.at >= t - 1) cue(c, y, start + c.at);
-    step = iron ? n : n + 1;
+    step = iron ? n : n + 1; played = order; playedAt = start; playedHurt = hurt; playedN = n;
     nextAt = start + m.dur + SIFRIT_GAP_S * (hurt ? 0.7 : 1);
   }
 
@@ -172,17 +174,25 @@ export function createSifritDirector(deps) {
       if (follow) {   // E4: the owner's step, from its start on the shared clock, once (a new seed is a new fight)
         const iron = (beat.flags & BEAT_IRON) !== 0;
         if (beat.seed !== seed) { seed = beat.seed; played = -1; }
-        if (stepOrder(beat.n, iron) > played) { played = stepOrder(beat.n, iron); if (iron) ironDone = true; play(beat.n, iron, (beat.flags & BEAT_HURT) !== 0, t - beatAgo(beat.t, shared), t, boss, me, y); }
+        const order = stepOrder(beat.n, iron), start = t - beatAgo(beat.t, shared), bHurt = (beat.flags & BEAT_HURT) !== 0;
+        // The step in play, chosen by this copy (the owner's word came late) and not as the owner played it: what has not
+        // landed of it is withdrawn, and the owner's is played instead. A step taken from a beat is never withdrawn.
+        const again = playedOwn && beat.n === playedN && (order !== played || Math.abs(start - playedAt) > BEAT_RESYNC_S || bHurt !== playedHurt);
+        if (again) {
+          for (const l of live) if (l.step === played && !l.done) { setLiveBlow(l.z, null); l.done = true; l.shown = true; l.dropped = true; }
+          live = live.filter((l) => !l.dropped); later = later.filter((q) => q.step !== played);
+          if (played % 2 === 0) ironDone = false;   // the Iron it chose has not come
+        }
+        if (order > played || again) { if (iron) ironDone = true; play(beat.n, iron, bHurt, start, t, boss, me, y); playedOwn = false; }
       }
       // The owner's next step at its time; a follower whose owner has gone quiet plays it from its own copy of the fight.
       if (t >= nextAt + (follow ? BEAT_GRACE_S : 0)) {
         const gate = !ironDone && (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.35;
         if (gate) ironDone = true;
         seed ??= Math.floor(rng() * 0x100000000) >>> 0;
-        const n = step, start = t - nextAt <= BEAT_LATE_S ? nextAt : t;
-        played = stepOrder(n, gate);
+        const n = step, start = nextAt;   // at its due time, even after a stall: what fell meanwhile shows as past
         if (!led && shared != null) boss.entity.sifritBeat = { n, t: beatTime(shared - (t - start) * 1000), seed, flags: (gate ? BEAT_IRON : 0) | (hurt ? BEAT_HURT : 0), heard: null };
-        play(n, gate, hurt, start, t, boss, me, y);
+        play(n, gate, hurt, start, t, boss, me, y); playedOwn = !!led;
       }
       for (const l of live) {
         if (!l.shown && t >= l.show) { l.shown = true; if (!l.z.hidden) setLiveBlow(l.z, zoneBlow(l.z, l.y, l.show, l.land)); for (const [kind, at, o] of zoneTell(l.z, l.y, boss.ai.feet)) sifritFxSpawn(/** @type {any} */ (kind), at, o); }

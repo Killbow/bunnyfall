@@ -9,10 +9,10 @@ import { patternRng } from '../../bestiary/patterns.js';
 export const BEAT_FRESH_S = 20;
 /** A follower waits this long past a step's due time for the owner's beat before playing the step from its own copy. */
 export const BEAT_GRACE_S = 0.5;
+/** A step a follower played from its own copy is played again from the owner's start when the two differ by more. */
+export const BEAT_RESYNC_S = 0.25;
 /** A follower that has heard no beat waits this long for the owner's first before it plays its own copy. */
 export const BEAT_FIRST_WAIT_S = 8;
-/** A step starts at its due time, unless the frame came this much later (a long hitch): then now. */
-export const BEAT_LATE_S = 3;
 /** The start rides the wire as shared-clock milliseconds modulo this (about 12 days). */
 export const BEAT_T_MOD = 2 ** 30;
 export const BEAT_IRON = 1;

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // E4 end to end: two online players in Sifrit's court must see the same fight. Two players on a local relay
 // (tools/lib/onlinePair.mjs, a save in Daggerfall's streets), both walked into the same court and up to her; the seat
-// holder runs her copy, the other follows its beat. Each page's director timeline (zone, shape, landing on the relay's shared
+// holder stands and runs her copy, the other follows its beat. Each page's director timeline (zone, shape, landing on the relay's shared
 // clock) is read every second, and the zones both saw are compared.
 // Usage: ARENA2_PATH=<dir> node tools/sifritSyncProbe.mjs  (env: WATCH_S=120 PORT SVC_PORT TOL_MS=200)
 import { fileURLToPath } from 'node:url';
@@ -37,9 +37,10 @@ async function main() {
     if (sa.loc !== sb.loc) throw new Error(`two courts: ${sa.loc} and ${sb.loc}`);
     const [lead, other] = sa.seat ? [a, b] : [b, a];
     console.log(`   one court (${sa.loc}); ${lead.label} holds the seat and runs her copy`);
-    // She stands in the court's layout on both pages; each player walks up to her so the runner's copy sees them.
-    const herAt = (await lead.sync()).her?.feet;
-    if (!herAt) throw new Error('no Sifrit in the court');
+    // The seat holder stands her (as edFight does past the rift); the other page's copy comes over the room's lane. Each
+    // player walks up to her so the runner's copy sees them.
+    await lead.page.evaluate(() => window.__sifritArena('stand'));
+    const herAt = (await until(lead.page, () => JSON.parse(window.__sifritSync()).her, null, { what: 'her standing', timeout: 120000, every: 2000 })).feet;
     for (const [p, side] of [[lead, 1], [other, -1]]) await p.page.evaluate(([f, k]) => window.__warpTo([f[0] + 5 * k, f[1] + 0.5, f[2] + 3], Math.atan2(-5 * k, -3)), [herAt, side]);
     const herFoes = (p) => p.page.evaluate(() => JSON.stringify(JSON.parse(window.__foes() ?? '[]').filter((f) => f.type === 3072)));
     try {

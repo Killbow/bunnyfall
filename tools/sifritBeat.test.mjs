@@ -12,23 +12,26 @@ import { validFoeRecord } from '../src/net/wire.js';
 const DT = 0.05;
 const SHARED0 = BEAT_T_MOD - 30000;   // the shared clock wraps on the wire during the fight
 
-function client({ id, feet, owner, epoch, party, synced = true, roll = 0.3125 }) {
+function client({ id, feet, owner, epoch, party, synced = true, roll = 0.3125, sees = false }) {
   let t = epoch;
   const entity = { sifrit: true, health: 1000, maxHealth: 1000 };
   // As in her court: both copies are the layout's (no `puppet` mark); the host says which one another client runs, and
   // that copy's own senses see nobody (its owner's brain does).
-  const boss = { mobileType: SIFRIT_ID, entity, ai: { feet: [0, 0, 0], target: owner || !synced ? {} : null, inSight: owner || !synced } };
-  const hurts = [], seen = new Map();
+  const boss = { mobileType: SIFRIT_ID, entity, ai: { feet: [0, 0, 0], target: owner || !synced || sees ? {} : null, inSight: owner || !synced || sees } };
+  const hurts = [], seen = new Map(), withdrawn = { n: 0 };
   const d = createSifritDirector({ foes: () => [boss], feet: () => feet, hurt: (share) => hurts.push([t, share]), say: () => {}, now: () => t, rng: () => roll, runByAnother: (f) => f === boss && !owner,
     ...(synced ? { selfId: () => id, party: () => party(), sharedNow: () => sharedNow() } : {}) });
   let shared = SHARED0;
   const sharedNow = () => shared;
   return {
-    id, boss, entity, hurts, seen, d,
+    id, boss, entity, hurts, seen, withdrawn, d,
     // One frame at shared time `s` (ms): this client's local clock is the shared one shifted by its own epoch.
     frame(s) {
       shared = s; t = epoch + (s - SHARED0) / 1000;
       d.frame('court');
+      const now = new Set();
+      for (const z of d.timeline()) now.add(`${z.id}@${Math.round((z.land - epoch) * 1000 + SHARED0)}`);
+      for (const [k, z] of seen) if (!now.has(k) && z.land > t) { seen.delete(k); withdrawn.n++; }   // withdrawn before it landed
       for (const z of d.timeline()) {
         const k = `${z.id}@${Math.round((z.land - epoch) * 1000 + SHARED0)}`;
         if (!seen.has(k)) seen.set(k, { ...z, landShared: (z.land - epoch) * 1000 + SHARED0 });
@@ -38,16 +41,16 @@ function client({ id, feet, owner, epoch, party, synced = true, roll = 0.3125 })
   };
 }
 
-function court({ seconds = 140, lagMs = 120, synced = true, joinAt = 0, stopAt = Infinity, bFeet = [-5, 0, 4], healthLagMs = 0 } = {}) {
+function court({ seconds = 140, lagMs = 120, synced = true, joinAt = 0, stopAt = Infinity, bFeet = [-5, 0, 4], healthLagMs = 0, hitch = null, bSees = false } = {}) {
   resetBlows();
   const A = client({ id: 'pa', feet: [6, 0, 1], owner: true, epoch: 1000, party: () => [{ id: 'pb', feet: B.feetNow }], synced });
-  const B = client({ id: 'pb', feet: bFeet, owner: false, epoch: 37.5, party: () => [{ id: 'pa', feet: [6, 0, 1] }], synced, roll: 0.75 });
+  const B = client({ id: 'pb', feet: bFeet, owner: false, epoch: 37.5, party: () => [{ id: 'pa', feet: [6, 0, 1] }], synced, roll: 0.75, sees: bSees });
   B.feetNow = bFeet;
   A.boss.entity.maxHealth = B.boss.entity.maxHealth = 1000;
   const wire = [];
   for (let s = SHARED0; s < SHARED0 + seconds * 1000; s += DT * 1000) {
     const sm = s % BEAT_T_MOD;
-    A.frame(s);
+    if (!hitch || s < SHARED0 + hitch[0] * 1000 || s >= SHARED0 + hitch[1] * 1000) A.frame(s);   // the owner's page may stall
     // the owner's record: the beat in its wire form, delivered `lagMs` later through the client's door (validFoeRecord)
     if (s < SHARED0 + stopAt * 1000 && A.entity.sifritBeat) wire.push([s + lagMs, beatWire(A.entity.sifritBeat)]);
     while (wire.length && wire[0][0] <= s) { const [, w] = wire.shift(); const b = validBeat(validFoeRecord({ i: 1, t: SIFRIT_ID, h: 100, sd: w })?.sd); if (b && s >= SHARED0 + joinAt * 1000) B.entity.sifritBeat = { ...b, heard: B.local() }; }
@@ -121,11 +124,12 @@ test('the follower takes the owner\'s word on Twisted Iron while its own view of
   const { A, B } = court({ seconds: 90, healthLagMs: 30000 });
   assert.ok(steps(A).some((k) => k.startsWith('iron|')));
   assert.deepEqual(steps(B), steps(A));
+  assert.equal(B.withdrawn.n, 0, 'the owner\'s word came within the grace: nothing of its own was shown and withdrawn');
 });
 
 test('a follower that has heard no beat waits for the owner before playing its own copy', () => {
   // It sees her 1.3 s after the owner does; the owner's first beat reaches it 5 s late.
-  const { A, B } = court({ seconds: 30, lagMs: 5000, joinAt: 1.3 });
+  const { A, B } = court({ seconds: 30, lagMs: 5000, joinAt: 1.3, bSees: true });   // a copy whose own senses see players
   const theirs = steps(A);
   assert.ok(steps(B).length > 0);
   for (const k of steps(B)) assert.ok(theirs.includes(k), `a step of its own: ${k}`);
@@ -139,4 +143,28 @@ test('only the client that runs her sizes her health to the court', () => {
   };
   assert.equal(sized(true), 1000, 'a copy another client runs keeps the health its stream says');
   assert.equal(sized(false), sifritHpFor(2), 'the runner sizes her for two');
+});
+
+test('when the owner\'s page stalls past a step\'s time, both still play it from its due time', () => {
+  // Her fourth step (a Void) is due 27.12 s in; the owner's page stalls from 26.9 s to 31 s, so the follower plays it
+  // from its own copy at its due time, and the owner, back, begins it at that same time.
+  const { A, B } = court({ seconds: 70, hitch: [26.9, 31] });
+  assert.deepEqual(steps(B), steps(A));
+});
+
+test('a step the follower chose while the owner was quiet is replaced by the owner\'s when they differ', () => {
+  // Her health falls below the Iron mark at 70 s on the owner's copy and only at 100 s on the follower's. Her ninth step is
+  // due 74.56 s in; the owner's page stalls across it, so the follower plays a step of its own (no Iron, at the calm
+  // pace), then hears the owner's Twisted Iron before anything of its own has landed.
+  const { A, B } = court({ seconds: 100, healthLagMs: 30000, hitch: [74.3, 76.1] });
+  assert.ok(steps(A).some((k) => k.startsWith('iron|')));
+  assert.deepEqual(steps(B), steps(A));
+});
+
+test('after the owner\'s Twisted Iron, a follower carrying on alone never plays a second one', () => {
+  const full = court({ seconds: 130 }), cut = court({ seconds: 130, stopAt: 82 });
+  const after = (c) => steps(c).filter((k) => Number(k.split('|').pop()) * 10 >= SHARED0 + 84000);
+  assert.ok(steps(full.A).filter((k) => k.startsWith('iron|')).length === 1);
+  assert.ok(after(full.A).length > 5);
+  assert.deepEqual(after(cut.B), after(full.A));
 });
