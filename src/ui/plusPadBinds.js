@@ -23,6 +23,7 @@ export const PLUS_BIND_ROWS = Object.freeze([
   { id: 'pause', label: 'Pause', sec: 'Escape', keep: true },
   { id: 'run', label: 'Run', sec: 'Run' },
   { id: 'crouch', label: 'Crouch', sec: 'Crouch' },
+  { id: 'guard', label: 'Raise shield', sec: 'Guard', bumper: true },
   { id: 'transport', label: 'Transport', sec: 'Transport' },
   { id: 'charsheet', label: 'Character sheet', sec: 'CharacterSheet' },
   { id: 'mouselook', label: 'Mouselook on / off', sec: 'FreeMouse' },
@@ -40,13 +41,14 @@ export function rowCode(store, row) {
   return c && isPadCode(c) ? c : null;
 }
 
-export function bindRefusal(code, { crossbar = crossbarInForce() } = {}) {
+// A `bumper` row may share LB or RB with the crossbar: it holds from the first frame and drops when a slot is used.
+export function bindRefusal(code, { crossbar = crossbarInForce(), row = null } = {}) {
   if (typeof code !== 'string') return t('pad.binds.notButton', 'not a controller button');
   if (code === 'JoystickAxis9Button0' || code === 'JoystickAxis10Button0') return null;
   if (Object.values(DPAD_CODES).includes(code)) return t('pad.binds.useDpad', 'set the d-pad below, under D-pad');
   if (/^JoystickAxis\d+Button[01]$/.test(code)) return t('pad.binds.stickNotButton', 'a stick is not a button');
   if (!/^JoystickButton\d+$/.test(code)) return t('pad.binds.notButton', 'not a controller button');
-  if (crossbar && CROSSBAR_HOLD.includes(code)) return t('pad.binds.crossbarHeld', 'LB and RB hold the crossbar (turn it off on the Plus card to use them)');
+  if (crossbar && CROSSBAR_HOLD.includes(code) && !row?.bumper) return t('pad.binds.crossbarHeld', 'LB and RB hold the crossbar; only Raise shield can share them (turn the crossbar off on the Plus card for anything else)');
   return null;
 }
 
@@ -58,18 +60,19 @@ function writeRow(store, row, code) {
   if (row.ui && code) setJoystickUIBinding(store, code, row.ui);
 }
 
-export function bindPlusRow(store, rowId, code, { save = saveKeyBinds } = {}) {
+export function bindPlusRow(store, rowId, code, { save = saveKeyBinds, crossbar = crossbarInForce() } = {}) {
   const row = PLUS_BIND_ROWS.find((r) => r.id === rowId);
   if (!row || !store) return { ok: false, reason: t('pad.binds.noRow', 'no such row') };
   const old = rowCode(store, row);
   if (old === code) return { ok: true };
   const other = PLUS_BIND_ROWS.find((r) => r !== row && rowCode(store, r) === code) ?? null;
   if (other && !old && other.keep) return { ok: false, reason: `${other.label} needs that button. Give it another first` };
-  if (other) writeRow(store, other, old);
+  const give = other && crossbar && CROSSBAR_HOLD.includes(old) && !other.bumper ? null : old;
+  if (other) writeRow(store, other, give);
   writeRow(store, row, code);
   store.rev = (store.rev ?? 0) + 1;
   try { save(store); } catch { }
-  return { ok: true, swapped: other ? other.label : null, cleared: !!other && !old };
+  return { ok: true, swapped: other ? other.label : null, cleared: !!other && !give };
 }
 
 export function clearPlusRow(store, rowId, { save = saveKeyBinds } = {}) {
@@ -83,7 +86,7 @@ export function clearPlusRow(store, rowId, { save = saveKeyBinds } = {}) {
 
 export function plusPadLegend(store, { crossbar = crossbarInForce() } = {}) {
   const out = [[['StickL'], t('pad.binds.move', 'Move')], [['StickR'], t('pad.binds.look', 'Look')]];
-  if (store) for (const row of PLUS_BIND_ROWS) { const c = rowCode(store, row); if (c) out.push([[c], crossbar && CROSSBAR_HOLD.includes(c) ? `${row.label} (off while the crossbar holds it)` : row.label]); }
+  if (store) for (const row of PLUS_BIND_ROWS) { const c = rowCode(store, row); if (c) out.push([[c], crossbar && CROSSBAR_HOLD.includes(c) && !row.bumper ? `${row.label} (off while the crossbar holds it)` : row.label]); }
   out.push([CROSSBAR_HOLD.slice(), t('pad.binds.holdCrossbar', 'Hold: crossbar')]);
   const dp = plusDpadMap();
   for (const [dir, code] of Object.entries(DPAD_CODES)) {
@@ -152,7 +155,7 @@ export function openPlusPadBinds() {
       if (!isPadCode(code)) return;
       e.preventDefault(); e.stopImmediatePropagation();
       if (/^JoystickAxis(1|2|3|4|5)Button[01]$/.test(code)) return;
-      const why = bindRefusal(code);
+      const why = bindRefusal(code, { row: PLUS_BIND_ROWS.find((r) => r.id === armedRow) });
       if (why) { note = t('pad.binds.refused', 'That one cannot be bound here: {why}.', { why }); noteWarn = true; render(); return; }
       const row = armedRow;
       const r = bindPlusRow(bindings(), row, code);
