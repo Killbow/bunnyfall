@@ -27,7 +27,8 @@ import { WILD_MARK } from '../ai/wildAlert.js';
 import { WILD_TEXT } from '../world/wildZone.js';
 import { HOLD_X, HOLD_Y, HOLD_NAME, HOLD_MARK_KEY, HOLD_MARK_CSS } from '../net/hopersHold.js';
 
-import { isMarked, LANDMARK_MARK_CSS } from '../world/landmarks/landmarkMarks.js';
+import { LANDMARK_MARK_CSS } from '../world/landmarks/landmarkMarks.js';
+import { findLocal } from '../world/discovery/mapFinds.js';
 import { horizonHeight } from '../world/erosionField.js';
 import { STREAMING_TERRAIN_SCALE } from '../world/terrainSampler.js';
 
@@ -118,12 +119,12 @@ export function createTravelViewMarks(host) {
         label: MOUTH_TEXT.title(), kind: 'gather mining', color: MINE_MARK_CSS, dist: distance / 1000,
       });
     }
-    // WILD LANDS PART 4: a landmark this character has reached wears its name in the Land View.
-    for (const lm of host.landmarkSites?.now() ?? []) {
-      if (!isMarked(lm.id)) continue;
+    // WILD LANDS PART 4, W5: the maps' feed of finds (landmarks reached, hidden bosses found) wears its names here too.
+    for (const f of host.mapFinds?.() ?? []) {
+      const lm = findLocal(f);
       const tr = state.pixelTranslation(lm.px, lm.py, mineTranslation), h = horizonHeight(lm.px, lm.py);
       if (h == null) continue;
-      marks.push({ key: `landmark:${lm.id}`, at: [tr[0] + lm.x, tr[1] + h * STREAMING_TERRAIN_SCALE + 40, tr[2] + lm.z], label: lm.name, kind: 'landmark', color: LANDMARK_MARK_CSS });
+      marks.push({ key: `landmark:${f.id}`, at: [tr[0] + lm.x, tr[1] + h * STREAMING_TERRAIN_SCALE + 40, tr[2] + lm.z], label: f.name, kind: 'landmark', color: LANDMARK_MARK_CSS });
     }
     for (const m of host.merchantYards?.overworldMarks() ?? []) marks.push(m);
     for (const m of host.buildingNames?.overworldMarks() ?? []) marks.push(m);

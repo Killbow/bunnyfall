@@ -1,7 +1,8 @@
 // The layer stack: the one keeper of the interface pieces that stand over the game outside the game's own window
 // stack (ui/windowStack.js keeps those): dialogs, pickers, menus, the kit's own windows. It answers for their
-// order, their focus, Escape, the controller's back (ui/menuPad.js and ui/gamepadInput.js send it as Escape) and
-// their cleanup, so no piece keeps listeners of its own for these.
+// order, their focus, Escape, Tab, the controller's back (ui/menuPad.js and ui/gamepadInput.js send it as Escape)
+// and their cleanup, so no piece keeps listeners of its own for these. Older windows that close themselves
+// (ui/enhancedOverlays.js registerOverlay) share its order through `nextOrder`, so the newest piece decides a key.
 //
 // It decides nothing about the game: a layer's onClose says what closing means.
 
@@ -21,9 +22,67 @@ function stackOf(doc) {
 }
 
 const isEscape = (e) => e.key === 'Escape' || e.code === 'Escape';
+const isTextEntry = (t) => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable === true);
+
+// One order for kit layers and registered windows: whichever opened (or came to the front) last is on top.
+let _order = 0;
+export const nextOrder = () => ++_order;
+// The registered windows (ui/enhancedOverlays.js) say whether they hold anything and how the newest one closes.
+let _overlays = { top: () => null, close: () => false };
+export function bridgeOverlays(o) { _overlays = o; }
+// Whether a key means the quick dial (Tab by default); ui/enhancedOverlays.js sets it from the bindings.
+let _quickDial = (e) => e.key === 'Tab' || e.code === 'Tab';
+export function setQuickDialKey(fn) { if (typeof fn === 'function') _quickDial = fn; }
+
+// The newest piece over the game: a kit layer or a registered window.
+function newest(s) {
+  const layer = s.layers[s.layers.length - 1] ?? null;
+  const entry = _overlays.top();
+  if (!entry) return layer ? { layer } : null;
+  return !layer || entry.order > layer.order ? { entry } : { layer };
+}
+
+// The first hearing, in capture on the window, before any window's own key listener: the newest piece decides.
+// A kit layer on top takes Escape and Tab here, so a dialog over the pack closes before the pack hears the key.
+// A registered window on top takes Tab here; its Escape goes on to its own listener, which steps back first.
+function onFirstKey(doc, e) {
+  const top = newest(stackOf(doc));
+  if (!top) return;
+  if (isEscape(e)) {
+    if (!top.layer) return;
+    // A modal layer that refuses Escape (the name window) keeps it from what is under it too.
+    if (top.layer.escape === false) { if (top.layer.modal) e.stopImmediatePropagation(); return; }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    top.layer.handle.close('escape');
+    return;
+  }
+  if (e.metaKey || isTextEntry(e.target) || !_quickDial(e)) return;
+  const literalTab = e.key === 'Tab' || e.code === 'Tab';
+  const closes = top.entry ? (top.entry.tabCloses || !literalTab) : top.layer.tab;
+  if (!closes) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (e.repeat) return;
+  if (top.entry) _overlays.close();
+  else top.layer.handle.close('tab');
+}
+
+// Installs the first hearing on a window. The page's entry (src/main.js) imports this module first, so this
+// listener is the window's first capture listener for keydown and hears every key before the windows do.
+const _installed = new WeakSet();
+export function installCloseStack(win = globalThis.window) {
+  if (!win?.addEventListener || !win.document || _installed.has(win)) return false;
+  _installed.add(win);
+  win.addEventListener('keydown', (e) => onFirstKey(win.document, e), true);
+  return true;
+}
+installCloseStack();
 
 function listen(doc, s) {
   if (s.onKey) return;
+  // The second hearing, in capture on the document: what no window's own listener took. A registered window on
+  // top that let its Escape through leaves it to the newest kit layer under it (a kit window that also registers).
   s.onKey = (e) => {
     const top = s.layers[s.layers.length - 1];
     if (!top) return;
@@ -67,18 +126,19 @@ function trapTab(e, node, doc) {
 
 // Stands a node over the game and keeps it until closed. `modal` holds focus inside and keeps keys from what is
 // under it; `escape` (on by default) lets Escape and the controller's back close it; `outside` lets a press outside
-// close it, `anchor` aside (a menu's own button). `rung` names its place on the ladder (ui/kit/layers.js). onClose
-// is called once as it closes, and returning false keeps it open. `focus` takes focus as it opens.
+// close it, `anchor` aside (a menu's own button); `tab` lets the quick dial key (Tab) close it, by default a window
+// that is not modal. `rung` names its place on the ladder (ui/kit/layers.js). onClose is called once as it closes
+// with why ('escape', 'tab', 'outside', ...), and returning false keeps it open. `focus` takes focus as it opens.
 /**
- * @param {{ node: HTMLElement, host?: HTMLElement | null, modal?: boolean, escape?: boolean, outside?: boolean, anchor?: HTMLElement | null, rung?: keyof typeof Z, onClose?: ((why: string) => (void | false)) | null, focus?: HTMLElement | string | null, motion?: string | null }} o
+ * @param {{ node: HTMLElement, host?: HTMLElement | null, modal?: boolean, escape?: boolean, outside?: boolean, anchor?: HTMLElement | null, tab?: boolean, rung?: keyof typeof Z, onClose?: ((why: string) => (void | false)) | null, focus?: HTMLElement | string | null, motion?: string | null }} o
  * @returns {{ node: HTMLElement, close: (why?: string) => boolean, isOpen: () => boolean, toFront: () => void }}
  */
-export function openLayer({ node, host = null, modal = false, escape = true, outside = false, anchor = null,
+export function openLayer({ node, host = null, modal = false, escape = true, outside = false, anchor = null, tab = !modal,
   rung = modal ? 'modal' : 'window', onClose = null, focus = null, motion = null } = {}) {
   const doc = node.ownerDocument;
   const s = stackOf(doc);
   const before = doc.activeElement;
-  const layer = { node, modal, escape, outside, anchor, rung, handle: null, open: true };
+  const layer = { node, modal, escape, outside, anchor, tab, rung, handle: null, open: true, order: nextOrder() };
   const place = () => {
     // Four may share a rung (LAYERS_PER_RUNG) without reaching the next one.
     const order = s.layers.filter((l) => l.rung === rung).indexOf(layer);
@@ -90,6 +150,7 @@ export function openLayer({ node, host = null, modal = false, escape = true, out
     toFront() {
       if (!layer.open) return;
       const i = s.layers.indexOf(layer);
+      layer.order = nextOrder();
       if (i >= 0 && i !== s.layers.length - 1) { s.layers.splice(i, 1); s.layers.push(layer); for (const l of s.layers) l.place(); }
     },
     close(why = 'closed') {

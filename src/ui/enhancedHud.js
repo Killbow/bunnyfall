@@ -55,9 +55,9 @@ import { FOE_ICON_MODES, foeIconsMode, foeTarget, foeTargetRef, tickFoeTarget } 
 import { crosshairEnabled, interactionIconStyle, iconReplacesCrosshair, modeIconEnabled, MODE_LABEL, crosshairFlashing, crosshairGuard, crosshairCoop } from './hudCrosshair.js';
 import { getInteractionMode } from '../player/interactionMode.js';
 import { tickHudLayout, hudArranging } from './hudLayout.js';
-import { bindHudTips, showHudTip, hideHudTip, hudTipShowing } from './hudTip.js';
+import { bindHudTips, bindTapTips, showHudTip, hideHudTip, hudTipShowing } from './hudTip.js';
 import { isTouchDevice } from './touchDevice.js';
-import { statusTip, madeRulesTile } from './statusTips.js';
+import { statusTip, madeRulesTile, statusTipsReach } from './statusTips.js';
 import { madeLevelHere } from '../characters/madeLevel.js';
 import { regenPausedMs } from '../worldEvents/courtRules.js';
 import { bindAdvanceTiles, drawAdvanceTiles } from './hudAdvance.js';
@@ -530,19 +530,9 @@ function build(doc) {
     const tag = foe.classList.contains('freed') ? target?.closest?.('.hud-foetag') : null;
     return tag?._tip ? { node: tag, tip: tag._tip, key: `foe:${tag._tip.title}` } : null;
   };
-  // A touch screen has no hover: a press on a tile shows its card for a few seconds. The browser follows a touch with
-  // mouse events that would close the card at once, so those are held back while it shows.
-  let foeTipTimer = 0, foeTipHeld = 0;
-  foe.addEventListener('mouseout', (e) => { if (performance.now() < foeTipHeld) e.stopImmediatePropagation(); }, true);
+  // A touch screen has no hover: a press on a tag shows its card for a few seconds (ui/hudTip.js bindTapTips).
+  holds.push({ off: bindTapTips(foe, foeTipOf, 'foe:') });
   holds.push({ off: bindHudTips(foe, foeTipOf) });
-  foe.addEventListener('pointerdown', (e) => {
-    const hit = e.pointerType === 'touch' ? foeTipOf(e.target) : null;
-    if (!hit) return;
-    foeTipHeld = performance.now() + FOE_TIP_TAP_MS;
-    showHudTip(hit.node, hit.tip, hit.key);
-    clearTimeout(foeTipTimer);
-    foeTipTimer = setTimeout(() => { if (String(hudTipShowing() ?? '').startsWith('foe:')) hideHudTip(); }, FOE_TIP_TAP_MS);
-  });
   top.append(foe);
   root.append(top);
 
@@ -889,7 +879,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
       const room = icons === 'name' && traits ? parts.foeTraits.offsetWidth : 0;
       if (room > 0 || icons !== 'name' || !traits) { last.foeTagRoomFor = roomFor; parts.foe.style.setProperty('--foe-tag-room', `${room}px`); }
     }
-    const freed = !overlayOpen() && (FOE_TOUCH || (cursorActive() && !controllerLook()));
+    const freed = statusTipsReach({ cursor: cursorActive(), overlay: overlayOpen(), touch: FOE_TOUCH });   // R4: the pad's cursor reaches them too
     if (last.foeFreed !== freed) { last.foeFreed = freed; parts.foe.classList.toggle('freed', freed); if (!freed && String(hudTipShowing() ?? '').startsWith('foe:')) hideHudTip(); }
     width(parts.foeWard, 'foeWard', Math.max(0, Math.min(100, ((target.ward ?? 0) / target.maxHealth) * 100)));
     if (last.foeWardKind !== (target.wardKind ?? null)) { last.foeWardKind = target.wardKind ?? null; parts.foeWard.className = `hud-foeward${target.wardKind ? ` ward-${target.wardKind}` : ''}`; }
@@ -1144,7 +1134,9 @@ function sigEnd() { if (last.statSig.length !== sigAt) { last.statSig.length = s
 function drawStatus(vitals, opts, live = null) {
   last.statEntity = vitals;
   const ending = cursorActive() && !overlayOpen() && !controllerLook();
-  if (last.statEnding !== ending) { last.statEnding = ending; parts.stat.classList.toggle('ending', ending); if (!ending && String(hudTipShowing() ?? '').startsWith('stat:')) hideHudTip(); }
+  if (last.statEnding !== ending) { last.statEnding = ending; parts.stat.classList.toggle('ending', ending); }
+  const tips = statusTipsReach({ cursor: cursorActive(), overlay: overlayOpen(), touch: FOE_TOUCH });
+  if (last.statTips !== tips) { last.statTips = tips; parts.stat.classList.toggle('tips', tips); if (!tips && String(hudTipShowing() ?? '').startsWith('stat:')) hideHudTip(); }
   const spells = effectRows(vitals);
   const powers = setPowerChips(vitals);
   powers.push(...techniqueChips(vitals));
@@ -1243,20 +1235,23 @@ function setPowerLine(tile) {
 }
 const statTipOf = (cell) => statusTip(cell._tip, last.statEntity, { endHint: END_SPELL_HINT, setLine: setPowerLine });
 function bindStatTips(stat) {
-  const off = bindHudTips(stat, (target) => {
-    if (!stat.classList.contains('ending')) return null;
+  // R4: the tips stand whenever a pointer can reach the tiles: a freed mouse, the pad's cursor, or a touch (a tap
+  // shows one for a few seconds). Ending a spell stays a freed mouse's (bindStatEnding, the 'ending' class).
+  const pick = (target) => {
+    if (!stat.classList.contains('tips')) return null;
     const cell = target?.closest?.('.hst-cell');
     if (!cell?._tip) return null;
     return { node: cell, tip: statTipOf(cell), key: `stat:${cell._tip.key}` };
-  });
-  holds.push({ off });
+  };
+  holds.push({ off: bindHudTips(stat, pick) });
+  holds.push({ off: bindTapTips(stat, pick, 'stat:') });
 }
 function refreshStatTip() {
   const up = hudTipShowing();
   if (typeof up !== 'string' || !up.startsWith('stat:')) return;
   const cell = [...parts.stat.children].find((c) => c._tip && `stat:${c._tip.key}` === up);
   hideHudTip();
-  if (cell && parts.stat.classList.contains('ending')) showHudTip(cell, statTipOf(cell), up);
+  if (cell && parts.stat.classList.contains('tips')) showHudTip(cell, statTipOf(cell), up);
 }
 
 const SHIELD_GLYPH_COLOUR = '#b894ec';
@@ -1264,7 +1259,6 @@ const ALTERATION_GLYPH_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-
   + `<path fill="${SHIELD_GLYPH_COLOUR}" fill-rule="evenodd" stroke="#050608" stroke-width="2" paint-order="stroke" `
   + 'd="M3 2H13V4H14V8H13V10H12V12H10V13H9V15H7V13H6V12H4V10H3V8H2V4H3ZM7 5H9V7H10V9H9V11H7V9H6V7H7Z"/></svg>';
 const ALTERATION_GLYPH_SRC = `data:image/svg+xml;utf8,${encodeURIComponent(ALTERATION_GLYPH_SVG)}`;
-const FOE_TIP_TAP_MS = 4000;
 const FOE_TOUCH = isTouchDevice();
 const WARD_GLYPH_COLOURS = Object.freeze({ arcane: '#b078ff', flame: '#ff8c3c', frost: '#96e6ff', iron: '#a0a5af' });
 const _wardGlyphs = new Map();

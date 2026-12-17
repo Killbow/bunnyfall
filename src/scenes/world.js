@@ -1938,7 +1938,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     owSaySpent, params, partyTravelRefusal, partyTripFare, partyWalkBegin, playerTravelPixel, renderer, terrainGen,
     tvSay, tvSpawnAt, tvSpawnGone, uploadRecordFrame, waypointCtx, wod, worldMoveBusy,
     get TV_NEAR_REACH() { return TV_NEAR_REACH; },
-    get landmarkSites() { return landmarkSites; },   // WILD LANDS PART 4
+    get landmarkSites() { return landmarkSites; }, get mapFinds() { return mapFinds; }, get poiHost() { return poiHost; },   // WILD LANDS PART 4, W5
     get _bandFeetHold() { return _bandFeetHold; },
     get _carriageOf() { return _carriageOf; },
     get _inAnyLocationRect() { return _inAnyLocationRect; },
@@ -2315,7 +2315,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     booting: () => !_worldKeysLive,
   });
   const landmarkSites = landmarks ? createWorldLandmarks({ maps, woods, roads: () => terrainGen.roads() }) : null;   // WILD LANDS PART 4
-  const landmarkMapMarks = landmarkSites ? createLandmarkMapMarks(() => landmarkSites.now()) : null;
+  const mapFinds = withBossMarks(landmarkSites ? createLandmarkMapMarks(() => landmarkSites.now()) : () => null);   // W5: one feed for every map
   const { buildPixelNow, settleNear } = createPixelBuild({
     MILL_SAIL_PAD, TERRAIN_INDICES, TERRAIN_INDICES_LOD, _building, _dwRubble, _dwRubbleCarry, _groundBefore,
     _livingPatrons, _locationToBuild, spawnGroundPlace, _lptSway, _lptWindfall, _reskin, adoptWodCarry, archAabb, blocks, boardSplitOf,
@@ -2460,7 +2460,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
 
   const state = new StreamingWorldState(fogDistance); pipeline.keepPlaces('pixel', (2 * state.terrainDistance + 1) ** 2);
   const landmarkFar = landmarkSites ? createLandmarkFar({ renderer, state, built, sites: () => landmarkSites.now(), height: landmarkHorizon }) : null;   // WILD LANDS PART 4: seen from afar
-  const landmarkMoods = landmarkSites ? createLandmarkMoods({ renderer, built, state, minutes: () => skyMinutes(), weather: () => precipMode, eye: () => renderer._camPos, getTexture, uploadRecordFrame }) : null;   // WILD LANDS PART 4: the Beacon's fire, the Crown's ravens
+  const landmarkMoods = landmarkSites ? createLandmarkMoods({ renderer, built, state, minutes: () => skyMinutes(), weather: () => precipMode, eye: () => renderer._camPos, getTexture, uploadRecordFrame, outdoors: () => (modes?.mode ?? 'exterior') === 'exterior', say: (text) => tvSay(text, 6) }) : null;   // WILD LANDS PART 4: the Beacon's fire, the Crown's ravens, the rest spots' Info
   const {
     ARRIVAL_LIFT, ARRIVAL_REACH, OBSTRUCTED_ABOVE, _sceneCache, _streamedLanding, anchorLanding, boardOrDisembark,
     loadingLineNow, loadingPlaceNow, placeHere, positionPlayerAtLocationEntrance, shipPermanentScenes,
@@ -4881,7 +4881,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       lodes: () => lodeMapMarksNow(),
       pois: () => poiMapMarks(poiHost?.marks() ?? []),
       mines: () => mineMapMarks?.(),
-      landmarks: withBossMarks(() => landmarkMapMarks?.()),   // WILD LANDS PART 4, and the hidden bosses found (bestiary/bossFound.js)
+      landmarks: mapFinds,   // WILD LANDS PART 4, and the hidden bosses found (bestiary/bossFound.js)
       honorLantern: () => honorLantern.mark(),
       wagon: () => (hccOn() ? parkedWagonMark(hccRuntime.view().state, worldCoordToMapPixel, (x, y) => locationIndex.get(`${x},${y}`)?.name) : null),   // BUNNYFALL: the parked wagon on both maps
       onHonorTravel: () => honorLantern.go().catch(() => townTalk.say(t('honor.lantern.lookup', 'The Wayfarer Lantern could not be reached.'))),
@@ -8735,7 +8735,7 @@ const _pixelOrder = [];
     bandPlace, cam, carriageTown, csaOn, exteriorFoes, livingHideoutsHostOf, lodeSense, lodeWords, motherlodeBook,
     myGuildTag, owForecast, params, player, playerTravelPixel, questPixel, seaRaidPeerChase, townEcon, state, travelViewBands,
     travelViewCamps, travelViewDungeons, travelViewFarPlaces, travelViewPlaces, travelViewRaiders, travellerBook, tvPlaceRect, tvPlaceSummary,
-    tvRaid, tvSceneKept, tvTrip, tvTripLive, walkMode, wildCampKeys, wildHidesPlayer, landmarkSites,
+    tvRaid, tvSceneKept, tvTrip, tvTripLive, walkMode, wildCampKeys, wildHidesPlayer, landmarkSites, mapFinds,
     get _sharedOffsetMs() { return _sharedOffsetMs; },
     get bountyHost() { return bountyHost; },
     get gatherHost() { return gatherHost; },

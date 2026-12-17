@@ -60,7 +60,7 @@ export function poiDiff(before, after) {
   }
   for (const [key, q] of was) if (!now.has(key)) out.push({ code: 'part-removed', name: q.name || key });
   if (!same(before.lights ?? [], after.lights ?? [])) out.push({ code: 'lights', from: before.lights?.length ?? 0, to: after.lights?.length ?? 0 });
-  if (!same(before.marker ?? { show: false }, after.marker ?? { show: false })) out.push({ code: 'marker', show: !!after.marker?.show, label: after.marker?.label ?? '' });
+  if (!same(before.marker ?? { show: false }, after.marker ?? { show: false })) out.push({ code: 'marker', show: !!after.marker?.show, found: after.marker?.show === 'found', label: after.marker?.label ?? '' });
   if (!same(before.interior, after.interior)) out.push({ code: 'interior' });
   for (const kind of POI_DIFF_KINDS) out.push(...keyedDiff(kind, before[kind], after[kind]));
   return out;

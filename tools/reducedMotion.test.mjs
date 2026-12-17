@@ -68,14 +68,14 @@ test('Reduced motion stops shakes, kicks and recoil', () => {
   setPref('reducedMotion', false);
 });
 
-// Reversals a second of the flicker's red, over 10 s at 30% health with a hit every half second.
+// Reversals a second of the flicker's red, over 10 s at 25% health (below the low line) with a hit every half second.
 function flickerRate(flashes) {
   const fl = new HudFlickerController();
   let last = 0, dir = 0, flips = 0;
   const seed = { s: 7 };
   const rolls = () => { seed.s = (seed.s * 16807) % 2147483647; return seed.s / 2147483647; };
   for (let f = 0; f < 600; f++) {
-    const c = fl.nextCycle({ health: 30, maxHealth: 100, healthLost: f % 30 === 0 ? 5 : 0, dt: 1 / 60, rolls, flashes });
+    const c = fl.nextCycle({ health: 25, maxHealth: 100, healthLost: f % 30 === 0 ? 5 : 0, dt: 1 / 60, rolls, flashes });
     const a = c ? c[3] : 0;
     const d = Math.sign(a - last);
     if (d !== 0 && dir !== 0 && d !== dir) flips++;
@@ -88,7 +88,7 @@ function flickerRate(flashes) {
 test('Screen flashes: Reduced never flickers faster than 3 reversals a second; Off draws none', () => {
   assert.ok(flickerRate('full') > 3, `the classic flicker is fast (${flickerRate('full')}/s), so the check can fail`);
   assert.ok(flickerRate('reduced') <= 3, `reduced: ${flickerRate('reduced')}/s`);
-  assert.equal(new HudFlickerController().nextCycle({ health: 30, maxHealth: 100, healthLost: 5, dt: 1 / 60, flashes: 'off' }), null);
+  assert.equal(new HudFlickerController().nextCycle({ health: 25, maxHealth: 100, healthLost: 5, dt: 1 / 60, flashes: 'off' }), null);
 });
 
 test('Screen flashes scales the red flash and the hurt edge', () => {
@@ -104,6 +104,41 @@ test('Screen flashes scales the red flash and the hurt edge', () => {
   assert.ok(Math.abs(edgeFlashOpacity(0.1, 1, flashScale('reduced')) - edgeFlashOpacity(0.1, 1) * REDUCED_FLASH_SCALE) < 1e-9);
 });
 
-test('one low-health line for the HUD bar and the hurt edge', () => {
+test('one low-health line for the HUD bar, the hurt edge and the start of the flicker', async () => {
+  const { playerCondition, WOUNDED_THRESHOLD } = await import('../src/ui/hudFlicker.js');
   assert.equal(LOW_HEALTH_PCT, HURT_EDGE.LOW_SHARE * 100);
+  const line = HURT_EDGE.LOW_SHARE * 100;
+  assert.equal(playerCondition(line + 1, 100), 'Normal', 'no flicker while the bar is not low');
+  assert.equal(playerCondition(line - 1, 100), 'Injured', 'the slow flicker starts where the bar turns low');
+  assert.ok(WOUNDED_THRESHOLD < HURT_EDGE.LOW_SHARE, 'the fast flicker is a deeper tier, near death');
+});
+
+test('Reduced motion stops the shield\'s jolt on a block, and the block is still heard', async () => {
+  const { createShieldWidget, readShieldWidgetSettings } = await import('../src/combat/shieldWidget.js');
+  const settings = () => ({ ...readShieldWidgetSettings(() => ({})), recoil: true, recoilOffset: false, recoilCondition: 3 });
+  const block = (reduced) => {
+    setPref('reducedMotion', reduced);
+    const heard = [];
+    const sw = createShieldWidget({ settings, audio: { playOneShot: (c) => heard.push(c) }, rolls: () => 0 });
+    sw.onAttackDamageCalculated({ targetIsPlayer: true, bodyPart: -1, damage: 20, item: { isShield: true, conditionPercentage: 100 } });
+    return { jolt: sw._w.recoilCurrent.some((v) => v !== 0) || sw.recoiling, heard: heard.length };
+  };
+  assert.deepEqual(block(false), { jolt: true, heard: 1 }, 'with the switch off the shield jolts');
+  assert.deepEqual(block(true), { jolt: false, heard: 1 }, 'held still with it on, the ring kept');
+  setPref('reducedMotion', false);
+});
+
+test('Reduced motion caps Screen flashes at Reduced: no fast flicker for a player who asked for less motion', async () => {
+  const { screenFlashes } = await import('../src/ui/screenFlashes.js');
+  setPref('screenFlashes', 'full');
+  setPref('reducedMotion', false);
+  assert.equal(screenFlashes(), 'full');
+  assert.ok(flickerRate(screenFlashes()) > 3, 'Full alone keeps the classic flicker');
+  setPref('reducedMotion', true);
+  assert.equal(screenFlashes(), 'reduced');
+  assert.ok(flickerRate(screenFlashes()) <= 3, `with Reduced motion: ${flickerRate(screenFlashes())}/s`);
+  setPref('screenFlashes', 'off');
+  assert.equal(screenFlashes(), 'off', 'Off stays off');
+  setPref('reducedMotion', false);
+  setPref('screenFlashes', 'full');
 });

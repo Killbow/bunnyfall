@@ -138,6 +138,8 @@ export const DEFAULT_BINDINGS = Object.freeze([
   ['Numpad1', 'GrapplingHook'],
   ['Numpad0', 'Discipline'],
   ['Numpad7', 'NoMercy'],
+  // U3: every letter is taken; the number pad holds the ability keys (Discipline, the hook, No Mercy).
+  ['Numpad2', 'Abilities'],
   // F3: the shield guard; every letter key is taken, and Ctrl with W, S or D belongs to the browser.
   ['Mouse3', 'Guard'],
   ['Minus', 'HotbarPreset'],

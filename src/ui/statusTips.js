@@ -19,6 +19,13 @@ export const STAT_WORDS = Object.freeze({
 const statWord = (k) => STAT_WORDS[k] ?? String(k ?? '');
 const RESIST_WORDS = Object.freeze(['fire', 'frost', 'poison', 'shock', 'magic']);
 
+/**
+ * R4: whether the status tiles show their tips: whenever a pointer can reach them (a freed mouse or the pad's cursor,
+ * which both free the cursor, or a touch screen) and no window stands over the game.
+ * @param {{ cursor: boolean, overlay: boolean, touch: boolean }} o
+ */
+export const statusTipsReach = ({ cursor, overlay, touch }) => !overlay && (cursor || touch);
+
 export const TIP_KIND_WORDS = Object.freeze({
   buff: 'Buff', debuff: 'Debuff', set: 'Set power', warn: 'Need', danger: 'Need', more: 'More effects',
 });

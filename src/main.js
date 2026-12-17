@@ -1,3 +1,5 @@
+// First, so the close stack's key listener is the window's first (ui/kit/layerStack.js installCloseStack).
+import './ui/kit/layerStack.js';
 import { crashText } from './ui/crashText.js';
 import { Renderer } from './render/renderer.js';
 import { installCapture } from './scenes/capture.js';

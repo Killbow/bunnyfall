@@ -6,10 +6,11 @@
 import { audio } from '../audio/audio.js';
 import { enhancedSoundsOn } from '../audio/enhancedSounds.js';
 import { flashScale, motionHeld } from './screenFlashes.js';
+import { LOW_HEALTH_SHARE } from './hudFlicker.js';
 
 export const HURT_EDGE = Object.freeze({
   FLASH_S: 0.75, FLASH_ALPHA: 0.85,
-  LOW_SHARE: 0.3, LOW_ALPHA: 0.9,
+  LOW_SHARE: LOW_HEALTH_SHARE, LOW_ALPHA: 0.9,
   /** Beats a minute at LOW_SHARE and near death. */
   BPM_LOW: 64, BPM_DEATH: 118,
   BEAT_LEVEL: 0.34,

@@ -1,6 +1,7 @@
 // @ts-check
 
 import { decodePoiMeshSteps } from './poiMesh.js';
+import { found } from '../world/discovery/discoveryStore.js';
 import { POI_SHA_RE } from './poiLaw.js';
 import {
   POI_TEXTURE_ARCHIVE, materialLook, samplerOf, emits, createTextureBook, bakeAlbedoSteps, bakeEmissionSteps, poiPartModelSteps,
@@ -17,6 +18,8 @@ export const POI_RETRY_MS = 60_000;
 export const POI_STAND_BUDGET_MS = 4;
 export const POI_Y_EPS = 1e-4;
 export const POI_DECODED_KEEP_BYTES = 32 * 1024 * 1024;
+/** W5: metres around a place's first model that count as finding it (the landmarks' REACH_PAD is added on top). */
+export const POI_FIND_RADIUS = 30;
 const FLICKER_HZ = 12, FLICKER_DEPTH = 0.25;
 
 const ID = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
@@ -542,7 +545,16 @@ export function createPoiHost({
       const out = [];
       for (const e of feed.all?.() ?? []) {
         const m = e.doc.marker;
-        if (m?.show) out.push({ px: e.doc.place.px, py: e.doc.place.py, ...firstPartAt(e.doc), label: m.label || e.doc.name, id: e.id, draft: !!e.draft });
+        if (m?.show === true || (m?.show === 'found' && (e.draft || found('poi', e.id)))) out.push({ px: e.doc.place.px, py: e.doc.place.py, ...firstPartAt(e.doc), label: m.label || e.doc.name, id: e.id, draft: !!e.draft });
+      }
+      return out;
+    },
+    // W5: the places whose marker waits to be found, for the finder beside the landmarks' (travel/travelViewWorld.js).
+    findSites() {
+      const out = [];
+      for (const e of feed.all?.() ?? []) {
+        if (e.doc.marker?.show !== 'found' || found('poi', e.id)) continue;
+        out.push({ id: e.id, px: e.doc.place.px, py: e.doc.place.py, ...firstPartAt(e.doc), radius: POI_FIND_RADIUS, name: e.doc.marker.label || e.doc.name });
       }
       return out;
     },

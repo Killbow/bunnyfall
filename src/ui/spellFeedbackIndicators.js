@@ -1,4 +1,5 @@
 import { getPref } from './uiPrefs.js';
+import { t } from './textManager.js';
 
 export const HIT_JOIN_MS = 400;
 const BLOCK_MS = 1500;
@@ -164,11 +165,22 @@ export function showFoeWord(kind, word, opts = {}) {
   return showGlyph(kind, word, opts.position ?? null);
 }
 
+/**
+ * A spell's damage on an enemy as it reads: health a bare number, as a weapon hit does (hitNumbers.js; "+N" is the
+ * heal's sign); fatigue and magicka name their pool, so they differ by more than colour (READ-05).
+ * @param {number} n @param {string} kind
+ */
+export function foeDamageText(n, kind) {
+  const v = Math.round(n);
+  if (kind === 'fatigue') return t('hit.foe.fatigue', '{n} fatigue', { n: v });
+  if (kind === 'magicka') return t('hit.foe.magicka', '{n} magicka', { n: v });
+  return String(v);
+}
+
 export function showFoeDamage(amount, kind, position = null) {
   const n = Number(amount);
   if (!(n > 0) || SPELL_DMG_KINDS.indexOf(kind) < 0) return null;
-  // Damage reads as a bare number, as a weapon hit does (hitNumbers.js); "+N" is the heal's sign.
-  return showGlyph(kind, String(Math.round(n)), position);
+  return showGlyph(kind, foeDamageText(n, kind), position);
 }
 
 /** @type {((event: any) => void) | null} */

@@ -1,6 +1,9 @@
 import { screenFlashes } from './screenFlashes.js';
 
-export const INJURED_THRESHOLD = 0.4;
+// One low-health line (READ-03): the health bar turns, the hurt edge beats and the slow flicker starts at the same
+// share of health (Daggerfall Unity starts the flicker at 0.4). The fast flicker stays for near death.
+export const LOW_HEALTH_SHARE = 0.3;
+export const INJURED_THRESHOLD = LOW_HEALTH_SHARE;
 export const WOUNDED_THRESHOLD = 0.2;
 
 const ALPHA_DIRECTION = Object.freeze({ None: 0, Decreasing: 1, Increasing: 2 });

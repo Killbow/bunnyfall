@@ -1,8 +1,10 @@
 // @ts-check
 // WILD LANDS PART 4: reaching a landmark marks it, once, for this character: its name is shown, and from then on it
-// stands on the travel map, the held map and the Land View. Saved through the mod save hook (saves/modSaveData.js)
-// as { id: day }. There is no tally: a mark is a memory, not a score.
+// stands on the travel map, the held map and the Land View. Kept in the discovery store (world/discovery/) as kind
+// `landmark`; the older `Landmarks` record { id: day } folds in on restore and is still written for older clients.
+// There is no tally: a mark is a memory, not a score.
 import { registerModSaveData } from '../../saves/modSaveData.js';
+import { discoveryVersion, foldFound, found, listFound, markFound } from '../discovery/discoveryStore.js';
 import { TERRAIN_SIZE } from '../terrainSampler.js';
 import { t } from '../../ui/textManager.js';
 import { landmarkLore } from './landmarkLore.js';
@@ -13,10 +15,6 @@ export const LANDMARK_MARK_CSS = '#d8c690';
 export const REACH_PAD = 60;
 const ID = /^(?:[a-z][a-zA-Z]{1,40}|nat:\d{1,3}:\d{1,2})$/;
 
-/** @type {Record<string, number>} */
-let marks = {};
-let version = 0;
-
 /** Only known-looking ids with a whole day of 0 or more. @param {any} rec @returns {Record<string, number>} */
 export function readMarks(rec) {
   /** @type {Record<string, number>} */
@@ -26,14 +24,11 @@ export function readMarks(rec) {
   return out;
 }
 
-export const isMarked = (/** @type {string} */ id) => Object.hasOwn(marks, id);
+export const isMarked = (/** @type {string} */ id) => found('landmark', id);
 
 /** Marks a landmark; true only the first time. @param {string} id @param {number} day */
 export function markLandmark(id, day) {
-  if (!ID.test(id) || isMarked(id)) return false;
-  marks[id] = Number.isSafeInteger(day) && day >= 0 ? day : 0;
-  version++;
-  return true;
+  return ID.test(id) && markFound('landmark', id, day);
 }
 
 /** A site in map metres: x east from map pixel 0, z north (pixel py spans z in [-py TS, -py TS + TS]). @param {any} s */
@@ -70,7 +65,7 @@ export function createLandmarkMapMarks(sites) {
   let seen = -1, of = /** @type {any} */ (null);
   return () => {
     const all = sites();
-    if (version !== seen || all !== of) { seen = version; of = all; list = all ? markedLandmarks(all) : []; }
+    if (discoveryVersion() !== seen || all !== of) { seen = discoveryVersion(); of = all; list = all ? markedLandmarks(all) : []; }
     return list;
   };
 }
@@ -80,10 +75,12 @@ export const landmarkFoundText = (name, lore = null) => (lore ? t('landmarks.fou
 
 /**
  * The quarter-second check, beside the dungeon finder: the feet's step since the last check against every site.
- * @param {{ sites: () => import('./landmarkSites.js').Site[] | null, feet: () => {x: number, z: number} | null,
- *   today: () => number, say: (text: string) => void }} o
+ * `marked` and `mark` default to the landmarks'; W5's places shown once found pass their own (world/discovery/).
+ * @param {{ sites: () => any[] | null, feet: () => {x: number, z: number} | null, today: () => number,
+ *   say: (text: string) => void, marked?: (id: string) => boolean, mark?: (s: any, day: number) => string | null }} o
  */
-export function createLandmarkFinder({ sites, feet, today, say }) {
+export function createLandmarkFinder({ sites, feet, today, say, marked = isMarked,
+  mark = (s, day) => (markLandmark(s.id, day) ? landmarkFoundText(s.name, landmarkLore(s)) : null) }) {
   /** @type {{x: number, z: number} | null} */
   let last = null;
   let at = 0;
@@ -95,13 +92,14 @@ export function createLandmarkFinder({ sites, feet, today, say }) {
     const from = last ?? here;
     last = here;
     if (Math.hypot(here.x - from.x, here.z - from.z) > 20 * TERRAIN_SIZE) return;   // a teleport, not a step
-    const s = reachedSite(all.filter((x) => !isMarked(x.id)), from, here);
-    if (s && markLandmark(s.id, today())) say(landmarkFoundText(s.name, landmarkLore(s)));
+    const s = reachedSite(all.filter((x) => !marked(x.id)), from, here);
+    const text = s ? mark(s, today()) : null;
+    if (text) say(text);
   };
 }
 
 registerModSaveData(LANDMARK_VENDOR, {
   newSaveData: () => ({}),
-  getSaveData: () => ({ ...marks }),
-  restoreSaveData: (rec) => { marks = readMarks(rec); version++; },
+  getSaveData: () => listFound('landmark'),
+  restoreSaveData: (rec) => { foldFound('landmark', readMarks(rec)); },
 });

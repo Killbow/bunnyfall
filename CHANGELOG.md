@@ -27,6 +27,15 @@ the last release (scripts/changelogNotes.mjs).
 - New: When you craft a piece that someone has commissioned from you, the game tells you whose commission it fills, what it pays, and where to deliver it on the work board.
 - New: Commissions can be paid in gold as well as Imperial Argents. Choose "Gold" under "Paid in" when you commission a piece on the work board: the gold leaves your purse at once and is held until the crafter delivers. The crafter's pay arrives as a letter carrying the gold, and if the commission is withdrawn, declined or runs out, your gold comes back by letter.
 - New: Run your home as a tavern, inn, shop, hall or chapel. At your home's door, choose "Run this home as a venue" to name it, write its sign and open it to visitors for a few hours (the home must be open to the public). Its menu is your home trader's stock, and visitors order from it at the door's venue row. You can name a bartender, a host or a steward; visitors can tip the people serving there, and the gold reaches their mailbox. You and your hosts can use /narrate, /npc, /scene, /music and /handout inside your venue. Type /venues to see which venues are open and set a waypoint to one.
+- Fixed: Escape closes the window on top. A question or dialog opened over your pack or another window now closes first and leaves the window under it open; before, the window under it could hear the Escape instead. Tab no longer closes a window that sits under an open dialog.
+- New: A point of interest can now be set to appear on the map only once you have found it ("Show map marker: once found" in the editor). Walk close to it and it is added to your maps.
+- Changed: A hidden boss you have found at a landmark is now one mark on the map with both names, not two marks on one spot, and the Land View now shows the hidden bosses you have found too.
+- New: The campfire at each landmark's rest spot can be pointed at and pressed: it tells you about the landmark. Privateer's Hold, Scourg Barrow, Orsinium, the Adamantine Tower and the Ruins of Cromwark now have a line of their own when you reach them.
+- Fixed: Spell effect tooltips now show for the controller's cursor, and on a touch screen a tap on an effect shows what it does for a few seconds. The enemy's trait tags work with the controller's cursor too.
+- Changed: The Abilities key now has a default key, Numpad 2. If you already use Numpad 2 for something else, it stays yours.
+- Fixed: With Reduced motion on, your shield no longer jolts when it takes a blow (you still hear it), and the low-health flicker never runs faster than a slow pulse, even with Screen flashes on Full.
+- Changed: The low-health flicker now starts at the same point where the health bar turns red (30% health) instead of at 40%. The faster flicker near death is unchanged.
+- Fixed: Fatigue and magicka damage from your spells on an enemy now say which they are ("7 fatigue", "9 magicka") instead of differing only by colour.
 
 ## 2026-12-15
 
