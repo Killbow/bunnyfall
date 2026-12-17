@@ -4209,7 +4209,12 @@ ${paceControlsCss('tview')}
   background: var(--ui-info); box-shadow: 2px 2px 0 var(--ui-text-edge); }
 .hud-guardbars::before { left: 0; }
 .hud-guardbars::after { right: 0; }
-.hud-reticle.parry .hud-guardbars::before, .hud-reticle.parry .hud-guardbars::after { background: var(--ui-mark); }
+/* the parry window: the bars close in and become brackets, so it reads by shape as well as by colour */
+.hud-reticle.parry .hud-guardbars { width: 30px; }
+.hud-reticle.parry .hud-guardbars::before, .hud-reticle.parry .hud-guardbars::after { width: 8px; box-sizing: border-box;
+  background: transparent; border: 4px solid var(--ui-mark); }
+.hud-reticle.parry .hud-guardbars::before { border-right: 0; }
+.hud-reticle.parry .hud-guardbars::after { border-left: 0; }
 /* co-op marks: a party mate's shield over me (bar above), mine over a party mate (bar below), a springboard (chevron) */
 .hud-coverbars { position: absolute; left: 50%; top: 50%; width: 22px; height: 34px; transform: translate(-50%, -50%); pointer-events: none; }
 .hud-coverbars::before, .hud-coverbars::after { content: ''; display: none; position: absolute; left: 0; width: 22px; height: 3px;

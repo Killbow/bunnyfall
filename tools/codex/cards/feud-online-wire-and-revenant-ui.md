@@ -25,6 +25,7 @@ related:
   - revenant-lairs-thefts-and-companions
   - wire-protocol-and-frame-dispatch
 invariants:
+  - "A puppet wind-up's `wl` is wall milliseconds: the owner divides its foe seconds left by its own `tacticsRate()` and the peer multiplies back by its own (`src/ai/tacticsClock.js`, the foe clock's rate against wall time, 1 at 20 fps and above), so the peer's drawing ends when the owner lands at any frame rate. `wl` at the 3000 ms cap means at least that long: the peer holds the blow fully wound (`heldUntil`) until the owner's landing, or lands after as long again (tools/telegraphClock.test.mjs)."
   - "Each client checks its own player position against incoming puppet telegraphs (`applyBlowRecord`, `puppetBlowTurn`, and `puppetGapLanded`), while the owner view opens only the owner `overreach` or `chain` states and never forces peer damage."
   - "`WIRE_LANDED` (+32 on `wk` for `WIRE_LANDED_S` = 0.5 s) plus 1-byte serial `wn` (0 to 255) lets peers with lagging clocks land hits instead of treating vanished wind-ups as canceled breaks."
   - "`validFoeRecord` accepts wind-up fields only when all five (`wk`, `wy`, `wl`, `wo`, and `wn`) appear together (`wp` optional only with them), enforcing `wk` 0 to 127 with `(wk & 7) <= 6`, `wl` 0 to 3000 ms, `wp` 0 to 64 m, `ws` 1 or 2, `ad` `1..0xffff` with <= 3 bits, `wq` 0 to 13, `p2 === 1`, `rb` 1000 to 4000, and `rt` `0..FOE_SEQ_MAX`."

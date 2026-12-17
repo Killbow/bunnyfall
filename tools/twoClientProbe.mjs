@@ -12,8 +12,8 @@
 // - A foe's AI takes the nearest body, so C2 and F3 hold a host-owned foe on the joiner (__peerCandidate); all that
 //   follows (the blow, the verdict, the frames, the cost and the hold) runs the real code.
 // - Both players get 5000 health so a long fight cannot kill one: a death leaves the room for the 60 s hold.
-// - Below 20 frames a second the foe clock (FOE_MAX_FRAME_DT) runs behind wall time, so a joiner's raise is timed
-//   from the owner's clock rate, not by the drawn telegraph.
+// - The joiner raises its shield by its own drawing of the wind-up (the landing mid-window), as a player would; this
+//   holds at any frame rate since the drawing follows the owner's clock (ai/tacticsClock.js tacticsRate).
 import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -217,7 +217,9 @@ export async function puppetParry(host, joiner, joinerPeer) {
       const s = f.ai._tac, b = s?.state === 'windup' ? s.blow : null;
       if (b && b.n !== seen && b.kind !== 'cast' && b.guard !== 'iron') {
         seen = b.n;
-        const wall = Math.max(0, (b.land - tc.tacticsNow()) / hostRate - 0.5) * 1000;
+        // By the joiner's own drawing, as a player times it: the landing in the middle of the 0.2 s window.
+        const rate = tc.tacticsRate();
+        const wall = Math.max(0, (b.land - tc.tacticsNow() - 0.1) / rate) * 1000;
         setTimeout(() => { log.raises++; window.dispatchEvent(new MouseEvent('mousedown', { button: 3 })); setTimeout(() => window.dispatchEvent(new MouseEvent('mouseup', { button: 3 })), 2500); }, wall);
       }
       const p = sg.guardState().parries;

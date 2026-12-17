@@ -55,6 +55,8 @@ export function blowPhase(b, now) {
     return { t: Math.max(0, Math.min(1, (b.cut - b.start) / (b.land - b.start))), flash: 0, cut: 1 - after / FEINT_FADE };
   }
   if (now < b.land) return { t: Math.max(0, (now - b.start) / (b.land - b.start)), flash: 0 };
+  // A peer's wind-up held at its end for the owner's landing (ai/puppetBlows.js heldUntil): fully wound, not landed.
+  if (now < (b.heldUntil ?? -Infinity)) return { t: 1, flash: 0 };
   const after = now - b.land;
   if (after > BLOW_FLASH) return null;
   return { t: 1, flash: 1 - after / BLOW_FLASH };

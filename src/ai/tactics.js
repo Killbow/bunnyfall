@@ -15,6 +15,7 @@ import { attackSlots, encounterSize } from './encounterPressure.js';
 import { noteFeud } from '../revenants/feudLedger.js';
 import { kitAlways, kitPick, kitLanded, kitBroken, kitHold, kitStampBlow, kitKeeps, kitReaches, isRangedMove } from '../bestiary/kitTactics.js';
 import { isCastMove } from '../bestiary/moves.js';   // the bestiary kit's door
+import { dangerOf, blowColorOf } from '../render/dangerPalette.js';
 
 export const tacticsSwitchOn = () => getPref('enhancedAI') === true;
 const tacticsOnFor = (ai) => tacticsSwitchOn() || kitAlways(ai?.vitals?.());   // a kit file may fight with tactics always
@@ -161,12 +162,13 @@ function stagger(ai, s, ent, weight, now) {
   if (ent) ent.staggerUntil = s.until;
   return 'stagger';
 }
-export function foeGlint(ai, now = clock(), reduced = false) {
+// R2: the glint takes the Danger colors palette, as the floor mark under it does (render/dangerPalette.js).
+export function foeGlint(ai, now = clock(), reduced = false, blows = null) {
   const s = ai?._tac, b = s?.state === 'windup' ? s.blow : null;
   if (!b || b.feint || unseen(s, now)) return null;
   const k = glintStrength(now - b.start, b.land - now, reduced);
   if (!(k > 0)) return null;
-  const c = b.color ?? BLOW_COLOR;
+  const c = blowColorOf(b, blows ?? dangerOf(getPref).blows);
   _glint[0] = c[0]; _glint[1] = c[1]; _glint[2] = c[2]; _glint[3] = k;
   return _glint;
 }
