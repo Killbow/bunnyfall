@@ -5,6 +5,7 @@ import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isMain } from './lib/isMain.mjs';
@@ -25,6 +26,10 @@ export const SCENES = {
   coast: '/play/?world&region=Sentinel&loc=Bubumbaret&class=1&novideo&shot&play&fps&tod=12:00',
   night: '/play/?world&region=Wayrest&loc=Knightstale&class=1&novideo&shot&play&fps&tod=22:00',
   dungeon: '/play/?world&classic&class=1&novideo&shot&play&fps',
+  // WORLD-10: the wilds, where most new cost lives. `at` (world/worldProbes.js, ?shot only) travels there after boot.
+  wilds: '/play/?world&region=Daggerfall&loc=Daggerfall&class=1&novideo&shot&play&fps&tod=12:00&at=162,140',
+  fort: '/play/?world&region=Daggerfall&loc=Fort%20Ashgate&class=1&novideo&shot&play&fps&tod=15:00',
+  landmark: '/play/?world&region=Daggerfall&loc=Daggerfall&class=1&novideo&shot&play&fps&tod=22:00&at=landmark:beacon',
 };
 
 export const FRAME_PROBE_EDITS = Object.freeze([
@@ -161,6 +166,7 @@ async function runScene(browser, name) {
     if (built !== w.built) { w.f = f; w.built = built; }
     return f - w.f >= 100;
   }, null, { timeout: 1200000, polling: 500 });
+  if (/[?&]at=/.test(url)) await page.waitForFunction(() => !!globalThis.__probeArrived, null, { timeout: 600000, polling: 1000 });
   const tReady = Date.now();
   console.log(`  [${name}] ready after ${((tReady - t0) / 1000).toFixed(0)}s`);
   if (TUNING) console.log(`  [${name}] tuning ${JSON.stringify(await page.evaluate((t) => { const T = window.__DF_SHADOW_TUNING; if (!T) throw new Error('no __DF_SHADOW_TUNING on the page'); Object.assign(T, t); return T; }, TUNING))}`);
@@ -240,7 +246,10 @@ if (isMain(import.meta.url)) {
   if (!names.length || names.some((n) => !SCENES[n])) throw new Error(`frameProbe: name one or more scenes of ${Object.keys(SCENES).join(', ')}`);
   const server = await createServer({ root: ROOT, configFile: `${ROOT}/vite.config.js`, plugins: [probeTransforms()], server: { port: PORT, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
   await server.listen();
-  const browser = await chromium.launch({ args: SWIFTSHADER_ARGS });
+  // The project's Playwright may expect a browser build that is not installed; fall back to the preinstalled one, as
+  // tools/lib/probe.mjs does.
+  const browser = await chromium.launch({ args: SWIFTSHADER_ARGS })
+    .catch((e) => (existsSync('/opt/pw-browsers/chromium') ? chromium.launch({ args: SWIFTSHADER_ARGS, executablePath: '/opt/pw-browsers/chromium' }) : Promise.reject(e)));
   const failed = [];
   try {
     for (const name of names) {

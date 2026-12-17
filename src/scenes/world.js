@@ -129,7 +129,7 @@ import { createBreather, frameFitBudget } from '../platform/buildBreather.js';
 import { meterFor } from '../render/perfMeter.js';
 import { discSlotCount, LAB_GRASS, LAB_DIM, GRASS_TONES, GRASS_TONES_CLASSIC } from '../render/labGrass.js';
 import { partyOnlyQuestShare } from '../systems/quest/questFoeHost.js';
-import { intermittentEnemySpawn, areEnemiesNearby, fightNear } from '../characters/encounters.js';
+import { intermittentEnemySpawn, areEnemiesNearby, fightNear, foeHostile } from '../characters/encounters.js';
 import { ambushNight } from '../systems/survival/restAct.js';
 import { createStandingWatch, installLegalNotices } from '../justice/standingHost.js';
 import { skillValue } from '../characters/skills.js';
@@ -2794,9 +2794,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     betterAmbience.onStartGame();
     reportModCompatibilityIssues({ showText: (lines) => messageBox(lines) });
   };
-  const { _tactDoorSpots, rideOut, seaTest, shiftedDoor, spawnOutsideHold, testEntry, testPreset } = createWorldProbes({
+  const { _tactDoorSpots, probeArrive, rideOut, seaTest, shiftedDoor, spawnOutsideHold, testEntry, testPreset } = createWorldProbes({
     _teleportToPixel, buildingDoors, cam, collider, heightAt, inFlight, locationLandingFor, params, player, queue,
-    setTransportModeHere, startPixel, state, townTalk, tvSeaLandAlong, tvSeaY,
+    setTransportModeHere, startPixel, state, townTalk, tvSeaLandAlong, tvSeaY, landmarkSites,
     get ARRIVAL_LIFT() { return ARRIVAL_LIFT; },
     get ARRIVAL_REACH() { return ARRIVAL_REACH; },
     get building() { return building; },
@@ -7284,6 +7284,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     globalThis.__cromwarkBarrier = () => sealHost.sealInScene();
     globalThis.__cromwarkBarrierState = () => ({walkMode,playerSpawned,boot:_bootLoaded,loading:_loading,pending:sealHost.pending(),mode:_mode(),feet:player.feetAt(),pixel:{...state.current}});
     globalThis.__cromwarkReach = () => reachEvents.state();
+    // tools/firstHourProbe.mjs: hostile foes within r metres beaten through the pool's own damage and death path.
+    globalThis.__defeatFoesNear = (r = 60) => { const p = player.feetAt(); let n = 0; for (const f of exteriorFoes.foes) if (!f.dead && f.ai?.feet && foeHostile(f) && Math.hypot(f.ai.feet[0] - p[0], f.ai.feet[2] - p[2]) < r) { exteriorFoes.damageFoe(f, (f.entity.health ?? 0) + 1, p); n++; } return n; };
   }
   const callingWorld = createCallingWorld({ io: () => (isOnlinePage() ? insigniaIo() : null), character: () => characterIdOf(playerEntity), woods: () => woods, maps, townOfMapId: _townOfMapId });   // BUNNYFALL: what a calling room reads (guilds/callingWorld.js), and the Coalition's Steady Breath
   const cromwark = createCromwarkHost({
@@ -8558,6 +8560,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     if (entered) playerSpawned = true;
   }
   _bootLoaded = true; if (testRoomOffline) townTalk.say(TEST_ROOM_OFFLINE_TEXT);
+  if (!_loadedGame) probeArrive().catch((e) => console.warn('[probe] the start pixel was not reached', e));
   if (realmRefused) townTalk.say(REALM_OFFLINE_TEXT);
   if (realmBoot?.restored && realmBoot.missed) townTalk.say(REALM_RESTORED_TEXT);
   if (realmBoot?.stranded) townTalk.say(realmStrandedText());

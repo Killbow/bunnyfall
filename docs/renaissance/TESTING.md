@@ -16,7 +16,8 @@
 
 `tools/lib/bench.mjs` runs the real test character, `PlayerMotor`, weapon rig and combat code in node, stepped on a
 fake clock (it replaces `performance.now`) with scripted input: `hold`, `release`, `tap`, `doubleTap`, `attack`,
-`step`, `run`, `until`. No browser and no GL, so a check needing exact timing runs in about a second and gives the same
+`step`, `run`, `until`, and foes: `foe(mobileType, { at })` stands a real enemy entity on open ground and `strike()` runs
+the real `PlayerWeapon.resolveHit` through the shared melee sight (60 degree view, no walls). No browser and no GL, so a check needing exact timing runs in about a second and gives the same
 answer every time. Use one bench per test file. Checks skip without ARENA2.
 
 Why: in this container the world boots in about 60 s and a frame takes 0.75 to 1.5 s in software GL. An 8 s CPU
@@ -26,10 +27,23 @@ JavaScript, and stubbing `renderer.render` did not shorten frames. Inputs that d
 
 | Bench check | What it proves |
 |---|---|
+| `tools/benchStrike.test.mjs` | A nord warrior's swing lands on a rat in front and in reach after its wind-up, and not on one behind or six metres away; fails when reach or the view test is broken |
 | `tools/benchDodge.test.mjs` | A real double-tap dodge through the motor after a landed longsword blow is heard once, cuts the swing, keeps the rest as a lockout, and the next swing comes no sooner than an uninterrupted one; with the setting off a double tap does nothing. Fails without the `endLoadoutAttack` fix |
 
 What the bench does not cover: the scene hosts' frame wiring (exterior, dungeon), rendering, the HUD, the DOM
-windows, foes and the relay. Those still need a browser probe or a manual check.
+windows, foe AI and the relay. Those still need a browser probe or a manual check.
+
+## Frame baselines (WORLD-10)
+
+`node tools/frameProbe.mjs wilds fort landmark`, 2026-12-16, branch `claude/world-ready-items`, software GL on the 4-core container.
+Compare a later run with `node tools/frameAb.mjs`. In every scene almost all of a frame is native work ("(program)" in
+the profile): the game's own JavaScript is about 16 ms of the wilds' frame and 22 ms of the landmark's.
+
+| Scene | Where | CPU ms/frame | GL calls/frame | Draws | Heap B/frame |
+|---|---|---|---|---|---|
+| wilds | pixel 162,140, noon | 777 | 7282 | 1723 | 755,596 |
+| fort | Fort Ashgate, 15:00 | 950 | 6624 | 1249 | 822,341 |
+| landmark | the Eternal Beacon's site, 22:00 | 1613 | 6815 | 1051 | 817,913 |
 
 ## Browser probes
 
@@ -42,6 +56,8 @@ Probes that walk need `&play` in the address: `?shot` alone is the fly camera, w
 | Probe | What it proves | Exit |
 |---|---|---|
 | `tools/introOrderProbe.mjs` | No opener quest starts while character creation is open (sits 45 s on the race screen) | 1 on failure |
+| `tools/hudReadProbe.mjs` | The arrow count shows with a bow drawn; the Reduced motion switch reaches the HUD sheets | 1 on failure |
+| `tools/frameProbe.mjs <scene>` | A frame's CPU, GL calls, draws and heap per scene. `wilds`, `fort` and `landmark` (WORLD-10) start at a map pixel or a landmark through `?shot&at=` (world/worldProbes.js) | 1 when a scene is not measured |
 | `tools/firstHourProbe.mjs` | Chargen by keyboard, the starting dungeon, a fight, loot, the way out, road, town, shop, bed | 1 on any failed check; screenshots in `SHOTS` |
 | `tools/dangerPaletteProbe.mjs` | The enemy telegraph pass compiles and draws each Danger colors palette and the Danger fill (reads pixels back; `--shots` saves one picture a palette) | 1 on failure |
 | `tools/coopSoundsProbe.mjs` | The co-op sounds rendered through a real OfflineAudioContext (heard, never clipping, short) and the enhanced reticle's co-op marks with the real stylesheet (`--shots` saves the picture) | 1 on failure |
