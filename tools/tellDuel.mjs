@@ -140,7 +140,7 @@ export function fight({ type, weapon, elite = false, level = null, mode = 'trade
           let word = null;
           if (dmg > 0 && live) {
             if (live === blow && !landedOn && live.guard !== 'iron') { landedOn = true; out.struck++; }
-            const v = blowWeight(dmg, blowK({ kind: 'melee', weapon: player.item }), { back: behind(live.origin, live.yaw, p) });
+            const v = blowWeight(dmg, blowK({ kind: 'melee', weapon: player.item, target: weightClass(foe.weight) }), { back: behind(live.origin, live.yaw, p) });   // as the game's door (hostCombat.js windupDoor)
             word = windupStruck(ai, ent, foe.weight, v);
             if ((word === 'stagger' || word === 'break') && live === blow) { out.broken++; blow = null; }
           }
@@ -255,7 +255,7 @@ export function massive(rolls = 20000) {
         const was = Math.random, wasDf = getSeed(); Math.random = rand; setSeed(rolls + weapon.length * 31 + material);
         let max = 0;
         try { for (let i = 0; i < rolls; i++) max = Math.max(max, calculateAttackDamage(pl.entity, { ...g.entity }, { weapon: pl.item })); } finally { Math.random = was; setSeed(wasDf); }
-        const v = blowWeight(max, blowK({ kind: 'melee', weapon: pl.item }));
+        const v = blowWeight(max, blowK({ kind: 'melee', weapon: pl.item, target: weightClass(g.weight) }));   // D-18: the giant's class caps the stack
         rows.push({ weapon, metal, who, maxDamage: max, maxV: +v.toFixed(2), poise: +P.toFixed(2), share: +(v / P).toFixed(3) });
       }
     }

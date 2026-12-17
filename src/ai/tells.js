@@ -15,6 +15,10 @@ export const TELL = Object.freeze({
   // Base poise for a massive enemy is at least POISE_FLOOR_MASSIVE, whatever its health rolled; special multipliers
   // apply after.
   POISE_FLOOR_MASSIVE: 60,
+  // D-18 (FOES-12): against a massive foe a blow's weight multiplier (skill x two-handed) is capped here, so no single
+  // front blow breaks its poise floor: the strongest daedric Dai-Katana rolls 62.16, over the floor unstacked, so the
+  // cap sits under 1 (tools/tellDuel.mjs --tell MASSIVE). Every other size keeps the full stack.
+  K_MASSIVE_CAP: 0.95,
   POISE_ELITE: 1.5,
   POISE_ELITE_DUNGEON: 1.25,
   POISE_CHAMPION: 1.25,
@@ -116,7 +120,18 @@ export function poiseOf(entity, weight) {
 
 export const staggerSeconds = (weight) => TELL.STAGGER_S[weightClass(weight)];
 
-export function blowK({ kind = 'melee', weapon = null, claws = false, round = false, peer = false } = {}) {
+/** D-18: a blow's multiplier against a foe of weight class `target`: capped at K_MASSIVE_CAP for a massive one. */
+export const massiveCapped = (k, target) => (target === 'massive' ? Math.min(k, TELL.K_MASSIVE_CAP) : k);
+
+/**
+ * A blow's weight multiplier; `target` the struck foe's weight class (weightClass), which caps it for a massive foe.
+ * @param {{ kind?: string, weapon?: any, claws?: boolean, round?: boolean, peer?: boolean, target?: string | null }} [o]
+ */
+export function blowK({ target = null, ...o } = {}) {
+  return massiveCapped(blowKOf(o), target);
+}
+
+function blowKOf({ kind = 'melee', weapon = null, claws = false, round = false, peer = false } = {}) {
   if (kind === 'spell') return round ? 0 : TELL.K_SPELL;
   if (peer) return TELL.K_PEER;
   if (kind === 'arrow') return TELL.K_ARROW;

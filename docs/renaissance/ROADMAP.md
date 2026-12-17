@@ -47,6 +47,7 @@ landed blow commits the player; a block or glance answers visibly; two players s
 | E3 | FOES-07: Vaskarra ground marks and sounds for charge and spit | done (2026-12-16; `tools/widowCues.test.mjs`, browser draw in `tools/dangerPaletteProbe.mjs`) | - | The charge line and spit area are drawn before damage | mine probe screenshot |
 | E4 | FOES-06: seeded Sifrit director and the other players' positions | design | - | Two clients agree on Sifrit's next move | two-client probe |
 | E5 | FOES-08 (D-7 a): raid species and leader by encounter level | done (2026-12-16; `tools/raidLevel.test.mjs` through the real raid runner) | - | A level-3 party meets no elite Warlord | raid roll test across levels |
+| E7 | FOES-12 (D-18): cap a blow's weight stack against massive foes | done (2026-12-16; `tools/massiveCap.test.mjs`, `tellDuel --tell` MASSIVE 1.777 -> 0.984, LIGHT/HEAVY/FAIR unchanged) | E1 | No single front blow breaks a massive foe's poise; other sizes keep the full stack | `tellDuel --tell` |
 | E6 | Bestiary fight profiles keyed by creature id (`src/bestiary/profiles.js`), six archetypes | design | E1 | Brute, Duelist, Pack hunter, Caster, Swarm, Stalker each behave distinctly in `tellDuel` | harness report |
 
 ### Co-op combat moves (owner request 2026-12-15; design in [work/COOP-combat.md](work/COOP-combat.md))
