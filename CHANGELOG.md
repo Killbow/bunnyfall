@@ -7,6 +7,8 @@ the last release (scripts/changelogNotes.mjs).
 
 - Changed: Two-handed melee weapons (claymore, dai-katana, war axe, warhammer, flail and staff) can now hold two powers, since there is nothing in your other hand. A Rare two-hander can be imprinted and also enchanted at the Item Maker, in either order. One-handed weapons, shields and bows still take one or the other.
 - Changed: Two-handed melee weapons roll a higher minimum damage in better metals: +1 for Elven, Dwarven, Mithril and Adamantium, +2 for Ebony, Orcish and Daedric. Their maximum damage is unchanged.
+- Added: Lord Calder Vane's shop now sells Garrison Gauntlets for hand-to-hand fighters (190 Garrison Tokens). Bare-handed hits also deal 25% of their damage to every other enemy within 3 m.
+- Added: Two new Legendary gauntlets for hand-to-hand fighters, found in the world and imprintable on Rare gauntlets once found. The Iron Psalm: each bare-handed hit gives +6% bare-handed damage for 6 s, up to 5 times. Knuckles of the Last Round: bare-handed hits deal 50% more damage to enemies below 25% health. Their powers only work on bare-handed hits.
 
 ## 2026-12-16
 

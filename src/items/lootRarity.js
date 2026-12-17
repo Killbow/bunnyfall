@@ -148,6 +148,7 @@ export const LEGENDARY_FOUND = Object.freeze({
   titanheart: 'brute', 'gortwogs-cleaver': 'brute', 'reachmans-torc': 'brute',
   'direnni-staff': 'caster', 'archmages-loop': 'caster', 'worms-tooth': 'caster', 'witch-sisters-ring': 'caster',
   nightwhisper: 'rogue', 'tsaesci-fang': 'rogue', 'night-mothers-embrace': 'rogue', 'wayrest-treads': 'rogue',
+  'iron-psalm': 'brute', 'last-round': 'rogue',
   'anseis-edge': 'warrior', 'gauntlets-of-the-rose': 'warrior', 'ravens-wings': 'warrior', 'wall-of-daggerfall': 'warrior',
   'kings-mark': 'warrior', 'duelists-vambrace': 'warrior',
 });
@@ -697,6 +698,14 @@ export const LEGENDARIES = Object.freeze([
     affixes: [{ id: 'armor', value: 14 }, { id: 'stat', param: 'strength', value: 12 }, { id: 'skill', param: 30, value: 25 }],
     enchantment: { type: T.StrengthensArmor, param: -1 },
     lore: 'Of Wayrest\'s Knights of the Rose, sworn to strike with an open hand - and then with a closed one.' },
+  { id: 'iron-psalm', name: 'The Iron Psalm', group: 'Armor', templates: [103],
+    affixes: [{ id: 'armor', value: 12 }, { id: 'stat', param: 'agility', value: 12 }, { id: 'skill', param: 30, value: 25 }],
+    enchantment: { type: T.StrengthensArmor, param: -1 },
+    lore: 'A Wrothgarian monk beat the verses of a hymn into these, one blow to a word.' },
+  { id: 'last-round', name: 'Knuckles of the Last Round', group: 'Armor', templates: [103],
+    affixes: [{ id: 'armor', value: 12 }, { id: 'stat', param: 'strength', value: 12 }, { id: 'skill', param: 30, value: 25 }],
+    enchantment: { type: T.StrengthensArmor, param: -1 },
+    lore: 'Taken from a Sentinel pit fighter who never lost a final round. Nobody says how they were taken.' },
   { id: 'mountains-root', name: "The Mountain's Root", group: 'Armor', templates: [104],
     affixes: [{ id: 'armor', value: 16 }, { id: 'stat', param: 'endurance', value: 12 }, { id: 'weight', value: 40 }],
     enchantment: { type: T.IncreasedWeightAllowance, param: 1 },
@@ -841,6 +850,11 @@ export const LEGENDARY_POWERS = Object.freeze({
     brief: 'Kills: +20 Speed (2 rounds)', text: 'Each kill gives you +20 Speed for 2 rounds. Recovers in 10 s' }),
   'gauntlets-of-the-rose': Object.freeze({ name: 'Open Hand', kind: 'fists', share: 50,
     brief: 'Fists hit again for 50%', text: 'Each bare-handed hit strikes again for 50% of its damage' }),
+  // `fists: true` keeps a power to bare-handed blows (lootPowers.js blowPowers).
+  'iron-psalm': Object.freeze({ name: 'Iron Psalm', kind: 'flow', fists: true, pct: 6, max: 5, seconds: 6,
+    brief: 'Fists: +6% per hit, up to 5 (6s)', text: 'Each bare-handed hit gives you Flow for 6 s, up to 5 times: +6% bare-handed damage each time' }),
+  'last-round': Object.freeze({ name: 'Last Round', kind: 'execute', fists: true, below: 25, pct: 50,
+    brief: 'Fists: +50% to foes under 25%', text: 'Your bare-handed hits deal 50% more damage to enemies below 25% health' }),
   'mountains-root': Object.freeze({ name: 'Bedrock', kind: 'bedrock', less: 4, max: 5, seconds: 6,
     brief: '-4% per hit taken, up to 5', text: 'Each enemy hit on you lowers the damage of later hits by 4% for 6 s, up to 5 times' }),
   'ravens-wings': Object.freeze({ name: "Raven's Evasion", kind: 'evade', chance: 15,
@@ -881,6 +895,7 @@ export function powerFits(item, power) {
   if (!item || !power) return false;
   const shoots = item.group === 'Weapons' && weaponSkillUsed(item.templateIndex) === SKILLS.Archery;
   if (power.kind === 'chain' || power.kind === 'hammerfall' || power.kind === 'broadside') return shoots;
+  if (power.fists) return item.group === 'Armor' && SLOT_RULES.Armor?.[item.templateIndex]?.slot === 'Gloves';
   if (power.kind === 'quake') return item.group === 'Weapons' && !shoots;
   if (power.kind === 'hood') return hoodCapable(item);
   return true;

@@ -39,6 +39,7 @@ export const SENTINEL_OFFERS = Object.freeze([
   Object.freeze({ id: 'wardens-claymore', name: "Warden's Claymore", price: 210 }),
   Object.freeze({ id: 'oathkeepers-axe', name: "Oathkeeper's Axe", price: 190 }),
   Object.freeze({ id: 'garrison-maul', name: 'Garrison Maul', price: 200 }),
+  Object.freeze({ id: 'garrison-gauntlets', name: 'Garrison Gauntlets', price: 190 }),
   Object.freeze({ id: 'quiet-oath', name: 'Quiet Oath', price: 170 }),
   Object.freeze({ id: 'tallow-staff', name: 'Tallow Staff', price: 180 }),
   Object.freeze({ id: 'banners-bow', name: "Banner's Bow", price: 190 }),

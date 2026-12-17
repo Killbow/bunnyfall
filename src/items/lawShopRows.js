@@ -81,7 +81,7 @@ export const NYX_GEAR = Object.freeze([
 ]);
 
 const SENTINEL_HINT = "Sold by Sentinel's envoy, for Garrison Tokens";
-/** The eleven (a ring, a shield, and nine arms: swords, an axe, a hammer, a dagger, a staff, a bow and two crossbows), by their offer id (net/sentinelLaw.js SENTINEL_OFFERS holds the prices). */
+/** The twelve (a ring, a shield, gauntlets for bare hands, and nine arms: swords, an axe, a hammer, a dagger, a staff, a bow and two crossbows), by their offer id (net/sentinelLaw.js SENTINEL_OFFERS holds the prices). */
 export const SENTINEL_GEAR = Object.freeze([
   Object.freeze({ id: 'envoys-signet', name: "Envoy's Signet", group: 'Jewellery', templates: [135], shopOnly: true,
     make: { kind: 'jewellery', templateIndex: 135 },
@@ -143,6 +143,12 @@ export const SENTINEL_GEAR = Object.freeze([
     affixes: [{ id: 'damage', value: 22 }, { id: 'stat', param: 'intelligence', value: 14 }, { id: 'skill', param: SKILLS.Destruction, value: 25 }],
     power: Object.freeze({ name: 'Banked Embers', kind: 'conduit', less: 15, mana: 3, brief: '-15% spell cost; hits give 3 MP', text: 'While you wield it, your spells cost 15% less magicka and each hit restores 3 magicka' }),
     lore: 'The garrison\'s hedge-mage burned tallow in its head through the long winter, for light and for luck.', hint: SENTINEL_HINT }),
+  Object.freeze({ id: 'garrison-gauntlets', name: 'Garrison Gauntlets', group: 'Armor', templates: [A.Gauntlets], shopOnly: true,
+    make: { kind: 'armor', templateIndex: A.Gauntlets, material: ARMOR_MATERIAL.Daedric },
+    enchantment: { type: 1, param: 39 },
+    affixes: [{ id: 'armor', value: 14 }, { id: 'stat', param: 'strength', value: 12 }, { id: 'skill', param: SKILLS.HandToHand, value: 25 }],
+    power: Object.freeze({ name: 'Breach the Gate', kind: 'quake', fists: true, metres: 3, share: 25, brief: 'Fists: hits splash 25% within 3 m', text: 'Each bare-handed hit also deals 25% of its damage to every other enemy within 3 m' }),
+    lore: 'The garrison\'s gate-wardens wore these to hold a door shut, and to open one that was not theirs.', hint: SENTINEL_HINT }),
   Object.freeze({ id: 'banners-bow', name: "Banner's Bow", group: 'Weapons', templates: [W['Long Bow']], shopOnly: true,
     make: { kind: 'weapon', templateIndex: W['Long Bow'], material: WEAPON_MATERIALS.Daedric },
     enchantment: { type: 4, param: 2 },
