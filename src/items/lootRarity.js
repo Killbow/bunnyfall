@@ -892,6 +892,10 @@ export const validImprint = (item) => item?.imprint === undefined
 export const imprintFitsTemplates = (rec, item) => !!rec && (!Array.isArray(rec.templates) || rec.templates.includes(item?.templateIndex));
 // R5.3 (EQP-06): one power to a Rare. An imprint goes on no piece the Item Maker has enchanted, and the Item Maker
 // takes no imprinted piece (enchanting.js). itemLaw.js isMakerRow and enchanting.js makerLaid test the same field.
+// A two-handed melee weapon has no off hand to carry a second power, so it keeps an imprint and Item Maker rows together
+// (a dual wielder or a shield bearer has two pieces, each with its own). Bows keep the one-power rule.
+export const holdsTwoPowers = (item) => item?.group === 'Weapons' && WEAPON_HANDS[item.templateIndex] === 'Both'
+  && weaponSkillUsed(item.templateIndex) !== SKILLS.Archery;
 export const hasMakerRows = (item) => (Array.isArray(item?.enchantments) ? item.enchantments : []).some((e) => e != null && typeof e === 'object' && e.enchantCost !== undefined);
 // The item law version an imprint is laid under (`item.imprintLaw`); the law judges a stamped imprint by its rules and
 // leaves an unstamped one (laid before law 18) as it was. Raise it with ITEM_LAW_VERSION when the law adds an imprint rule.

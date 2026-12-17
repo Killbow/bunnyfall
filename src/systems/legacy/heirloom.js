@@ -5,7 +5,7 @@ import { armorBodyParts } from '../../characters/equip.js';
 import { SKILL_COUNT } from '../../characters/skills.js';
 import { rarityOf, affixDamagePct } from '../../items/lootRarity.js';
 import { ITEMS } from '../../combat/balance/items.js';
-import { weaponMinDamage, weaponMaxDamage, itemMinDamage, itemMaxDamage } from '../../characters/weapons.js';
+import { weaponMinDamage, weaponMaxDamage, itemMinDamage, itemMaxDamage, twoHandMinBonus } from '../../characters/weapons.js';
 import { isSummoned } from '../../items/inventory.js';
 import { REMAINS_GOLD_SHARE, REMAINS_GOLD_MAX } from './legacyLaw.js';
 import { houseWord } from './houseName.js';
@@ -114,7 +114,8 @@ export function legacyFold(entity) {
 export function heirloomDamagePct(weapon) {
   if (!isHeirloom(weapon)) return 0;
   const pct = HEIRLOOM_DAMAGE_PER_GEN * Math.min(HEIRLOOM_GEN_MAX, weapon.heirloom.gen | 0);
-  const plain = weaponMinDamage(weapon.templateIndex) + weaponMaxDamage(weapon.templateIndex);
+  // The two-handed floor is part of the template roll, not the roll stage, so it takes none of the heirloom's room.
+  const plain = weaponMinDamage(weapon.templateIndex) + twoHandMinBonus(weapon) + weaponMaxDamage(weapon.templateIndex);
   const hard = plain > 0 ? (itemMinDamage(weapon) + itemMaxDamage(weapon)) / plain : 1;   // the hardened template, as rounded
   const before = (1 + affixDamagePct(weapon) / 100) * hard;
   return Math.max(0, Math.min(pct, (ITEMS.ROLL_MOST / before - 1) * 100));

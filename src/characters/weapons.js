@@ -6,6 +6,8 @@ import { SOUND } from '../audio/soundClips.js';
 import { CROSSBOW_TEMPLATE, CROSSBOW_SPAN } from './crossbowIds.js';
 import { BALLISTA_TEMPLATE, BALLISTA_SPAN, GRAPPLE_TEMPLATE } from './heavyGearIds.js';
 import { customItemClass } from '../mods/rriItems.js';
+import { WEAPON_HANDS } from './equipRules.js';
+import { OFFENCE } from '../combat/balance/offence.js';
 
 export const WEAPONS = Object.freeze({
   Dagger: 113, Tanto: 114, Staff: 115, Shortsword: 116, Wakazashi: 117,
@@ -176,5 +178,16 @@ export function weaponMaterialRamp(material, palGet) {
 }
 
 const hardened = (item, v) => (Number.isInteger(item?.craftMods?.h) && item.craftMods.h !== 0 ? Math.max(1, Math.round(v * (1 + item.craftMods.h / 100))) : v);
-export const itemMinDamage = (item) => hardened(item, weaponMinDamage(item?.templateIndex));
 export const itemMaxDamage = (item) => hardened(item, weaponMaxDamage(item?.templateIndex));
+/** The two-handed melee floor (balance/offence.js TWO_HAND_MIN_BONUS): what a Both-hands, non-archery weapon adds to its
+ *  minimum roll by material. Bows and one-handers add nothing. */
+export function twoHandMinBonus(item) {
+  const t = item?.templateIndex;
+  if (WEAPON_HANDS[t] !== 'Both' || weaponSkillUsed(t) === SKILLS.Archery) return 0;
+  return OFFENCE.TWO_HAND_MIN_BONUS[item.material] ?? 0;
+}
+export const itemMinDamage = (item) => {
+  const min = hardened(item, weaponMinDamage(item?.templateIndex));
+  const b = twoHandMinBonus(item);
+  return b ? Math.min(min + b, itemMaxDamage(item)) : min;
+};

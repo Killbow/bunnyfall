@@ -3,6 +3,11 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-17
+
+- Changed: Two-handed melee weapons (claymore, dai-katana, war axe, warhammer, flail and staff) can now hold two powers, since there is nothing in your other hand. A Rare two-hander can be imprinted and also enchanted at the Item Maker, in either order. One-handed weapons, shields and bows still take one or the other.
+- Changed: Two-handed melee weapons roll a higher minimum damage in better metals: +1 for Elven, Dwarven, Mithril and Adamantium, +2 for Ebony, Orcish and Daedric. Their maximum damage is unchanged.
+
 ## 2026-12-16
 
 - Changed: Company territory now also grows from work, not only from Renown. Gathering on confirmed ground, crafting, and farm chores each add to your Company's land in that region (crafting counts in your hall's region), up to a daily limit for each member, so a Company of gatherers and crafters can hold land too. The Company page shows how much of today's limit your work has reached.
