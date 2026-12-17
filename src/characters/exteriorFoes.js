@@ -1118,6 +1118,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
         sheathed: playerWeaponSheathed(),
         enemyLanguageSkill, calculateEnemyPacification,
         say: say ?? (() => {}),
+        isQuestFoe: !!f.questBehaviour,   // EnemySenses.cs: a quest foe is never talked down
       });
       tickEnemySound(f.sounds, f.ai.feet, playerFeet, dt, { audio, collider, hearing: acuteHearingMultiplier(playerEntity), companion: f.companion != null });
       const seq = f.attack.swingSeq;

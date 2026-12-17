@@ -7987,6 +7987,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
           enemyLanguageSkill: foeDeps.enemyLanguageSkill,
           calculateEnemyPacification: foeDeps.calculateEnemyPacification,
           say: (l) => hudText.add(l),
+          isQuestFoe: !!f.questBehaviour,   // EnemySenses.cs: a quest foe is never talked down
         });
       }
       // A1 EnemySounds. AUDIT 24 (wave 41): this was the tree's ONLY
