@@ -94,6 +94,11 @@ Storyforge stays in beta as it is (owner, 2026-12-16): SF4 audit rows and SF5+ w
 
 ## Test status
 
+- 2026-12-17, integration branch (all lanes merged): `npm run check` passes, 3710 of 3710 tests, then the build. Two-client
+  probes on the merged tree all pass: `twoClientProbe` 8 of 8 (E2, C3 and control, C4 and cool-down, C2 marks and cover,
+  F3 puppet parry), `coopPairProbe`, `sifritSyncProbe` (one fight on both pages), `rpSocialRelayProbe` (RP1 D3, RP5),
+  `venueTwoClientProbe` (venues, hall, tips, narration, clues, gold commission). The selfhost probes need `npm ci` in
+  `server/` and `server-account/` first.
 - 2026-12-16 (branch `claude/renaissance-world-loop-ui`): `npm run check` passes: 3476 tests, 3476 pass, 0 fail, 0 skipped with ARENA2_PATH set, then the build. One earlier run lost `guardWallClimb` roof jumps, which pass alone (3 of 3); this branch does not touch guard climbing.
 
 - Full suite 2026-12-15 after C2/C3: 3483 tests, 3479 pass, 4 fail (`cavernBudget` two, `cavernMesh`, `arena2Ingest`: all
