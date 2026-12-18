@@ -331,6 +331,7 @@ export class HeldMapWindow {
       misfit: this._handsMisfit,
       marks: this._model?.marks.length ?? 0,
       party: this._party.map((m) => `${m.name}@${m.px},${m.py}${m.in ? `/${m.in}` : ''}${m.online ? '' : '-off'}`),
+      trav: (this._trav ?? []).map((t) => `${t.name}@${t.x.toFixed(2)},${t.y.toFixed(2)}${t.in ? `/${t.in}` : ''}`),
       selected: this._selected?.name ?? null,
       panel: this._panel,
       armed: this.teleportationTravel,

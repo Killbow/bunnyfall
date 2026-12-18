@@ -793,10 +793,10 @@ export function paintInkOverlay(ctx, view, opts) {
     if (!visible(t.x, t.y)) continue;
     const [x, y] = toPaper(view, t.x, t.y);
     ctx.strokeStyle = t.color; ctx.lineWidth = 1.8;
-    const r = t.face && !t.ship ? paintPortraitDisc(ctx, x, y, PORTRAIT_R, t.face, t.color) : 5;
+    const r = t.face && !t.ship ? paintPortraitDisc(ctx, x, y, t.r ?? PORTRAIT_R, t.face, t.color) : 5;
     if (r === 5) { if (t.ship) inkShip(ctx, x, y); else { ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.stroke(); } }
     ctx.fillStyle = t.ink ?? t.color;
-    ctx.font = `600 11px ${NAME_FACE}`;
+    ctx.font = `600 ${t.fontPx ?? 11}px ${NAME_FACE}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     const label = t.label ?? (t.journey ? `${t.name} \u2192` : t.name);
     if (t.face || t.halo) { ctx.lineJoin = 'round'; ctx.strokeStyle = t.halo ?? PEN.halo; ctx.lineWidth = 2 * HALO_PEN; ctx.strokeText(label, x, y + r + 2); }

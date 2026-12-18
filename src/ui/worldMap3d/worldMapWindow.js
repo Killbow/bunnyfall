@@ -77,7 +77,7 @@ export function createWorldMapWindow(deps) {
     </header>
     <aside class="wm-list" aria-label="${esc(t('worldMap.events', 'Events'))}"></aside>
     <main class="wm-stage">
-      <canvas class="wm-canvas"></canvas><canvas class="wm-fx"></canvas><div class="wm-ov"></div>
+      <canvas class="wm-canvas"></canvas><canvas class="wm-fx"></canvas><div class="wm-ov"></div><canvas class="wm-fx wm-fx-top"></canvas>
       <div class="wm-loading">${esc(t('worldMap.loading', 'Unrolling the map…'))}</div>
       <svg class="wm-compass" viewBox="-31 -31 62 62" role="button" aria-label="${esc(t('worldMap.north', 'Face north'))}"><circle r="28" fill="#ffe9b0" stroke="#23170c" stroke-width="3"/><g class="wm-needle"><path d="M0 -23 L6 0 L0 4 L-6 0Z" fill="#d23b2a" stroke="#23170c" stroke-width="2" stroke-linejoin="round"/><path d="M0 23 L6 0 L0 -4 L-6 0Z" fill="#6b5a44" stroke="#23170c" stroke-width="2" stroke-linejoin="round"/></g></svg>
       <div class="wm-ctrl">
@@ -182,7 +182,7 @@ export function createWorldMapWindow(deps) {
     const redraw = () => { if (!fired && !raf) raf = requestAnimationFrame(frame); };
 
     // camera
-    const fx = createWorldMapFx(/** @type {HTMLCanvasElement} */ ($('.wm-fx')));
+    const fx = createWorldMapFx(/** @type {HTMLCanvasElement} */ ($('.wm-fx')), /** @type {HTMLCanvasElement} */ ($('.wm-fx-top')));
     const cam = createCamera(); cam.pitch = session.mode3d ? session.pitch : PITCH_FLAT;
     let relief = session.mode3d ? 1 : 0, reliefTo = relief, goal = null, maxDist = 1200;
     let viewWidth = 1, viewHeight = 1;

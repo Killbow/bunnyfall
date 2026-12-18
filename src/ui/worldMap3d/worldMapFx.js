@@ -33,6 +33,9 @@ const ELITE_GEM = 1.6;
 const FRAME_MS = 1000 / 30;
 export const PLAYER_LABEL_INK = '#f3e6c4';
 export const PLAYER_LABEL_HALO = 'rgba(35, 23, 12, 0.9)';
+/** On the 3D map the players' portraits and names are drawn a size up, to sit beside its larger place names. */
+export const PLAYER_DISC_R = 14;
+export const PLAYER_LABEL_PX = 13;
 /** Players on the map: the other players, re-read while the map is open (worldMapWindow.js), each with the look its
  *  portrait is drawn from. @param {any} deps */
 export function liveTravellers(deps) {
@@ -101,9 +104,11 @@ function arcAt(p0, p1, bow, u) {
 /** A view that puts map point (x, y) at screen point (sx, sy), for the 2D painters. */
 const viewAt = (x, y, sx, sy, scale = GLYPH_SCALE) => ({ ox: x - sx / scale, oy: y - sy / scale, scale });
 
-/** @param {HTMLCanvasElement} canvas */
-export function createWorldMapFx(canvas) {
+/** @param {HTMLCanvasElement} canvas @param {HTMLCanvasElement} [top] the canvas for the players, above the HTML overlay */
+export function createWorldMapFx(canvas, top) {
   const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+  // Players are painted on a second canvas that sits above the place names and pins (HTML), so none of them hides one.
+  const tctx = /** @type {CanvasRenderingContext2D} */ ((top ?? canvas).getContext('2d'));
   let w = 1, h = 1, dpr = 1, last = 0;
   const on = (/** @type {number[]} */ p) => !!p && p[2] < 1 && p[0] > -200 && p[1] > -200 && p[0] < w + 200 && p[1] < h + 200;
 
@@ -208,10 +213,11 @@ export function createWorldMapFx(canvas) {
   /** Players on the map, at every distance and over the pins, each with their portrait once it is drawn; the label
    *  in the place names' light ink on a dark halo, which reads on the ground. */
   function players(P, live, layerOn) {
+    if (tctx !== ctx) { tctx.setTransform(1, 0, 0, 1, 0, 0); tctx.clearRect(0, 0, top.width, top.height); }
     for (const tv of live.travellers) {
       if (!layerOn(tv.layer)) continue;
       const p = P(tv.x, tv.y); if (!on(p)) continue;
-      paintInkOverlay(ctx, viewAt(tv.x, tv.y, p[0], p[1]), { paperW: w, paperH: h, dpr, clear: false, travellers: [{ ...tv, face: portraitOf(tv.look, tv.sub), ink: PLAYER_LABEL_INK, halo: PLAYER_LABEL_HALO }] });
+      paintInkOverlay(tctx, viewAt(tv.x, tv.y, p[0], p[1]), { paperW: w, paperH: h, dpr, clear: false, travellers: [{ ...tv, face: portraitOf(tv.look, tv.sub), ink: PLAYER_LABEL_INK, halo: PLAYER_LABEL_HALO, r: PLAYER_DISC_R, fontPx: PLAYER_LABEL_PX }] });
     }
   }
 
@@ -231,7 +237,7 @@ export function createWorldMapFx(canvas) {
     resize(cssW, cssH, ratio) {
       w = cssW; h = cssH; dpr = ratio;
       const bw = Math.max(1, Math.round(cssW * ratio)), bh = Math.max(1, Math.round(cssH * ratio));
-      if (canvas.width !== bw) canvas.width = bw; if (canvas.height !== bh) canvas.height = bh;
+      for (const c of top ? [canvas, top] : [canvas]) { if (c.width !== bw) c.width = bw; if (c.height !== bh) c.height = bh; }
     },
     /** Whether anything moves, so the window keeps drawing this layer between camera frames. */
     moving: (live, layerOn) => (layerOn('march') && live.marches.length > 0) || (layerOn('elite') && live.elites.length > 0)
