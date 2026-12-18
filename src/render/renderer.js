@@ -1488,6 +1488,10 @@ export class Renderer {
     this._foeTelegraph = null;
     /** @type {Promise<void>|null} */
     this._foeTelegraphLoad = null;
+    /** @type {any} Hunter's Awareness: the sensed-outline pass, loaded on first use */
+    this._sensedOutline = null;
+    /** @type {Promise<void> | null} */
+    this._sensedOutlineLoad = null;
     this._spriteFx = null;
     this._spriteFxLoad = null;
     /** @type {any} */
