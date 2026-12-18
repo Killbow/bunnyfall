@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-17
 
+- Changed: You can now decorate almost anywhere outdoors around your house. Yard pieces can go up to 48 m from the house in any direction, on roads and streets, on the ground next to other buildings, and right up against or into your own walls. Only the 48 m edge and the height limit still stop a piece.
 - Changed: Two-handed melee weapons (claymore, dai-katana, war axe, warhammer, flail and staff) can now hold two powers, since there is nothing in your other hand. A Rare two-hander can be imprinted and also enchanted at the Item Maker, in either order. One-handed weapons, shields and bows still take one or the other.
 - Changed: Two-handed melee weapons roll a higher minimum damage in better metals: +1 for Elven, Dwarven, Mithril and Adamantium, +2 for Ebony, Orcish and Daedric. Their maximum damage is unchanged.
 - Added: Lord Calder Vane's shop now sells Garrison Gauntlets for hand-to-hand fighters (190 Garrison Tokens). Bare-handed hits also deal 25% of their damage to every other enemy within 3 m.
