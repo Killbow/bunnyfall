@@ -23,7 +23,7 @@ invariants:
   - "`RETIRED_MAKER_PICKS` lists settings the Item Maker no longer sells (Vampiric Effect param 1, when strikes): `primaryPick` hides them and `pickEnchantment` returns null, while `enchantmentSettings` still prices them for pieces that carry one."
   - "No (type, param) goes on a piece twice: `primaryPick` filters before its one-setting shortcut and `pickEnchantment` returns `duplicate` when the chosen row or a Soul Bound forced row is already on the piece. Item validation refuses a duplicate group holding a row stamped 17 or later (`MAKER_ERA_DUPES`)."
   - "Health Leech whenever used (param 0) needs a weapon or a Cast When Used row (`usedLeechFits`): `primaryPick` and `pickEnchantment` (with `item`) and `enchantDecision` (newly picked rows) refuse it elsewhere, and item validation refuses a stamped one (`MAKER_ERA_USED_LEECH`)."
-  - "From version 18 a row never joins an imprint: the Item Maker refuses an imprinted piece (`itemMakerRefuses`, `enchantDecision`) and item validation refuses a row stamped 18 or later beside one (`MAKER_ERA_IMPRINT`, `item-power-budget`)."
+  - "From version 18 a row never joins an imprint: the Item Maker refuses an imprinted piece (`itemMakerRefuses`, `enchantDecision`) and item validation refuses a row stamped 18 or later beside one (`MAKER_ERA_IMPRINT`, `item-power-budget`); a two-handed melee weapon (`holdsTwoPowers`) is exempt."
   - "At runtime a piece folds (`computeEnchantmentMods`) and ticks (magic round) each (type, param) once, so older pieces with copies count one (D9)."
   - "Vampiric Effect when strikes heals `floor(damage * VAMPIRIC_LEECH_PCT / 100)` (10, equal to `LEECH_CAP` in `lootPowers.js`) and nothing when the target is a player or warded."
 traps:

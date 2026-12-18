@@ -45,6 +45,10 @@ export const OFFENCE = Object.freeze({
   DODGE: Object.freeze({ slopePast: 0.28, pastKnee: 28, pastSpan: 12, bossHitFloor: 50 }),
   // R3.4 (D11d): language pacification against a foe that is not a boss, at most 65%.
   PACIFY_MOST: 0.65,
+  // A two-handed melee weapon's minimum damage roll rises with its material, by material index (Iron 0 .. Daedric 9):
+  // +0 for Iron to Silver, +1 for Elven to Adamantium, +2 for Ebony to Daedric. Its maximum is unchanged.
+  // Placeholder numbers, pending the owner's review (weapons.js twoHandMinBonus).
+  TWO_HAND_MIN_BONUS: Object.freeze([0, 0, 0, 1, 1, 1, 1, 2, 2, 2]),
 });
 
 /** The sustained composite of a raw multiplier (product across categories). */

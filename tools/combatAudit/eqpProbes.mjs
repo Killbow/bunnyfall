@@ -97,9 +97,16 @@ const say = (id, ok, detail) => console.log(`${id} ${ok ? 'PASS (reproduces)' : 
   say('EQP-05', offered || itemFindings(stamped).length === 0, `nightwhisper templates ${rec.templates} on 123: offered=${offered}, `
     + `law ${ITEM_LAW_VERSION} imprint findings=${JSON.stringify(itemFindings(stamped))}, on a dagger (113) ${JSON.stringify(itemFindings(dagger))}, laid before law 18 ${JSON.stringify(itemFindings(rare))}`);
   const { imprintRefusal } = await import('../../src/items/lootCodex.js');
-  const d = enchantDecision(rare, [enchantmentSettings('VampiricEffect', 0), enchantmentSettings('PotentVs', 2)], [], { gold: 1e9 });
+  // A one-hander (Broadsword 118) keeps the one-power rule; a two-handed melee weapon holds both (holdsTwoPowers).
+  const one = { ...rare, ...createWeapon(118, 9), rarity: 'rare', isIdentified: true, imprint: 'warp-edge', affixes: rare.affixes, enchantments: rare.enchantments };
+  const d = enchantDecision(one, [enchantmentSettings('VampiricEffect', 0), enchantmentSettings('PotentVs', 2)], [], { gold: 1e9 });
   const { applyEnchantments } = await import('../../src/magic/enchanting.js');
-  const made = applyEnchantments({ ...createWeapon(123, 9), rarity: 'rare', isIdentified: true, enchantments: [{ type: 2, param: 7 }], affixes: rare.affixes }, [enchantmentSettings('PotentVs', 2)]);
+  const made = applyEnchantments({ ...createWeapon(118, 9), rarity: 'rare', isIdentified: true, enchantments: [{ type: 2, param: 7 }], affixes: rare.affixes }, [enchantmentSettings('PotentVs', 2)]);
+  const made2 = applyEnchantments({ ...createWeapon(123, 9), rarity: 'rare', isIdentified: true, enchantments: [{ type: 2, param: 7 }], affixes: rare.affixes }, [enchantmentSettings('PotentVs', 2)]);
+  const twoPair = { ...made2, imprint: 'warp-edge', imprintLaw: ITEM_LAW_VERSION };
+  const d2 = enchantDecision({ ...twoPair, enchantments: [{ type: 2, param: 7 }] }, [enchantmentSettings('PotentVs', 2)], [], { gold: 1e9 });
+  say('EQP-06b', d2.kind !== 'enchant' || imprintRefusal(made2, 'warp-edge', { items: [] }) === 'enchanted' || itemFindings(twoPair).length !== 0,
+    `two-handed Rare (123): imprinted at the Item Maker ${d2.kind}; enchanted at the imprint ${imprintRefusal(made2, 'warp-edge', { items: [] })}; both together ${JSON.stringify(itemFindings(twoPair))} (expected enchant / not 'enchanted' / [])`);
   const forgedPair = { ...made, imprint: 'warp-edge' };
   const oldPair = { ...forgedPair, enchantments: forgedPair.enchantments.map(({ law, ...e }) => e) };
   say('EQP-06', d.kind === 'enchant' || imprintRefusal(made, 'warp-edge', { items: [] }) !== 'enchanted' || itemFindings(forgedPair).length === 0,

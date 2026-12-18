@@ -11,7 +11,7 @@ import { enchantmentSettings, isUsedLeech, usedLeechFits, USED_LEECH_NEEDS_USE }
 import { ENCHANTMENT_TYPES } from '../formats/magicDef.js';
 import { isAetheric } from '../items/aetheric.js';
 import { isGilded } from '../items/gilded.js';
-import { isCursed, lootRarityOn, RARE_FLAVOURS } from '../items/lootRarity.js';
+import { isCursed, lootRarityOn, RARE_FLAVOURS, holdsTwoPowers } from '../items/lootRarity.js';
 import { stampSpellLevel } from '../items/strikeLevel.js';
 
 export const MAX_ENCHANTMENTS = 10;
@@ -135,8 +135,9 @@ export const NO_ENCHANTMENTS_PREPARED = 'You have not prepared enchantments for 
 export const CANNOT_ENCHANT_MORE_POWERS = 'You cannot enchant this item with any more powers.';
 export const NO_MORE_SIDE_EFFECTS = 'No further side-effects may be enchanted in this item.';
 
-// R5.3 (EQP-06): an imprinted Rare already holds its one power, so the Item Maker takes it no more.
-export const imprintedPiece = (item) => typeof item?.imprint === 'string';
+// R5.3 (EQP-06): an imprinted Rare already holds its one power, so the Item Maker takes it no more. A two-handed melee
+// weapon is the exception: it holds two (lootRarity.js holdsTwoPowers).
+export const imprintedPiece = (item) => typeof item?.imprint === 'string' && !holdsTwoPowers(item);
 export const itemMakerRefuses = (item) => isAetheric(item) || isGilded(item) || imprintedPiece(item);
 export const AETHERIC_TAKES_NO_ENCHANTMENT = 'An Aetheric piece takes no enchantment.';
 export const IMPRINT_TAKES_NO_ENCHANTMENT = 'An imprinted piece holds its one power and takes no enchantment.';

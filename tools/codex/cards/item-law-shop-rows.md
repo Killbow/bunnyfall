@@ -23,7 +23,7 @@ related:
   - integrity-item-law-holds-and-wealth-budget
   - rehomed-item-prints-and-craft-limit
 invariants:
-  - "`src/items/lawShopRows.js` holds the templates Dusk Token 2100, Humanoid Corpse 6666 and Vial of Vitae 6680 (`SHOP_LAW_ROWS`, appended to `LAW_ONLY`), the 6 Nyx and 11 Sentinel Legendary records and the 2 Hoper's Hold imprint records, and registers the records with `registerLegendary` on import."
+  - "`src/items/lawShopRows.js` holds the templates Dusk Token 2100, Humanoid Corpse 6666 and Vial of Vitae 6680 (`SHOP_LAW_ROWS`, appended to `LAW_ONLY`), the 6 Nyx and 12 Sentinel Legendary records and the 2 Hoper's Hold imprint records, and registers the records with `registerLegendary` on import."
   - "`itemLaw.js` imports the leaf, so the account service's judge knows every shop piece and reward template without loading the UI modules."
   - "The shop modules import their rows from the leaf (`nyxShop.js` re-exports `NYX_GEAR`, `NYX_COIN_TEMPLATE`; `sentinelShop.js` `SENTINEL_GEAR`; `necromancy.js` `CORPSE_ROW`; `thralls.js` `VIAL_TEMPLATE`, `VIAL_ROW`)."
 traps:
@@ -48,7 +48,7 @@ world. Rows a shop or reward module registers at import are invisible to it unle
 
 - **Templates** in `SHOP_LAW_ROWS`: Dusk Token 2100 (`nyxShop.js` adds its picture), Humanoid Corpse 6666 and Vial of
   Vitae 6680. `LAW_ONLY` in `itemLaw.js` appends them, so `lawTemplate` resolves them headless.
-- **Legendary records**: the 6 Nyx pieces (`NYX_GEAR`) and 11 Sentinel pieces (`SENTINEL_GEAR`), all `shopOnly`.
+- **Legendary records**: the 6 Nyx pieces (`NYX_GEAR`) and 12 Sentinel pieces (`SENTINEL_GEAR`), all `shopOnly`.
 - **Imprint records**: Trailstep and Streamsong from Hoper's Hold, which `validImprint` reads through `legendaryById`.
 
 ## Rule
