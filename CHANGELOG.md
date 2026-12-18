@@ -3,6 +3,14 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-18
+
+- Fixed: Hunter's Awareness now shows you enemies. While it lasts, every hostile creature within 40 m glows with a red outline you can see through walls, and is marked on your compass. Before, it only marked enemies within 14 m, with a compass mark too small to notice, so it seemed to do nothing. The Detect Enemy spell still reaches 14 m, but its compass marks are now larger and easier to see.
+- Fixed: Marks on the compass (quest, party, the way out, detected enemies and the others) now sit where the compass's own ticks put that direction. Before, a mark sat twice as far from the middle as it should, so something 20 degrees to your right looked like it was 40 degrees away.
+- Fixed: Quest enemies can no longer be calmed by your Etiquette, Streetwise or a monster language when you first meet them, as in classic Daggerfall. Before, some of the soldiers holding an occupied town (Forts of Daggerfall) could be talked down and then stood around instead of fighting.
+- New: Every other player online is now on your maps, wherever they are in the Iliac Bay, not only those in your own region. The parchment map and the 3D world map show each one where they stand, with a small portrait from their paperdoll (or their custom paperdoll), and their name; someone inside a building or a dungeon is shown at that place with "(inside)" or "(dungeon)" and its name. Their marks move while the map is open. Hover a mark on the parchment map to see where they are. The setting "Show me on other players' maps" (Settings, Other players) hides you, and so does being invisible.
+- Fixed: Wild critters and critter companions now say their own name when you pat them or offer food they cannot eat, instead of showing "{name}".
+
 ## 2026-12-17
 
 - Changed: You can now decorate almost anywhere outdoors around your house. Yard pieces can go up to 48 m from the house in any direction, on roads and streets, on the ground next to other buildings, and right up against or into your own walls. Only the 48 m edge and the height limit still stop a piece.
@@ -16,15 +24,6 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Vanish now works on Sifrit. While she has lost you, the attacks she starts are aimed at where you vanished, not at where you are.
 - Fixed: The Orrery Heart has no back, so every side of it counts as its back: backstabs can land on it, Kidney Step and Phantom Grip get their bonus from behind, and dash abilities can aim at it.
 - Fixed: You can no longer rest or loiter in the middle of the Orrery Heart fight or Sifrit's fight to get your health, magicka and fatigue back.
-## 2026-12-18
-
-- Fixed: Hunter's Awareness now shows you enemies. While it lasts, every hostile creature within 40 m glows with a red outline you can see through walls, and is marked on your compass. Before, it only marked enemies within 14 m, with a compass mark too small to notice, so it seemed to do nothing. The Detect Enemy spell still reaches 14 m, but its compass marks are now larger and easier to see.
-- Fixed: Marks on the compass (quest, party, the way out, detected enemies and the others) now sit where the compass's own ticks put that direction. Before, a mark sat twice as far from the middle as it should, so something 20 degrees to your right looked like it was 40 degrees away.
-- Fixed: Quest enemies can no longer be calmed by your Etiquette, Streetwise or a monster language when you first meet them, as in classic Daggerfall. Before, some of the soldiers holding an occupied town (Forts of Daggerfall) could be talked down and then stood around instead of fighting.
-- New: Every other player online is now on your maps, wherever they are in the Iliac Bay, not only those in your own region. The parchment map and the 3D world map show each one where they stand, with a small portrait from their paperdoll (or their custom paperdoll), and their name; someone inside a building or a dungeon is shown at that place with "(inside)" or "(dungeon)" and its name. Their marks move while the map is open. Hover a mark on the parchment map to see where they are. The setting "Show me on other players' maps" (Settings, Other players) hides you, and so does being invisible.
-## 2026-12-18
-
-- Fixed: Wild critters and critter companions now say their own name when you pat them or offer food they cannot eat, instead of showing "{name}".
 
 ## 2026-12-16
 
