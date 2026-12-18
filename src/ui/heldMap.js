@@ -713,10 +713,6 @@ export class HeldMapWindow {
           paperW: env.paperW, paperH: env.paperH, dpr: env.dpr, clear: false,
           player: this._player,
           selected: this._selected ? { x: this._selected.x, y: this._selected.y, coords: !!this._selected.coords } : null,
-          party: this._party.map((m) => ({
-            x: m.x, y: m.y, name: partyLabelText(m), online: m.online, stack: m.stack,
-            color: m.online ? PARTY_MARK_CSS : PARTY_OFFLINE_CSS, face: portraitOf(m.look, m.acct),
-          })),
           gate: this._gate,
           serpent: this._serpent,
           sd: this._sd,
@@ -734,7 +730,6 @@ export class HeldMapWindow {
           vendor: this._vendor,
           honorLantern: this._honorLantern,
           wagon: this._wagon,
-          travellers: this._trav.filter((t) => playersOnMaps() && playerShown(t)).map((t) => ({ x: t.x, y: t.y, name: t.name, label: travellerLabelText(t), color: TV_KIN_COLORS[t.kin] ?? TRAVELLER_MARK_CSS, journey: t.journey, ship: t.ship, face: portraitOf(t.look, t.sub) })),
           pulse: env.pulse,
         });
         // Giants go under the waypoints, so a flag set on a giant stands over it.
@@ -749,6 +744,15 @@ export class HeldMapWindow {
         const locked = this.deps.wildLocks?.();
         if (locked?.size) paintWildLocks(ctx, env.view, (this.deps.wildDungeons?.() ?? []).filter((h) => locked.has(h.key)), { paperW: env.paperW, paperH: env.paperH });
         if (this._flamesUp()) { const fm = this.deps.wildMask?.(); const fi = fm ? wildInk(fm) : null; if (fi) paintWildFlames(ctx, env.view, fi, this._clock, { paperW: env.paperW, paperH: env.paperH }); }
+        // Players on the map go over every other mark, so a waypoint or a place never covers a portrait.
+        paintInkOverlay(ctx, env.view, {
+          paperW: env.paperW, paperH: env.paperH, dpr: env.dpr, clear: false, pulse: env.pulse,
+          travellers: this._trav.filter((t) => playersOnMaps() && playerShown(t)).map((t) => ({ x: t.x, y: t.y, name: t.name, label: travellerLabelText(t), color: TV_KIN_COLORS[t.kin] ?? TRAVELLER_MARK_CSS, journey: t.journey, ship: t.ship, face: portraitOf(t.look, t.sub) })),
+          party: this._party.map((m) => ({
+            x: m.x, y: m.y, name: partyLabelText(m), online: m.online, stack: m.stack,
+            color: m.online ? PARTY_MARK_CSS : PARTY_OFFLINE_CSS, face: portraitOf(m.look, m.acct),
+          })),
+        });
       },
       key: () => false,
       pickAt: (px, py) => this._pickAt(px, py),

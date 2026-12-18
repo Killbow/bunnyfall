@@ -31,6 +31,8 @@ const RING_STEPS = 56;
 /** How much larger than on the parchment the Sifrit dungeon's gem is drawn. */
 const ELITE_GEM = 1.6;
 const FRAME_MS = 1000 / 30;
+export const PLAYER_LABEL_INK = '#f3e6c4';
+export const PLAYER_LABEL_HALO = 'rgba(35, 23, 12, 0.9)';
 /** Players on the map: the other players, re-read while the map is open (worldMapWindow.js), each with the look its
  *  portrait is drawn from. @param {any} deps */
 export function liveTravellers(deps) {
@@ -190,12 +192,6 @@ export function createWorldMapFx(canvas) {
       const p = P(g.x, g.y); if (!on(p)) continue;
       paintInkOverlay(ctx, viewAt(g.x, g.y, p[0], p[1]), { paperW: w, paperH: h, dpr, clear: false, pulse, ...g.opts });
     }
-    // Players on the map are drawn at every distance, each with their portrait once it is drawn.
-    for (const tv of live.travellers) {
-      if (!layerOn(tv.layer)) continue;
-      const p = P(tv.x, tv.y); if (!on(p)) continue;
-      paintInkOverlay(ctx, viewAt(tv.x, tv.y, p[0], p[1]), { paperW: w, paperH: h, dpr, clear: false, travellers: [{ ...tv, face: portraitOf(tv.look, tv.sub) }] });
-    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (layerOn('lode') && dist < 160) {
       ctx.fillStyle = MINE_MARK_CSS; ctx.strokeStyle = '#442516'; ctx.lineWidth = 1;
@@ -206,6 +202,16 @@ export function createWorldMapFx(canvas) {
       for (const h of live.crowHalls) { const p = P(h.x + 0.5, h.y + 0.5); if (on(p)) paintWildCrows(ctx, viewAt(h.x + 0.5, h.y + 0.5, p[0], p[1], 4), [h], { t: time }); }
       for (const h of live.lockHalls) { const p = P(h.x + 0.5, h.y + 0.5); if (on(p)) paintWildLocks(ctx, viewAt(h.x + 0.5, h.y + 0.5, p[0], p[1]), [h]); }
       for (const r of live.remains) { const p = P(r.x, r.y); if (on(p)) paintWildRemains(ctx, viewAt(r.x, r.y, p[0], p[1]), [r], { pulse: time / 1.6, label: WILD_TEXT.mine }); }
+    }
+  }
+
+  /** Players on the map, at every distance and over the pins, each with their portrait once it is drawn; the label
+   *  in the place names' light ink on a dark halo, which reads on the ground. */
+  function players(P, live, layerOn) {
+    for (const tv of live.travellers) {
+      if (!layerOn(tv.layer)) continue;
+      const p = P(tv.x, tv.y); if (!on(p)) continue;
+      paintInkOverlay(ctx, viewAt(tv.x, tv.y, p[0], p[1]), { paperW: w, paperH: h, dpr, clear: false, travellers: [{ ...tv, face: portraitOf(tv.look, tv.sub), ink: PLAYER_LABEL_INK, halo: PLAYER_LABEL_HALO }] });
     }
   }
 
@@ -251,6 +257,7 @@ export function createWorldMapFx(canvas) {
       if (layerOn('march')) marches(P, live, time);
       glyphs(P, live, layerOn, time, dist);
       stems(pins);
+      players(P, live, layerOn);
     },
   };
 }
