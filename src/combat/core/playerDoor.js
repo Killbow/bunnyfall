@@ -108,11 +108,12 @@ export function spellShieldCost(raw, guarded) {
  * spared fall, so the death saves and the hurt listeners hear it).
  * @param {any} entity
  * @param {number} dmg  above 0 (hurtPlayer has already refused anything else)
- * @param {{ bypassShield?: boolean, spare?: any, kind?: PlayerDamageKind | null }} o  `kind`: R5.5 (absent: blow or spell)
+ * @param {{ bypassShield?: boolean, spare?: any, kind?: PlayerDamageKind | null, bossBlow?: boolean }} o  `kind`: R5.5 (absent: blow or spell);
+ *   `bossBlow`: a boss mechanic's landed hit, which an afterimage takes as it takes a marked foe blow
  * @param {PlayerDoorDeps} deps
  * @returns {{ dmg: number, portSays: boolean } | null}
  */
-export function applyPlayerDamage(entity, dmg, { bypassShield = false, spare = null, kind = null }, deps) {
+export function applyPlayerDamage(entity, dmg, { bypassShield = false, spare = null, kind = null, bossBlow = false }, deps) {
   const portSays = !bypassShield && !spare;
   const k = knownKind(kind) ? kind : resolvePlayerDamageKind(null, deps.foeBlow());
   const foe = portSays && k === 'blow' && deps.foeBlow();
@@ -122,8 +123,9 @@ export function applyPlayerDamage(entity, dmg, { bypassShield = false, spare = n
   if (portSays) {
     // Only a marked foe blow is evaded or carries the formula tail's guard (a champion's thorns are `blow` unmarked).
     if (foe && deps.evaded(entity)) return null;
-    // A short blade afterimage takes a whole enemy blow (afterimages.js).
-    if (foe && deps.afterimage?.(entity)) return null;
+    // A short blade afterimage takes a whole enemy blow (afterimages.js), and a boss's landed mechanic too (Sifrit's
+    // zones, the Orrery Heart's shards): `bossBlow`, which the boss hosts pass to hurtPlayer.
+    if ((foe || bossBlow) && deps.afterimage?.(entity)) return null;
     if (deps.gateVetoed?.(entity)) return null;
     const raw = preShield > 0 && preShield < 1 ? Math.max(dmg, Math.round(dmg / preShield)) : dmg;
     const guarded = deps.mods(entity, dmg);

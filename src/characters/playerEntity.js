@@ -265,15 +265,16 @@ const _playerDoorDeps = {
 // R5.5 (13 C11, GAP-04): `kind` ('blow' | 'spell' | 'env', DEFENCE.KINDS) books the hurt; absent, the source's
 // withPlayerDamageKind scope or the blow mark decides. The kind stays open for the guard registries, the death saves
 // and the hurt listeners, and decides the hit caps and the one-shot guard.
-export function hurtPlayer(entity, dmg, { bypassShield = false, spare = null, kind = null } = {}) {
+// `bossBlow`: a boss mechanic's landed hit (Sifrit's zones, the Orrery Heart's shards), which an afterimage takes.
+export function hurtPlayer(entity, dmg, { bypassShield = false, spare = null, kind = null, bossBlow = false } = {}) {
   tellDoorOpen(entity);
   if (playerDamageWithheld() || !(dmg > 0)) { forgetDoorNotes(); return false; }
   const k = resolvePlayerDamageKind(kind, _foeBlow());
   const was = enterPlayerDamageKind(k);
-  try { return hurtThroughDoor(entity, dmg, bypassShield, spare, k); } finally { enterPlayerDamageKind(was); }
+  try { return hurtThroughDoor(entity, dmg, bypassShield, spare, k, bossBlow); } finally { enterPlayerDamageKind(was); }
 }
-function hurtThroughDoor(entity, dmg, bypassShield, spare, kind) {
-  const door = applyPlayerDamage(entity, dmg, { bypassShield, spare, kind }, _playerDoorDeps);
+function hurtThroughDoor(entity, dmg, bypassShield, spare, kind, bossBlow = false) {
+  const door = applyPlayerDamage(entity, dmg, { bypassShield, spare, kind, bossBlow }, _playerDoorDeps);
   if (!door) return false;
   dmg = door.dmg;
   const portSays = door.portSays;

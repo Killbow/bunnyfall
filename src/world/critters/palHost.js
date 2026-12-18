@@ -30,7 +30,7 @@ export const PAL_TEXT = Object.freeze({
     return t('pal.helps', '{trade} +{pct}%', { trade: professionName(h.profession), pct });
   },
   feed: () => t('pal.feed', 'Feed'),
-  patted: (/** @type {string} */ name) => t('pal.patted', '{name} beams at you.'),
+  patted: (/** @type {string} */ name) => t('pal.patted', '{name} beams at you.', { name }),
   fed: (/** @type {string} */ name, /** @type {string} */ food) => t('pal.fed', '{name} happily eats the {food}.', { name, food }),
   loved: (/** @type {string} */ name, /** @type {string} */ food) => t('pal.loved', '{name} gobbles up the {food}. Her favourite!', { name, food }),
   grew: (/** @type {string} */ name, /** @type {number} */ n) => t('pal.grew', '{name} is now level {n}!', { name, n }),

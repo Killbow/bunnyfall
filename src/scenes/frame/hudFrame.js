@@ -1,4 +1,5 @@
 import { boatCompassPoints } from '../../ui/boatMarks.js';
+import { sensedBatches } from '../../ui/sensedFoes.js';
 import { capturePendingScreenshot } from '../../saves/saveSlots.js';
 import { deliverOwedShots } from '../../ui/screenshot.js';
 import { drawEnhancedTravelControl, hideEnhancedTravelControl } from '../../ui/enhancedTravelControl.js';
@@ -71,6 +72,7 @@ export function createHudFrame(shared) {
     const frameHud = () => {
     {
       const _hfw = [-view[2], -view[10]];
+      renderer.drawSensedOutlines?.(sensedBatches());   // Hunter's Awareness: the sensed enemies' outlines, through walls
       const _detected = detectFeed.tick(dt);
       // The mount draws before drawHud: OnGUI puts it at depth 2, under the HUD's own elements.
       if (shared.hudArt) {

@@ -643,6 +643,7 @@ export class OnlineSession {
     this.onStaffTeleport = null;
     this.followOk = false;        // STAFF-PANEL5-FOLLOW: the hub keeps where notes outside a party, and follows (the welcome says)
     this.solo = false;            // STAFF-PANEL5-FOLLOW: in no party (the host says) - sendParty sends my where note, at its own pace
+    this.onWhere = null;          // players on the map: (frame) => void - another player's public where note from the hub (net/wire.js validWhereFrame)
     this.onFollow = null;         // STAFF-PANEL5-FOLLOW: (frame) => void - the hub's `fol` to a spectator's hub link (net/staffFollow.js validFollowOut)
     this.staffTeleportOk = false;
     this._rfOn = new WeakMap();    // SCALE5b: socket -> its cell judges the poses that reach it (`rf`) - a halo's are never thinned then
@@ -3315,7 +3316,7 @@ export class OnlineSession {
     const now = this._now();
     const s = JSON.stringify(pose);
     // STAFF-PANEL5-FOLLOW (design doc "DFO Staff Panel: design", Invisible follow): OUTSIDE A PARTY (`solo`, the host's word)
-    // the pose is my WHERE NOTE, which the hub keeps for staff alone - a changed one WHERE_NOTE_MOVING_MS after the last,
+    // the pose is my WHERE NOTE, which the hub keeps for staff and shows on other players' maps when it says `sh` - a changed one WHERE_NOTE_MOVING_MS after the last,
     // the same one again WHERE_NOTE_STILL_MS after it (net/staffFollow.js whereNoteDue), and none to a relay before the
     // follow (it would write each one at once for nobody)
     if (this.solo) { if (!this.followOk || (!(force && pose.fm) && !whereNoteDue(now, this._lastPartyAt, this._lastParty !== s))) return false; }

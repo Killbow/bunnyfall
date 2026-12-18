@@ -23,7 +23,7 @@ related:
   - "combat-abilities-budgets-shields-and-procs"
 invariants:
   - "playerWeapon.js resolveHit calls shortBladeStruck once per landed blow; it builds seals (plain blows only) and vanishes the player when a short blade backstab's damage reaches the foe's health."
-  - "vanishedFrom(ai) makes enemyMotor._senses drop the local player (as playerUnseen) and foeUnawareOf return true before any other check except watchful foes."
+  - "vanishedFrom(ai) makes enemyMotor._senses drop the local player (as playerUnseen) and foeUnawareOf return true before any other check except watchful foes. Sifrit's director aims the mechanics it starts at where she lost the player while she has (sifritDirector.js `lostAt`)."
   - "rig.js release reads seals before starting a short blade melee ability, multiplies cast.powerMultiplier by sealPower, spends them only if the strike started, and fires sealFinish on the last beat's first damaging blow (blow.noteDamage gets the damage)."
   - "Seals, afterimages and openings clear when the ability load changes (rig.js stateFor)."
   - "A crouching Edge Ritual makes its short blade strikes count as unaware (edgeRitualUnseen)."

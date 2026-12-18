@@ -120,13 +120,23 @@ export const DETECT_KIND_FLAG = Object.freeze({
   detectTreasure: NEARBY.Treasure,
 });
 
+// Each marker is [x, z] for the compass. A detect with its own reach (detectRange, Hunter's Awareness) uses it in place
+// of classic's 14 m, and its markers also carry `sensed` and the nearby object's `ref`, for the on-screen marks.
 export function detectedMarkers(entity, list) {
   const out = [];
-  for (const a of entity?.activeEffects ?? []) {
-    if (a.ended) continue;
+  const seen = new Set();
+  const reachOf = (a) => (Number.isFinite(a.detectRange) && a.detectRange > 0 ? a.detectRange : NEARBY_DEFAULT_MAX_RANGE);
+  // The longest reach goes first, so an enemy both detectors see keeps its sensed mark.
+  const live = (entity?.activeEffects ?? []).filter((a) => !a.ended && DETECT_KIND_FLAG[a.kind] != null).sort((x, y) => reachOf(y) - reachOf(x));
+  for (const a of live) {
     const flag = DETECT_KIND_FLAG[a.kind];
-    if (flag == null) continue;
-    for (const no of getNearbyObjects(list, flag) ?? []) out.push([no.pos[0], no.pos[2]]);
+    const reach = reachOf(a);
+    for (const no of getNearbyObjects(list, flag, reach) ?? []) {
+      const key = `${flag}:${no.pos.join(',')}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(reach === NEARBY_DEFAULT_MAX_RANGE ? [no.pos[0], no.pos[2]] : Object.assign([no.pos[0], no.pos[2]], { sensed: true, ref: no.ref, y: no.pos[1] }));
+    }
   }
   return out;
 }

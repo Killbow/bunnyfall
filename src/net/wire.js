@@ -1775,6 +1775,11 @@ export function validPartyPose(p) {
   out.race = typeof p.race === 'string' && /^[A-Za-z]{1,16}$/.test(p.race) ? p.race : 'Breton';
   out.gender = p.gender === 'female' ? 'female' : 'male';
   out.face = uint(p.face, 9) ?? 0;
+  // Players on the map: `sh` says this player may be drawn on everyone's maps; `sk` and `dr` let a far player's
+  // portrait be drawn from the same paperdoll or custom paperdoll their look would give.
+  if (p.sh === 1) out.sh = 1;
+  if (skinIdOk(p.sk)) out.sk = p.sk;
+  if (typeof p.dr === 'string' && /^[A-Za-z]{1,16}$/.test(p.dr)) out.dr = p.dr;
   // The building key spans the full unsigned 32-bit range roomKeyFor uses; a smaller bound silently changes real
   // keys.
   out.bk = out.in === 2 ? uint(p.bk, 0xffffffff) : null;
@@ -2033,6 +2038,27 @@ export function validTravellerFrame(m) {
   if (m.p !== null && !p) return null;
   const words = p ? (validTravWords(m, p) ?? {}) : {};
   return { t: 'trav', id, name: sanitizeName(m.name), sub: idOf(m.sub), p, ...words, ...readBadge(m), lv: readRenown(m), gt: readGuildTag(m), rb: readRibbon(m) };
+}
+
+/** Players on the map: the part of a where note (a party pose) that every player may see - the place, the exact
+ *  spot outdoors, and what a portrait needs. Null unless the player said they may be shown (`sh`). */
+export function wherePublic(p) {
+  if (!p || typeof p !== 'object' || p.sh !== 1 || !worldPixelOk(p.px) || !worldPixelOk(p.py)) return null;
+  const out = { px: p.px, py: p.py, in: p.in === 1 ? 1 : p.in === 2 ? 2 : 0, loc: sanitizeLabel(p.loc), race: typeof p.race === 'string' && /^[A-Za-z]{1,16}$/.test(p.race) ? p.race : 'Breton', gender: p.gender === 'female' ? 'female' : 'male', face: uint(p.face, 9) ?? 0 };
+  if (out.in === 0 && finite(p.wx) && finite(p.wz) && Math.abs(p.wx) <= POSE_BOUND && Math.abs(p.wz) <= POSE_BOUND) { out.wx = Math.round(p.wx); out.wz = Math.round(p.wz); }
+  if (skinIdOk(p.sk)) out.sk = p.sk;
+  if (typeof p.dr === 'string' && /^[A-Za-z]{1,16}$/.test(p.dr)) out.dr = p.dr;
+  if (Number.isSafeInteger(p.lv) && p.lv >= 1 && p.lv <= BOUNTY_POSE_LV_MAX) out.lv = p.lv;
+  return out;
+}
+/** The hub's `wh` frame: another player's public where note, or `p: null` when they left or hid. */
+export function validWhereFrame(m) {
+  if (!m || typeof m !== 'object' || Array.isArray(m) || m.t !== 'wh') return null;
+  const id = idOf(m.id), sub = idOf(m.sub);
+  if (!id && !sub) return null;
+  const p = m.p === null ? null : wherePublic({ ...m.p, sh: 1 });
+  if (m.p !== null && !p) return null;
+  return { t: 'wh', id, sub, acct: idOf(m.acct), name: m.name == null ? null : sanitizeName(m.name), p, ag: uint(m.ag, 3600) ?? 0, ...readBadge(m), lv: readRenown(m), gt: readGuildTag(m) };
 }
 
 export function validQuestFrame(m) {

@@ -18,8 +18,8 @@ export const PARTY_OFFLINE_CSS = hex(PARTY_OFFLINE_DOT_RGB);
 export const PARTY_LEGEND_TEXT = 'Party member';
 
 export const TRAVELLER_MARK_CSS = '#4e7f72';
-export const TRAVELLER_LEGEND_TEXT = 'Traveller';
-/** @returns {Array<{id:string, name:string, x:number, y:number, journey:boolean, ship:boolean, kin:string|null, lv:number|null}>} */
+export const TRAVELLER_LEGEND_TEXT = 'Other player';
+/** @returns {Array<{id:string, name:string, x:number, y:number, journey:boolean, ship:boolean, kin:string|null, lv:number|null, in:number, loc:string, look:any, sub:string|null}>} */
 export function readTravellerMarks(travellers, size = BAY) {
   const rows = typeof travellers === 'function' ? travellers() : null;
   if (!Array.isArray(rows)) return [];
@@ -31,13 +31,29 @@ export function readTravellerMarks(travellers, size = BAY) {
     if (!Number.isFinite(px) || !Number.isFinite(py) || px < 0 || py < 0 || px >= width || py >= height) continue;
     const fx = Math.min(255, Math.max(0, Number(r.fx) || 0)), fy = Math.min(255, Math.max(0, Number(r.fy) || 0));
     out.push({ id: r.id, name: String(r.name ?? '').trim() || TRAVELLER_LEGEND_TEXT, x: px + (fx + 0.5) / 256, y: py + 1 - (fy + 0.5) / 256, journey: !!r.tv, ship: r.ship === true,
-      kin: r.kin === 'friend' || r.kin === 'guild' ? r.kin : null, lv: Number.isFinite(r.lv) ? Number(r.lv) : null });
+      kin: r.kin === 'friend' || r.kin === 'guild' ? r.kin : null, lv: Number.isFinite(r.lv) ? Number(r.lv) : null,
+      in: r.in === 1 ? 1 : r.in === 2 ? 2 : 0, loc: String(r.loc ?? '').trim(), look: r.look && typeof r.look === 'object' ? r.look : null, sub: typeof r.sub === 'string' ? r.sub : null });
   }
   return out;
 }
-export const travellerMarksKey = (marks) => marks.map((m) => `${m.id}:${m.x.toFixed(3)},${m.y.toFixed(3)},${m.journey ? 1 : 0},${m.ship ? 1 : 0},${m.kin ?? ''},${m.lv ?? ''},${m.name}`).join('|');
+export const travellerMarksKey = (marks) => marks.map((m) => `${m.id}:${m.x.toFixed(3)},${m.y.toFixed(3)},${m.journey ? 1 : 0},${m.ship ? 1 : 0},${m.kin ?? ''},${m.lv ?? ''},${m.in ?? 0},${m.loc ?? ''},${m.name},${m.look ? JSON.stringify(m.look) : ''}`).join('|');
 
-/** @typedef {{ acct: string|null, name: string, px: number, py: number, in: number, loc: string, online: boolean, leader: boolean }} PartyMark */
+/** A player's mark under the pointer: their name, and the place they are in or near (`near`, the host's name for
+ *  their pixel, when the note names none). */
+export function travellerHoverText(mark, near = '') {
+  const place = mark?.loc || near || t('map.party.wilderness', 'the wilderness');
+  const kind = mark?.in === 1 ? 'dungeon' : mark?.in === 2 ? 'inside' : '';
+  return `${mark?.name ?? ''} - ${place}${kind ? ` (${kind})` : ''}`;
+}
+
+/** The words under a player's mark: their name, and where they are when they are inside. */
+export function travellerLabelText(mark) {
+  const kind = mark?.in === 1 ? 'dungeon' : mark?.in === 2 ? 'inside' : '';
+  const where = kind && mark.loc ? `${kind}, ${mark.loc}` : kind;
+  return `${mark?.name ?? ''}${where ? ` (${where})` : ''}${mark?.journey ? ' \u2192' : ''}`;
+}
+
+/** @typedef {{ acct: string|null, name: string, px: number, py: number, in: number, loc: string, online: boolean, leader: boolean, look: any, fx: number|null, fy: number|null }} PartyMark */
 
 /** @param {(() => any[])|null|undefined} party
  * @param {{width: number, height: number}} [size]
@@ -62,6 +78,10 @@ export function readPartyMarks(party, size = BAY) {
       loc: String(r.loc ?? '').trim(),
       online: r.online !== false,
       leader: !!r.leader,
+      look: r.look && typeof r.look === 'object' ? r.look : null,
+      // The 256ths inside the pixel when the row knows the exact spot (net/whereBook.js notePixel).
+      fx: Number.isInteger(r.fx) && r.fx >= 0 && r.fx <= 255 ? r.fx : null,
+      fy: Number.isInteger(r.fy) && r.fy >= 0 && r.fy <= 255 ? r.fy : null,
     });
   }
   return marks;
@@ -84,7 +104,7 @@ export function partyLabelText(mark) {
 }
 
 export function partyMarksKey(marks) {
-  return marks.map((m) => `${m.acct ?? m.name}:${m.px},${m.py},${m.in},${m.online ? 1 : 0},${m.name},${m.loc}`).join('|');
+  return marks.map((m) => `${m.acct ?? m.name}:${m.px},${m.py},${m.fx ?? ''},${m.fy ?? ''},${m.in},${m.online ? 1 : 0},${m.name},${m.loc},${m.look ? JSON.stringify(m.look) : ''}`).join('|');
 }
 
 /** @param {(() => any[])|null|undefined} party

@@ -998,14 +998,18 @@ export function applySpell(spell, casterLevel, target, sinks, rolls = Math.rando
           out.saved = (out.saved ?? 0) + 1;
           continue;
         }
+        // A detect that names its own reach (Hunter's Awareness) keeps the longest reach on the incumbent.
+        const reach = Number.isFinite(e.detectRange) && e.detectRange > 0 ? e.detectRange : null;
         const inc = findInc((a) => a.kind === kind);
-        if (inc) renewRounds(inc, rounds - 1);
-        else {
+        if (inc) {
+          renewRounds(inc, rounds - 1);
+          if (reach && reach > (inc.detectRange ?? 0)) inc.detectRange = reach;
+        } else {
           if (kind !== 'silenced' && assignSave && savingThrow(saveElement(e), saveFlag(e), target, 0, rolls) === 0) {
             out.saved = (out.saved ?? 0) + 1;
             continue;
           }
-          pushActive(target, { kind, roundsRemaining: rounds }, sinks, rolls);
+          pushActive(target, { kind, roundsRemaining: rounds, ...(reach ? { detectRange: reach } : {}) }, sinks, rolls);
           const msg = BUFF_START_TEXT[kind];
           // Only the player hears a landing alert, since an enemy's say sink writes to the same HUD channel.
           if (msg && target?.isPlayer) sinks?.say?.(msg);

@@ -11,7 +11,8 @@ import { calculateAttackDamage } from '../../combat/formulas.js';
 import { shaftOnRelayBody } from '../../combat/arrowFlight.js';
 import { createSerpentSpell } from '../../worldEvents/standInSpell.js';
 import { bloodHit } from '../../combat/bloodDecals.js';
-import { zeroDamageHitSound, playerPainVoice, playPlayerVoice } from '../../combat/hostCombat.js';
+import { zeroDamageHitSound, playerPainVoice, playPlayerVoice, backstabChanceOf } from '../../combat/hostCombat.js';
+import { addAbilityTargetSource } from '../../combat/abilities/autoaim.js';
 import { hitSoundFor, ENEMY_HIT_VOLUME, PLAYER_HIT_VOLUME } from '../../audio/soundClips.js';
 import { ENEMY_BASICS } from '../../characters/enemyBasics.js';
 import { playerEntity, hurtPlayer, surfacePlayer, playerDamageWithheld } from '../../characters/playerEntity.js';
@@ -53,12 +54,18 @@ function entity() {
 const bodyNow = () => { try { return target?.body() ?? null; } catch { return null; } };
 const land = (/** @type {number} */ d) => { const n = engineHitWord(d); return n > 0 && !!target?.land(n); };
 
-/** The Heart as a foe-shaped record for the weapon's reach test, or null. */
+/**
+ * The Heart as a foe-shaped record for the weapon's reach test and the abilities' aim, or null. It is a sphere with no
+ * face: `allBack` says every side of it is its back (a backstab may roll from anywhere, and an ability's bonus from
+ * behind always applies), so the short blade's flank strikes are not shut out of the fight.
+ */
 function foeBody() {
   const b = bodyNow();
   if (!b) return null;
-  return { boss: true, dead: false, entity: entity(), mobileType: MOBILE, ai: { feet: b.feet, yaw: 0, height: b.height, radius: b.radius, centreOffset: b.height / 2, isHostile: true } };
+  return { boss: true, engineHeart: true, dead: false, entity: entity(), mobileType: MOBILE, ai: { feet: b.feet, yaw: 0, height: b.height, radius: b.radius, centreOffset: b.height / 2, isHostile: true, allBack: true } };
 }
+// The abilities aim at the Heart as at any foe (Kidney Step's and Phantom Grip's dash, a locked strike).
+addAbilityTargetSource('engineHeart', () => foeBody());
 
 /** By its surface, as the court's boss: a big body is reached at its skin, not its middle. */
 function sight(/** @type {number[]} */ eye, /** @type {any} */ inViewFn, /** @type {any} */ f) {
@@ -80,7 +87,7 @@ export function engineBossSwing(playerWeapon, eye, lookDir, inViewFn) {
   if (!f || !playerWeapon?.resolveHit) return false;
   const audio = target?.audio(), fx = target?.hitEffects(), chest = [f.ai.feet[0], f.ai.feet[1] + f.ai.centreOffset, f.ai.feet[2]];
   let met = false;
-  for (const { foe, damage } of playerWeapon.resolveHit([f], playerEntity, (q) => sight(eye, inViewFn, q), Math.random, () => 0, null, null)) {
+  for (const { foe, damage } of playerWeapon.resolveHit([f], playerEntity, (q) => sight(eye, inViewFn, q), Math.random, (q) => backstabChanceOf(playerEntity, true, q), null, null)) {
     if (foe !== f) continue;
     met = true;
     if (damage > 0) {
@@ -168,7 +175,8 @@ export function engineShardHurts(audio) {
   if (playerDamageWithheld()) return 0;
   const dmg = Math.max(1, Math.ceil(EF_SHARD_HIT * Math.max(1, Number(playerEntity.maxHealth) || 1)));
   const was = playerEntity.health;
-  hurtPlayer(playerEntity, dmg, { kind: 'env' }); // a share of the whole, uncapped: the same at every level
+  // A share of the whole, uncapped: the same at every level. A boss blow, so a short blade afterimage takes it.
+  hurtPlayer(playerEntity, dmg, { kind: 'env', bossBlow: true });
   const lost = Math.max(0, was - playerEntity.health);
   // BUNNYFALL (2026-12-02, the owner: a shield soaked the shards and nothing showed a hit): a shard that lands always
   // shows, as a foe's blow does (exteriorFoes flashes on the blow, not on the health lost); the voice is for a wound.

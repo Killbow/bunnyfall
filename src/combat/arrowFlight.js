@@ -17,6 +17,7 @@ const SHAFT = Object.freeze({
   axeOpening: registerModifier('arrow.axe-opening', 'situational', 'arrow hit: weaponOpening axe exploit on a shaft'),
 });
 import { newOpening, plainOfOpening, techniqueOpening, withLanding } from './openingPool.js';
+import { noteOpeningTags } from './core/openingTags.js';
 import { retellHit } from '../ui/hitNumbers.js';
 import { offHandToHit, OFF_HAND_BLOW } from './twoHands/handsLaw.js';
 import { liveStat } from '../characters/statMods.js';
@@ -418,6 +419,7 @@ export function playerArrowHitFoe(m, foe, {
     : m.technique && !playerBody(foe) ? scaleBlowDamage(d, techniqueOpening(blowMult(m.technique, foe), opening))
     : d) }));
   if (!ability && m.technique && !playerBody(foe)) withLanding(opening, () => tellTechniqueLanded(m.technique, foe, plainOfOpening(dmg, opening)));
+  if (dmg > 0) noteOpeningTags(foe.entity, opening);   // the combat log's sneak attack / backstab / critical tags
   const at = foe.ai?.feet ?? [m.pos[0], m.pos[1], m.pos[2]];
   // As in classic Daggerfall, the splash sits at the enemy's transform origin (feet plus centreOffset), while the
   // hit sound and the pain voice stay at the feet.

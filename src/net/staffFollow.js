@@ -7,7 +7,8 @@ import { privateInteriorOf } from './privateInterior.js';
 export const FOLLOW_RELAY_MIN = 247;
 export const followSupported = (/** @type {unknown} */ v) => Number(/^world(\d+)$/.exec(String(v ?? ''))?.[1]) >= FOLLOW_RELAY_MIN;
 
-export const WHERE_NOTE_MOVING_MS = 5_000;
+// Two seconds while moving: other players' maps draw this note too (net/whereBook.js).
+export const WHERE_NOTE_MOVING_MS = 2_000;
 export const WHERE_NOTE_STILL_MS = 60_000;
 export const NOTE_STALE_MS = 2 * WHERE_NOTE_STILL_MS + 30_000;
 

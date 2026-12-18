@@ -793,22 +793,26 @@ export function paintInkOverlay(ctx, view, opts) {
     if (!visible(t.x, t.y)) continue;
     const [x, y] = toPaper(view, t.x, t.y);
     ctx.strokeStyle = t.color; ctx.lineWidth = 1.8;
-    if (t.ship) inkShip(ctx, x, y);
-    else { ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.stroke(); }
-    ctx.fillStyle = t.color;
-    ctx.font = `600 11px ${NAME_FACE}`;
+    const r = t.face && !t.ship ? paintPortraitDisc(ctx, x, y, t.r ?? PORTRAIT_R, t.face, t.color) : 5;
+    if (r === 5) { if (t.ship) inkShip(ctx, x, y); else { ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.stroke(); } }
+    ctx.fillStyle = t.ink ?? t.color;
+    ctx.font = `600 ${t.fontPx ?? 11}px ${NAME_FACE}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.fillText(t.journey ? `${t.name} \u2192` : t.name, x, y + 7);
+    const label = t.label ?? (t.journey ? `${t.name} \u2192` : t.name);
+    if (t.face || t.halo) { ctx.lineJoin = 'round'; ctx.strokeStyle = t.halo ?? PEN.halo; ctx.lineWidth = 2 * HALO_PEN; ctx.strokeText(label, x, y + r + 2); }
+    ctx.fillText(label, x, y + r + 2);
   }
   for (const m of opts.party ?? []) {
     if (!visible(m.x, m.y)) continue;
     const [x, y] = toPaper(view, m.x, m.y);
     ctx.strokeStyle = m.color; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.arc(x, y, 7 + pulse * 1.5, 0, Math.PI * 2); ctx.stroke();
+    const r = m.face ? paintPortraitDisc(ctx, x, y, PORTRAIT_R + 1, m.face, m.color, pulse) : 7;
+    if (!m.face) { ctx.beginPath(); ctx.arc(x, y, 7 + pulse * 1.5, 0, Math.PI * 2); ctx.stroke(); }
     ctx.fillStyle = m.color;
     ctx.font = `600 12px ${NAME_FACE}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.fillText(m.name, x, y + 9 + (m.stack ?? 0) * PARTY_LABEL_STACK);
+    if (m.face) { ctx.lineJoin = 'round'; ctx.strokeStyle = PEN.halo; ctx.lineWidth = 2 * HALO_PEN; ctx.strokeText(m.name, x, y + r + 2 + (m.stack ?? 0) * PARTY_LABEL_STACK); }
+    ctx.fillText(m.name, x, y + r + 2 + (m.stack ?? 0) * PARTY_LABEL_STACK);
   }
   if (opts.selected) {
     const [x, y] = toPaper(view, opts.selected.x, opts.selected.y);
@@ -829,6 +833,26 @@ export function paintInkOverlay(ctx, view, opts) {
     ctx.stroke();
     ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.stroke();
   }
+}
+/** Radius on the paper of a player's portrait mark (players on the map). */
+export const PORTRAIT_R = 11;
+
+/** A player's portrait in a round frame of their colour, standing on their spot; returns the frame's radius.
+ *  @param {CanvasRenderingContext2D} ctx @param {number} x @param {number} y @param {number} r
+ *  @param {CanvasImageSource} face @param {string} color @param {number} [pulse] */
+export function paintPortraitDisc(ctx, x, y, r, face, color, pulse = 0) {
+  ctx.save();
+  ctx.fillStyle = PEN.halo;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r - 1, 0, Math.PI * 2); ctx.clip();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(face, x - r, y - r, r * 2, r * 2);
+  ctx.restore();
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(x, y, r + pulse * 1.5, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  return r + 2;
 }
 /** @param {CanvasRenderingContext2D} ctx */
 export function inkShip(ctx, x, y) {

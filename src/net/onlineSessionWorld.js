@@ -104,7 +104,7 @@ export function createOnlineSessionWorld(shared) {
     sdFightHeard, sdHallHeard, seaRaidHear, searchPartyHeard, seatArmsOf, seatBook, seatClock, seatLostNow,
     seatOut, socialLink, socialRowActions, socialStart, staffDestination, staffGlyphs, state, sunbaby,
     surfaceClose, surfaceOpen, TEST_GODMODE, timersSource, townEcon, townSeats, townTalk, tradeSay, travellerBook,
-    travellerSent, uploadRecordFrame, whispers, wodPeerSites, wodSprungList, worldPublish,
+    travellerSent, uploadRecordFrame, whereBook, whispers, wodPeerSites, wodSprungList, worldPublish,
   } = shared;
   const caravanVisitLink = createCaravanVisitLink({
     onGone: (why) => { const owner = shared.modes?.caravanVisit?.cabinOwner || 'Its owner'; return shared.modes?.leaveCaravanVisit?.(why === 'shut' ? CARAVAN_VISIT_TEXT.closed(owner) : why === 'refused' ? CARAVAN_VISIT_TEXT.turnedAway(owner) : CARAVAN_VISIT_TEXT.gone) ?? true; },
@@ -375,6 +375,7 @@ export function createOnlineSessionWorld(shared) {
         link.onStaffTeleport = (m) => client.receive(m);
         link.onStaffMessage = createStaffMessages(shared.chatLog).heard;
       }
+      if (tab.room === SOCIAL_ROOM) { whereBook.clear(); link.onWhere = (f) => whereBook.put(f, Date.now()); }   // players on the map
       if (tab.room === SOCIAL_ROOM) link.onGate = (g) => shared.gateLink?.word(g);
       if (tab.room === SOCIAL_ROOM) link.onEg = (w, room) => shared.egClient?.word(w, room);
       if (tab.room === SOCIAL_ROOM) link.onSerpent = (w) => shared.serpentLink?.word(w);

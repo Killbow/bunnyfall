@@ -24,7 +24,7 @@ import { WORLD_MAP_CSS } from './worldMapStyle.js';
 import { suggestPlaces, splitMatch } from './worldMapFind.js';
 import { EVENT_FILTERS, filterShows, filterCounts, eventSections, clusterUnits, filterLabel, sectionLabel, eventKindLabel } from './worldMapEvents.js';
 import { createWorldMapTravel, WORLD_MAP_TRAVEL_CSS } from './worldMapTravel.js';
-import { collectLive, createWorldMapFx } from './worldMapFx.js';
+import { collectLive, createWorldMapFx, liveTravellers } from './worldMapFx.js';
 import { wildInk } from '../wildMapInk.js';
 import { TRAVEL_VIEW_BUTTON } from '../../travel/travelView.js';
 
@@ -44,6 +44,7 @@ const NOTE_COLOUR = Object.freeze({ danger: '#ff6b5a', enter: '#cbbf9f', blight:
 /** Session memory: the layers and the view survive a close. */
 const session = { on: /** @type {Set<string>|null} */ (null), mode3d: true, pitch: 48 * Math.PI / 180, open: new Set(['around']), filter: 'all', noted: false };
 /** Layers the map opens without, so events stand out; the Map layers panel turns them on. */
+const TRAV_REREAD_MS = 1000;
 const QUIET_BY_DEFAULT = Object.freeze(['village', 'home', 'temple', 'graveyard']);
 /** @type {{ key: string, model: any, base: HTMLCanvasElement|null, scale: number }|null} */
 let modelCache = null;
@@ -76,7 +77,7 @@ export function createWorldMapWindow(deps) {
     </header>
     <aside class="wm-list" aria-label="${esc(t('worldMap.events', 'Events'))}"></aside>
     <main class="wm-stage">
-      <canvas class="wm-canvas"></canvas><canvas class="wm-fx"></canvas><div class="wm-ov"></div>
+      <canvas class="wm-canvas"></canvas><canvas class="wm-fx"></canvas><div class="wm-ov"></div><canvas class="wm-fx wm-fx-top"></canvas>
       <div class="wm-loading">${esc(t('worldMap.loading', 'Unrolling the map…'))}</div>
       <svg class="wm-compass" viewBox="-31 -31 62 62" role="button" aria-label="${esc(t('worldMap.north', 'Face north'))}"><circle r="28" fill="#ffe9b0" stroke="#23170c" stroke-width="3"/><g class="wm-needle"><path d="M0 -23 L6 0 L0 4 L-6 0Z" fill="#d23b2a" stroke="#23170c" stroke-width="2" stroke-linejoin="round"/><path d="M0 23 L6 0 L0 -4 L-6 0Z" fill="#6b5a44" stroke="#23170c" stroke-width="2" stroke-linejoin="round"/></g></svg>
       <div class="wm-ctrl">
@@ -181,7 +182,7 @@ export function createWorldMapWindow(deps) {
     const redraw = () => { if (!fired && !raf) raf = requestAnimationFrame(frame); };
 
     // camera
-    const fx = createWorldMapFx(/** @type {HTMLCanvasElement} */ ($('.wm-fx')));
+    const fx = createWorldMapFx(/** @type {HTMLCanvasElement} */ ($('.wm-fx')), /** @type {HTMLCanvasElement} */ ($('.wm-fx-top')));
     const cam = createCamera(); cam.pitch = session.mode3d ? session.pitch : PITCH_FLAT;
     let relief = session.mode3d ? 1 : 0, reliefTo = relief, goal = null, maxDist = 1200;
     let viewWidth = 1, viewHeight = 1;
@@ -352,8 +353,11 @@ export function createWorldMapWindow(deps) {
       drawFx(performance.now());
     }
     // The live ink moves (marches, pulses) between camera frames: it redraws on its own, cheaply, while anything moves.
+    let travAt = performance.now();
     const fxLoop = (/** @type {number} */ now) => {
       fxRaf = requestAnimationFrame(fxLoop);
+      // Players on the map: the other players are re-read each second while the map is open, so they move on it.
+      if (now - travAt >= TRAV_REREAD_MS) { travAt = now; live.travellers = liveTravellers(deps); }
       if (!fired && !raf && fx.moving(live, layerOn) && fx.due(now)) drawFx(now);
     };
     fxRaf = requestAnimationFrame(fxLoop);
@@ -500,7 +504,7 @@ export function createWorldMapWindow(deps) {
     for (const p of m.places) counts[p.kind]++;
     Object.assign(counts, { names: m.regions.filter((r) => r.labelled).length, net: trade.invested.size, rumours: trade.rumours.length, danger: hideouts.length, companies: territories.length, charters: charters.length });
     for (const mk of marks) counts[mk.type] = (counts[mk.type] ?? 0) + 1;
-    Object.assign(counts, { march: live.marches.length, trav: live.travellers.length, lode: (counts.lode ?? 0) + live.mines.length });
+    Object.assign(counts, { march: live.marches.length, trav: live.travellers.filter((tv) => tv.layer === 'trav').length, lode: (counts.lode ?? 0) + live.mines.length });
     const renderLayers = () => {
       const pre = presetOf(on);
       $('.wm-presets').innerHTML = PRESETS.map((p) => { const [l, s] = presetLabel(p.k); return `<button class="wm-preset" type="button" data-k="${p.k}" aria-pressed="${pre === p.k}">${esc(l)}<small>${esc(s)}</small></button>`; }).join('');

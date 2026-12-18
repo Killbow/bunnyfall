@@ -4,6 +4,8 @@
 // pixel effects where they fall. The client that owns her copy leads and writes each step's beat on her record (sifritBeat.js);
 // the others play that step from its start on the shared clock, so the court sees one fight. Each client judges only its own player.
 import { setLiveBlow } from '../../ai/foeBlows.js';
+import { vanishedFrom } from '../../combat/shortBlades/vanish.js';
+import { registerBossFight } from '../../combat/bossFight.js';
 import { tacticsNow } from '../../ai/tacticsClock.js';
 import { sifritFxSpawn } from './sifritFx.js';
 import { SIFRIT_ID, sifritHpFor, SIFRIT_COURT_REACH_M } from './sifritLaw.js';
@@ -76,7 +78,7 @@ export function zoneFx(z, y) {
 }
 
 /**
- * @param {{ foes: () => any[], feet: () => number[] | null, hurt: (share: number, magic: boolean) => void, push?: (vx: number, vz: number) => void, freeze?: (seconds: number) => void, drag?: (dx: number, dz: number) => void, peers?: () => number[][], sound?: (kind: 'start' | 'call' | 'laugh' | 'laugh2') => void, theme?: (on: boolean) => void, slow?: (k: number) => void, say: (text: string) => void, now?: () => number, rng?: () => number,
+ * @param {{ foes: () => any[], feet: () => number[] | null, hurt: (share: number, magic: boolean, blow?: boolean) => void, push?: (vx: number, vz: number) => void, freeze?: (seconds: number) => void, drag?: (dx: number, dz: number) => void, peers?: () => number[][], sound?: (kind: 'start' | 'call' | 'laugh' | 'laugh2') => void, theme?: (on: boolean) => void, slow?: (k: number) => void, say: (text: string) => void, now?: () => number, rng?: () => number,
  *   selfId?: () => string | null, party?: () => { id: string, feet: number[] }[] | null, sharedNow?: () => number | null, runByAnother?: (f: any) => boolean }} deps  `party` the other players in the
  *   court with their ids; `sharedNow` the relay's shared clock in ms (null offline): with both, the court plays one fight (E4)
  */
@@ -96,8 +98,10 @@ export function createSifritDirector(deps) {
   const CALLOUT = new Map(/** @type {[Function, 'call' | 'laugh' | 'laugh2'][]} */ ([[mTendrils, 'call'], [mRaid, 'laugh'], [mTangles, 'laugh2'], [mIron, 'call']]));
   /** The tangle in play: where its circles are, when it stuns and releases, which circle holds me. @type {any} */
   let tg = null;
+  /** Where she lost this player to a short blade's Vanish (vanish.js), while she has: her mechanics aim there. @type {number[] | null} */
+  let lostAt = null;
 
-  const clear = () => { for (const l of live) setLiveBlow(l.z, null); live = []; later = []; step = 0; nextAt = null; ironDone = false; home = null; seed = null; played = -1; if (tg) deps.slow?.(1); tg = null; if (themeOn) { themeOn = false; deps.theme?.(false); } };
+  const clear = () => { for (const l of live) setLiveBlow(l.z, null); live = []; later = []; step = 0; nextAt = null; ironDone = false; home = null; seed = null; played = -1; if (tg) deps.slow?.(1); tg = null; lostAt = null; if (themeOn) { themeOn = false; deps.theme?.(false); } };
 
   /** Teasing Tangles, every frame: stun and drag me to my circle, hold me there slowly, burn and drag me back if I leave it. @param {number} t @param {number} dt @param {number[]} me */
   function tangle(t, dt, me) {
@@ -150,6 +154,9 @@ export function createSifritDirector(deps) {
     nextAt = start + m.dur + SIFRIT_GAP_S * (hurt ? 0.7 : 1);
   }
 
+  // While her fight runs for this player, resting and loitering are refused (the game has one director).
+  registerBossFight('sifrit', () => nextAt != null || live.length > 0);
+
   return {
     /** @param {'court' | 'open' | null} where her court, the open world (a staff event, a summons), or neither */
     frame(where) {
@@ -170,6 +177,10 @@ export function createSifritDirector(deps) {
       if ((shared != null) !== onShared) { if (nextAt != null) clear(); onShared = shared != null; }
       const t = onShared ? /** @type {number} */ (shared) / 1000 : local, y = boss.ai.feet[1], hurt = (boss.entity.health ?? 1) / Math.max(1, boss.entity.maxHealth ?? 1) < 0.5;
       const follow = led && shared != null && !!beat && beat.heard != null && local - beat.heard <= BEAT_FRESH_S;
+      // A short blade's Vanish: while she has lost this player, the mechanics she starts aim at where she lost them,
+      // not where they stand. Where a zone lands is still judged on where they stand (`me`).
+      if (vanishedFrom(boss.ai)) lostAt ??= [...me]; else lostAt = null;
+      const aim = lostAt ?? me;
       if (!boss.ai.target && !boss.ai.inSight && nextAt == null && !follow) return;   // a follower's copy sees nobody: the owner's beat starts it
       // A follower that has heard no beat yet gives the owner time to begin the fight before playing its own copy (an older owner).
       if (nextAt == null || (follow && !themeOn)) { nextAt ??= t + (led && shared != null && !follow ? BEAT_FIRST_WAIT_S : 2); deps.sound?.('start'); if (!themeOn) { themeOn = true; deps.theme?.(true); } }   // her fight begins: the start sound, and her theme
@@ -187,7 +198,7 @@ export function createSifritDirector(deps) {
           live = live.filter((l) => !l.dropped); later = later.filter((q) => q.step !== played);
           if (played % 2 === 0) ironDone = false;   // the Iron it chose has not come
         }
-        if (order > played || again) { if (iron) ironDone = true; play(beat.n, iron, bHurt, start, t, boss, me, y); playedOwn = false; }
+        if (order > played || again) { if (iron) ironDone = true; play(beat.n, iron, bHurt, start, t, boss, aim, y); playedOwn = false; }
       }
       // The owner's next step at its time; a follower whose owner has gone quiet plays it from its own copy of the fight.
       if (t >= nextAt + (follow ? BEAT_GRACE_S : 0)) {
@@ -196,7 +207,7 @@ export function createSifritDirector(deps) {
         seed ??= Math.floor(rng() * 0x100000000) >>> 0;
         const n = step, start = nextAt;   // at its due time, even after a stall: what fell meanwhile shows as past
         if (!led && shared != null) boss.entity.sifritBeat = { n, t: beatTime(shared - (t - start) * 1000), seed, flags: (gate ? BEAT_IRON : 0) | (hurt ? BEAT_HURT : 0), heard: null };
-        play(n, gate, hurt, start, t, boss, me, y); playedOwn = !!led;
+        play(n, gate, hurt, start, t, boss, aim, y); playedOwn = !!led;
       }
       for (const l of live) {
         if (!l.shown && t >= l.show) { l.shown = true; if (!l.z.hidden) setLiveBlow(l.z, zoneBlow(l.z, l.y, l.show + local - t, l.land + local - t)); for (const [kind, at, o] of zoneTell(l.z, l.y, boss.ai.feet)) sifritFxSpawn(/** @type {any} */ (kind), at, o); }   // drawn on the foes' clock
@@ -204,7 +215,7 @@ export function createSifritDirector(deps) {
           l.done = true; l.judged = true;
           const inside = inZone(l.z, me[0], me[2]);
           // `magic` is advisory: the host deals every zone as a raw share of maximum health (owner decision D19, ENM-17).
-          if (l.z.dmg > 0 && inside) deps.hurt(l.z.dmg, !!l.z.magic);
+          if (l.z.dmg > 0 && inside) deps.hurt(l.z.dmg, !!l.z.magic, true);   // a landed zone is a blow: an afterimage takes it
           if (l.z.knock && inside) { const ax = me[0] - l.z.at[0], az = me[2] - l.z.at[1], al = Math.hypot(ax, az) || 1; deps.push?.((ax / al) * l.z.knock, (az / al) * l.z.knock); }
           if (l.z.dmg > 0) for (const [kind, at, o] of zoneFx(l.z, l.y)) sifritFxSpawn(/** @type {any} */ (kind), at, o);
         }
@@ -213,6 +224,8 @@ export function createSifritDirector(deps) {
       later = later.filter((q) => { if (t < q.at) return true; q.fn(); return false; });
     },
     clear,
+    /** Whether her fight is running for this player (begun, and not cleared): resting is refused meanwhile (bossFight.js). */
+    fighting: () => nextAt != null || live.length > 0,
     zones: () => live.map((l) => l.z),
     /** The zones in play with their landing (the fight's clock; `landMs` on the shared clock online) and whether they were
      *  judged here; for tests and probes. */

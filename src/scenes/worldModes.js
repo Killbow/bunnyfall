@@ -1,4 +1,5 @@
 import { upgradeArgents } from '../net/gearUpgradeLaw.js';
+import { sensedBatches } from '../ui/sensedFoes.js';
 // Interior/dungeon mode machine (P3-P6, extracted at the P7
 // consolidation): a HOST scene stays in 'exterior' mode until an E on a
 // static door swaps the whole frame pipeline - draws, lighting, fog,
@@ -9930,7 +9931,7 @@ export function createWorldModes(host) {
   /** SIFRIT-ARENA: a rift walked into, taken at the top of the next frame - out of the hall, then into her court (enterSifritArena). */
   let pendingSifritArena = null;
   const sifritArenaHost = createSifritArenaHost({ renderer, say: (x) => say(x), loc: () => dungeonLoc, feet: () => (playerEntity.health > 0 ? player.pos : null), collider: () => (mode === 'dungeon' ? dungeonCtx?.collider ?? null : null), enter: (r) => { if (mode === 'exterior') void enterSifritArena(r); else pendingSifritArena = r; }, leave: () => { if (mode === 'dungeon' && dungeonCtx && isSifritArena(dungeonLoc)) pendingDungeonExit = true; } });
-  const sifritDirector = createSifritDirector({ foes: () => (mode === 'dungeon' ? dungeonCtx?.foes : host.exteriorFoes?.()) ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share))), say: (x) => say(x),
+  const sifritDirector = createSifritDirector({ foes: () => (mode === 'dungeon' ? dungeonCtx?.foes : host.exteriorFoes?.()) ?? [], feet: () => (playerEntity.health > 0 ? player.pos : null), hurt: (share, _magic, blow) => hurtPlayer(playerEntity, Math.max(1, Math.round((playerEntity.maxHealth || 50) * share)), { bossBlow: !!blow }), say: (x) => say(x),
     peers: () => (host.peers?.() ?? []).map((p) => p.feet), party: () => host.peers?.() ?? [], selfId: () => host.selfId?.() ?? null, sharedNow: () => host.sharedNowMs?.() ?? null, runByAnother: (f) => (mode === 'dungeon' ? !!dungeonCtx?.isPuppetFoe?.(f) : !!f?.puppet),   // E4: the court plays one fight, led by the client that runs her
     sound: (k) => { void sifritSound(k); }, theme: (on) => { if (on) void sifritThemeStart(); else sifritThemeStop(); },
     push: (vx, vz) => player.blowPush(vx, vz), freeze: (s) => { player.freezeMotor = Math.max(player.freezeMotor || 0, s); }, drag: (dx, dz) => { player.collider.move(player.pos, dx, 0, dz, player.height, true); },
@@ -12030,6 +12031,7 @@ export function createWorldModes(host) {
           interiorPeek,
         ]),
       });
+      renderer.drawSensedOutlines?.(sensedBatches());   // Hunter's Awareness: the sensed enemies' outlines, through walls
       const _detected = detectFeed.tick(dt);
       drawHud(renderer, canvas, hudArt, playerEntity,
         ((Math.atan2(_hfw[0], _hfw[1]) / (Math.PI * 2)) % 1 + 1) % 1, dt,
