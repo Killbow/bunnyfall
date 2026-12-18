@@ -9,6 +9,9 @@ let seq = 0;
 let _projector = null;
 /** @param {(pos: number[] | null) => { x: number, y: number } | null} fn */
 export function setFoeProjector(fn) { _projector = typeof fn === 'function' ? fn : null; }
+/** The scene's last drawn view, for any mark placed over an enemy; null before a host mounts one.
+ * @param {number[]} pos */
+export const projectFoePoint = (pos) => (_projector && pos ? _projector(pos) : null);
 
 let _locator = null;
 /** @param {(entity: any) => number[] | null} fn */

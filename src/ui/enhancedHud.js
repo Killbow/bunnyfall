@@ -4,6 +4,7 @@ import { stepGhost, chunkFrame, GHOST_HOLD } from './barLoss.js';
 import { mountHitNumbers, healNumberFor, showNumber } from './hitNumbers.js';
 import { mountDefenseWords } from './defenseWords.js';
 import { mountSpellFeedback } from './spellFeedbackIndicators.js';
+import { drawSensedFoes } from './sensedFoes.js';
 import { maxRoundsRemaining } from './hudActiveSpells.js';
 import { hudHealth } from './hudVitals.js';
 import { createShieldBar, shieldView } from './hudShield.js';
@@ -30,7 +31,7 @@ import { feltNow } from '../systems/survival/env.js';
 
 import { ownMinutes, sharedClockOn } from '../world/worldTick.js';
 import { nightRealMinutesLeft } from '../systems/survival/restAct.js';
-import { compassScroll, breathShortThreshold, compassMarkerLerp, DETECT_MARKER_RGB } from './hud.js';
+import { compassScroll, breathShortThreshold, DETECT_MARKER_RGB } from './hud.js';
 import { PARTY_GREEN_CSS } from '../net/social.js';
 import { maxBreath, maxFatigue, liveStat } from '../characters/statMods.js';
 import { quickslotView, quickslotKey, cycleQuickslot, quickslotCycling, spellQuickslot,
@@ -116,10 +117,23 @@ export function compassPlace(point01, heading01, span = COMPASS_SPAN) {
   return (d + half) / span;
 }
 
-const detectMarkCss = () => 'position:absolute;bottom:0;width:0;height:0;margin-left:-3px;'
-  + 'border-left:3px solid transparent;border-right:3px solid transparent;'
-  + `border-top:4px solid rgb(${DETECT_MARKER_RGB[0]},${DETECT_MARKER_RGB[1]},${DETECT_MARKER_RGB[2]});`
-  + 'pointer-events:none';
+// Classic's marker is 5 px wide; this one is drawn larger, with a light edge, so it reads on every compass skin.
+// Where a point sits on this compass strip, 0..1 across it; below 0 or above 1 is off the strip, so callers clamp it to an
+// end. The strip shows COMPASS_SPAN of a turn (45 degrees each side), as its ticks do (compassPlace). Classic's lerp
+// (hud.js compassMarkerLerp) spreads 90 degrees each side over its box, which put every mark here twice as far from the
+// middle as the ticks for the same bearing.
+export function compassMarkerLerp(targetXZ, playerXZ, heading01, span = COMPASS_SPAN) {
+  const dx = targetXZ[0] - playerXZ[0], dz = targetXZ[1] - playerXZ[1];
+  if (!(Math.hypot(dx, dz) > 0)) return 0.5;
+  let d = Math.atan2(dx, dz) / (Math.PI * 2) - heading01;
+  d -= Math.round(d);
+  return d / span + 0.5;
+}
+
+const detectMarkCss = () => 'position:absolute;bottom:-2px;width:0;height:0;margin-left:-6px;'
+  + 'border-left:6px solid transparent;border-right:6px solid transparent;'
+  + `border-top:9px solid rgb(${DETECT_MARKER_RGB[0]},${DETECT_MARKER_RGB[1]},${DETECT_MARKER_RGB[2]});`
+  + 'filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px rgba(255,80,40,0.9));pointer-events:none';
 
 function drawDetectMarkers(detected, playerXZ, heading01) {
   const list = (detected && playerXZ) ? detected : [];
@@ -779,6 +793,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   tickFoeTarget(dt);
   drawEnhancedHotbar(vitals, opts);
   if (hidden) {
+    drawSensedFoes(null, { hidden: true });
     if (last.hidden !== true) { last.hidden = true; host.style.display = 'none'; stowAllChunks(parts); }
     if (hudTipShowing()) hideHudTip();
     // A hidden frame forgets the last health, so a window's restore (rest, load) floats no heal.
@@ -809,6 +824,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
     }
   }
   drawDetectMarkers(opts.detected ?? null, opts.playerXZ ?? null, heading01);
+  drawSensedFoes(opts.detected ?? null, { scale });
   drawGateMark(opts.gate ?? null, opts.playerXZ ?? null, heading01);
   drawArchMark(opts.arch ?? null, opts.playerXZ ?? null, heading01);
   drawSerpentMark(opts.serpent ?? null, opts.playerXZ ?? null, heading01);

@@ -5,6 +5,7 @@
 // location's climate (CLIMATE.PAK -> GetWorldClimateSettings).
 
 import { createCallingWorld } from '../guilds/callingWorld.js';
+import { sensedBatches } from '../ui/sensedFoes.js';
 import { dollRaceOf } from '../characters/raceDolls.js';   // BUNNYFALL: the race a character's paperdoll is drawn as
 import { setAirGround } from '../weather/airTemperature.js';   // PRECIP1: the air's map (none here)
 import { walkModeOn, bindWalkMode } from '../player/walkMode.js';   // PADWALK: walk mode, one button on and off
@@ -6408,6 +6409,7 @@ export async function bootExterior(canvas, renderer, params, status) {
       // the world piles and guard corpses: DFU's loot walk has no
       // scene gate.
       const _dFeet = detectFeet();
+      renderer.drawSensedOutlines?.(sensedBatches());   // Hunter's Awareness: the sensed enemies' outlines, through walls
       const _detected = detectFeed.tick(dt);
       // MAC-K3: the mount's frame, audio and sprite. OnGUI draws at
       // depth 2, UNDER the HUD's own elements, so it goes in before

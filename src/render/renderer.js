@@ -1488,6 +1488,10 @@ export class Renderer {
     this._foeTelegraph = null;
     /** @type {Promise<void>|null} */
     this._foeTelegraphLoad = null;
+    /** @type {any} Hunter's Awareness: the sensed-outline pass, loaded on first use */
+    this._sensedOutline = null;
+    /** @type {Promise<void> | null} */
+    this._sensedOutlineLoad = null;
     this._spriteFx = null;
     this._spriteFxLoad = null;
     /** @type {any} */
@@ -3540,6 +3544,20 @@ void main() {
     if (!this._foeTelegraph) { this._loadFoeTelegraph(); return 0; }
     this._close2D();
     const n = this._foeTelegraph.draw(list, this._proj, this._view, { mode: this._fogMode, density: this._fogDensity, range: this._fogRange, camPos: this._camPos, focus: this._focus, haze: this._haze }, { snowRise: this._snowRise });
+    this.markForeignPass();
+    return n;
+  }
+
+  // Hunter's Awareness: the sensed enemies' outlines over the world, through walls (render/sensedOutlinePass.js).
+  drawSensedOutlines(batches) {
+    if (!batches?.length || !this._proj || !this._view || !this._bbRight) return 0;
+    if (!this._sensedOutline) {
+      this._sensedOutlineLoad ??= import('./sensedOutlinePass.js').then((m) => { this._sensedOutline ??= new m.SensedOutlinePass(this.gl); }).catch((e) => console.warn('[sensed] the outline pass failed to load:', e?.message ?? e));
+      return 0;
+    }
+    this._close2D();
+    const n = this._sensedOutline.draw(batches, { proj: this._proj, view: this._view, right: this._bbRight, up: this._bbUp,
+      texOf: (b) => this.textures.get(billboardKey(b)) ?? null, secs: (performance.now() / 1000) % 3600 });
     this.markForeignPass();
     return n;
   }

@@ -103,6 +103,7 @@ invariants:
   - "`tick` runs in a fixed order: the end check first, then the playing and ready guard, then the frame clock, then it displays the current frame and only afterward buffers the next, so the displayed frame trails decoding by one."
   - "`_hoverModNamers` stays separate from `_hoverNamers` because `exteriorHoverName` always runs `names` but runs `modNames` only while World Tooltips is on."
   - "`compassMarkerLerp` returns unclamped values from -0.5 to 1.5 and takes the direction from the target to the player. Every caller clamps to 0..1, as Unity's `Mathf.Lerp` does, to pin markers to the compass edges."
+  - "The enhanced HUD compass has its own `compassMarkerLerp` (`ui/enhancedHud.js`), scaled to the strip's COMPASS_SPAN (45 degrees each side) like its ticks (`compassPlace`); `hud.js`'s classic one spreads 90 degrees each side over the canvas box. Using the classic one on the enhanced strip put every mark twice as far out as its bearing."
   - "`drawNearDeathFlicker` runs `hudFade.tickFade` before `nextCycle` and passes `fadeInProgress` and the panel alpha, so `nextCycle` returns null during a fade or when the panel is nearly opaque, and the fade color stays."
   - "`frame()` returns up to `HUD_TEXT_MAX_ROWS` plus one rows once more than the maximum are queued, as `draw` does when its loop breaks after passing the maximum. Do not trim it to the maximum."
   - "Hosts call `observe(covered)` every frame with whether a window covers the HUD, because enhanced toasts are DOM elements and `draw` hides them while covered."
