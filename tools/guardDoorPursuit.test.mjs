@@ -102,3 +102,13 @@ test('a later transition cancels a pending and a loading arrival', async () => {
   assert.equal(room.activeCount(), 0);
   assert.equal(source.activeCount(), 1);
 });
+
+test('a companion\'s blow on a guard lands through the ally damage budget', async () => {
+  const street = watch(wanted());
+  const guard = await street.spawnCityGuard([0, 0, -4], 0, [0, 0, 0]);
+  const ally = { companion: 0, entity: { level: 10, team: 'PlayerAlly' }, ai: { feet: [0, 0, 0] } };
+  const before = guard.entity.health;
+  guard.hurtFromFoe(5, [0, 0, -1], ally);
+  guard.hurtFromFoe(5, [0, 0, -1], ally);
+  assert.ok(guard.entity.health < before);
+});
