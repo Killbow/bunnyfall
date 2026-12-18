@@ -21,3 +21,15 @@ test('two live detectors of one kind mark each enemy once', () => {
   assert.equal(marks.length, 2);
   assert.ok(marks.every((m) => m.sensed));
 });
+
+test('the enhanced compass places a mark where its ticks put the same bearing', async () => {
+  const { compassMarkerLerp, compassPlace, COMPASS_SPAN } = await import('../src/ui/enhancedHud.js');
+  for (const heading of [0, 0.3, 0.8]) {
+    for (const deg of [-40, -20, 0, 20, 40]) {
+      const a = (deg / 360 + heading) * Math.PI * 2;
+      const at = compassMarkerLerp([Math.sin(a) * 10, Math.cos(a) * 10], [0, 0], heading);
+      assert.ok(Math.abs(at - compassPlace(((deg / 360 + heading) % 1 + 1) % 1, heading, COMPASS_SPAN)) < 1e-9, `${heading} ${deg}`);
+    }
+  }
+  assert.ok(compassMarkerLerp([10, 0], [0, 0], 0) > 1, 'a mark 90 degrees right is off the strip');
+});

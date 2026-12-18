@@ -1,4 +1,5 @@
 import { upgradeArgents } from '../net/gearUpgradeLaw.js';
+import { sensedBatches } from '../ui/sensedFoes.js';
 // Interior/dungeon mode machine (P3-P6, extracted at the P7
 // consolidation): a HOST scene stays in 'exterior' mode until an E on a
 // static door swaps the whole frame pipeline - draws, lighting, fog,
@@ -12030,6 +12031,7 @@ export function createWorldModes(host) {
           interiorPeek,
         ]),
       });
+      renderer.drawSensedOutlines?.(sensedBatches());   // Hunter's Awareness: the sensed enemies' outlines, through walls
       const _detected = detectFeed.tick(dt);
       drawHud(renderer, canvas, hudArt, playerEntity,
         ((Math.atan2(_hfw[0], _hfw[1]) / (Math.PI * 2)) % 1 + 1) % 1, dt,

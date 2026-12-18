@@ -31,7 +31,7 @@ import { feltNow } from '../systems/survival/env.js';
 
 import { ownMinutes, sharedClockOn } from '../world/worldTick.js';
 import { nightRealMinutesLeft } from '../systems/survival/restAct.js';
-import { compassScroll, breathShortThreshold, compassMarkerLerp, DETECT_MARKER_RGB } from './hud.js';
+import { compassScroll, breathShortThreshold, DETECT_MARKER_RGB } from './hud.js';
 import { PARTY_GREEN_CSS } from '../net/social.js';
 import { maxBreath, maxFatigue, liveStat } from '../characters/statMods.js';
 import { quickslotView, quickslotKey, cycleQuickslot, quickslotCycling, spellQuickslot,
@@ -118,6 +118,18 @@ export function compassPlace(point01, heading01, span = COMPASS_SPAN) {
 }
 
 // Classic's marker is 5 px wide; this one is drawn larger, with a light edge, so it reads on every compass skin.
+// Where a point sits on this compass strip, 0..1 across it; below 0 or above 1 is off the strip, so callers clamp it to an
+// end. The strip shows COMPASS_SPAN of a turn (45 degrees each side), as its ticks do (compassPlace). Classic's lerp
+// (hud.js compassMarkerLerp) spreads 90 degrees each side over its box, which put every mark here twice as far from the
+// middle as the ticks for the same bearing.
+export function compassMarkerLerp(targetXZ, playerXZ, heading01, span = COMPASS_SPAN) {
+  const dx = targetXZ[0] - playerXZ[0], dz = targetXZ[1] - playerXZ[1];
+  if (!(Math.hypot(dx, dz) > 0)) return 0.5;
+  let d = Math.atan2(dx, dz) / (Math.PI * 2) - heading01;
+  d -= Math.round(d);
+  return d / span + 0.5;
+}
+
 const detectMarkCss = () => 'position:absolute;bottom:-2px;width:0;height:0;margin-left:-6px;'
   + 'border-left:6px solid transparent;border-right:6px solid transparent;'
   + `border-top:9px solid rgb(${DETECT_MARKER_RGB[0]},${DETECT_MARKER_RGB[1]},${DETECT_MARKER_RGB[2]});`

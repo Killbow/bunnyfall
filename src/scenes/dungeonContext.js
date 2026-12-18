@@ -9,6 +9,7 @@
 // which is exactly the dungeon convention already on record.
 
 import { mechCm, peerMechs } from '../net/mine/mineMech.js';
+import { sensedBatches } from '../ui/sensedFoes.js';
 import { abilityArrowAllowed, abilityFlightStep, settleAbilityArrow } from '../combat/abilities/previewHits.js';
 import { subdueFoe } from './vampire/thrallCapture.js';   // BUNNYFALL VAMPIRE EXPANSION, PHASE 2: subdue in Steal mode
 import { blightFoeTint, CROMWARK_FOE_TINT } from '../world/wild/cromwark.js';   // BUNNYFALL: the purple monsters
@@ -8338,6 +8339,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // the whole frame (DaggerfallUI draws it under the HUD). The rig
     // runs the bow-arrow guard and the ShowWeapons legs; S19
     // paralysis rides the same call (C10 fold).
+    renderer.drawSensedOutlines?.(sensedBatches());   // Hunter's Awareness: the sensed enemies' outlines, through walls
     if (playerFeet) weaponRig.draw({ paralyzed: _pParalyzed });
     // U1: HUD last (over the viewmodel), heading from the view
     // forward this file already derives (0 = +z, wrapped 0..1).
