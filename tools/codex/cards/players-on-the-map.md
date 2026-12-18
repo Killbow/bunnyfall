@@ -12,6 +12,8 @@ files:
   - src/net/wire.js
   - src/net/whereBook.js
   - src/net/onlineFrames/socialHub.js
+  - src/net/onlineFrames/index.js
+  - src/net/staffFollow.js
   - src/party/partyWorld.js
   - src/ui/playerPortraits.js
   - src/ui/partyMapMarks.js
