@@ -1,4 +1,5 @@
 import { followHello } from '../../staffFollow.js';
+import { whereHello } from '../../whereFan.js';
 import { sayRestartTo } from '../../restartNotice.js';
 import { gateHolds } from '../../../../src/net/gateLaw.js';
 import { serpentHolds } from '../../../../src/net/serpentLaw.js';
@@ -9,6 +10,7 @@ export class HubHelloPart {
   async _hubHelloWords(ws, m, sub, now) {
     if (m.acct) { try { await this._helloAccount(ws, m, now); } catch (e) { console.warn('[hub] account hello failed', e?.message ?? e); } }
     followHello(this, ws, now);
+    whereHello(this, ws, now);
     { try { await sayRestartTo(this, ws, now); } catch (e) { console.warn('[hub] restart word failed', e?.message ?? e); } }
     { try { const g = await this._gateFellOf(); if (g && gateHolds(g.d, now)) this._send(ws, JSON.stringify({ t: 'gate', ...g })); } catch (e) { console.warn('[hub] gate word failed', e?.message ?? e); } }
     { try { const g = await this._serpentFellsOf(); if (g && serpentHolds(g.d, now)) for (const fell of g.list) this._send(ws, JSON.stringify({ t: 'serpent', ...fell })); } catch (e) { console.warn('[hub] serpent word failed', e?.message ?? e); } }

@@ -44,8 +44,9 @@ import {
 import {
   readPartyMarks, partyMarksKey, partyHoverText, partyLabelText,
   PARTY_MARK_CSS, PARTY_OFFLINE_CSS, PARTY_LEGEND_TEXT,
-  readTravellerMarks, travellerMarksKey, TRAVELLER_MARK_CSS, TRAVELLER_LEGEND_TEXT,
+  readTravellerMarks, travellerMarksKey, travellerLabelText, travellerHoverText, TRAVELLER_MARK_CSS, TRAVELLER_LEGEND_TEXT,
 } from './partyMapMarks.js';
+import { portraitOf, portraitsSig } from './playerPortraits.js';   // players on the map
 import {
   createSheetSlot, stripLayout, stripHit, paintStrip, stripFont,
 } from './mapStrip.js';
@@ -330,6 +331,7 @@ export class HeldMapWindow {
       misfit: this._handsMisfit,
       marks: this._model?.marks.length ?? 0,
       party: this._party.map((m) => `${m.name}@${m.px},${m.py}${m.in ? `/${m.in}` : ''}${m.online ? '' : '-off'}`),
+      trav: (this._trav ?? []).map((t) => `${t.name}@${t.x.toFixed(2)},${t.y.toFixed(2)}${t.in ? `/${t.in}` : ''}`),
       selected: this._selected?.name ?? null,
       panel: this._panel,
       armed: this.teleportationTravel,
@@ -712,10 +714,6 @@ export class HeldMapWindow {
           paperW: env.paperW, paperH: env.paperH, dpr: env.dpr, clear: false,
           player: this._player,
           selected: this._selected ? { x: this._selected.x, y: this._selected.y, coords: !!this._selected.coords } : null,
-          party: this._party.map((m) => ({
-            x: m.x, y: m.y, name: partyLabelText(m), online: m.online, stack: m.stack,
-            color: m.online ? PARTY_MARK_CSS : PARTY_OFFLINE_CSS,
-          })),
           gate: this._gate,
           serpent: this._serpent,
           sd: this._sd,
@@ -733,7 +731,6 @@ export class HeldMapWindow {
           vendor: this._vendor,
           honorLantern: this._honorLantern,
           wagon: this._wagon,
-          travellers: this._trav.filter((t) => playersOnMaps() && playerShown(t)).map((t) => ({ x: t.x, y: t.y, name: t.name, color: TV_KIN_COLORS[t.kin] ?? TRAVELLER_MARK_CSS, journey: t.journey, ship: t.ship })),
           pulse: env.pulse,
         });
         // Giants go under the waypoints, so a flag set on a giant stands over it.
@@ -748,6 +745,15 @@ export class HeldMapWindow {
         const locked = this.deps.wildLocks?.();
         if (locked?.size) paintWildLocks(ctx, env.view, (this.deps.wildDungeons?.() ?? []).filter((h) => locked.has(h.key)), { paperW: env.paperW, paperH: env.paperH });
         if (this._flamesUp()) { const fm = this.deps.wildMask?.(); const fi = fm ? wildInk(fm) : null; if (fi) paintWildFlames(ctx, env.view, fi, this._clock, { paperW: env.paperW, paperH: env.paperH }); }
+        // Players on the map go over every other mark, so a waypoint or a place never covers a portrait.
+        paintInkOverlay(ctx, env.view, {
+          paperW: env.paperW, paperH: env.paperH, dpr: env.dpr, clear: false, pulse: env.pulse,
+          travellers: this._trav.filter((t) => playersOnMaps() && playerShown(t)).map((t) => ({ x: t.x, y: t.y, name: t.name, label: travellerLabelText(t), color: TV_KIN_COLORS[t.kin] ?? TRAVELLER_MARK_CSS, journey: t.journey, ship: t.ship, face: portraitOf(t.look, t.sub) })),
+          party: this._party.map((m) => ({
+            x: m.x, y: m.y, name: partyLabelText(m), online: m.online, stack: m.stack,
+            color: m.online ? PARTY_MARK_CSS : PARTY_OFFLINE_CSS, face: portraitOf(m.look, m.acct),
+          })),
+        });
       },
       key: () => false,
       pickAt: (px, py) => this._pickAt(px, py),
@@ -1293,12 +1299,12 @@ export class HeldMapWindow {
     if (wagonMarkKey(wagon) !== wagonMarkKey(this._wagon)) { this._wagon = wagon; gateMoved = true; this._dirty = true; }
     const hid = this.deps.travellerHidden;
     const trav = readTravellerMarks(this.deps.travellers, this._size).filter((t) => !hid?.(t));
-    const travKey = travellerMarksKey(trav);
+    const travKey = `${travellerMarksKey(trav)}#${portraitsSig()}`;
     if (travKey !== this._travKey) { this._travKey = travKey; this._trav = trav; gateMoved = true; this._dirty = true; }
     if (gateMoved) this._refreshTip();
     if (!gateMoved && this._tipKey && this._hoverAt) this._refreshTip();
     const marks = readPartyMarks(this.deps.party, this._size);
-    const key = partyMarksKey(marks);
+    const key = `${partyMarksKey(marks)}#${portraitsSig()}`;
     if (key === this._partyKey) { if (gateMoved) this._renderLegend(); return gateMoved; }
     this._partyKey = key;
     const onPixel = new Map();
@@ -1306,7 +1312,8 @@ export class HeldMapWindow {
       const key2 = `${m.px},${m.py}`;
       const stack = onPixel.get(key2) ?? 0;
       onPixel.set(key2, stack + 1);
-      return { ...m, x: m.px + 0.5, y: m.py + 0.5, stack };
+      // The exact spot when the member's pose says it, else the middle of their pixel.
+      return { ...m, x: m.fx != null ? m.px + (m.fx + 0.5) / 256 : m.px + 0.5, y: m.fy != null ? m.py + 1 - (m.fy + 0.5) / 256 : m.py + 0.5, stack };
     });
     this._renderLegend();
     this._dirty = true;
@@ -1650,6 +1657,18 @@ export class HeldMapWindow {
       const [x, y] = toPaper(this._view, m.x, m.y);
       const d = (x - sx) * (x - sx) + (y - sy) * (y - sy);
       if (d < bestD) { best = m; bestD = d; }
+    }
+    return best;
+  }
+
+  /** Players on the map: the other player whose mark is under the pointer. */
+  _playerAt(sx, sy) {
+    let best = null, bestD = 14 * 14;
+    for (const t of this._trav) {
+      if (!playersOnMaps() || !playerShown(t)) continue;
+      const [x, y] = toPaper(this._view, t.x, t.y);
+      const d = (x - sx) * (x - sx) + (y - sy) * (y - sy);
+      if (d < bestD) { best = t; bestD = d; }
     }
     return best;
   }
@@ -2597,6 +2616,8 @@ export class HeldMapWindow {
         cursor: 'pointer',
       };
     }
+    const pl = this._playerAt(sx, sy);
+    if (pl) return { label: travellerHoverText(pl, this.deps.travellerPlace?.(pl) ?? ''), cursor: '' };
     const m = this._markerAt(sx, sy);
     const onDiamond = this._questAt(sx, sy, { diamondOnly: true });
     if (onDiamond) return { label: onDiamond.label, cursor: this._questPlace(onDiamond) ? 'pointer' : '', tip: onDiamond.tip };

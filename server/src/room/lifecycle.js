@@ -2,6 +2,7 @@ import { staffLeft } from '../staffFeeds.js';
 import { isWorldRoom, worldTtlMsFor, isChatRoom, isSocialRoom } from '../relay.js';
 import { flushAtDrain } from '../drainWindows.js';
 import { followLeft } from '../staffFollow.js';
+import { whereLeft } from '../whereFan.js';
 import { wildGone } from '../../../src/net/wildRef.js';
 import { seaGone } from '../../../src/net/sea/seaRef.js';
 import { lookKey } from './keys.js';
@@ -31,6 +32,7 @@ export class LifecyclePart {
     if (last) { try { await this._sweep(a.key); this._swept = this.state.getWebSockets().length === 0; if (isWorldRoom(a.key)) await this.state.storage.setAlarm(Date.now() + worldTtlMsFor(a.key)); } catch {  } this._metricsTick(true); void flushAtDrain(this); }
     if (!a.id) return;
     followLeft(this, ws, a);
+    if (isSocialRoom(a.key) && !(a.sub && [...this._all()].some(([w, b]) => w !== ws && b.id === a.id && !this._gone.has(w)))) whereLeft(this, ws, a);
     if (a.sub && this._wildRef && ![...this._all()].some(([w, b]) => w !== ws && b.id && b.sub === a.sub)) { wildGone(this._wildRef, a.sub, Date.now()); seaGone(this._wildRef, a.sub, Date.now()); }
     this._looks.delete(a.id);
     this._castsSeen?.delete(a.id);

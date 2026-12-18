@@ -322,6 +322,7 @@ import { walkBegin, NO_WALK_ANSWER, PARTY_WALK_RADIUS_M } from '../party/partyWa
 import { blockerLine } from '../travel/travelBlocker.js';
 import { enemyDisplayName } from '../characters/enemyBasics.js';
 import { createTravellerBook, isShipMark } from '../travel/travellerMarks.js';
+import { createWhereBook, mapPlayerRows } from '../net/whereBook.js';   // players on the map
 import { RainCurtainsRenderer } from '../render/rainCurtains.js';
 import { quickLootWheel, quickLootArm } from '../items/quickLoot.js'; import { showPickups, showHaul } from '../ui/pickupFeed.js'; import { claimHauls } from '../ui/haulCards.js';
 import { findHaul } from '../ui/haulCards.js'; import { setSilverFinder } from '../items/silverFinds.js';
@@ -2037,6 +2038,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let travelView = null;
   let travelAsked = 1;
   const travellerBook = createTravellerBook();
+  const whereBook = createWhereBook();
   let _travelRegionSeen = null;
   let _travelWeatherOff = false;
   let _travelSoundsOff = false;
@@ -4837,7 +4839,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       ...travelFareDeps(),
       party: () => partyMarkers(),
       waypointCtx: () => waypointCtx(),
-      travellers: () => travellerBook.live(Date.now()).filter((t) => !social?.inMyParty(social.accountOfPeer(t.id))).map((t) => ({ id: t.id, name: t.name, ...t.p, ship: isShipMark(t.p), kin: travellerKin({ friend: !!social?.isFriendPeer(t.id), gt: t.gt }, myGuildTag()), lv: t.lv ?? null })),
+      travellers: () => mapPlayerRows({ where: whereBook, region: travellerBook, now: Date.now(), inParty: (a) => !!social?.inMyParty(a), accountOfPeer: (id) => social?.accountOfPeer(id) ?? null,
+        kinOf: (r) => travellerKin({ friend: !!(r.id && social?.isFriendPeer(r.id)), gt: r.gt }, myGuildTag()), lookOf: (id) => (id ? online?.peers?.get(id)?.look ?? null : null), isShip: isShipMark }),
       travellerHidden: (t) => wildHidesPlayer({ kin: t.kin, pixel: t }),
       wildMask: () => wildMapMask(),
       territories: () => companyTerritory?.marks() ?? [],
@@ -6223,7 +6226,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     sdFightHeard, sdHallHeard, seaRaidHear, searchPartyHeard, seatArmsOf, seatBook, seatClock, seatLostNow,
     seatOut, socialLink, socialRowActions, socialStart, staffDestination, staffGlyphs, state, sunbaby,
     surfaceClose, surfaceOpen, TEST_GODMODE, timersSource, townEcon, townSeats, townTalk, tradeSay, travellerBook,
-    travellerSent, uploadRecordFrame, whispers, wodPeerSites, wodSprungList, worldPublish,
+    travellerSent, uploadRecordFrame, whereBook, whispers, wodPeerSites, wodSprungList, worldPublish,
     get _duelRoom() { return _duelRoom; }, set _duelRoom(v) { _duelRoom = v; },
     get _foesFullAt() { return _foesFullAt; }, set _foesFullAt(v) { _foesFullAt = v; },
     get _partyRestReady() { return _partyRestReady; }, set _partyRestReady(v) { _partyRestReady = v; },
