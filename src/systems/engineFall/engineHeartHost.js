@@ -13,6 +13,11 @@ import {
 } from './engineBoss.js';
 import { engineShardsTick, newShardJudge, engineShardQuads } from './engineShards.js';
 import { setEngineTarget, engineShardHurts, engineSpellRounds, engineShareOf } from './engineBossHits.js';
+import { registerBossFight } from '../../combat/bossFight.js';
+
+// While this player fights the Heart (enrolled, alive, the Heart standing), resting and loitering are refused.
+let heartFight = false;
+registerBossFight('engineHeart', () => heartFight);
 import { sendEngine, EF_OUT_SLACK_M, EF_WATCH_M } from './engineFallClient.js';
 import { EF_SHARD_HIT } from '../../net/engineFall/enginePatterns.js';
 import { localAllies, hurtAllyShare } from '../../combat/bossAllyHarm.js';
@@ -85,7 +90,7 @@ export function createEngineHeart(o) {
   }
 
   function hide() {
-    live = null; setEngineTarget(null);
+    live = null; setEngineTarget(null); heartFight = false;
     if (barUp) { drawGateBossBar(null); barUp = false; }
     engineThemeStop(); // always: a start still waiting on the audio must not begin after this (it is idempotent)
     push = null;
@@ -110,6 +115,7 @@ export function createEngineHeart(o) {
       if (!warmed && d <= EF_DRAW_M) { warmed = true; engineAudioWarm(); }
       const x = f.feet ? f.feet[0] - heart[0] : NaN, z = f.feet ? f.feet[2] - heart[2] : NaN;
       const held = d <= EF_CIRCLE_R + EF_OUT_SLACK_M, enrolled = f.me && held;
+      heartFight = enrolled && f.alive && bp !== 'fallen';
       // the shards hurt only an enrolled fighter, never a watcher, and nothing hurts once the Heart has fallen
       if (engineShardsTick(f.casts, t, { x, z, enrolled: enrolled && bp !== 'fallen', alive: f.alive }, J).hit) engineShardHurts(o.audio);
       if (enrolled && f.alive && bp !== 'fallen') hurtAllies(f, heart);

@@ -1,27 +1,31 @@
 // @ts-check
-// ONE OPENING POOL (fix plan R1 S3a.8; the curve is R3.1, owner decision D2). What rewards a blow on a foe that faces
-// away or has not noticed you adds into one pool, applied once at the core's backstab step: backstab +2, else sneak
-// attack +1, never both; the unaware lines (Silent Death, Nocturnal's set, Cheap Shot, Firmament
-// unawareDmg) add their share instead of multiplying. The pool's sum passes one smooth curve (balance/offence.js
-// openingComposite: whole to +100%, bending towards x3.0), so a sneak attack stays x2 and a backstab lands x2.5. A
-// critical on an opened blow adds into the same pool (R3.2, D3). Only the short blade's Opportunist (openingAfter)
-// multiplies after the curve, so the bend cannot flatten it.
+// ONE OPENING POOL (fix plan R1 S3a.8; the curve is R3.1, owner decision D2). A backstab (+2) and the unaware lines
+// (Silent Death, Nocturnal's set, Cheap Shot, Firmament unawareDmg) add into one pool, applied once at the core's
+// backstab step; the sum passes one smooth curve (balance/offence.js openingComposite: whole to +100%, bending towards
+// x3.0), so a backstab lands x2.5. A critical on an opened blow joins the pool (R3.2, D3). Two multipliers apply after
+// the curve: the sneak attack (a foe that has not noticed you takes x2 on the final number, OPENING.STEALTH, stacking
+// with a backstab, a critical and an ability's weight; owner rule 2026-12-17) and the short blade's Opportunist.
 import { openingComposite, OPENING_MOST } from './balance/offence.js';
 
-/** Bonuses above one: backstab, sneak, and the pool's asymptote (MOST, never reached). */
-export const OPENING = Object.freeze({ BACKSTAB: 2, SNEAK: 1, MOST: OPENING_MOST - 1 });
+/**
+ * Bonuses above one: backstab, sneak, and the pool's asymptote (MOST, never reached). STEALTH is the sneak attack's
+ * multiplier on the final number (SNEAK is its bonus, STEALTH - 1).
+ */
+export const OPENING = Object.freeze({ BACKSTAB: 2, SNEAK: 1, STEALTH: 2, MOST: OPENING_MOST - 1 });
 
 /**
  * `factor` is the core's opening (with an opening critical's share); `bonus` the pool's sum behind it; `mult` the
  * technique's multiplier and `total` the whole blow over the plain hit. `crit` is the multiplier a critical pooled
  * into `factor` would have had on a plain blow (1 without one), so `factor / crit` is what the opening alone added.
  * `after` is an after-curve multiplier a weapon asked for (openingAfter); `lift` is that multiplier once an opener landed.
- * @typedef {{ unaware: boolean, lines: number, backstab: boolean, sneak: boolean, bonus: number, factor: number, mult: number, total: number, crit: number, after?: number, lift?: number }} Opening
+ * `stealth` is the sneak attack's after-curve multiplier (OPENING.STEALTH on a landed blow on an unaware foe, else 1).
+ * `critical` says a critical strike landed on this blow (the combat log's tag).
+ * @typedef {{ unaware: boolean, lines: number, backstab: boolean, sneak: boolean, bonus: number, factor: number, mult: number, total: number, crit: number, after?: number, lift?: number, stealth?: number, critical?: boolean }} Opening
  */
 
 /** @param {boolean} unaware @returns {Opening} */
 export function newOpening(unaware = false) {
-  return { unaware: !!unaware, lines: 0, backstab: false, sneak: false, bonus: 0, factor: 1, mult: 1, total: 1, crit: 1, after: 1, lift: 1 };
+  return { unaware: !!unaware, lines: 0, backstab: false, sneak: false, bonus: 0, factor: 1, mult: 1, total: 1, crit: 1, after: 1, lift: 1, stealth: 1, critical: false };
 }
 
 /**
@@ -35,8 +39,10 @@ export function openingAfter(info, mult) {
   o.after = Math.max(o.after ?? 1, mult);
   return true;
 }
-// The curve as an opened blow sees it: the bend, then the after-curve lift (1 until an opener lands).
-const curve = (/** @type {Opening} */ o, /** @type {number} */ bonus) => openingComposite(bonus) * (o.lift ?? 1);
+// The curve as an opened blow sees it: the bend, then the after-curve multipliers (the sneak attack's, and the lift,
+// 1 until an opener lands).
+const after = (/** @type {Opening} */ o) => (o.lift ?? 1) * (o.stealth ?? 1);
+const curve = (/** @type {Opening} */ o, /** @type {number} */ bonus) => openingComposite(bonus) * after(o);
 
 /**
  * An "unaware" line pays into the blow's pool when the blow carries one, and returns true; with no pool (estimates,
@@ -51,16 +57,15 @@ export function poolOpening(info, share) {
   return true;
 }
 
-/** The pool's sum: the larger of backstab and sneak, plus the unaware lines. @param {Opening} o */
+/** The pool's sum: the backstab, plus the unaware lines. The sneak attack is not in it (see `stealth`). @param {Opening} o */
 export function openingBonus(o) {
-  const lead = o.backstab ? OPENING.BACKSTAB : o.unaware ? OPENING.SNEAK : 0;
-  return lead + (o.unaware ? o.lines : 0);
+  return (o.backstab ? OPENING.BACKSTAB : 0) + (o.unaware ? o.lines : 0);
 }
 /**
- * The opening factor of a landed blow: the pool's sum through the curve (x3.0 asymptote).
+ * The opening factor of a landed blow: the pool's sum through the curve (x3.0 asymptote), times the sneak attack.
  * @param {Opening} o
  */
-export const openingFactor = (o) => openingComposite(openingBonus(o));
+export const openingFactor = (o) => openingComposite(openingBonus(o)) * (o.unaware ? OPENING.STEALTH : 1);
 
 /**
  * The core's backstab step, pooled: rolls the backstab as DFU does (only above level 1), then applies the opening once.
@@ -74,7 +79,8 @@ export function openingBlow(damage, backstabbingLevel, rolls, say, o, texts) {
     say?.(texts.backstab());
   }
   if (!(damage > 0)) return damage;
-  o.sneak = !o.backstab && o.unaware;
+  o.sneak = o.unaware;
+  o.stealth = o.sneak ? OPENING.STEALTH : 1;
   o.lift = o.backstab || o.sneak ? (o.after ?? 1) : 1;
   o.bonus = openingBonus(o);
   o.factor = curve(o, o.bonus);
@@ -89,6 +95,7 @@ export function openingBlow(damage, backstabbingLevel, rolls, say, o, texts) {
  * @param {number} critMult the critical's own multiplier @param {Opening | null | undefined} o
  */
 export function criticalOpening(critMult, o) {
+  if (o && critMult > 1) o.critical = true;
   if (!o || !(o.factor > 1) || !(critMult > 1)) return critMult;
   const was = o.factor;
   o.crit = critMult;
@@ -126,9 +133,11 @@ export function abilityOpening(mult, situational, o) {
   const s = Number.isFinite(situational) && situational > 0 ? situational : 0;
   const raw = factor * (mult + s);
   const pooled = core + s;
-  // A critical the core pooled into this opening keeps its own channel here (D3): the floor is the unopened hit.
-  const floor = mult * (factor > 1 && o && o.crit > 1 ? o.crit : 1);
-  const lift = factor > 1 && o ? (o.lift ?? 1) : 1;
+  // A critical the core pooled into this opening keeps its own channel here (D3): the floor is the unopened hit, times
+  // the sneak attack (an after-curve multiplier, so an ability keeps its whole x2 on an unaware foe).
+  const stealth = factor > 1 && o ? (o.stealth ?? 1) : 1;
+  const floor = mult * (factor > 1 && o && o.crit > 1 ? o.crit : 1) * stealth;
+  const lift = factor > 1 && o ? after(o) : 1;
   const total = pooled > 0 ? Math.max(floor, Math.min(raw, openingComposite(pooled + Math.max(0, mult - 1)) * lift)) : raw;
   if (o) { o.mult = mult; o.total = total; }
   return total / factor;

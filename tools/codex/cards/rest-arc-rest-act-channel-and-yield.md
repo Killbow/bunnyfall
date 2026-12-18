@@ -12,6 +12,7 @@ files:
   - src/systems/survival/needs.js
   - src/trade/tavern.js
   - src/scenes/shared.js
+  - src/combat/bossFight.js
   - src/scenes/dungeonContext.js
   - src/ui/enhancedRest.js
 routes: []
@@ -23,6 +24,7 @@ related:
   - rest-arc-campfires-charges-and-dungeon-fires
 invariants:
   - "channelBroken ends the hold every frame on a latched enemy (pending latch), an enemy in reach, damage (hpNow < hpAtOpen), or a fire, tent, or Bedroll point that disappears (restActNow() has no point). A Meditation Candle kneel ignores damage."
+  - "createRestDeps counts a running boss fight the foe pools do not hold (bossFight.js `bossFightOn`: the Orrery Heart while enrolled, Sifrit once her fight begins) as enemies nearby, so rest, loiter and the rest hold refuse or break."
   - "actAtChannelEnd rechecks the point and health at the end. A vanished fire point or a lower health returns null (interrupted)."
   - "REST-CHANNEL-HEAL: openChannelHeal and stepChannelHeal raise health, fatigue, and magicka with the bar and never lower them. Whatever the bar has already paid out is retained even if the hold breaks."
   - "topUpRest: a rest priced whole (bed, camp, or a tier whose roughRest.recovery >= 1) ends full. A half-priced short rest heals half of what is missing. A half-priced night keeps what its hours gave."

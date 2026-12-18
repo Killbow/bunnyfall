@@ -35,8 +35,18 @@ function nearLook(eye, look, foe) {
   return [f[0], Math.min(f[1] + heightOf(foe), Math.max(f[1], y)), f[2]];
 }
 
+/** @type {Map<string, () => any>} bodies an ability may aim at that are not in the player door's foes (a relay boss) */
+const _targetSources = new Map();
+/** Adds (or with null, removes) a source of one extra ability target: it answers a foe-shaped record or null. @param {string} name @param {(() => any) | null} fn */
+export function addAbilityTargetSource(name, fn) { if (typeof fn === 'function') _targetSources.set(name, fn); else _targetSources.delete(name); }
+function extraTargets() {
+  const out = [];
+  for (const fn of _targetSources.values()) { try { const f = fn(); if (f) out.push(f); } catch { } }
+  return out;
+}
+
 export function huntableFoes(filter = null) {
-  return (playerDoor()?.foes?.() ?? []).filter(foe => abilityMayStrike(foe) && foe.ai?.feet && (!filter || filter(foe)));
+  return [...(playerDoor()?.foes?.() ?? []), ...extraTargets()].filter(foe => abilityMayStrike(foe) && foe.ai?.feet && (!filter || filter(foe)));
 }
 
 export function autoaimFoe(cam, collider, rangeM, foes = huntableFoes()) {
