@@ -28,8 +28,8 @@ related:
 invariants:
   - "`ITEMS` (`src/combat/balance/items.js`, `BALANCE.ITEMS`) holds `ROLL_MOST` 2.0, the worn caps (`WEARER_CAPS`, read by `lootPowers.js`) and `REFLECT_MOST` 0.5."
   - "A weapon's roll stage (affix and gem damage x hardened template x heirloom) is at most `ROLL_MOST` over its template roll: `heirloomDamagePct` gives only what the other two leave."
-  - "One power to a Rare: `imprintChoices` stays within the record's `templates`, `imprintRefusal` returns `enchanted` on a piece with Item Maker rows, and `enchantDecision` / `itemMakerRefuses` refuse an imprinted piece."
-  - "An imprint carries `imprintLaw` (`IMPRINT_LAW` 18). From imprint version 18 the item validation rejects a stamped imprint that is not on its record's list or that sits beside a maker row, and rejects a row stamped 18+ beside any imprint; unstamped imprints keep their pairs (`MAKER_ERA_IMPRINT`)."
+  - "One power to a Rare: `imprintChoices` stays within the record's `templates`, `imprintRefusal` returns `enchanted` on a piece with Item Maker rows, and `enchantDecision` / `itemMakerRefuses` refuse an imprinted piece. A two-handed melee weapon (`holdsTwoPowers`: Both hands, not Archery) is exempt and holds an imprint and maker rows together, see `two-handed-second-power-and-floor`."
+  - "An imprint carries `imprintLaw` (`IMPRINT_LAW` 18). From imprint version 18 the item validation rejects a stamped imprint that is not on its record's list or that sits beside a maker row, and rejects a row stamped 18+ beside any imprint; unstamped imprints keep their pairs (`MAKER_ERA_IMPRINT`). Neither rule applies to a `holdsTwoPowers` piece."
   - "`reforgesSpent` (count at `REFORGES_MAX` 31) refuses both reforge paths (`spent`)."
   - "Ring of Namira pays back at most half the blow through `paidBack`; Mehrunes' Razor slays no `razorProof` target (player, boss, elite)."
 traps:

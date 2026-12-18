@@ -6,9 +6,14 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-17
 
 - Changed: You can now decorate almost anywhere outdoors around your house. Yard pieces can go up to 48 m from the house in any direction, on roads and streets, on the ground next to other buildings, and right up against or into your own walls. Only the 48 m edge and the height limit still stop a piece.
+- Changed: Two-handed melee weapons (claymore, dai-katana, war axe, warhammer, flail and staff) can now hold two powers, since there is nothing in your other hand. A Rare two-hander can be imprinted and also enchanted at the Item Maker, in either order. One-handed weapons, shields and bows still take one or the other.
+- Changed: Two-handed melee weapons roll a higher minimum damage in better metals: +1 for Elven, Dwarven, Mithril and Adamantium, +2 for Ebony, Orcish and Daedric. Their maximum damage is unchanged.
+- Added: Lord Calder Vane's shop now sells Garrison Gauntlets for hand-to-hand fighters (190 Garrison Tokens). Bare-handed hits also deal 25% of their damage to every other enemy within 3 m.
+- Added: Two new Legendary gauntlets for hand-to-hand fighters, found in the world and imprintable on Rare gauntlets once found. The Iron Psalm: each bare-handed hit gives +6% bare-handed damage for 6 s, up to 5 times. Knuckles of the Last Round: bare-handed hits deal 50% more damage to enemies below 25% health. Their powers only work on bare-handed hits.
 
 ## 2026-12-16
 
+- Fixed: The game no longer crashes when a companion or another ally hits a city guard with an arrow or melee blow.
 - Changed: Company territory now also grows from work, not only from Renown. Gathering on confirmed ground, crafting, and farm chores each add to your Company's land in that region (crafting counts in your hall's region), up to a daily limit for each member, so a Company of gatherers and crafters can hold land too. The Company page shows how much of today's limit your work has reached.
 - Changed: Each kind of garrison soldier now has its own job. Knights push Rodney's blight back twice as hard as spearmen at the front; healers at the front save one soldier a day from falling but push nothing; crossbowmen on patrol keep the blight out of a ring round the garrison's town (1 step each, up to 6); battlemages on patrol slow the blight's growth in their town's direction. Spearmen stay the cheap soldiers who fall first. The Garrison page says what each type does and what your orders will do each day.
 - Added: On a controller, LB raises your shield. Hold it to guard, and press it just before a blow lands to parry. LB still opens the quickslot crossbar: hold LB and press a slot's button to use that slot, which lowers the shield until you let go of LB. Your own LB binding, if you set one, is kept.

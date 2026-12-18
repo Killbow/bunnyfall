@@ -10,7 +10,7 @@ import { TRANSPORT_SMALL_CART, TRANSPORT_HORSE } from './itemTemplates.js';
 import {
   AFFIX_KINDS, AFFIX_RANGES, AFFIX_COUNTS, RARE_FLAVOURS, kindParams, validAffix, legendaryById, legendariesFor, isGarment,
   CLOTHING_GROUPS, validImprint, validCurse, validSocket, isCursed, affixesWorth, RARE_ENCHANT_WORTH, EXALTED_WORTH, rarityOf,
-  GEM_GRADE_TEMPLATES, imprintFitsTemplates,
+  GEM_GRADE_TEMPLATES, imprintFitsTemplates, holdsTwoPowers,
 } from './lootRarity.js';
 import { ROLLED_TIERS } from './rarityTier.js';
 import { validSetMarks, aethericById, AETHERIC_WORTH, REGALIA, RAID_SET_PIECES } from './aetheric.js';
@@ -66,6 +66,8 @@ import '../trade/overland/landGoods.js'; // BUNNYFALL: overland trade goods
 // 17: craft mods must lie in their recipe's lawful range (EQP-01); `craftMods` and `heirloom` are declared fields.
 // 18: one power to a Rare (R5.3, 13 C7): an imprint laid from law 18 keeps to its record's pieces (EQP-05) and stands
 // alone, and an Item Maker row laid from law 18 never joins an imprint (EQP-06). Older imprints and rows keep their pairs.
+// A two-handed melee weapon (lootRarity.js holdsTwoPowers) holds an imprint and Item Maker rows together at any law: the
+// rule was relaxed for it, not tightened, so no version step was needed.
 export const ITEM_LAW_VERSION = 18;
 
 const T = ENCHANTMENT_TYPES;
@@ -282,13 +284,15 @@ function masterFindings(item, body, procs, techs, gems) {
 }
 
 // An imprint names the law it was laid under (lootRarity.js IMPRINT_LAW). From law 18 it keeps to its record's pieces
-// and shares the piece with no Item Maker row (EQP-05, EQP-06); an unstamped imprint was laid before and keeps both.
+// and shares the piece with no Item Maker row (EQP-05, EQP-06), unless the piece is a two-handed melee weapon, which
+// holds both (lootRarity.js holdsTwoPowers); an unstamped imprint was laid before and keeps both.
 export const MAKER_ERA_IMPRINT = 18;
 function imprintEraFindings(/** @type {any} */ item) {
   if (!has(item, 'imprintLaw')) return [];
   const at = item.imprintLaw;
   if (!has(item, 'imprint') || !isInt(at) || at < MAKER_ERA_IMPRINT || at > ITEM_LAW_VERSION) return ['imprint'];
   if (!imprintFitsTemplates(legendaryById(item.imprint), item)) return ['imprint'];
+  if (holdsTwoPowers(item)) return [];
   return (Array.isArray(item.enchantments) ? item.enchantments : []).some(isMakerRow) ? ['imprint'] : [];
 }
 
@@ -433,7 +437,7 @@ function makerFindings(/** @type {any} */ item, /** @type {any[]} */ rows, /** @
   for (const e of rows) if (e.type !== T.None) same.set(`${e.type}:${e.param}`, [...(same.get(`${e.type}:${e.param}`) ?? []), e]);
   for (const group of same.values()) if (group.length > 1 && group.some((e) => isMakerRow(e) && rowLaw(e) >= MAKER_ERA_DUPES)) return ['enchantments'];
   if (maker.some((e) => isUsedLeech(e) && rowLaw(e) >= MAKER_ERA_USED_LEECH) && !usedLeechFits(item.group, rows)) return ['enchantments'];
-  if (has(item, 'imprint') && maker.some((e) => rowLaw(e) >= MAKER_ERA_IMPRINT)) return ['enchantments'];
+  if (has(item, 'imprint') && !holdsTwoPowers(item) && maker.some((e) => rowLaw(e) >= MAKER_ERA_IMPRINT)) return ['enchantments'];
   // Counting by kind is deliberate: a piece made before the side effect was limited to one pick keeps its copies.
   const counts = new Map();
   for (const c of chosen) {

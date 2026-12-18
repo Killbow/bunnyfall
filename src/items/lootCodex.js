@@ -1,6 +1,6 @@
 // @ts-check
 
-import { lootRarityOn, allLegendaries, legendaryById, powerOf, foundAmong, powerFits, recordFitsGroup, imprintFitsTemplates, hasMakerRows, IMPRINT_LAW } from './lootRarity.js';
+import { lootRarityOn, allLegendaries, legendaryById, powerOf, foundAmong, powerFits, recordFitsGroup, imprintFitsTemplates, hasMakerRows, holdsTwoPowers, IMPRINT_LAW } from './lootRarity.js';
 import { AETHERIC_RECORDS, aethericById } from './aetheric.js';
 import { GILDED_RECORDS, gildedById } from './gilded.js';
 import { registerTakeListener } from './inventory.js';
@@ -122,7 +122,7 @@ export function imprintRefusal(item, recordId, player) {
   if (!itemIsIdentified(item)) return 'unknown';
   if (isEquipped(item)) return 'worn';
   if (typeof item.imprint === 'string') return 'imprinted';
-  if (hasMakerRows(item)) return 'enchanted';
+  if (hasMakerRows(item) && !holdsTwoPowers(item)) return 'enchanted';
   if (!imprintChoices(item).some((r) => r.id === recordId)) return 'unfound';
   if (shardsHeld(player?.items) < IMPRINT_PRICE.shards) return 'shards';
   if (totalGoldAmount(player) < IMPRINT_PRICE.gold) return 'gold';

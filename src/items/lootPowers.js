@@ -132,7 +132,9 @@ export function wornPowers(entity) {
 }
 export const powerKind = (entity, kind) => wornPowers(entity).find((p) => p.power.kind === kind)?.power ?? null;
 const isWeapon = (it) => it?.group === 'Weapons';
-const blowPowers = (entity, weapon) => wornPowers(entity).filter((p) => !isWeapon(p.item) || p.item === weapon || (!!weapon && powerIds(weapon).includes(p.id)));
+// A `fists` power works on bare-handed blows only, so a fist fighter's gloves are their weapon.
+const blowPowers = (entity, weapon) => wornPowers(entity).filter((p) => (p.power.fists ? !weapon
+  : !isWeapon(p.item) || p.item === weapon || (!!weapon && powerIds(weapon).includes(p.id))));
 const share = (e) => healthShare(e) ?? 1;
 const ranged = (w) => !!w && weaponSkillUsed(w.templateIndex) === SKILLS.Archery;
 export const flowStacks = (now = _now()) => (now < _s.flowUntil ? _s.flow : 0);
@@ -204,7 +206,7 @@ export function lootStrike(attacker, target, damage, weapon, info = null) {
   for (const { power: p } of blowPowers(attacker, weapon)) {
     switch (p.kind) {
       case 'chain': if (ranged(weapon)) arc(target, rider(damage, 'chain', p.share), p.metres, p.name); break;
-      case 'quake': if (weapon && !ranged(weapon)) quake(target, rider(damage, 'quake', p.share), p.metres, p.name); break;
+      case 'quake': if (p.fists ? !weapon : weapon && !ranged(weapon)) quake(target, rider(damage, 'quake', p.share), p.metres, p.name); break;
       case 'echo': if (_rand() * 100 < p.chance) again(target, rider(damage, 'echo'), p.name); break;
       case 'fists': if (!weapon) again(target, rider(damage, 'fists', p.share), p.name); break;
       case 'conduit': if (whole) refundMana(attacker, p.mana); break;
