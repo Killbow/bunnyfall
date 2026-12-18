@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-17
+
+- New: Every other player online is now on your maps, wherever they are in the Iliac Bay, not only those in your own region. The parchment map and the 3D world map show each one where they stand, with a small portrait from their paperdoll (or their custom paperdoll), and their name; someone inside a building or a dungeon is shown at that place with "(inside)" or "(dungeon)" and its name. Their marks move while the map is open. Hover a mark on the parchment map to see where they are. The setting "Show me on other players' maps" (Settings, Other players) hides you, and so does being invisible.
+
 ## 2026-12-16
 
 - Changed: Company territory now also grows from work, not only from Renown. Gathering on confirmed ground, crafting, and farm chores each add to your Company's land in that region (crafting counts in your hall's region), up to a daily limit for each member, so a Company of gatherers and crafters can hold land too. The Company page shows how much of today's limit your work has reached.

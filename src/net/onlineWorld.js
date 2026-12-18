@@ -67,6 +67,7 @@ import { portraitNode } from '../rp/rpPortrait.js';   // RP7: the inspect window
 import { createHeartbeat, whileLive } from './heartbeat.js';
 import { createPageWindow, pageView } from '../ui/pageWindow.js';
 import { createProfileWindow, profileView, setProfilePortrait } from '../ui/profileWindow.js';
+import { setPortraitComposer } from '../ui/playerPortraits.js';
 import {
   createRenownTracker, renownAnswer, renownFoeLevel, renownReportSoon, setRenownKillHandler,
 } from './renownTracker.js';
@@ -723,6 +724,7 @@ export function createOnlineWorld(shared) {
       },
     });
     setProfilePortrait((peerId, doc) => portraitNode(doc, shared.online?.peers?.get?.(peerId)?.look ?? null, (look) => shared.remotePlayers?.portrait(look) ?? Promise.resolve(null)));   // RP7
+    setPortraitComposer((look) => shared.remotePlayers?.portrait(look) ?? Promise.resolve(null));   // players on the map: their portraits
     shared.profileWin = createProfileWindow({
       doc: document, win: globalThis,
       canOpen: socialMenuCanOpen,

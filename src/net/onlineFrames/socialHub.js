@@ -5,7 +5,7 @@ import { validStaffTeleportOut } from '../staffTeleport.js';
 import { validFollowOut } from '../staffFollow.js';
 import { validRelayCfgOut } from '../relayCfg.js';
 import { hubHopOf, channelOf, HUB_FIND_MAX, HUB_GUILD_WHO_MAX } from '../hubShards.js';
-import { CHAT_ROSTER_MAX, sanitizeName, readBadge, subOf, isChatRoom, validSocialFrame, socialInGate, noteInGate, SOCIAL_IN_HZ_MAX, NOTE_IN_HZ_MAX, QUEST_HUB_MIN_MS, isSocialRoom } from '../wire.js';
+import { CHAT_ROSTER_MAX, sanitizeName, readBadge, subOf, isChatRoom, validSocialFrame, socialInGate, noteInGate, SOCIAL_IN_HZ_MAX, NOTE_IN_HZ_MAX, QUEST_HUB_MIN_MS, isSocialRoom, validWhereFrame } from '../wire.js';
 
 export function socialFrame(m, room, now) {
   // AUDIT SOC B3: GATED COMING IN, as a chat line is (CHAT-G) - a note or an error becomes a chat line (net/chat.js
@@ -46,6 +46,12 @@ export function folFrame(m, room, now, primary) {
   if (!primary || !isSocialRoom(room)) return;   // STAFF-PANEL5-FOLLOW: the hub alone says it
   const f = validFollowOut(m);
   if (f) this._deliver('staff follow', () => this.onFollow?.(f));
+}
+
+export function whFrame(m, room, now, primary) {
+  if (!primary || !isSocialRoom(room)) return;   // players on the map: the hub alone says where the others are
+  const f = validWhereFrame(m);
+  if (f && f.id !== this.id) this._deliver('where', () => this.onWhere?.(f));
 }
 
 export function rfFrame(m, room, now, primary) {

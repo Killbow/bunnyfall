@@ -1,6 +1,7 @@
 import { isSocialRoom } from '../../relay.js';
 import { updatePartyHonor } from '../../social/honor.js';
 import { followNoted } from '../../staffFollow.js';
+import { whereNoted } from '../../whereFan.js';
 
 export async function partyFrame(ws, a, m) {
   const now = Date.now();
@@ -8,6 +9,7 @@ export async function partyFrame(ws, a, m) {
   if (!isSocialRoom(a.key) || !a.acct) { this._junk(ws); return; }
   this._setAttach(ws, { ...a, pm: { ...m.p, at: now } });
   const fan = followNoted(this, a, m.p);
+  whereNoted(this, a, m.p, now);
   if (!a.party) return;
   if (this._speaker(a.acct) !== ws) return;
   let party = null;

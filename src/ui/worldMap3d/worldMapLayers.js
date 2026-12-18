@@ -25,8 +25,8 @@ export const LAYER_GROUPS = Object.freeze([
 export const ALL_LAYERS = Object.freeze(LAYER_GROUPS.flatMap((g) => g.items));
 export const PRESETS = Object.freeze([
   { k: 'all', on: ALL_LAYERS },
-  { k: 'plan', on: ['roads', 'tracks', 'city', 'town', 'village', ...SITE_LAYERS, 'dungeon', 'names', 'landmark', 'poi', 'shop', 'danger', 'raid', 'engine', 'gate', 'elite', 'wild', 'march', 'zone', 'blight', 'bounty', 'fest', 'party', 'quest', 'wagon'] },
-  { k: 'trade', on: ['roads', 'tracks', 'city', 'town', 'shop', 'net', 'rumours', 'danger', 'lode', 'companies', 'charters', 'raid', 'blight', 'wagon'] },
+  { k: 'plan', on: ['roads', 'tracks', 'city', 'town', 'village', ...SITE_LAYERS, 'dungeon', 'names', 'landmark', 'poi', 'shop', 'danger', 'raid', 'engine', 'gate', 'elite', 'wild', 'march', 'zone', 'blight', 'bounty', 'fest', 'party', 'quest', 'wagon', 'trav'] },
+  { k: 'trade', on: ['roads', 'tracks', 'city', 'town', 'shop', 'net', 'rumours', 'danger', 'lode', 'companies', 'charters', 'raid', 'blight', 'wagon', 'trav'] },
   { k: 'now', on: ['roads', 'city', 'town', 'names', 'raid', 'engine', 'gate', 'elite', 'wild', 'march', 'zone', 'blight', 'bounty', 'fest', 'party', 'quest', 'wagon', 'trav'] },
 ]);
 /** @param {Set<string>} on @returns {string} the preset these layers are, or '' */
@@ -46,7 +46,7 @@ export const layerLabel = (k) => ({
   party: t('worldMap.layer.party', 'My party'), quest: t('worldMap.layer.quest', 'My quests'), wagon: t('worldMap.layer.wagon', 'My wagon'),
   elite: t('worldMap.layer.elite', 'Sifrit dungeons'), wild: t('worldMap.layer.wild', "Cromwark's reach"), march: t('worldMap.layer.march', 'Attacks on Cromwark'),
   bounty: t('worldMap.layer.bounty', 'Bounties and lairs'), lode: t('worldMap.layer.lode', 'Motherlodes and mines'), poi: t('worldMap.layer.poi', 'Points of interest'), landmark: t('worldMap.layer.landmark', 'Landmarks found'),
-  shop: t('worldMap.layer.shop', 'Traders and lanterns'), trav: t('worldMap.layer.trav', 'Other travellers'),
+  shop: t('worldMap.layer.shop', 'Traders and lanterns'), trav: t('worldMap.layer.trav', 'Other players'),
 })[k] ?? k;
 export const presetLabel = (k) => ({
   all: [t('worldMap.preset.all', 'Everything'), t('worldMap.preset.allSub', 'All layers')],

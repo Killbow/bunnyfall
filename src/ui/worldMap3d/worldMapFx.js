@@ -19,8 +19,9 @@ import { LODE_RING_CSS, LODE_LEGEND_TEXT } from '../lodeMapMark.js';
 import { readRaidMarks } from '../eventMapMarks.js';
 import { readQuestMarks, QUEST_MARK_LIFT } from '../questMarks.js';
 import { readVendorMark } from '../vendorMapMark.js';
-import { readTravellerMarks, TRAVELLER_MARK_CSS } from '../partyMapMarks.js';
-import { TV_KIN_COLORS } from '../../travel/travelViewFilters.js';
+import { readTravellerMarks, readPartyMarks, travellerLabelText, partyLabelText, TRAVELLER_MARK_CSS, PARTY_MARK_CSS, PARTY_OFFLINE_CSS } from '../partyMapMarks.js';
+import { portraitOf } from '../playerPortraits.js';
+import { TV_KIN_COLORS, playerShown, playersOnMaps } from '../../travel/travelViewFilters.js';
 import { MINE_MARK_CSS } from '../mineMapMark.js';
 
 const TAU = Math.PI * 2;
@@ -30,6 +31,17 @@ const RING_STEPS = 56;
 /** How much larger than on the parchment the Sifrit dungeon's gem is drawn. */
 const ELITE_GEM = 1.6;
 const FRAME_MS = 1000 / 30;
+/** Players on the map: the other players, re-read while the map is open (worldMapWindow.js), each with the look its
+ *  portrait is drawn from. @param {any} deps */
+export function liveTravellers(deps) {
+  const hid = deps.travellerHidden;
+  const party = readPartyMarks(typeof deps.party === 'function' ? deps.party : null).map((m) => ({
+    layer: 'party', x: m.fx != null ? m.px + (m.fx + 0.5) / 256 : m.px + 0.5, y: m.fy != null ? m.py + 1 - (m.fy + 0.5) / 256 : m.py + 0.5,
+    name: m.name, label: partyLabelText(m), color: m.online ? PARTY_MARK_CSS : PARTY_OFFLINE_CSS, journey: false, ship: false, look: m.look, sub: m.acct }));
+  return [...readTravellerMarks(deps.travellers).filter((tv) => !hid?.(tv) && playersOnMaps() && playerShown(tv))
+    .map((tv) => ({ layer: 'trav', x: tv.x, y: tv.y, name: tv.name, label: travellerLabelText(tv), color: TV_KIN_COLORS[tv.kin] ?? TRAVELLER_MARK_CSS, journey: tv.journey, ship: tv.ship, look: tv.look, sub: tv.sub })), ...party];
+}
+
 /** The gate-like marks, each with its own ring ink (heldMap.js _refreshParty, inkMap.js paintGateRing). */
 export const RING_KINDS = Object.freeze({ gate: GATE_RING_CSS, serpent: SERPENT_RING_MAP_CSS, sd: SD_RING_MAP_CSS, arch: EG_ARCH_RING_CSS, ketch: KT_RING_CSS });
 
@@ -68,8 +80,7 @@ export function collectLive(deps, size) {
       ...[readVendorMark(deps.vendor, size)].filter(Boolean).map((m) => ({ layer: 'shop', x: m.x, y: m.y, opts: { vendor: m } })),
       ...[readVendorMark(deps.honorLantern, size)].filter(Boolean).map((m) => ({ layer: 'shop', x: m.x, y: m.y, opts: { honorLantern: m } })),
     ],
-    travellers: readTravellerMarks(deps.travellers).filter((tv) => !hid?.(tv))
-      .map((tv) => ({ x: tv.x, y: tv.y, name: tv.name, color: TV_KIN_COLORS[tv.kin] ?? TRAVELLER_MARK_CSS, journey: tv.journey, ship: tv.ship })),
+    travellers: liveTravellers(deps),
     mines: list(deps.mines).filter((m) => Number.isFinite(m?.x) && Number.isFinite(m?.y)),
     giants: list(deps.wildGiants).filter((g) => Number.isFinite(g?.x) && Number.isFinite(g?.y)),
     remains: list(deps.wildRemains).filter((r) => Number.isFinite(r?.x) && Number.isFinite(r?.y)),
@@ -179,9 +190,11 @@ export function createWorldMapFx(canvas) {
       const p = P(g.x, g.y); if (!on(p)) continue;
       paintInkOverlay(ctx, viewAt(g.x, g.y, p[0], p[1]), { paperW: w, paperH: h, dpr, clear: false, pulse, ...g.opts });
     }
-    if (layerOn('trav') && dist < 700) for (const tv of live.travellers) {
+    // Players on the map are drawn at every distance, each with their portrait once it is drawn.
+    for (const tv of live.travellers) {
+      if (!layerOn(tv.layer)) continue;
       const p = P(tv.x, tv.y); if (!on(p)) continue;
-      paintInkOverlay(ctx, viewAt(tv.x, tv.y, p[0], p[1]), { paperW: w, paperH: h, dpr, clear: false, travellers: [tv] });
+      paintInkOverlay(ctx, viewAt(tv.x, tv.y, p[0], p[1]), { paperW: w, paperH: h, dpr, clear: false, travellers: [{ ...tv, face: portraitOf(tv.look, tv.sub) }] });
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (layerOn('lode') && dist < 160) {
@@ -217,7 +230,8 @@ export function createWorldMapFx(canvas) {
     /** Whether anything moves, so the window keeps drawing this layer between camera frames. */
     moving: (live, layerOn) => (layerOn('march') && live.marches.length > 0) || (layerOn('elite') && live.elites.length > 0)
       || live.rings.some((r) => layerOn(r.layer)) || live.glyphs.some((g) => layerOn(g.layer))
-      || (layerOn('wild') && (live.giants.length + live.crowHalls.length + live.remains.length) > 0),
+      || (layerOn('wild') && (live.giants.length + live.crowHalls.length + live.remains.length) > 0)
+      || live.travellers.some((tv) => layerOn(tv.layer)),
     /** True once a frame is due, at most 30 a second. @param {number} now */
     due(now) { if (now - last < FRAME_MS) return false; last = now; return true; },
     /**

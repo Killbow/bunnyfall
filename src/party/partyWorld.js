@@ -1,5 +1,9 @@
 import { areEnemiesNearby } from '../characters/encounters.js';
 import { artRaceOf } from '../characters/races.js';
+import { dollRaceOf } from '../characters/raceDolls.js';
+import { lookSkinId } from '../characters/customSkins.js';
+import { concealBits } from '../magic/effects.js';
+import { noteLook, notePixel } from '../net/whereBook.js';
 import { campMarkOf, campStamp, nightKindOf, nightStamp, setNightListener } from '../systems/survival/restAct.js';
 import { composePartyFx } from '../net/partyBuffs.js';
 import {
@@ -112,8 +116,9 @@ export function createPartyWorld(shared) {
       ...(shared.partyTravel?.poseFields() ?? {}),
       ...(shared._walkLead && socialLink()?.partyWalkOk ? { tw: shared._walkLead } : {}),
       ...(_walkTs != null && socialLink()?.partyWalkOk ? { ts: _walkTs } : {}),
-      ...(shared.social?.leads?.() && mode === 'exterior' && walkMode && shared.playerSpawned && !worldMoveBusy() ? partyFeetOf(player.pos) : {}),
-      ...(!shared.social?.party && mode === 'exterior' && walkMode && shared.playerSpawned && !worldMoveBusy() && partyFeetOf(player.pos)),
+      // The exact spot outdoors, for the leader's followers and for the other players' maps.
+      ...(mode === 'exterior' && walkMode && shared.playerSpawned && !worldMoveBusy() ? partyFeetOf(player.pos) : {}),
+      ...mapShowField(),
       ...partyFxField(),
       ...(shared.bountyHost?.poseField() ?? {}),
       ...(shared.partyPing?.poseField() ?? {}),
@@ -122,6 +127,12 @@ export function createPartyWorld(shared) {
       ...(playerEntity.isResting ? { rs: 1 } : {}),
       ...keptKillField(),
     };
+  };
+  // Players on the map: `sh` lets the hub show me on everyone's maps (the setting, and never while unseen), with the
+  // paperdoll or custom paperdoll my portrait is drawn from.
+  const mapShowField = () => {
+    const dr = dollRaceOf(playerEntity), sk = lookSkinId();
+    return { ...(getPref('showToTravellers') !== false && !concealBits(playerEntity) ? { sh: 1 } : {}), ...(sk ? { sk } : {}), ...(dr !== artRaceOf(playerEntity) ? { dr } : {}) };
   };
   const keptKillField = () => { const qk = keptKills.rows(Date.now()); return qk ? { qk } : {}; };
   const partyFxField = () => { const fx = composePartyFx(playerEntity); return fx.length ? { fx } : {}; };
@@ -475,8 +486,9 @@ export function createPartyWorld(shared) {
   const partyMarkers = () => (shared.social?.others() ?? [])
     .filter((m) => !!m.p)
     .map((m) => ({
-      acct: m.acct, name: m.name, px: m.p.px, py: m.p.py, in: m.p.in ?? 0, loc: m.p.loc ?? '',
+      acct: m.acct, name: m.name, ...notePixel(m.p), in: m.p.in ?? 0, loc: m.p.loc ?? '',
       online: !!m.online, leader: shared.social?.party?.leader === m.acct,
+      look: noteLook(m.p, m.peers?.map((id) => shared.online?.peers?.get?.(id)?.look).find(Boolean) ?? null),
     }));
   const walkNow = () => shared.social?.now?.() ?? Date.now();
   const walkJourneying = () => !!shared.travelOptions?.isTravelActive && !!shared.travelOptions.state?.autopilot;

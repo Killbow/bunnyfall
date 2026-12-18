@@ -2375,8 +2375,8 @@ function peerSpritesCard() {
     t('menu.peers.spellsNote', 'Let players outside your party cast healing and protective spells on you.'), { home: true }));
   c.append(prefRow('restWithParty', t('menu.peers.rest', 'Rest with my party'),
     t('menu.peers.restNote', 'When you and a party member within 15 m both take a long rest, you share one night and one ambush roll.'), { home: true }));
-  c.append(prefRow('showToTravellers', t('menu.peers.show', 'Show me to travelers in my region'),
-    t('menu.peers.showNote', 'When outdoors, players in your region can see you in the world and on the map. Your indoor location is only shared with your party, and this setting is saved on this device.'), { home: true }));
+  c.append(prefRow('showToTravellers', t('menu.peers.show', "Show me on other players' maps"),
+    t('menu.peers.showNote', 'Other players see you on their maps wherever you are, with your portrait, and in the world when they are near. Inside a building or a dungeon they see which place you are in, not where in it. Being invisible hides you too. This setting is saved on this device.'), { home: true }));
   c.append(el('h3', null, t('menu.chat.title', 'Chat')));
   c.append(choiceRow('chatLang', t('menu.chat.lang', 'Language channel'),
     t('menu.chat.langNote', 'A chat tab for players who speak your language, wherever they are. You can also pick it with /lang.'),

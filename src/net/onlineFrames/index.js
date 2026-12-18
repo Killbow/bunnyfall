@@ -8,7 +8,7 @@ import { renownFrame, guildFrame } from './standing.js';
 import { chatFrame, chatTypingFrame } from './chat.js';
 import { holdemFrame, iliacFrame, gambitFrame, rollFrame, bardFrame } from './tables.js';
 import { redFrame, smsgFrame, restartFrame, eventFrame, homeFrame, dmFrame, frozenFrame, mutedFrame, lawFrame, leaseFrame } from './staff.js';
-import { socialFrame, stpFrame, folFrame, rfFrame, hubFrame, nFrame, foundFrame, ldoFrame, cfgFrame } from './socialHub.js';
+import { socialFrame, stpFrame, folFrame, whFrame, rfFrame, hubFrame, nFrame, foundFrame, ldoFrame, cfgFrame } from './socialHub.js';
 import { partyFrame, amapFrame, questFrame, qfFrame } from './party.js';
 import { rprFrame } from '../../rp/rolls/rpRolls.js';   // BUNNYFALL RP-ROLLS
 import { storyFrame } from './story.js';   // BUNNYFALL RP: the storyteller's word
@@ -84,6 +84,7 @@ export const ONLINE_FRAME_HANDLERS = new Map([
   ['social', socialFrame],
   ['stp', stpFrame],
   ['fol', folFrame],
+  ['wh', whFrame],
   ['rf', rfFrame],
   ['hub', hubFrame],
   ['n', nFrame],
