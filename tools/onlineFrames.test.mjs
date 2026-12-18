@@ -4,7 +4,7 @@ import { OnlineSession } from '../src/net/online.js';
 import { ONLINE_FRAME_HANDLERS } from '../src/net/onlineFrames/index.js';
 import { SOCIAL_ROOM } from '../src/net/wire.js';
 
-const TYPES = ['welcome', 'host', 'world', 'foes', 'own', 'hit', 'trade', 'cast', 'card', 'page', 'duel', 'coop', 'dref', 'wed',
+const TYPES = ['welcome', 'wh', 'host', 'world', 'foes', 'own', 'hit', 'trade', 'cast', 'card', 'page', 'duel', 'coop', 'dref', 'wed',
   'wild', 'wref', 'arena', 'gate', 'siege', 'raid', 'sev', 'serpent', 'wdun', 'rite', 'ef', 'bw', 'bk', 'sd', 'mn', 'kt', 'eg',
   'watch', 'grant', 'ow', 'park', 'parks', 'parkYeet', 'caravan', 'act', 'join', 'leave', 'trav', 'renown', 'guild',
   'pose', 'chat', 'chatTyping', 'holdem', 'iliac', 'gambit', 'roll', 'bard', 'red', 'smsg', 'restart', 'event', 'home', 'dm',
