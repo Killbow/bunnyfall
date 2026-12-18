@@ -190,3 +190,20 @@ test('a harvest of her trade, on the real schema, yields more with a companion a
   assert.equal(helped, scaleQty(plain, palYieldPct(10), helped > Math.floor(plain * 1.15) ? 0 : 0.999999), 'the yield is scaled by her level');
   assert.ok(helped >= plain, `${plain} -> ${helped}`);
 });
+
+test('every critter and companion line fills in the critter name and other blanks', async () => {
+  const { CRITTER_TEXT } = await import('../src/world/critters/critterHost.js');
+  const { PAL_TEXT } = await import('../src/world/critters/palHost.js');
+  const lines = [
+    ...['ate', 'loved', 'already', 'nothing', 'spoiled', 'befriended'].map((k) => [`critter.${k}`, CRITTER_TEXT[k]]),
+    ...['patted', 'fed', 'loved', 'grew'].map((k) => [`pal.${k}`, PAL_TEXT[k]]),
+  ];
+  for (const kind of Object.keys(CRITTERS)) {
+    const name = CRITTER_TEXT.name(kind);
+    for (const [key, fn] of lines) {
+      const s = fn(name, 'apple');
+      assert.ok(s.includes(name), `${key} for ${kind}: ${s}`);
+      assert.doesNotMatch(s, /\{\w+\}/, `${key} for ${kind} left a blank: ${s}`);
+    }
+  }
+});

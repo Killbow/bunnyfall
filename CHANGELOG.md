@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-18
+
+- Fixed: Wild critters and critter companions now say their own name when you pat them or offer food they cannot eat, instead of showing "{name}".
+
 ## 2026-12-16
 
 - Fixed: The game no longer crashes when a companion or another ally hits a city guard with an arrow or melee blow.
