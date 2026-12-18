@@ -22,6 +22,9 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Marks on the compass (quest, party, the way out, detected enemies and the others) now sit where the compass's own ticks put that direction. Before, a mark sat twice as far from the middle as it should, so something 20 degrees to your right looked like it was 40 degrees away.
 - Fixed: Quest enemies can no longer be calmed by your Etiquette, Streetwise or a monster language when you first meet them, as in classic Daggerfall. Before, some of the soldiers holding an occupied town (Forts of Daggerfall) could be talked down and then stood around instead of fighting.
 - New: Every other player online is now on your maps, wherever they are in the Iliac Bay, not only those in your own region. The parchment map and the 3D world map show each one where they stand, with a small portrait from their paperdoll (or their custom paperdoll), and their name; someone inside a building or a dungeon is shown at that place with "(inside)" or "(dungeon)" and its name. Their marks move while the map is open. Hover a mark on the parchment map to see where they are. The setting "Show me on other players' maps" (Settings, Other players) hides you, and so does being invisible.
+## 2026-12-18
+
+- Fixed: Wild critters and critter companions now say their own name when you pat them or offer food they cannot eat, instead of showing "{name}".
 
 ## 2026-12-16
 
