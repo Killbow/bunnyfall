@@ -20,6 +20,7 @@ the last release (scripts/changelogNotes.mjs).
 
 - Fixed: Hunter's Awareness now shows you enemies. While it lasts, every hostile creature within 40 m glows with a red outline you can see through walls, and is marked on your compass. Before, it only marked enemies within 14 m, with a compass mark too small to notice, so it seemed to do nothing. The Detect Enemy spell still reaches 14 m, but its compass marks are now larger and easier to see.
 - Fixed: Marks on the compass (quest, party, the way out, detected enemies and the others) now sit where the compass's own ticks put that direction. Before, a mark sat twice as far from the middle as it should, so something 20 degrees to your right looked like it was 40 degrees away.
+- Fixed: Quest enemies can no longer be calmed by your Etiquette, Streetwise or a monster language when you first meet them, as in classic Daggerfall. Before, some of the soldiers holding an occupied town (Forts of Daggerfall) could be talked down and then stood around instead of fighting.
 
 ## 2026-12-16
 
