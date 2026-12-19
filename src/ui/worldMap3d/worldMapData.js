@@ -76,6 +76,23 @@ export function distanceField(src, w, h) {
  */
 
 /**
+ * One location as a World Map place, or null when it is not a kind the map shows, lies off the map, or has no name.
+ * @param {any} maps @param {any} s a mapDict summary @param {number} id
+ * @param {{ w?: number, h?: number, names?: Map<number, string[]> }} [o] `names` caches each region's map names
+ * @returns {Place|null}
+ */
+export function placeOfSummary(maps, s, id, { w = 1000, h = 500, names = new Map() } = {}) {
+  const kind = KIND_OF_TYPE[s?.locationType];
+  if (!kind) return null;
+  const { x, y } = getPixelFromPixelID(s.id);
+  if (x < 0 || y < 0 || x >= w || y >= h) return null;
+  if (!names.has(s.regionIndex)) names.set(s.regionIndex, maps?.getRegion?.(s.regionIndex)?.mapNames ?? []);
+  const name = String(names.get(s.regionIndex)[s.mapIndex] ?? '');
+  if (!name) return null;
+  return { id, x, y, kind, name, region: s.regionIndex, regionName: REGION_NAMES[s.regionIndex] ?? '', summary: s };
+}
+
+/**
  * @param {object} o
  * @param {{ heightMapBuffer: Uint8Array, getHeightMapValue?: (x: number, y: number) => number }} o.woods
  * @param {{ getClimateIndex: (x: number, y: number) => number, getRegionIndexAt?: (x: number, y: number) => number, getPoliticIndex?: (x: number, y: number) => number, getRegion?: (r: number) => any }} o.maps
@@ -119,14 +136,9 @@ export function buildWorldModel({ woods, maps, mapDict, roads = null, isDiscover
   const places = [];
   const names = new Map();
   for (const s of mapDict instanceof Map ? mapDict.values() : mapDict) {
-    const kind = KIND_OF_TYPE[s?.locationType];
-    if (!kind || !isDiscovered(s)) continue;
-    const { x, y } = getPixelFromPixelID(s.id);
-    if (x < 0 || y < 0 || x >= w || y >= h) continue;
-    if (!names.has(s.regionIndex)) names.set(s.regionIndex, maps.getRegion?.(s.regionIndex)?.mapNames ?? []);
-    const name = String(names.get(s.regionIndex)[s.mapIndex] ?? '');
-    if (!name) continue;
-    places.push({ id: places.length, x, y, kind, name, region: s.regionIndex, regionName: REGION_NAMES[s.regionIndex] ?? '', summary: s });
+    if (!KIND_OF_TYPE[s?.locationType] || !isDiscovered(s)) continue;
+    const p = placeOfSummary(maps, s, places.length, { w, h, names });
+    if (p) places.push(p);
   }
 
   /** @type {Region[]} */

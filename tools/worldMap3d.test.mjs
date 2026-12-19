@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWorldModel, groundRecordAt, surfaceAt, DIRT, STONE, WATER } from '../src/ui/worldMap3d/worldMapData.js';
+import { buildWorldModel, placeOfSummary, groundRecordAt, surfaceAt, DIRT, STONE, WATER } from '../src/ui/worldMap3d/worldMapData.js';
 import { findRoadRoute, snapToRoad, foldQuiet, routeNotes } from '../src/ui/worldMap3d/worldMapRoute.js';
 import { collectMarks, feedRows, tradeLayer, dangerMask, insidePoly } from '../src/ui/worldMap3d/worldMapMarks.js';
 import { createCamera, viewProj, projectPoint, rayGround, zoomAt, PITCH_FLAT } from '../src/ui/worldMap3d/worldMapCamera.js';
@@ -58,6 +58,17 @@ test('model: discovered standalone homes, temples, and graveyards are travel des
   assert.deepEqual(m.places.slice(1).map((p) => [p.name, p.summary.locationType, p.kind]), sites);
   assert.deepEqual(m.places.slice(1).map((p) => worldMapPick(p).mapId), [100, 101, 102, 103, 104]);
   assert.equal(m.houses.length, fakeWorld().houses.length);
+});
+
+test('place of summary: an undiscovered quest place still becomes a place to set out for', () => {
+  const maps = { getRegion: () => ({ mapNames: ['Daggerfall', 'Castle Wightmoor'] }) };
+  const keep = { id: 2 * 1000 + 9, regionIndex: 17, mapIndex: 1, mapID: 4242, locationType: LOCATION_TYPES.DungeonKeep, discovered: false };
+  const p = placeOfSummary(maps, keep, -1, { w: W, h: H });
+  assert.deepEqual([p?.name, p?.kind, p?.x, p?.y, p?.spot], ['Castle Wightmoor', 'dungeon', 9, 2, undefined]);
+  assert.equal(worldMapPick(p).mapId, 4242);
+  assert.equal(placeOfSummary(maps, { ...keep, id: 2 * 1000 + 40 }, -1, { w: W, h: H }), null, 'off the map');
+  assert.equal(placeOfSummary(maps, { ...keep, mapIndex: 7 }, -1, { w: W, h: H }), null, 'no name');
+  assert.equal(placeOfSummary(maps, { ...keep, locationType: 99 }, -1, { w: W, h: H }), null, 'not a kind the map shows');
 });
 
 test('model: no tree on water, on a road or inside a town', () => {
