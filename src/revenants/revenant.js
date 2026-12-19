@@ -1,3 +1,4 @@
+import { contentOn } from '../mods/contentOff.js';
 import { currentlySupported } from '../ai/encounterPressure.js';
 import { tacticsNow } from '../ai/tacticsClock.js';
 // @ts-check
@@ -487,6 +488,8 @@ registerEntityFold('revenant', (entity) => {
 registerSilverDoubleVeto('revenant', (target) => target?.revenant?.edge?.silverScarred === true);
 
 const youngRevenant = (entity) => !!entity?.revenant && !willMatters(entity.revenant.rank);
+/** Whether enemies may run from a fight at all (mods/contentOff.js enemiesFlee): a flight, a band's scatter. */
+export const enemiesFlee = () => contentOn('enemiesFlee');
 export function rollRevenantFlee(entity, rolls = Math.random) {
   if (!revenantCandidate(entity) || entity.revenant?.dread) return false;
   return rolls() < (!entity.revenant ? REVENANT_FLEE_CHANCE : youngRevenant(entity) ? REVENANT_FLEE_CHANCE_YOUNG : REVENANT_FLEE_CHANCE_REVENANT);
@@ -512,7 +515,7 @@ export function revenantFleeStep(f, feet, { onMe = () => true, mayRun = true, ro
     return 'cornered';
   }
   // mayRun is false for a shared room enemy: vanishing on one client would leave it standing on the rest.
-  if (!mayRun || f.ai?.neverFlees || currentlySupported(f.ai, tacticsNow()) || f._fleeRolled || !f.ai?.isHostile || !revenantFleeHealth(f.entity) || !onMe() || !revenantCandidate(f.entity, f)) return null;
+  if (!mayRun || !enemiesFlee() || f.ai?.neverFlees || currentlySupported(f.ai, tacticsNow()) || f._fleeRolled || !f.ai?.isHostile || !revenantFleeHealth(f.entity) || !onMe() || !revenantCandidate(f.entity, f)) return null;
   f._fleeRolled = true;
   if (!rollRevenantFlee(f.entity, rolls)) return null;
   f.fleeing = true;

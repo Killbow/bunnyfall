@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-19
+
+- Changed: Enemies no longer run away from a fight. Before, a lone enemy near death (casters, thieves, animals and the like) would turn and flee, a pack would scatter once most of it had fallen, and a marked foe or revenant could run off at low health to come back later. Now every enemy fights to the end, and a revenant's followers no longer scatter when it kneels or falls. Revenants are still born from their other deeds, such as killing you.
+
 ## 2026-12-18
 
 - Fixed: Hunter's Awareness now shows you enemies. While it lasts, every hostile creature within 40 m glows with a red outline you can see through walls, and is marked on your compass. Before, it only marked enemies within 14 m, with a compass mark too small to notice, so it seemed to do nothing. The Detect Enemy spell still reaches 14 m, but its compass marks are now larger and easier to see.
