@@ -2,6 +2,7 @@
 import { PARKOUR_GRIP_LOW, PARKOUR_HAND_SPAN } from './parkour.js';
 import { ClimbSounds } from './climbSounds.js';
 import { stepTechniqueFx, techniqueView, resetTechniqueFx } from '../combat/technique/techniqueFx.js';
+import { MoveFeel, moveFeelEnabled } from './moveFeel.js';
 
 export const FEEL = Object.freeze({
   K_EYE: 140,
@@ -216,12 +217,15 @@ export function applyClimbView(view, fx) {
 export function createClimbFeelHost(player, cam, lookFilter, { audio = null, strain = null } = {}) {
   const law = new ClimbFeel();
   const sounds = audio ? new ClimbSounds({ audio, strain }) : null;
+  const move = new MoveFeel();   // BUNNYFALL: the landing dip and the running view (moveFeel.js)
   return {
     law,
     sounds,
+    move,
     fx: null,
     applied: null,
     tech: null,
+    moved: null,
     frame(dt, held = false) {
       stepTechniqueFx(dt);
       const m = player();
@@ -229,16 +233,19 @@ export function createClimbFeelHost(player, cam, lookFilter, { audio = null, str
       this.fx = law.update(dt, m, cam.yaw);
       if (this.fx.yaw) lookFilter?.turn?.(this.fx.yaw);
       sounds?.update(dt, m);
+      move.update(dt, m, { enabled: moveFeelEnabled() });
     },
     view(view, firstPerson) {
       this.applied = firstPerson && this.fx ? this.fx : null;
       if (this.applied) applyClimbView(view, this.applied);
       this.tech = firstPerson ? techniqueView() : null;
       if (this.tech) applyClimbView(view, this.tech);
+      this.moved = firstPerson ? move.fx : null;
+      if (this.moved) applyClimbView(view, this.moved);
       return view;
     },
-    fovRad() { return (((this.fx?.fov ?? 0) + techniqueView().fov) * Math.PI) / 180; },
-    pitch() { return (this.applied?.pitch ?? 0) + (this.tech?.pitch ?? 0); },
-    reset() { law.reset(); sounds?.reset(); resetTechniqueFx(); this.fx = null; this.applied = null; this.tech = null; },
+    fovRad() { return (((this.fx?.fov ?? 0) + techniqueView().fov + move.fx.fov) * Math.PI) / 180; },
+    pitch() { return (this.applied?.pitch ?? 0) + (this.tech?.pitch ?? 0) + (this.moved?.pitch ?? 0); },
+    reset() { law.reset(); sounds?.reset(); resetTechniqueFx(); move.reset(); this.fx = null; this.applied = null; this.tech = null; this.moved = null; },
   };
 }
