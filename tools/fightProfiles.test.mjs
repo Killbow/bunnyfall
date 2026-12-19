@@ -12,7 +12,8 @@ import { stanceTarget } from '../src/bestiary/stances.js';
 import { BLOW_FAMILY, BLOW_EXEMPT } from '../src/ai/blowShapes.js';
 import { DEX_ENEMY_NAME_TEXT } from '../src/mods/enemyExpansion/dexNames.js';
 import { MOBILE_TYPES } from '../src/characters/mobileTypes.js';
-import { tacticsStep, setTacticsClock, resetTactics, noteLocalPlayer, TACT } from '../src/ai/tactics.js';
+import { tacticsStep, setTacticsClock, resetTactics, noteLocalPlayer } from '../src/ai/tactics.js';
+import { contentOn } from '../src/mods/contentOff.js';
 import { resetBlows } from '../src/ai/foeBlows.js';
 import { setPref } from '../src/ui/uiPrefs.js';
 
@@ -83,7 +84,8 @@ test('in the duel harness each archetype leads on its signature, and without pro
   const on = measureProfiles({ fights: 6, seconds: 40 });
   for (const [k, v] of Object.entries(on.verdict)) assert.ok(v.held, `${k} ${JSON.stringify(v)}`);
   const off = measureProfiles({ fights: 6, seconds: 40, profiles: false });
-  for (const [k, v] of Object.entries(off.verdict)) assert.equal(v.held, false, `${k} ${JSON.stringify(v)}`);
+  // with enemies fleeing switched off, nobody breaks with or without profiles, so morale tells them apart no more
+  for (const [k, v] of Object.entries(off.verdict)) if (k !== 'MORALE' || contentOn('enemiesFlee')) assert.equal(v.held, false, `${k} ${JSON.stringify(v)}`);
   const brute = (r) => r.rows.find((x) => x.arch === 'brute');
   assert.ok(brute(on).wind >= brute(off).wind * 1.1, `a brute winds up slower: ${brute(on).wind} against ${brute(off).wind}`);
 });
@@ -124,10 +126,11 @@ test('hurt alone, a duelist backs off and a brute does not', (t) => {
   }
 });
 
-test('a caster runs when alone and nearly dead, as the classic coward classes do', (t) => {
+test('a caster alone and nearly dead fights on: enemies fleeing is switched off (mods/contentOff.js)', (t) => {
+  assert.equal(contentOn('enemiesFlee'), false);
   const r = brain(t, MOBILE_TYPES.OrcShaman, { health: 5 });
   r.step(0);
-  assert.equal(r.ai.fled, TACT.FLEE_SECONDS);
+  assert.equal(r.ai.fled, null);
 });
 
 test('a brute whose blow lands, or misses and is punished, then stands still for its recovery', (t) => {

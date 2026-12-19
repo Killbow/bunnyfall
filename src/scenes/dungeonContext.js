@@ -306,7 +306,7 @@ import { foeDeathArm } from '../combat/core/foeDeath.js';   // L3: the death arm
 import { applyFoeDamage, FOE_DOOR_DUNGEON, BLOW_TO_OWNER } from '../combat/core/foeDoor.js';   // R2 (13 WP-20): the foe damage door's arithmetic, the dungeon mode
 import { answerPeerBlow, landBlowAnswer } from '../net/blowAnswer.js';
 import { withPlayerDamageKind } from '../combat/core/playerDoor.js';   // R5.5 (13 C11, GAP-04): falls and traps book as the world's harm
-import { revenantFleeStep, revenantFleeHealth, revenantDeed, revenantSay, revenantFleeEvent, revenantCorneredEvent, revenantEscapeEvent, revenantUnbrokenEvent, revenantFlinch, revenantSignatureEvent, revenantById, applyRevenant, grantRevenantLoot, revenantForLair, releaseRevenantStand, revenantSpawnOptions, revenantTauntEvent, revenantWakeEvent, revenantToReturn, REVENANT_TAUNT_DISTANCE, revenantStale } from '../revenants/revenant.js';   // RVN7d: a revenant in its lair, its taunt, its band, a rest's return
+import { enemiesFlee, revenantFleeStep, revenantFleeHealth, revenantDeed, revenantSay, revenantFleeEvent, revenantCorneredEvent, revenantEscapeEvent, revenantUnbrokenEvent, revenantFlinch, revenantSignatureEvent, revenantById, applyRevenant, grantRevenantLoot, revenantForLair, releaseRevenantStand, revenantSpawnOptions, revenantTauntEvent, revenantWakeEvent, revenantToReturn, REVENANT_TAUNT_DISTANCE, revenantStale } from '../revenants/revenant.js';   // RVN7d: a revenant in its lair, its taunt, its band, a rest's return
 import { beginYield, yieldStep, slipEvent, kneelPose, beginExecution, executionStep, finishExecution, beginSpare, spareDone, fateDissolve, fateModel, dropFateHeld, beginTearAway, beginLastStand, roarStep } from '../revenants/revenantFate.js';   // REVENANT-FATE: beaten, it yields - kill it or spare it (the open world's law, one home); RVN-OWNERS-CHOICE: a whole blow closes it only as its owner's
 import { setBatchDissolve } from '../render/dissolve.js';   // DISSOLVE
 import { createPortalSet } from '../travel/portalFx.js';   // COMPANION-PORTAL   // REVENANT-DUNGEON: a special foe of mine alone may run, and get away
@@ -1986,7 +1986,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   /** RVN6's scatter, underground: each follower not already running breaks and runs from it, gone when its run is spent. */
   function scatterDungeonBand(f) {
     const id = f?.entity?.revenant?.id;
-    if (!id) return 0;
+    if (!id || !enemiesFlee()) return 0;   // switched off, its band fights on
     let n = 0;
     for (const g of foes) {
       if (g === f || g.dead || g.retinueOf !== id || g.scattering || !g.ai) continue;
