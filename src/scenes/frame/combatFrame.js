@@ -1,6 +1,7 @@
 import { addItem, spendAmmoFor } from '../../items/inventory.js';
 import {
   aimedBlowInfo, isBowWeapon, playerPainVoice, playPlayerVoice, SWING_FATIGUE_COST, tallySwingSkills,
+  playMissSwing,
 } from '../../combat/hostCombat.js';
 import { audio } from '../../audio/audio.js';
 import { bowDamageArrow } from '../../combat/enemyEquipment.js';
@@ -126,7 +127,7 @@ export function createCombatFrame(shared) {
             r ||= livingStrikeRoad(cam.pos, lookFwd);
             if (r?.crime || r?.struck) surfacePlayer();
             // The no-enemy swing sound plays at the hit frame, but not when the env arm consumed the swing.
-            else if (r?.spared || !modes?.attemptExteriorDoorBash?.(cam.pos, lookFwd)) audio.playOneShot(swingSoundFor(weaponRig.playerWeapon.weapon), 1.1);
+            else if (r?.spared || !modes?.attemptExteriorDoorBash?.(cam.pos, lookFwd)) playMissSwing(audio, weaponRig);
           }).catch((e) => console.error('[civil]', e));
         } else if (weaponRig.playerWeapon.techniqueBlow) {
           if (exteriorFoes.resolvePlayerHit(weaponRig.playerWeapon, cam.pos, lookFwd, player.pos, makeInView(proj, view, multiply), guardHitSound, { swing })) surfacePlayer();

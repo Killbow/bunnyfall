@@ -305,7 +305,7 @@ export class PlayerWeapon {
     this._tracking = false;
     this._gestureClear();
     if (!(rise || (held && swingMode === 2))) return null;
-    return { strike: this._rollClickStrike(rolls), event: rise };
+    return { strike: this._rollClickStrike(rolls), event: rise, chosen: false };
   }
 
   _dragPress(dx, dy, held, dt, longestDim, attackThreshold) {
@@ -318,7 +318,7 @@ export class PlayerWeapon {
     const angle = Math.atan2(-sum[1], sum[0]) * 180 / Math.PI;
     const strike = DIRECTION_TO_STRIKE[gestureDirection(angle)];
     this._gestureClear();
-    return strike ? { strike, event: true } : null;
+    return strike ? { strike, event: true, chosen: true } : null;
   }
 
   // FEEL-03: a press the busy machine refuses waits up to MELEE_PRESS_BUFFER_S for the first free frame. One deep: more
@@ -329,9 +329,10 @@ export class PlayerWeapon {
     if (this._meleeBuffer && now - this._meleeBuffer.at > MELEE_PRESS_BUFFER_S) this._meleeBuffer = null;
     const strike = fresh?.strike ?? this._meleeBuffer?.strike;
     if (!strike) return null;
+    const chosen = fresh?.strike ? fresh.chosen !== false : this._meleeBuffer?.chosen !== false;
     const took = startMelee(strike);
-    if (took) { this._meleeBuffer = null; return took === true ? strike : null; }
-    if (fresh?.event) this._meleeBuffer = { strike: fresh.strike, at: now };
+    if (took) { this._meleeBuffer = null; if (took === true) this.swingChosen = chosen; return took === true ? strike : null; }
+    if (fresh?.event) this._meleeBuffer = { strike: fresh.strike, at: now, chosen: fresh.chosen !== false };
     return null;
   }
 
@@ -400,7 +401,9 @@ export class PlayerWeapon {
       return 'StrikeDown';
     }
     const strike = this._rollClickStrike(rolls);
-    return this.basicSwing(strike) ? strike : null;
+    if (!this.basicSwing(strike)) return null;
+    this.swingChosen = false;
+    return strike;
   }
 
   // Read every step because syncWorn swaps the weapon whenever the player sheathes.
@@ -492,7 +495,8 @@ export class PlayerWeapon {
           if (!tb.redirect) tb.chain.target = foe.entity;
         }
       }
-      const opts = playerAttackOptions(this.strikingWeapon, tb?.ability ? ABILITY_SWING : this.machine.state, backstabOf(foe), rolls);
+      // FEEL-10: a direction drawn at random (the click modes) swings with neutral mods, as an ability does.
+      const opts = playerAttackOptions(this.strikingWeapon, tb?.ability || this.swingChosen === false ? ABILITY_SWING : this.machine.state, backstabOf(foe), rolls);
       if (off) { opts.toHitMod += offToHit; Object.assign(opts, OFF_HAND_BLOW); }
       if (techOn(foe) && Number.isFinite(tb.toHit)) opts.toHitMod += tb.toHit;
       if (tb?.ability && tb.damageMod) opts.damageMod += tb.damageMod;

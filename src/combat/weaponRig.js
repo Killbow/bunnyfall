@@ -869,6 +869,8 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       try { return onUiScreen(renderer, cv(), () => drawInner({ paralyzed })); } finally { widget.endOfFrame(); twoHands.offWidget.endOfFrame(); shield.endOfFrame(); }
     },
     widget,
+    // FEEL-12: the widget already played this swing's sound, so a miss needs none from the host.
+    swingSoundTaken: () => widgetOn() && (widget.swungRecently() || twoHands.offWidget.swungRecently()),
     twoHands,
     handArm: () => handArm({ sync: true }),
     shield,
