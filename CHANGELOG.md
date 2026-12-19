@@ -3,6 +3,10 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-19
+
+- Fixed: On the 3D world map, clicking a quest's pin (or its row under "Your quests") now offers "Set out" wherever the quest sends you, so you can start the journey from there, on foot across the land or paid travel. Before, a quest in a dungeon, or at a place your map had not marked yet, showed only its name and no way to travel.
+
 ## 2026-12-18
 
 - Fixed: Hunter's Awareness now shows you enemies. While it lasts, every hostile creature within 40 m glows with a red outline you can see through walls, and is marked on your compass. Before, it only marked enemies within 14 m, with a compass mark too small to notice, so it seemed to do nothing. The Detect Enemy spell still reaches 14 m, but its compass marks are now larger and easier to see.
