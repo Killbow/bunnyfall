@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-20
 
+- Fixed: The map is sharp again on screens larger than 1080p. Its names had gone blurry, and clicking a place, or a name on the town map to walk to or track it, picked the wrong spot or nothing. The map keeps its own size setting; the Interface size setting no longer stretches it.
+- Fixed: Holding the attack button swings again and again in the default "Click or Hold" swing style, as before. Heavy swings (hold, then release) now belong to the "Click" swing style.
 - Changed: The account vault, the Notice Board (players' notes, writs, your company's board, recruiting), the market, player stalls and the seats page all show "loading", "nothing here" and "didn't load" the same way. When something fails to load and trying again could help, there is a Try again button.
 - Changed: Staff messages and the Master Skills question (and the other questions in the Growth pages) use the same question box as the rest of the game, with the question as its title and the key letters on the buttons. A staff message still does not dim the game or close from a stray key press; only OK closes it.
 - Changed: In the Classic and Enhanced Plus looks, a talking person's name plate under their picture takes that look's own colours.
