@@ -18,7 +18,7 @@ body:has(> .wm-host) #bf-tutorial-ask { display: none; }
 /* the filter chips: they filter the list and the pins together */
 .wm-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .wm-fc { display: inline-flex; align-items: center; gap: 7px; background: none; border: 1px solid var(--ui-line-soft); border-radius: var(--ui-radius);
-  padding: 5px 11px; cursor: pointer; font-size: 14px; color: var(--ui-text-dim); }
+  padding: 5px 11px; cursor: pointer; font-size: var(--ui-fs-sm, 14px); color: var(--ui-text-dim); }
 .wm-fc:hover { color: var(--ui-text); border-color: var(--ui-line); }
 .wm-fc b { font-weight: 600; color: var(--ui-text); font-variant-numeric: tabular-nums; }
 .wm-fc i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
@@ -40,7 +40,7 @@ body:has(> .wm-host) #bf-tutorial-ask { display: none; }
 .wm-sugg .wm-sn { font-size: 15px; line-height: 1.2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wm-sugg .wm-sn mark { background: none; color: var(--ui-accent); font-weight: 700; }
 .wm-sugg .wm-sm { font-size: 12.5px; color: var(--ui-text-dim); white-space: nowrap; }
-.wm-sugg .wm-snone { padding: 8px; color: var(--ui-text-dim); font-size: 14px; }
+.wm-sugg .wm-snone { padding: 8px; color: var(--ui-text-dim); font-size: var(--ui-fs-sm, 14px); }
 .wm-act { background: var(--slate, var(--ui-rail)); border: 1px solid var(--iron, var(--ui-line)); padding: 7px 12px; border-radius: 3px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .wm-act svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .wm-act.wm-primary { background: var(--brass, var(--ui-accent)); color: var(--ink, #0e1013); border-color: var(--brass, var(--ui-accent)); font-weight: 600; }
@@ -49,8 +49,8 @@ body:has(> .wm-host) #bf-tutorial-ask { display: none; }
 .wm-layb[aria-expanded="true"] { border-color: var(--ui-accent); background: var(--ui-surface-selected); }
 .wm-h { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim, var(--ui-text-dim)); margin: 0 0 6px; font-weight: 500; }
 .wm-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.wm-preset { background: var(--slate, var(--ui-rail)); border: 1px solid var(--iron, var(--ui-line)); padding: 7px 8px; border-radius: 3px; text-align: left; cursor: pointer; font-size: 14px; line-height: 1.15; }
-.wm-preset small { display: block; color: var(--dim, var(--ui-text-dim)); font-size: 12px; margin-top: 2px; }
+.wm-preset { background: var(--slate, var(--ui-rail)); border: 1px solid var(--iron, var(--ui-line)); padding: 7px 8px; border-radius: 3px; text-align: left; cursor: pointer; font-size: var(--ui-fs-sm, 14px); line-height: 1.15; }
+.wm-preset small { display: block; color: var(--dim, var(--ui-text-dim)); font-size: var(--ui-fs-xs, 12px); margin-top: 2px; }
 .wm-preset[aria-pressed="true"] { border-color: var(--ui-accent); background: var(--ui-surface-selected); }
 .wm-group { display: flex; flex-direction: column; gap: 1px; padding-bottom: 4px; }
 .wm-groups { display: flex; flex-direction: column; gap: 2px; }
@@ -59,7 +59,7 @@ body:has(> .wm-host) #bf-tutorial-ask { display: none; }
 .wm-gh:hover { color: var(--ui-text); }
 .wm-gh svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--ui-dur-fast); }
 .wm-gh[aria-expanded="true"] svg { transform: rotate(90deg); }
-.wm-gh .wm-gn { margin-left: auto; letter-spacing: 0; text-transform: none; font-size: 12px; color: var(--ui-text-mute); font-variant-numeric: tabular-nums; }
+.wm-gh .wm-gn { margin-left: auto; letter-spacing: 0; text-transform: none; font-size: var(--ui-fs-xs, 12px); color: var(--ui-text-mute); font-variant-numeric: tabular-nums; }
 .wm-lt { display: grid; grid-template-columns: 22px 1fr auto 26px; align-items: center; gap: 8px; background: none; border: 0; padding: 5px 4px; cursor: pointer; text-align: left; border-radius: 3px; }
 .wm-lt:hover { background: var(--slate, var(--ui-rail)); }
 .wm-lt svg { width: 18px; height: 18px; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -79,7 +79,7 @@ body:has(> .wm-host) #bf-tutorial-ask { display: none; }
 .wm-lbl { pointer-events: auto; background: none; border: 0; padding: 0 2px; cursor: pointer; white-space: nowrap; line-height: 1;
   font-family: var(--display, 'Cormorant', Georgia, serif); font-weight: 700; color: #fff6df;
   text-shadow: -1.5px -1.5px 0 #23170c, 1.5px -1.5px 0 #23170c, -1.5px 1.5px 0 #23170c, 1.5px 1.5px 0 #23170c, 0 1.5px 0 #23170c, 0 -1.5px 0 #23170c, 1.5px 0 0 #23170c, -1.5px 0 0 #23170c, 0 2px 4px rgba(0,0,0,.5); }
-.wm-lbl.wm-city { font-size: 18px; color: #ffe9a8; } .wm-lbl.wm-town { font-size: 15px; } .wm-lbl.wm-village { font-size: 14px; font-style: italic; font-weight: 600; }
+.wm-lbl.wm-city { font-size: 18px; color: #ffe9a8; } .wm-lbl.wm-town { font-size: 15px; } .wm-lbl.wm-village { font-size: var(--ui-fs-sm, 14px); font-style: italic; font-weight: 600; }
 .wm-lbl.wm-dungeon, .wm-lbl.wm-site { font-size: 13.5px; color: #d9d6e8; font-weight: 600; }
 .wm-site svg { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .wm-lbl:hover, .wm-lbl.wm-sel { color: #ffb38a; }
@@ -112,13 +112,13 @@ body:has(> .wm-host) #bf-tutorial-ask { display: none; }
 .wm-lbl.wm-dungeon::before { width: 6px; height: 6px; left: -13px; margin-top: -4.5px; background: #b7b3c9; transform: rotate(45deg); border-width: 1.5px; }
 .wm-ctrl { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: calc(100% - 100px); }
 .wm-seg { display: flex; background: var(--ui-rail); border: 1px solid var(--ui-line); border-radius: var(--ui-radius); overflow: hidden; margin-left: 6px; }
-.wm-seg button { background: none; border: 0; padding: 7px 12px; cursor: pointer; font-size: 14px; }
+.wm-seg button { background: none; border: 0; padding: 7px 12px; cursor: pointer; font-size: var(--ui-fs-sm, 14px); }
 .wm-seg button[aria-pressed="true"] { background: var(--ui-accent); color: var(--ui-rail); font-weight: 600; }
 .wm-ib { background: var(--ui-rail); border: 1px solid var(--ui-line); border-radius: var(--ui-radius); width: 34px; height: 34px; display: grid; place-items: center; cursor: pointer; padding: 0; }
 .wm-ib svg { width: 16px; height: 16px; fill: none; stroke: var(--ui-text); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .wm-compass { position: absolute; right: 14px; bottom: 14px; width: 56px; height: 56px; cursor: pointer; }
 .wm-note { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); font-size: 13px; color: var(--ui-text-dim); background: var(--ui-rail); border: 1px solid var(--ui-line-soft); padding: 5px 12px; white-space: nowrap; pointer-events: none; }
-.wm-tip { position: absolute; pointer-events: none; background: #fff3d6; color: #2e2012; border: 2.5px solid #23170c; border-radius: 8px; padding: 8px 11px; font-size: 14px; max-width: 260px; z-index: 5; }
+.wm-tip { position: absolute; pointer-events: none; background: #fff3d6; color: #2e2012; border: 2.5px solid #23170c; border-radius: 8px; padding: 8px 11px; font-size: var(--ui-fs-sm, 14px); max-width: 260px; z-index: 5; }
 .wm-tip b { font: 700 18px var(--display, serif); display: block; margin-bottom: 2px; }
 .wm-tip .wm-l { color: #5a4528; }
 .wm-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #23170c; font: 500 22px var(--display, serif); text-align: center; padding: 24px; }
@@ -128,20 +128,20 @@ body:has(> .wm-host) #bf-tutorial-ask { display: none; }
 .wm-card { position: absolute; right: 12px; top: 12px; width: 340px; max-height: calc(100% - 90px); overflow: auto; background: var(--ui-surface); border: 1px solid var(--ui-line);
   box-shadow: var(--ui-shadow); padding: 14px 16px 16px; }
 .wm-card h2 { font: 400 26px/1.05 var(--display, serif); margin: 0; }
-.wm-evwhen { margin: 6px 0 0; color: var(--ui-text-dim); font-size: 14px; }
+.wm-evwhen { margin: 6px 0 0; color: var(--ui-text-dim); font-size: var(--ui-fs-sm, 14px); }
 .wm-evwhen.wm-hotw { color: var(--ui-danger); }
 .wm-evlines { margin-top: 10px; padding: 6px 10px; background: var(--ui-surface-sunk); border-left: 3px solid var(--ui-accent); }
-.wm-evlines p { margin: 3px 0; font-size: 14px; }
-.wm-sub { color: var(--dim, var(--ui-text-dim)); font-size: 14px; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.wm-evlines p { margin: 3px 0; font-size: var(--ui-fs-sm, 14px); }
+.wm-sub { color: var(--dim, var(--ui-text-dim)); font-size: var(--ui-fs-sm, 14px); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .wm-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; padding: 1px 7px; border-radius: 10px; border: 1px solid; background: none; }
 .wm-tag svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .wm-ways { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 12px 0 8px; }
 .wm-way { background: var(--slate); border: 1px solid var(--iron); border-radius: var(--ui-radius); padding: 7px 8px; min-width: 0; }
 .wm-way .wm-k { font-size: 11px; white-space: nowrap; color: var(--dim, var(--ui-text-dim)); text-transform: uppercase; letter-spacing: .1em; }
 .wm-way .wm-v { font: 600 18px/1.15 var(--display, serif); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
-.wm-opt { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--dim, var(--ui-text-dim)); margin: 6px 0 2px; cursor: pointer; }
+.wm-opt { display: flex; align-items: center; gap: 8px; font-size: var(--ui-fs-sm, 14px); color: var(--dim, var(--ui-text-dim)); margin: 6px 0 2px; cursor: pointer; }
 .wm-legs { list-style: none; margin: 12px 0 0; padding: 0; }
-.wm-legs li { position: relative; padding: 0 0 10px 22px; font-size: 14px; }
+.wm-legs li { position: relative; padding: 0 0 10px 22px; font-size: var(--ui-fs-sm, 14px); }
 .wm-legs li::before { content: ""; position: absolute; left: 6px; top: 6px; bottom: -6px; width: 2px; background: var(--iron, var(--ui-line)); }
 .wm-legs li:last-child::before { display: none; }
 .wm-legs li::after { content: ""; position: absolute; left: 2px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink, #0e1013); border: 2px solid var(--dim, #9a9486); }
@@ -152,7 +152,7 @@ body:has(> .wm-host) #bf-tutorial-ask { display: none; }
 .wm-legs .wm-w svg, .wm-row svg { width: 14px; height: 14px; flex: none; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .wm-meta { color: var(--dim, var(--ui-text-dim)); font-size: 13px; }
 .wm-box { background: var(--slate, var(--ui-rail)); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; padding: 10px 12px; margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
-.wm-row { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.wm-row { display: flex; gap: 8px; align-items: flex-start; font-size: var(--ui-fs-sm, 14px); }
 .wm-acts { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .wm-feed { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .wm-fi { width: 100%; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: none; border: 0; text-align: left; padding: 7px 6px; border-radius: var(--ui-radius); cursor: pointer; }
@@ -164,7 +164,7 @@ body:has(> .wm-host) #bf-tutorial-ask { display: none; }
 .wm-fi .wm-t small { display: block; color: var(--dim, var(--ui-text-dim)); font-size: 13px; }
 .wm-fi .wm-when { font-size: 13px; color: var(--ui-text-dim); text-align: right; max-width: 110px; }
 .wm-fi .wm-when.wm-hotw { color: var(--ui-danger); }
-.wm-empty { color: var(--ui-text-dim); font-size: 14px; padding: 14px 6px; }
+.wm-empty { color: var(--ui-text-dim); font-size: var(--ui-fs-sm, 14px); padding: 14px 6px; }
 @media (max-width: 980px) {
   .wm { display: flex; flex-direction: column; overflow: auto; }
   .wm-stage { height: 62vh; min-height: 340px; flex: none; order: 2; }

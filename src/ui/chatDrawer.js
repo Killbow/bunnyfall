@@ -64,7 +64,7 @@ export const CHAT_DRAWER_CSS = `
 .dfchat :is(.dfchat-dsocial, .dfchat-letters) :is(.dfsocial-empty, .dfsocial-lettertext, .dfsocial-field) { font-size: calc(13px * ${S}); }
 .dfchat :is(.dfchat-dsocial, .dfchat-letters) .dfsocial-subject { font-size: calc(15px * ${S}); }
 .dfchat :is(.dfchat-dsocial, .dfchat-letters) .dfsocial-glyph { width: calc(12px * ${S}); height: calc(12px * ${S}); }
-.dfchat :is(.dfchat-dsocial, .dfchat-letters) :is(.dfsocial-btn, .dfsocial-why) { font-size: 12px; }
+.dfchat :is(.dfchat-dsocial, .dfchat-letters) :is(.dfsocial-btn, .dfsocial-why) { font-size: var(--ui-fs-xs, 12px); }
 .dfchat :is(.dfchat-dsocial, .dfchat-letters) .dfsocial-why { font-size: 11px; }
 .dfchat.touch :is(.dfchat-dtab) { min-height: 44px; padding: 10px 12px; }
 .dfchat.touch :is(.dfchat-dsocial, .dfchat-letters) .dfsocial-btn { min-height: 44px; padding: 8px 12px; font-size: 13px; }

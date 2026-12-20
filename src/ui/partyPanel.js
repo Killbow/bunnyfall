@@ -85,7 +85,7 @@ ${PIXELIFY_FIVE_FACE}
 .dfparty-card.mate .dfparty-facemark { opacity: 1; color: var(--bone, var(--ui-text)); }
 .dfparty-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
 .dfparty-head { display: flex; align-items: baseline; gap: 4px; min-width: 0; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
-.dfparty-name { min-width: 0; flex: 0 1 auto; font-weight: 600; font-size: 12px; line-height: 1.2;
+.dfparty-name { min-width: 0; flex: 0 1 auto; font-weight: 600; font-size: var(--ui-fs-xs, 12px); line-height: 1.2;
   color: ${PARTY_GREEN_CSS}; letter-spacing: 0;   /* AUDIT FONT3 L7: a long name loses no more of itself to the tracking */ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dfparty-lead { flex: none; font-size: 11px; line-height: 1; color: var(--brass, var(--ui-accent)); }
 .dfparty-lead.off { display: none; }

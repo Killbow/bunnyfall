@@ -165,31 +165,31 @@ ${PIXELIFY_FIVE_FACE}
 .dfprofile-card:focus { outline: none; }
 .dfprofile-head { text-align: center; padding-bottom: 8px; border-bottom: 1px solid var(--iron, var(--ui-line)); }
 .dfprofile-icon { display: block; margin: 0 auto 6px; width: 56px; height: 56px; }   /* WITCH1 */
-.dfprofile-title { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; line-height: 1.4;
+.dfprofile-title { font-size: var(--ui-fs-xs, 12px); letter-spacing: .08em; text-transform: uppercase; line-height: 1.4;
   width: fit-content; max-width: 100%; margin-inline: auto; }   /* SHADOW-FANG (AUDIT A1): the word's own width - a gradient title's stops span the word, not the card */
 /* PROFILE-UI: where the Renown, the name and the tag will not stand on one line, the line breaks BETWEEN them - the tag
    under the name, never the name in two */
-.dfprofile-name { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 6px; font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; }
+.dfprofile-name { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 6px; font-size: var(--ui-fs-lg, 19px); line-height: 1.3; overflow-wrap: anywhere; }
 .dfprofile-glyph { width: 16px; height: 16px; flex: none; }
 /* PROFILE-UI: the glyphs' own row under the name - centred, wrapping, never beside the name to squeeze it */
 .dfprofile-glyphs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; margin: 6px auto 0; max-width: 100%; }
 /* PROFILE-UI: the record's plaques - one row that wraps, each its own words */
 .dfprofile-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
-.dfprofile-fact { font-size: 12px; line-height: 1.35; padding: 3px 8px; color: var(--bone, var(--ui-text));
+.dfprofile-fact { font-size: var(--ui-fs-xs, 12px); line-height: 1.35; padding: 3px 8px; color: var(--bone, var(--ui-text));
   background: rgba(255, 255, 255, .03); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; }
 .dfprofile-renown { flex: none; font-size: 13px; line-height: 1.3; padding: 1px 5px; border-radius: 2px; min-width: 1.4em;
   text-align: center; font-variant-numeric: lining-nums tabular-nums; color: #f2c46b;
   background: rgba(242, 196, 107, .1); border: 1px solid rgba(242, 196, 107, .8); }
 .dfprofile-renown:empty { display: none; }
 /* LEGACY7: the house under the name - the name layer's own parchment */
-.dfprofile-house { font-size: 12px; letter-spacing: .03em; color: #d8c79a; font-style: italic; margin-top: 2px; }
+.dfprofile-house { font-size: var(--ui-fs-xs, 12px); letter-spacing: .03em; color: #d8c79a; font-style: italic; margin-top: 2px; }
 /* GUILD1c: the guild's tag right of the name, before the glyphs - the name layer's own steel */
 .dfprofile-guild { flex: none; font-size: 13px; letter-spacing: .04em; color: #a9c4dd; }
 .dfprofile-line { font-size: 13px; color: var(--dim, var(--ui-text-dim)); line-height: 1.4; }
 .dfprofile-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 14px; }
 .dfprofile-h { font-size: 11px; color: var(--dim, var(--ui-text-dim)); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
 .dfprofile-attrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; }
-.dfprofile-stat, .dfprofile-vital { display: flex; justify-content: space-between; gap: 6px; font-size: 14px; line-height: 1.5; }
+.dfprofile-stat, .dfprofile-vital { display: flex; justify-content: space-between; gap: 6px; font-size: var(--ui-fs-sm, 14px); line-height: 1.5; }
 .dfprofile-k { color: var(--dim, var(--ui-text-dim)); }
 .dfprofile-v { color: var(--bone, var(--ui-text)); }
 .dfprofile-vitals { margin-top: 8px; }
@@ -201,29 +201,29 @@ ${PIXELIFY_FIVE_FACE}
 .dfprofile-slot { flex: none; width: 6.5em; color: var(--dim, var(--ui-text-dim)); }
 .dfprofile-item { min-width: 0; overflow-wrap: anywhere; }
 .dfprofile-none { font-size: 13px; color: var(--dim, var(--ui-text-dim)); }
-.dfprofile-note { font-size: 12px; font-style: italic; color: #c8c2b4; text-align: center; }
+.dfprofile-note { font-size: var(--ui-fs-xs, 12px); font-style: italic; color: #c8c2b4; text-align: center; }
 .dfprofile-close { align-self: center; min-width: 120px; min-height: 44px; background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text));
-  border: 0; border-radius: 3px; font: inherit; font-size: 14px; padding: 6px 12px; cursor: pointer; text-align: center; }
+  border: 0; border-radius: 3px; font: inherit; font-size: var(--ui-fs-sm, 14px); padding: 6px 12px; cursor: pointer; text-align: center; }
 .dfprofile-close:hover { background: var(--brass, var(--ui-accent)); color: var(--ink, #0e1013); }
 .dfprofile-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .dfprofile-duel { min-width: 120px; min-height: 44px; background: #3a2226; color: var(--bone, var(--ui-text)); border: 1px solid #7a3b3b;
-  border-radius: 3px; font: inherit; font-size: 14px; padding: 6px 12px; cursor: pointer; text-align: center; }
+  border-radius: 3px; font: inherit; font-size: var(--ui-fs-sm, 14px); padding: 6px 12px; cursor: pointer; text-align: center; }
 .dfprofile-duel:hover:not([disabled]) { background: #b8483f; color: var(--ink, #0e1013); }
 .dfprofile-duel[disabled] { opacity: .55; cursor: default; }
 .dfprofile-wed { min-width: 120px; min-height: 44px; background: #2e2a1e; color: var(--bone, var(--ui-text)); border: 1px solid #8a7440;
-  border-radius: 3px; font: inherit; font-size: 14px; padding: 6px 12px; cursor: pointer; text-align: center; }
+  border-radius: 3px; font: inherit; font-size: var(--ui-fs-sm, 14px); padding: 6px 12px; cursor: pointer; text-align: center; }
 .dfprofile-wed:hover:not([disabled]) { background: var(--brass, var(--ui-accent)); color: var(--ink, #0e1013); }
 .dfprofile-wed[disabled] { opacity: .55; cursor: default; }
-.dfprofile-why { font-size: 12px; color: var(--dim, var(--ui-text-dim)); text-align: center; }
+.dfprofile-why { font-size: var(--ui-fs-xs, 12px); color: var(--dim, var(--ui-text-dim)); text-align: center; }
 .dfprofile-portrait { display: block; margin: 0 auto 6px; max-height: 160px; max-width: 120px; image-rendering: pixelated; }
 .dfprofile-tabs { display: flex; justify-content: center; gap: 4px; }
-.dfprofile-tab { background: none; border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 12px;
+.dfprofile-tab { background: none; border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: var(--ui-fs-xs, 12px);
   letter-spacing: .08em; text-transform: uppercase; padding: 5px 14px; cursor: pointer; min-height: 32px; }
 .dfprofile-tab:hover { color: var(--bone, var(--ui-text)); }
 .dfprofile-tab.on { color: var(--bone, var(--ui-text)); background: color-mix(in srgb, var(--ui-accent) 18%, transparent); border-color: var(--brass, var(--ui-accent)); }
 /* a phone's width: the sheet above what they wear, not beside it - and the name a size down, so the widest a name can
    be (NAME_MAX of the face's widest letter) stands on one line with its glyphs; breaking inside it is the last resort */
-@container (max-width: 400px) { .dfprofile-body { grid-template-columns: minmax(0, 1fr); } .dfprofile-name { font-size: 16px; } }
+@container (max-width: 400px) { .dfprofile-body { grid-template-columns: minmax(0, 1fr); } .dfprofile-name { font-size: var(--ui-fs-md, 16px); } }
 `;
 
 export function injectProfileStyle(doc = document) {

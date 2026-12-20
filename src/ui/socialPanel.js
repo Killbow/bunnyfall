@@ -253,15 +253,15 @@ ${PIXELIFY_FIVE_FACE}
 .dfsocial-head { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--iron, var(--ui-line)); }
 .dfsocial-title { flex: 1; min-width: 0; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
 .dfsocial-close { flex: none; background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); border: 0; border-radius: 3px; font: inherit; font-size: 13px; padding: 2px 8px; cursor: pointer; }
-.dfsocial-err { flex: none; padding: 4px 8px; font-size: 12px; color: #e0704a; overflow-wrap: anywhere; }
+.dfsocial-err { flex: none; padding: 4px 8px; font-size: var(--ui-fs-xs, 12px); color: #e0704a; overflow-wrap: anywhere; }
 .dfsocial-err:empty { display: none; }
-.dfsocial-note { flex: none; padding: 4px 8px; font-size: 12px; color: #e0b070; }
+.dfsocial-note { flex: none; padding: 4px 8px; font-size: var(--ui-fs-xs, 12px); color: #e0b070; }
 .dfsocial-note:empty { display: none; }
 /* GUILD3c: what each rank may do, folded under its line; what still holds a company that would go, one line a thing */
-.dfsocial-ranks { flex: none; padding: 4px 0; font-size: 12px; color: var(--bone, var(--ui-text)); }
+.dfsocial-ranks { flex: none; padding: 4px 0; font-size: var(--ui-fs-xs, 12px); color: var(--bone, var(--ui-text)); }
 .dfsocial-ranks > summary { cursor: pointer; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, var(--ui-text-dim)); }
 .dfsocial-ranks p { margin: 4px 0; overflow-wrap: anywhere; }
-.dfsocial-keeps { flex: none; margin: 2px 0 4px; padding-left: 18px; font-size: 12px; color: #e0b070; }
+.dfsocial-keeps { flex: none; margin: 2px 0 4px; padding-left: 18px; font-size: var(--ui-fs-xs, 12px); color: #e0b070; }
 .dfsocial-banner { flex: none; display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; }
 .dfsocial-banner img { flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
 .dfsocial-tabs { flex: none; display: flex; gap: 2px; padding: 4px 4px 0; border-bottom: 1px solid var(--iron, var(--ui-line)); }
@@ -276,11 +276,11 @@ ${PIXELIFY_FIVE_FACE}
 .dfsocial-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5a6068; }
 .dfsocial-dot.on { background: ${PARTY_GREEN_CSS}; }
 .dfsocial-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.dfsocial-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.dfsocial-name { font-size: var(--ui-fs-sm, 14px); font-weight: 600; overflow-wrap: anywhere; }
 .dfsocial-sub { font-size: 11px; color: var(--dim, var(--ui-text-dim)); overflow-wrap: anywhere; }
 .dfsocial-lead { flex: none; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--brass, var(--ui-accent)); }
 .dfsocial-left { flex: none; font-size: 11px; color: var(--dim, var(--ui-text-dim)); }
-.dfsocial-btn { flex: none; background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); border: 0; border-radius: 3px; font: inherit; font-size: 12px; padding: 4px 8px; cursor: pointer; }
+.dfsocial-btn { flex: none; background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); border: 0; border-radius: 3px; font: inherit; font-size: var(--ui-fs-xs, 12px); padding: 4px 8px; cursor: pointer; }
 .dfsocial-btn[disabled] { opacity: .45; cursor: default; }
 .dfsocial-btn.warn { background: #6b2f28; }
 /* AUDIT SOC C11: the reason a button is dead, BESIDE the label and not only on its title - a title needs a mouse to
@@ -334,7 +334,7 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
 .dfsocial-arms { flex: none; display: flex; flex-direction: column; gap: 2px; }
 .dfsocial-armspics { flex: none; display: flex; gap: 12px; align-items: flex-end; padding: 4px 0; }
 .dfsocial-armspics img { filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
-.dfsocial-tagchip { font-size: 12px; font-weight: 600; padding: 1px 6px; border: 2px solid; border-radius: 3px; }
+.dfsocial-tagchip { font-size: var(--ui-fs-xs, 12px); font-weight: 600; padding: 1px 6px; border: 2px solid; border-radius: 3px; }
 .dfsocial-swatches, .dfsocial-tiles { flex: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 4px; }
 .dfsocial-swatch { width: 20px; height: 20px; border: 1px solid rgba(0,0,0,.6); border-radius: 3px; padding: 0; cursor: pointer; }
 .dfsocial-swatch.on, .dfsocial-tile.on { outline: 2px solid var(--brass, var(--ui-accent)); outline-offset: 1px; }
@@ -373,7 +373,7 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
   --dfguild-l: calc(var(--dfchat-right, 0px) + 12px); left: var(--dfguild-l); width: min(var(--dfguild-w), calc(100vw - 14px - var(--dfguild-l))); }
 .dfsocial[data-mode="guild"] .dfsocial-tabs { display: none; }
 .dfsocial-back { display: none; flex: none; background: none; color: var(--dim, var(--ui-text-dim)); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px;
-  font: inherit; font-size: 12px; padding: 3px 10px; cursor: pointer; }
+  font: inherit; font-size: var(--ui-fs-xs, 12px); padding: 3px 10px; cursor: pointer; }
 .dfsocial-back:hover, .dfsocial-back:focus-visible { color: var(--bone, var(--ui-text)); border-color: var(--brass, var(--ui-accent)); outline: none; }
 .dfsocial[data-mode="guild"] .dfsocial-back { display: block; }
 .dfsocial.touch .dfsocial-back { min-height: 44px; padding: 4px 12px; }   /* AUDIT SOC C8's finger, as Close has it */
@@ -399,8 +399,8 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
 .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab:hover, .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab:focus-visible { background: var(--ui-surface-hover); outline: none; }
 .dfsocial[data-mode="guild"] .dfguild-nav .dfsocial-subtab.active { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); border-left-color: var(--brass, var(--ui-accent)); }
 .dfguild-navtop { display: flex; align-items: baseline; gap: 8px; }
-.dfguild-navlabel { flex: 1; font-size: 14px; letter-spacing: .05em; text-transform: uppercase; }
-.dfguild-navcount { flex: none; font-size: 12px; color: var(--dim, var(--ui-text-dim)); }
+.dfguild-navlabel { flex: 1; font-size: var(--ui-fs-sm, 14px); letter-spacing: .05em; text-transform: uppercase; }
+.dfguild-navcount { flex: none; font-size: var(--ui-fs-xs, 12px); color: var(--dim, var(--ui-text-dim)); }
 .dfguild-navsub { font-size: 11px; line-height: 1.35; color: var(--dim, var(--ui-text-dim)); }
 /* the page: its column, its cards, and a reading size for everything in them */
 .dfguild-main { flex: 1; min-width: 0; overflow-y: auto; padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
@@ -415,21 +415,21 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
   border-top: 1px solid var(--iron, var(--ui-line)); background: rgba(0, 0, 0, .3); }
 .dfsocial[data-mode="guild"] .dfguild-foot .dfguild-said { padding: 0; font-size: 13px; line-height: 1.4; color: var(--bone, var(--ui-text)); overflow-wrap: anywhere; }
 .dfsocial[data-mode="guild"] .dfguild-foot .dfguild-said.dfsocial-err { color: var(--ui-danger); }
-.dfsocial[data-mode="guild"] .dfguild-card > .dfsocial-sec { font-size: 12px; color: var(--brass, var(--ui-accent)); padding: 6px 0; margin-bottom: 4px; border-bottom: 1px solid var(--iron, var(--ui-line)); }
+.dfsocial[data-mode="guild"] .dfguild-card > .dfsocial-sec { font-size: var(--ui-fs-xs, 12px); color: var(--brass, var(--ui-accent)); padding: 6px 0; margin-bottom: 4px; border-bottom: 1px solid var(--iron, var(--ui-line)); }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-note { font-size: 13px; line-height: 1.5; color: var(--ui-text); padding: 3px 0; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-empty { font-size: 13px; line-height: 1.5; padding: 4px 0; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-err { font-size: 13px; padding: 4px 0; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-row { padding: 6px 2px; border-bottom: 1px solid var(--ui-line-soft); }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-row:last-child { border-bottom: 0; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-name { font-size: 15px; }
-.dfsocial[data-mode="guild"] .dfguild-main .dfsocial-sub { font-size: 12px; }
+.dfsocial[data-mode="guild"] .dfguild-main .dfsocial-sub { font-size: var(--ui-fs-xs, 12px); }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-btn { font-size: 13px; padding: 5px 12px; }
-.dfsocial[data-mode="guild"] .dfguild-main .dfsocial-why { font-size: 12px; }
+.dfsocial[data-mode="guild"] .dfguild-main .dfsocial-why { font-size: var(--ui-fs-xs, 12px); }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-form { max-width: 460px; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-label { font-size: 11px; margin-top: 6px; }
-.dfsocial[data-mode="guild"] .dfguild-main .dfsocial-field { font-size: 14px; padding: 6px 8px; }
+.dfsocial[data-mode="guild"] .dfguild-main .dfsocial-field { font-size: var(--ui-fs-sm, 14px); padding: 6px 8px; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-ranks { font-size: 13px; line-height: 1.5; padding: 6px 0; }
-.dfsocial[data-mode="guild"] .dfguild-main .dfsocial-ranks > summary { font-size: 12px; }
+.dfsocial[data-mode="guild"] .dfguild-main .dfsocial-ranks > summary { font-size: var(--ui-fs-xs, 12px); }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-keeps { font-size: 13px; line-height: 1.5; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-grant { padding: 0 0 8px 18px; }
 .dfsocial[data-mode="guild"] .dfguild-main .dfsocial-grant .dfsocial-field { flex: 0 1 300px; }
@@ -441,7 +441,7 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
 /* AUDIT GUILD-WINDOW W2: THE FINGER'S SIZES OUTRANK THE WINDOW'S - the reading sizes above outweighed AUDIT SOC C8's touch
    rules: every swatch of the Arms 24px under a finger, and a field's 14px made a phone zoom the page into it */
 .dfsocial.touch[data-mode="guild"] .dfguild-main .dfsocial-swatch { width: 44px; height: 44px; }
-.dfsocial.touch[data-mode="guild"] .dfguild-main .dfsocial-field { font-size: 16px; min-height: 44px; }
+.dfsocial.touch[data-mode="guild"] .dfguild-main .dfsocial-field { font-size: var(--ui-fs-md, 16px); min-height: 44px; }
 @media ${GUILD_SMALL_QUERY} {
   :root .dfsocial[data-mode="guild"][data-open], :root .dfsocial.touch[data-mode="guild"][data-open] {
     left: calc(6px + env(safe-area-inset-left, 0px)); top: calc(6px + env(safe-area-inset-top, 0px));
@@ -497,7 +497,7 @@ textarea.dfsocial-field { resize: vertical; min-height: 120px; line-height: 1.4;
 .dfsocial.touch .dfsocial-btn, .dfsocial-toast.touch .dfsocial-btn { min-height: 44px; padding: 8px 12px; font-size: 13px; }
 /* MAIL1: a letter's row is a finger's target too, and a field under 16px makes a phone zoom the page into it */
 .dfsocial.touch .dfsocial-letter { min-height: 44px; }
-.dfsocial.touch .dfsocial-field { min-height: 44px; font-size: 16px; }
+.dfsocial.touch .dfsocial-field { min-height: 44px; font-size: var(--ui-fs-md, 16px); }
 
 /* THE TOAST stands in ITS OWN STRIP, centred at the top of the screen, because an invitation that lapses in two
    minutes is worth reading first - and because it must work with the panel closed, which is where a player who has

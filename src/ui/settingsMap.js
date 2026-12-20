@@ -100,7 +100,7 @@ export const CATEGORIES = Object.freeze([
   tab("interface", "Interface", [
     sec("language", "Language", ["port:language"]),
     sec("hud", "HUD", [
-      "port:hudScale", "port:hudLock", "port:hudBars", "port:hudReset", "feat:calm-hud", "feat:vital-rates", "feat:shield-bar", "port:foeBarStyle", "port:hitText", "port:foeIcons", "feat:quick-slots", "feat:hotbar-modifiers", "feat:hotbar-rows", "GUI/Crosshair",
+      "port:windowScale", "port:hudScale", "port:hudLock", "port:hudBars", "port:hudReset", "feat:calm-hud", "feat:vital-rates", "feat:shield-bar", "port:foeBarStyle", "port:hitText", "port:foeIcons", "feat:quick-slots", "feat:hotbar-modifiers", "feat:hotbar-rows", "GUI/Crosshair",
       "GUI/InteractionModeIcon", "GUI/EnableArrowCounter", "feat:near-death-warning", "Enhancements/NearDeathWarning",
       // Retired with the canvas HUD: listed so the section's "Not available here" group says why.
       "GUI/EnableVitalsIndicators", "GUI/IconsPositioningScheme", "GUI/SwapHealthAndFatigueColors", "GUI/LargeHUD", "GUI/LargeHUDDocked",
@@ -134,7 +134,7 @@ export const CATEGORIES = Object.freeze([
     sec("volume", "Volume", [
       "Controls/SoundVolume", "Controls/MusicVolume", "port:monsterVolume", "port:companionVolume", "port:horseVolume", "port:animalVolume"]),
     sec("music", "Music", [
-      "Audio/AlternateMusic", "Audio/SoundFont", "port:midiOut"]),
+      "Audio/AlternateMusic", "Audio/SoundFont", "port:midiOut", "port:combatMusic"]),
     sec("sounds", "Sounds", [
       "feat:enhanced-sounds", "feat:mod-immersive-footsteps", "feat:combat-voices", "Enhancements/CombatVoices", "feat:rp-talk-voices", "card:nightSounds"]),
   ]),
@@ -142,7 +142,7 @@ export const CATEGORIES = Object.freeze([
     sec("look", "Mouse & looking", [
       "Controls/MouseLookSensitivity", "Controls/InvertMouseVertical", "Controls/MouseLookSmoothingFactor"]),
     sec("attack", "Attacking", [
-      "Controls/WeaponSwingMode", "Controls/WeaponSensitivity", "Controls/WeaponAttackThreshold", "Controls/BowDrawback", "Controls/Handedness"]),
+      "Controls/WeaponSwingMode", "Controls/WeaponSensitivity", "Controls/WeaponAttackThreshold", "Controls/BowDrawback", "Controls/Handedness", "port:heavySwings"]),
     sec("move", "Moving", [
       "Controls/ToggleSneak", "Controls/MovementAcceleration", "port:dodgeTap"]),
     sec("controller", "Game controller", [

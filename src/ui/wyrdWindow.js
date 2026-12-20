@@ -98,8 +98,8 @@ export const WYRD_CSS = `
 .wyrd-shell .broker-insignia-title { color: ${FIRE}; text-shadow: 1px 1px 0 var(--ui-text-edge), 0 0 8px ${FIRE}88; }
 .wyrd-shell .broker-insig .broker-frame { border-color: ${FIRE} #10240c #10240c ${FIRE};
   background: radial-gradient(ellipse at 50% 62%, ${FIRE}55, transparent 70%), rgba(6,16,4,0.85); }
-.wyrd-shell .wyrd-night { margin: 2px 0 0; font-size: 12px; color: ${VIOLET}; }
-.wyrd-shell .wyrd-today { margin: 2px 0 0; font-size: 12px; color: #f6e2b8; }
+.wyrd-shell .wyrd-night { margin: 2px 0 0; font-size: var(--ui-fs-xs, 12px); color: ${VIOLET}; }
+.wyrd-shell .wyrd-today { margin: 2px 0 0; font-size: var(--ui-fs-xs, 12px); color: #f6e2b8; }
 .wyrd-shell .aura-ring.aura-witchfire { background: conic-gradient(from 0deg, ${FIRE}, ${MOSS}, ${GLOW}, ${FIRE}, ${MOSS}, ${GLOW}, ${FIRE});
   filter: drop-shadow(0 0 4px ${FIRE}); }
 .wyrd-shell .insignia-sign.hero .aura-ring.aura-witchfire { filter: drop-shadow(0 0 12px ${FIRE}) drop-shadow(0 0 3px ${GLOW}); }

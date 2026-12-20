@@ -160,7 +160,7 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 .dfnaval-plate { position: absolute; right: 18px; bottom: var(--nc-foot, ${NAVAL_PLATE_BOTTOM}px); width: ${NAVAL_PLATE_W}px; padding: 10px 12px 9px;
   background: ${T.groundPanel}; border: 2px solid ${T.stoneLit}; transform: scale(var(--nc-plate-scale, var(--hud-scale, 1))); transform-origin: bottom right; }
 .dfnaval-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: -10px -12px 8px; padding: 6px 12px 5px;
-  font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED}; }
+  font-size: var(--ui-fs-sm, 14px); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED}; }
 .dfnaval-waters { font-size: 11px; letter-spacing: 0.06em; color: #b3a684; text-transform: none; white-space: nowrap; }
 .dfnaval-anchors { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: middle; }
 .dfnaval-anchor { width: 7px; height: 7px; background: #2a241b; box-shadow: 0 0 0 1px var(--ui-outline); }
@@ -222,14 +222,14 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 .dfnaval-brace { position: absolute; right: calc(18px + var(--nc-plate-w, ${NAVAL_PLATE_W}px) + 8px + env(safe-area-inset-right, 0px));
   bottom: calc(var(--nc-foot, ${NAVAL_PLATE_TOUCH_BOTTOM}px) + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; width: ${NAVAL_BRACE_W}px;
   height: ${NAVAL_BRACE_H}px; line-height: ${NAVAL_BRACE_H - 4}px; text-align: center; pointer-events: auto; touch-action: none;
-  user-select: none; -webkit-user-select: none; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED};
+  user-select: none; -webkit-user-select: none; font-size: var(--ui-fs-sm, 14px); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED};
   background: ${T.groundButton}; border: 2px solid; border-color: ${T.stoneLit} ${T.stoneDim} ${T.stoneDark} ${T.stoneMid}; box-shadow: 0 0 0 1px var(--ui-outline); }
 .dfnaval-brace.down { background: #2c2413; border-color: ${T.brassHi} ${T.brassLo} #5c3f1a ${T.brass}; color: ${T.gold}; }
 /* SPYGLASS: the plate's Glass under a finger, over the Brace - a tap raises the captain's glass, the next lowers it */
 .dfnaval-glassbtn { position: absolute; right: calc(18px + var(--nc-plate-w, ${NAVAL_PLATE_W}px) + 8px + env(safe-area-inset-right, 0px));
   bottom: calc(var(--nc-foot, ${NAVAL_PLATE_TOUCH_BOTTOM}px) + ${NAVAL_BRACE_H + 8}px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; width: ${NAVAL_BRACE_W}px;
   height: ${NAVAL_BRACE_H}px; line-height: ${NAVAL_BRACE_H - 4}px; text-align: center; pointer-events: auto; touch-action: none;
-  user-select: none; -webkit-user-select: none; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED};
+  user-select: none; -webkit-user-select: none; font-size: var(--ui-fs-sm, 14px); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED};
   background: ${T.groundButton}; border: 2px solid; border-color: ${T.stoneLit} ${T.stoneDim} ${T.stoneDark} ${T.stoneMid}; box-shadow: 0 0 0 1px var(--ui-outline); }
 .dfnaval-glassbtn.down { background: #2c2413; border-color: ${T.brassHi} ${T.brassLo} #5c3f1a ${T.brass}; color: ${T.gold}; }
 .dfnaval-stack { position: absolute; left: 50%; top: calc(50% + ${NAVAL_AIM_DOWN}px * var(--hud-scale, 1)); transform: translateX(-50%) scale(var(--hud-scale, 1));
@@ -265,7 +265,7 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 .dfnaval-chunk::before { left: 0; width: 55%; }
 .dfnaval-chunk::after { left: 55%; right: 0; }
 @media (prefers-reduced-motion: reduce) { .dfnaval-chunk { display: none !important; } }
-.dfnaval-card-state { min-height: 14px; margin-top: 4px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: ${T.brassHi}; text-shadow: ${OUTLINED};
+.dfnaval-card-state { min-height: 14px; margin-top: 4px; font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.1em; text-transform: uppercase; color: ${T.brassHi}; text-shadow: ${OUTLINED};
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* AUDIT BAY A10: one line, cut at the card's edge - the aside card's state ("friendly - patrolling off Copperhold
    Orchard") wrapped to a second and the card stood taller under the player's plate */
@@ -277,7 +277,7 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
   transform: scale(var(--hud-scale, 1)); transform-origin: 100% 100%; box-sizing: border-box; width: 300px; max-width: var(--nc-card-max, 300px); padding: 4px 10px 5px; }
 .dfnaval-hud.touch.aside .dfnaval-card { right: calc(var(--nc-card-right, ${18 + NAVAL_PLATE_W + PLATE_GAP}px) + env(safe-area-inset-right, 0px));
   bottom: calc(var(--nc-foot, ${NAVAL_PLATE_TOUCH_BOTTOM}px) + env(safe-area-inset-bottom, 0px)); }
-.dfnaval-hud.aside .dfnaval-card-name { font-size: 12px; letter-spacing: 0.1em; }
+.dfnaval-hud.aside .dfnaval-card-name { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.1em; }
 .dfnaval-hud.aside .dfnaval-card-sub { display: none; }
 .dfnaval-hud.aside .dfnaval-card .dfnaval-track { height: 7px; margin-bottom: 3px; }
 .dfnaval-hud.aside .dfnaval-card .dfnaval-track.sail, .dfnaval-hud.aside .dfnaval-card .dfnaval-track.crew { height: 4px; }
@@ -298,7 +298,7 @@ body:has(.hud-foe.on.blade) .dfnaval-hud { --nc-top: ${NAVAL_CARD_TOP_BLADE}; }
 .dfnaval-warn .dfnaval-warn-key { color: ${T.brassHi}; }
 .dfnaval-hud.short .dfnaval-warn { top: calc(50% - ${NAVAL_WARN_UP_SHORT}px * var(--hud-scale, 1)); }
 @keyframes dfnaval-warn { 50% { color: #ff9c8a; border-color: #ff8a76 #7a1a12 #52110c #e0584a; } }
-.dfnaval-tally { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED}; text-wrap: balance; }
+.dfnaval-tally { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ui-text); text-shadow: ${OUTLINED}; text-wrap: balance; }
 .dfnaval-tally .dfnaval-tally-hits { color: ${T.brassHi}; }
 .dfnaval-hud.short .dfnaval-tally-rest { display: none; }
 .dfnaval-tags { position: fixed; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; ${PIXEL_FONT_CSS} }   /* AUDIT CAPTAIN'S SEA S17: under the glass (4), with the world's other labels */

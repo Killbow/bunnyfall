@@ -310,8 +310,8 @@ export const EG_SPIRE_CSS = `
 .eg-dec:empty, .eg-obj:empty, .eg-stage:empty, .eg-marks:empty, .eg-first:empty, .eg-prog:empty { display: none; }
 .eg-card-lays:empty { display: none; }
 .eg-obj { font-size: 15px; }
-.eg-prog { display: block; font-size: 12px; opacity: 0.85; }
-.eg-riddles { font-size: 12px; line-height: 1.3; white-space: pre-line; color: #e8c473; }
+.eg-prog { display: block; font-size: var(--ui-fs-xs, 12px); opacity: 0.85; }
+.eg-riddles { font-size: var(--ui-fs-xs, 12px); line-height: 1.3; white-space: pre-line; color: #e8c473; }
 .eg-riddles:empty { display: none; }
 .eg-marks { color: var(--eg-danger); display: flex; gap: 5px; align-items: center; }
 .eg-sig { display: inline-flex; align-items: center; gap: 2px; }
@@ -326,7 +326,7 @@ export const EG_SPIRE_CSS = `
 .eg-sigrow .eg-sig svg { width: 22px; height: 22px; }
 .eg-sigrow .eg-sig-given { color: #6f9dff; }
 .eg-sigrow .eg-sig-stone { color: #e8c473; }
-.eg-sigrow .eg-sig-stone b { font-size: 14px; }
+.eg-sigrow .eg-sig-stone b { font-size: var(--ui-fs-sm, 14px); }
 .eg-first { color: #b9d0ff; font-style: italic; }
 .eg-fold { pointer-events: auto; font: inherit; color: inherit; padding: 2px 8px; cursor: pointer; }
 .eg-spire.classic .eg-fold { background: rgba(12,14,18,0.78); border: 1px solid var(--ui-edge-lo); }
@@ -343,7 +343,7 @@ export const EG_SPIRE_CSS = `
 .eg-lord-track.ward::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(135deg, rgba(196,100,58,0.8) 0 2px, transparent 2px 7px); }
 .eg-lord-two { display: none; margin-top: 6px; }
 .eg-lord.two .eg-lord-two { display: block; }
-.eg-door { position: absolute; transform: translate(-50%, -50%); display: none; text-align: center; font-size: 12px; color: #e8c473; }
+.eg-door { position: absolute; transform: translate(-50%, -50%); display: none; text-align: center; font-size: var(--ui-fs-xs, 12px); color: #e8c473; }
 .eg-door.on { display: block; }
 .eg-door-arrow { display: block; font-size: 22px; line-height: 22px; }
 .eg-touch { position: absolute; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 10px; }

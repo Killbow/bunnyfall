@@ -121,7 +121,7 @@ export const PICKUP_FEED_CSS = `${PIXELIFY_FIVE_FACE}
 .pickfeed:empty { display: none; }
 .pickfeed-card.pf-over { display: none; }
 .pickfeed-card { display: flex; align-items: center; gap: 6px; box-sizing: border-box; max-width: min(440px, calc(88vw / var(--hud-scale, 1)));
-  padding: 2px 10px 2px 2px; font-size: 14px; line-height: 20px; white-space: nowrap; color: #d8cfae;
+  padding: 2px 10px 2px 2px; font-size: var(--ui-fs-sm, 14px); line-height: 20px; white-space: nowrap; color: #d8cfae;
   background-color: rgba(10,12,17,0.9); border: 2px solid;
   border-color: ${T.stoneLit} ${T.stoneDim} ${T.stoneDark} ${T.stoneMid};
   box-shadow: 0 0 0 1px ${T.outline}, inset 2px 0 0 var(--pf-edge, transparent), 2px 2px 0 1px rgba(0,0,0,0.25);
@@ -135,7 +135,7 @@ export const PICKUP_FEED_CSS = `${PIXELIFY_FIVE_FACE}
 .pickfeed-icon img { display: block; max-width: ${PICKUP_ICON_BOX}px; max-height: ${PICKUP_ICON_BOX}px; image-rendering: pixelated; }
 .pickfeed-plus { color: ${T.brassHi}; margin-right: -2px; }
 .pickfeed-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pickfeed-count { color: ${T.brass}; font-size: 12px; margin-left: auto; padding-left: 6px; }
+.pickfeed-count { color: ${T.brass}; font-size: var(--ui-fs-xs, 12px); margin-left: auto; padding-left: 6px; }
 .pickfeed-count:empty { display: none; }
 /* the tier: the name in its colour, the icon framed in it (lit top-left, shaded bottom-right) with its glow sunk inside,
    and its edge down the card's left side - never by colour alone: the name is the item's own word */

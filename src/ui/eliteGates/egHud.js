@@ -29,8 +29,8 @@ export const EG_HUD_CSS = `
 .eg-hud { position: fixed; right: 16px; top: 24%; width: min(320px, 72vw); box-sizing: border-box; pointer-events: none; z-index: 30;
   padding: 9px 12px 10px; border-width: 2px; border-style: solid; ${PIXEL_FONT_CSS} font-size: calc(14px * var(--hud-scale, 1)); line-height: 1.35;
   color: var(--ui-text); text-shadow: 2px 2px 0 rgba(0,0,0,0.85); --egk-dim: #b9ab93; }
-.eg-hud-kicker { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: ${FRAME_TONES.brassHi}; }
-.eg-hud-title { font-size: 16px; line-height: 1.25; margin-top: 3px; color: #fff2cc; }
+.eg-hud-kicker { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.14em; text-transform: uppercase; color: ${FRAME_TONES.brassHi}; }
+.eg-hud-title { font-size: var(--ui-fs-md, 16px); line-height: 1.25; margin-top: 3px; color: #fff2cc; }
 .eg-hud-count { font-size: 20px; font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0.06em; margin-top: 4px; color: #ffffff; }
 .eg-hud-count.gold { color: #e8c473; }
 .eg-hud-count.held { color: #e8c473; }
@@ -43,12 +43,12 @@ export const EG_HUD_CSS = `
 .eg-hud-sub, .eg-hud-run, .eg-hud-dec, .eg-hud-mark { font-size: 13px; line-height: 1.35; margin-top: 3px; color: var(--egk-dim); }
 .eg-hud-mark { color: #ff8a6a; }
 .eg-hud-sub:empty, .eg-hud-company:empty, .eg-hud-run:empty, .eg-hud-dec:empty, .eg-hud-mark:empty { display: none; }
-.eg-hud-company { font-size: 12px; letter-spacing: 0.04em; margin-top: 7px; color: var(--egk-dim); white-space: pre-line; }
+.eg-hud-company { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.04em; margin-top: 7px; color: var(--egk-dim); white-space: pre-line; }
 .eg-panel { left: 50%; top: 14%; transform: translateX(-50%); width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 14% - 18px); }
 .eg-panel .eg-k-line.eg-rel { color: var(--egk-blue); }
 .eg-panel .eg-k-tile .eg-k-tline.eg-cap, .eg-panel .eg-k-tile .eg-k-tline.eg-accord { color: var(--egk-blue); }
 .eg-panel .eg-k-acts.eg-votes .eg-k-btn { flex: 1 1 120px; }
-@media (max-width: 640px) { .eg-hud { top: 16%; right: 8px; padding: 7px 10px 8px; } .eg-hud-title { font-size: 15px; } .eg-hud-count { font-size: 18px; } .eg-hud-line { font-size: 14px; } .eg-panel { top: 6%; max-height: calc(100vh - 6% - 12px); } }
+@media (max-width: 640px) { .eg-hud { top: 16%; right: 8px; padding: 7px 10px 8px; } .eg-hud-title { font-size: 15px; } .eg-hud-count { font-size: 18px; } .eg-hud-line { font-size: var(--ui-fs-sm, 14px); } .eg-panel { top: 6%; max-height: calc(100vh - 6% - 12px); } }
 `;
 export const EG_PANEL_TEXT = Object.freeze({
   get offer() { return t('eg.panel.offer', 'Choose a Vestige'); },

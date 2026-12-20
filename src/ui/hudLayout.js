@@ -145,7 +145,7 @@ ${MOVED} { translate: var(--hmx, 0px) var(--hmy, 0px); scale: var(--hms, 1); }
   justify-content: center; min-width: 200px; min-height: 36px; padding: 0 10px; box-sizing: border-box;
   background: rgba(10,12,17,0.6); border: 1px dashed rgba(224,176,112,0.6); opacity: 0.9; }
 .hud .hud-stat[data-hm-dummy]:empty::before, .hud .hud-stat[data-hm-dummy].noroom::before {
-  content: 'Buffs · Debuffs · Hunger · Thirst'; color: #d8cfae; font-size: 12px; white-space: nowrap; }
+  content: 'Buffs · Debuffs · Hunger · Thirst'; color: #d8cfae; font-size: var(--ui-fs-xs, 12px); white-space: nowrap; }
 .wb-boss-bar[data-hm-dummy] { display: block !important; }
 .qtrack[data-hm-dummy] { display: flex !important; visibility: visible !important; }
 .dfparty[data-hm-dummy] { display: block !important; visibility: visible !important; }

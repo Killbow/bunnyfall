@@ -35,7 +35,7 @@ export const LV2_CSS = `
 .lv-choice .lv-pickname { padding: 0 14px; background: rgba(12,14,18,0.8);
   box-shadow: 0 0 0 1px ${T.outline}, inset 2px 2px 0 ${T.stoneLit}, inset -2px -2px 0 ${T.stoneDark}; }
 .lv-plate .lv-howto { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); max-width: 250px; margin: 0;
-  font-size: 12px; line-height: 1.5; text-align: right; color: #8f8670; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
+  font-size: var(--ui-fs-xs, 12px); line-height: 1.5; text-align: right; color: #8f8670; text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 @media (max-width: 900px) { .lv-plate .lv-howto { display: none; } }
 
 /* the ribbon: a sunk channel */
@@ -53,7 +53,7 @@ export const LV2_CSS = `
 .lv-star.fx-up .lv-gem { animation: lv-flash 320ms steps(4, end); }
 .lv-star.fx-down .lv-gem { animation: lv-dim 260ms steps(3, end); }
 .lv-star.fx-no .lv-val { animation: lv-shake 240ms steps(4, end); }
-.lv-pop { position: absolute; left: 50%; top: 0; pointer-events: none; font-size: 16px; line-height: 1;
+.lv-pop { position: absolute; left: 50%; top: 0; pointer-events: none; font-size: var(--ui-fs-md, 16px); line-height: 1;
   letter-spacing: 0; text-indent: 0; }
 .lv-pop.up { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); animation: lv-rise 640ms steps(8, end) forwards; }
 .lv-pop.down { color: #e0584a; text-shadow: 2px 2px 0 #3a0f0b; top: auto; bottom: 0; animation: lv-fall 560ms steps(7, end) forwards; }

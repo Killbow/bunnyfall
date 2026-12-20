@@ -88,7 +88,7 @@ export const FAMILY_CSS = `
 .px-sys .fam-face canvas { image-rendering: pixelated; max-width: 100%; max-height: 100%; }
 .px-sys .fam-face .fam-glyph { font-size: 22px; color: #8b8578; }
 /* AUDIT PLAIN-UI U6: a long name on two lines - one line cut four names in seven at 12px */
-.px-sys .fam-nname { font-size: 12px; line-height: 1.15; color: #e2d9c4; text-align: center; max-width: 100%; overflow: hidden; overflow-wrap: anywhere;
+.px-sys .fam-nname { font-size: var(--ui-fs-xs, 12px); line-height: 1.15; color: #e2d9c4; text-align: center; max-width: 100%; overflow: hidden; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .px-sys .fam-mark { position: absolute; top: 2px; right: 3px; font-size: 13px; color: var(--ui-accent); }
 .px-sys .fam-mark.dead { color: #b8b0a0; }
@@ -100,19 +100,19 @@ export const FAMILY_CSS = `
 .px-sys .fam-card .fam-top { display: grid; grid-template-columns: 60px 1fr; gap: 9px; align-items: center; }
 .px-sys .fam-card .fam-face { width: 60px; height: 64px; border-width: 2px; border-style: solid; box-sizing: border-box; }
 .px-sys .fam-card h3 { margin: 0; font-size: 18px; color: var(--ui-accent-hi); overflow-wrap: anywhere; }
-.px-sys .fam-sub { font-size: 14px; color: #b8b0a0; }
+.px-sys .fam-sub { font-size: var(--ui-fs-sm, 14px); color: #b8b0a0; }
 .px-sys .fam-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.px-sys .fam-chip { padding: 0 5px; border-width: 1px; border-style: solid; font-size: 12px; line-height: 1.5; letter-spacing: 0.1em; text-transform: uppercase; color: #8fc7a0; }
+.px-sys .fam-chip { padding: 0 5px; border-width: 1px; border-style: solid; font-size: var(--ui-fs-xs, 12px); line-height: 1.5; letter-spacing: 0.1em; text-transform: uppercase; color: #8fc7a0; }
 .px-sys .fam-chip.dead { color: #b8b0a0; }
 .px-sys .fam-chip.elder { color: #e0b46a; }
 .px-sys .fam-chip.blood { color: #e08a7a; }
-.px-sys .fam-grid { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 14px; }
+.px-sys .fam-grid { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: var(--ui-fs-sm, 14px); }
 .px-sys .fam-grid .k { color: #b8b0a0; } .px-sys .fam-grid .v { color: #e2d9c4; text-align: right; }
 .px-sys .fam-h { margin: 4px 0 0; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ui-accent); }
-.px-sys .fam-kin { font-size: 14px; color: #e2d9c4; }
+.px-sys .fam-kin { font-size: var(--ui-fs-sm, 14px); color: #e2d9c4; }
 .px-sys .fam-kin button { all: unset; cursor: pointer; color: var(--ui-accent-hi); text-decoration: underline dotted; display: inline-block; padding: 5px 0; }   /* AUDIT LEGACY II U13: a finger's target */
 .px-sys .fam-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.px-sys .fam-said { color: #8fc7a0; font-size: 14px; } .px-sys .fam-why { color: #e08a7a; font-size: 14px; }
+.px-sys .fam-said { color: #8fc7a0; font-size: var(--ui-fs-sm, 14px); } .px-sys .fam-why { color: #e08a7a; font-size: var(--ui-fs-sm, 14px); }
 .px-sys .fam-hall { display: flex; flex-direction: column; gap: 8px; }
 .px-sys .fam-hallrow { padding: 7px 10px 8px; border-width: 2px; border-style: solid; box-sizing: border-box; text-align: left; }
 .px-sys .fam-hallrow .fam-makehome { margin-top: 6px; }

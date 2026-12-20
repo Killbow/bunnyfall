@@ -13,15 +13,15 @@ const MENU_W = 248;
 const CSS = `
 :where(#${WAYPOINT_MENU_ID}) { position: fixed; z-index: 39; box-sizing: border-box; width: ${MENU_W}px;
   max-width: calc(100vw - 16px); padding: 10px 12px 12px; pointer-events: auto; user-select: none;
-  font-family: var(--data, 'Barlow Semi Condensed', system-ui, sans-serif); font-size: 12px; color: var(--bone, var(--ui-text));
+  font-family: var(--data, 'Barlow Semi Condensed', system-ui, sans-serif); font-size: var(--ui-fs-xs, 12px); color: var(--bone, var(--ui-text));
   background: linear-gradient(180deg, rgba(23,27,33,0.97), rgba(14,16,19,0.98));
   border: 1px solid color-mix(in srgb, var(--ui-accent) 55%, transparent); border-radius: 3px; box-shadow: 0 4px 20px rgba(0,0,0,0.65); }
 :where(#${WAYPOINT_MENU_ID}) * { box-sizing: border-box; }
 :where(#${WAYPOINT_MENU_ID}) .wpm-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
-:where(#${WAYPOINT_MENU_ID}) .wpm-title { flex: 1 1 auto; min-width: 0; font-size: 14px; color: var(--bone, var(--ui-text));
+:where(#${WAYPOINT_MENU_ID}) .wpm-title { flex: 1 1 auto; min-width: 0; font-size: var(--ui-fs-sm, 14px); color: var(--bone, var(--ui-text));
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :where(#${WAYPOINT_MENU_ID}) .wpm-sub { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim, #9a9384); }
-:where(#${WAYPOINT_MENU_ID}) .wpm-x { flex: 0 0 auto; cursor: pointer; background: none; border: 0; color: var(--dim, #9a9384); font-size: 16px; line-height: 1; padding: 0 2px; }
+:where(#${WAYPOINT_MENU_ID}) .wpm-x { flex: 0 0 auto; cursor: pointer; background: none; border: 0; color: var(--dim, #9a9384); font-size: var(--ui-fs-md, 16px); line-height: 1; padding: 0 2px; }
 :where(#${WAYPOINT_MENU_ID}) .wpm-x:hover { color: var(--bone, var(--ui-text)); }
 :where(#${WAYPOINT_MENU_ID}) .wpm-label { display: block; margin: 8px 0 4px; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim, #9a9384); }
 :where(#${WAYPOINT_MENU_ID}) .wpm-row { display: flex; gap: 6px; align-items: center; }

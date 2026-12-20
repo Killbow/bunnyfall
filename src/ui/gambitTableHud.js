@@ -296,7 +296,7 @@ ${cardPanelChromeCss('.dfgambit')}
 .dfgambit-block{margin:0 0 8px;font-size:15px;line-height:1.55}
 .dfgambit-what{color:var(--cp-word)}
 .dfgambit-sec{margin:8px 0 0;padding:6px 8px 8px;border-width:2px;border-style:solid}
-.dfgambit-sec > h3, .dfgambit-sec > summary{margin:0 0 6px;padding:0 0 4px;font:inherit;font-size:14px;letter-spacing:0.08em;text-transform:uppercase;border-bottom-width:2px;border-bottom-style:solid;cursor:default}
+.dfgambit-sec > h3, .dfgambit-sec > summary{margin:0 0 6px;padding:0 0 4px;font:inherit;font-size:var(--ui-fs-sm, 14px);letter-spacing:0.08em;text-transform:uppercase;border-bottom-width:2px;border-bottom-style:solid;cursor:default}
 .dfgambit-sec > summary{cursor:pointer;min-height:32px}
 .dfgambit-list{display:flex;flex-direction:column;gap:6px}
 .dfgambit-regular{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;padding:6px 8px;min-height:44px;border-width:2px;border-style:solid;cursor:pointer}
@@ -306,11 +306,11 @@ ${cardPanelChromeCss('.dfgambit')}
 .dfgambit-line{font-size:15px;line-height:1.55}
 .dfgambit-dim{color:var(--cp-dim)}
 .dfgambit-tiles{display:flex;flex-wrap:wrap;gap:8px}
-.dfgambit-stake, .dfgambit-crown{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:96px;min-height:44px;padding:6px 10px;border-width:2px;border-style:solid;cursor:pointer;font-size:14px}
+.dfgambit-stake, .dfgambit-crown{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:96px;min-height:44px;padding:6px 10px;border-width:2px;border-style:solid;cursor:pointer;font-size:var(--ui-fs-sm, 14px)}
 .dfgambit-stake[aria-disabled="true"], .dfgambit-unit.dfgambit-off .dfgambit-cost{color:var(--cp-dim)}
 .dfgambit-crown canvas{display:block;width:${cardW(GAMBIT_CROWN_H)}px;height:${GAMBIT_CROWN_H}px}
 .dfgambit-chips{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 6px}
-.dfgambit-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;font-size:12px;border-width:1px;border-style:solid}
+.dfgambit-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;font-size:var(--ui-fs-xs, 12px);border-width:1px;border-style:solid}
 .dfgambit-pips{display:inline-flex;gap:3px}
 .dfgambit-pip{display:inline-block;width:9px;height:9px;transform:rotate(45deg);background:rgba(4,5,7,.8);box-shadow:0 0 0 1px var(--ui-outline),inset 0 0 0 1px #5a5446}
 .dfgambit-pip.dfgambit-lit{background:var(--ui-accent-hi);box-shadow:0 0 0 1px var(--ui-outline)}

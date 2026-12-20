@@ -316,7 +316,7 @@ body.ld-up .arena-hud, body.ld-up .rvncard-stack, body.ld-up #plus-pad-prompts {
 .ld.still .ld-run { animation: none; width: 100%; opacity: 0.6; }
 .ld.still .ld-shot, .ld.still .px-ground { animation: none; }
 .ld-corner { position: absolute; right: 32px; bottom: 56px; max-width: min(420px, 40vw); text-align: right;
-  font-size: 14px; line-height: 1.5; color: #a89f88; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
+  font-size: var(--ui-fs-sm, 14px); line-height: 1.5; color: #a89f88; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 .ld-cap { letter-spacing: 0.12em; }
 @media (max-width: 720px) {
   .ld-plate { padding: 0 20px 92px; }

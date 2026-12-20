@@ -37,7 +37,8 @@ import { objectAabb, rayAabb, hasMeshCollider, RAY_DISTANCE } from '../player/ac
 import { SOUND } from '../audio/soundClips.js';
 import { drawPriced, heldDrawMs, createFullDrawCue } from './bowDraw.js';
 import { flashCrosshair, setCrosshairGuard } from '../ui/hudCrosshair.js';
-import { stepGuard } from './shieldGuard.js';
+import { stepGuard, weaponGuarding } from './shieldGuard.js';
+import { basicPose } from './basicPose.js';
 import { equipSoundFor } from '../characters/weapons.js';
 import { setMidScreenText } from '../ui/midScreenText.js'; import { weaponOffsetHeight } from '../ui/hudLarge.js';
 import { createWeaponWidget } from './weaponWidget.js';
@@ -748,6 +749,8 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
         ? playerWeapon.gesture(_dx, _dy, _held, dt, Math.max(c.clientWidth, c.clientHeight), {
           cancelHeld: activateHeld(),
           pressed: _pressLatched,
+          // Phase 2: the click modes cut where the movement keys point (swingIntent.js).
+          moveKeys: actionDown ? { forwards: !!actionDown('MoveForwards'), backwards: !!actionDown('MoveBackwards'), left: !!actionDown('MoveLeft'), right: !!actionDown('MoveRight') } : null,
           // The callback presents both immediate and ability-queued swings, so the answer is never true (FEEL-03).
           startMelee: direction => {
             let took = 'queued';
@@ -869,6 +872,8 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       try { return onUiScreen(renderer, cv(), () => drawInner({ paralyzed })); } finally { widget.endOfFrame(); twoHands.offWidget.endOfFrame(); shield.endOfFrame(); }
     },
     widget,
+    // FEEL-12: the widget already played this swing's sound, so a miss needs none from the host.
+    swingSoundTaken: () => widgetOn() && (widget.swungRecently() || twoHands.offWidget.swungRecently()),
     twoHands,
     handArm: () => handArm({ sync: true }),
     shield,
@@ -935,7 +940,8 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       if ((paralyzed || ((((!shown() && !hookDraws && !torchOnly && !sheetOnly && !shieldRect && !armCasts) && !armsClimb) && !runHands) && !armsRun))) return;
       const motion = playerWeapon.techniqueBlow;
       const pose = motion?.motion && !motion.cancelled && playerWeapon.machine.state !== 'Idle'
-        ? strikePose(motion.motion, playerWeapon.machine.now, techniqueMotion()) : null;
+        ? strikePose(motion.motion, playerWeapon.machine.now, techniqueMotion())
+        : motion ? null : basicPose(playerWeapon, { strength: techniqueMotion(), weaponGuard: weaponGuarding(entity) });   // phase 2
       fpArm.setScreenTransform(widgetOn() && !armsClimb ? (base) => widget.armsTransform(base) : null);
       if (_climbLower > 0 && !armsClimb) { const armsBase = fpArm.screenTransform(); fpArm.setScreenTransform((base) => climbLowerRect(armsBase ? armsBase(base) : base, _climbLower)); }
       if (pose && fpArm.active()) {

@@ -1090,13 +1090,13 @@ const GEM_CSS = `
 .hb.hb-quad .hb-slot[data-pos="left"] { left: 0; top: calc((var(--qs-box, 172px) - var(--qs-cell, 84px)) / 2); }
 .hb.hb-quad .hb-slot[data-pos="right"] { left: calc(var(--qs-box, 172px) - var(--qs-cell, 84px)); top: calc((var(--qs-box, 172px) - var(--qs-cell, 84px)) / 2); }
 .hb.hb-quad .hb-face { inset: 25%; }
-.hb.hb-quad .hb-key { font-size: 12px; }
+.hb.hb-quad .hb-key { font-size: var(--ui-fs-xs, 12px); }
 /* each key at its slot's outer point, where the old diamond had its key tags */
 .hb.hb-quad .hb-slot[data-pos="top"] .hb-key { left: 50%; top: 6px; transform: translateX(-50%); }
 .hb.hb-quad .hb-slot[data-pos="bottom"] .hb-key { left: 50%; top: auto; bottom: 6px; transform: translateX(-50%); }
 .hb.hb-quad .hb-slot[data-pos="left"] .hb-key { left: 7px; top: 50%; transform: translateY(-50%); }
 .hb.hb-quad .hb-slot[data-pos="right"] .hb-key { left: auto; right: 7px; top: 50%; transform: translateY(-50%); }
-.hb.hb-quad .hb-count { left: auto; right: 22%; bottom: 36%; transform: none; font-size: 12px; }
+.hb.hb-quad .hb-count { left: auto; right: 22%; bottom: 36%; transform: none; font-size: var(--ui-fs-xs, 12px); }
 .hb.hb-quad .hb-pip { right: 26%; top: 24%; }
 .hb.hb-quad .hb-wear { left: 32%; right: 32%; bottom: 30%; }
 /* caption to the right of the diamond; the row above it holds the mode word */
@@ -1129,7 +1129,7 @@ export const HOTBAR_CSS = `
 .hb-face { position: absolute; inset: 4px; display: grid; place-items: center; overflow: hidden; }
 .hb-icon { max-width: 100%; max-height: 100%; image-rendering: pixelated; filter: drop-shadow(1px 1px 0 rgba(0,0,0,0.8)); }
 .hb-glyph { font-size: 15px; letter-spacing: 0.04em; color: #d8cfae; text-shadow: 2px 2px 0 rgba(0,0,0,0.9); line-height: 1; }
-.hb-glyph[data-len="3"] { font-size: 12px; letter-spacing: 0; }
+.hb-glyph[data-len="3"] { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0; }
 .hb-key { position: absolute; left: 3px; top: 1px; font-size: 11px; color: #a89f88;
   text-shadow: 1px 1px 0 #000; pointer-events: none; }
 .hb-count { position: absolute; right: 3px; bottom: 1px; font-size: 11px; color: var(--bone, var(--ui-text));
@@ -1182,7 +1182,7 @@ export const HOTBAR_CSS = `
 
 /* THE CAPTION: what the press did, over the bar. */
 .hb-caption { position: absolute; bottom: 100%; margin-bottom: 6px; left: 50%; transform: translateX(-50%);
-  white-space: nowrap; font-size: 12px; letter-spacing: 0.08em; padding: 3px 10px;
+  white-space: nowrap; font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.08em; padding: 3px 10px;
   background: rgba(14,16,19,0.88); border: 1px solid color-mix(in srgb, var(--ui-accent) 45%, transparent); color: #e9d9b0;
   text-shadow: 1px 1px 0 #000; opacity: 0; pointer-events: none; }
 .hb-caption.bad { border-color: var(--blood, #8c3a32); color: #f0b8ae; }
@@ -1232,7 +1232,7 @@ ${GEM_CSS}
 /* THE DIAMOND STANDS DOWN while the hotbar is up (one bar or the other). */
 .hud-quick.hotbarmode .hud-qdiamond, .hud-quick.hotbarmode .hud-qspell { display: none; }
 
-@media (max-width: 760px) { .hb { --hb-cell: 40px; --hb-gap: 3px; } .hb-glyph { font-size: 12px; } .hb-hint { display: none !important; } }
+@media (max-width: 760px) { .hb { --hb-cell: 40px; --hb-gap: 3px; } .hb-glyph { font-size: var(--ui-fs-xs, 12px); } .hb-hint { display: none !important; } }
 @media (max-width: 480px) { .hb { --hb-cell: 32px; --hb-gap: 2px; } .hb-key { font-size: 11px; } .hb-count { font-size: 11px; }
   /* AUDIT FONT3 L3: at the floor the corner words keep to their corners - a 1.0 line and no tracking in a 32px cell */
   .hb-key, .hb-count, .hb-pip { line-height: 1; letter-spacing: 0; } }
@@ -1244,7 +1244,7 @@ ${GEM_CSS}
 
 /* BUNNYFALL HOTBAR-PRESETS: the set's button at the row's end */
 .hb-set { align-self: center; min-width: 26px; height: 26px; margin-left: 4px; padding: 0 5px; border: 1px solid #8a7a52;
-  background: rgba(12,14,18,0.72); color: var(--ui-accent-hi); font: inherit; font-size: 12px; letter-spacing: 0.06em; cursor: pointer;
+  background: rgba(12,14,18,0.72); color: var(--ui-accent-hi); font: inherit; font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.06em; cursor: pointer;
   pointer-events: auto; text-shadow: 1px 1px 0 #000; }
 .hb-set:hover, .hb-set:focus-visible { border-color: var(--ui-accent-hi); color: #fff3cf; }
 .hb.xb .hb-row .hb-set { display: none; }

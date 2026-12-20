@@ -23,7 +23,7 @@ export function createFarmGameWidget(host, game) {
   const box = document.createElement('div'); box.className = 'wplaque on farm-game'; box.dataset.kind = kind;
   box.innerHTML = `<style>
 .farm-game{position:absolute;transform:translate(-50%,-100%);min-width:0;width:230px;padding:8px 10px;box-sizing:border-box;text-align:center;pointer-events:auto;font-size:13px}
-.farm-game h3{margin:0 0 4px;font-size:15px;font-weight:normal}.farm-game p{margin:4px 0 0;font-size:12px}
+.farm-game h3{margin:0 0 4px;font-size:15px;font-weight:normal}.farm-game p{margin:4px 0 0;font-size:var(--ui-fs-xs, 12px)}
 .farm-game .bar{position:relative;height:16px;border:2px solid currentColor;margin:6px 0}
 .farm-game .mark{position:absolute;top:-4px;bottom:-4px;width:4px;left:calc(50% - 2px);background:currentColor;opacity:.8}
 .farm-game .band{position:absolute;top:0;bottom:0;background:rgba(255,236,140,.55)}

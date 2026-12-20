@@ -21,7 +21,7 @@ const CSS = `
   background: var(--ui-rail); color: var(--ui-title); font-family: var(--ui-font-title); font-size: 13px; letter-spacing: var(--ui-title-track);
   text-transform: var(--ui-title-case); border-bottom: 1px solid var(--ui-line); }
 #${WIN_ID} .bar span { flex: 1; }
-#${WIN_ID} .bar button { font-family: var(--ui-font-title); font-size: 12px; color: var(--ui-btn-text); background: var(--ui-btn); cursor: pointer;
+#${WIN_ID} .bar button { font-family: var(--ui-font-title); font-size: var(--ui-fs-xs, 12px); color: var(--ui-btn-text); background: var(--ui-btn); cursor: pointer;
   border: 1px solid var(--ui-line-strong); border-radius: var(--ui-radius); padding: 2px 8px; }
 #${WIN_ID} .bar button:hover, #${WIN_ID} .bar button:focus-visible { border-color: var(--ui-accent-hi); background: var(--ui-btn-hi); outline: none; }
 #${WIN_ID} iframe { flex: 1; width: 100%; border: 0; background: var(--ui-page); }

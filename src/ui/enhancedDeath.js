@@ -166,7 +166,7 @@ button.dth-key { pointer-events: auto; cursor: pointer; }
 button.dth-key:hover .dth-word, button.dth-key:focus-visible .dth-word { color: #e0b7ac; }
 button.dth-key:focus-visible { outline: 1px solid rgba(142,27,20,0.8); outline-offset: 3px; }
 .dth-cap { padding: 2px 8px; border: 2px solid rgba(142,27,20,0.75); color: #d8cfae; background: rgba(20,4,3,0.8);
-  font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+  font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.12em; text-transform: uppercase; }
 @keyframes dth-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* WILD1: a death in the open zone - a framed block of the band's own brass and blood, the killer's claim in the red */

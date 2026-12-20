@@ -1,4 +1,5 @@
 import { registerCallingArt } from '../guilds/callingInstall.js';
+import { dodgeReady, noteDodge } from '../combat/dodgeWindow.js';
 import { movementGrip, movementStarted } from '../combat/weaponMovement.js';
 // Helpers shared across scenes: data fetch, texture archive names, season parsing, and the sky controller.
 // Laws every motor host needs live here and are called by name, so no host can miss one.
@@ -469,9 +470,11 @@ export function motorStats(entity, isOutdoors = () => false) {
     get swimming() { return skillValue(entity, SKILLS.Swimming); },
     weaponGrip: motor => movementGrip(entity, motor),
     movementStarted: () => movementStarted(entity),
-    // Double-tap dodges can be switched off, and each one is heard (renaissance D-2).
+    // Double-tap dodges can be switched off, and each one is heard (renaissance D-2); phase 2 adds the cooldown and the
+    // invulnerability window (combat/dodgeWindow.js).
     dodgeTap: () => getPref('dodgeTap') !== false,
-    dodged: () => audio.playOneShot(SOUND.SwingLowPitch, 0.35),
+    dodgeReady: () => dodgeReady(),
+    dodged: (distance) => { noteDodge(distance); audio.playOneShot(SOUND.SwingLowPitch, 0.35); },
     racialPace: (mode, motor) => racialPace(entity, mode, motor, isOutdoors()),
   };
 }

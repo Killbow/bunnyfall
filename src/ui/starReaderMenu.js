@@ -31,7 +31,7 @@ const READER_CSS = `
 body #star-reader-menu .broker-win .reader-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer;
   font-family: 'Cormorant', Georgia, serif; font-weight: 600; font-size: 20px; letter-spacing: 0.03em; color: #fbecc4; padding: 9px 14px;
   background: rgba(41, 28, 64, 0.06); border: 1px solid rgba(197, 160, 90, 0.6); border-radius: 3px; }
-body #star-reader-menu .broker-win .reader-row::before { content: '\\2726'; color: #c5a05a; font-size: 14px; }
+body #star-reader-menu .broker-win .reader-row::before { content: '\\2726'; color: #c5a05a; font-size: var(--ui-fs-sm, 14px); }
 body #star-reader-menu .broker-win .reader-row:hover, body #star-reader-menu .broker-win .reader-row:focus-visible {
   border-color: #c5a05a; outline: none; background: rgba(163, 217, 239, 0.16); box-shadow: 0 0 10px rgba(197, 160, 90, 0.45); }
 body #star-reader-menu .broker-win .reader-row[data-row="close"] { font-weight: 400; opacity: 0.85; }

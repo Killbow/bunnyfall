@@ -243,7 +243,7 @@ export const ACTION_GROUPS = Object.freeze([
   g('Combat', [
     ['ReadyWeapon', 'Ready or sheathe weapon'], ['SwingWeapon', 'Swing weapon'], ['SwitchHand', 'Switch hand'], ['SwitchLoadout', 'Switch loadout'],
     ['GrapplingHook', t('input.action.grapplingHook', 'Throw grappling hook')],
-    ['Guard', t('input.action.guard', 'Raise shield (hold; raise it just before a blow to parry)')],
+    ['Guard', t('input.action.guard', 'Raise guard (hold; a shield, weapon or bare hands; raise it just before a blow to parry)')],
     ['NoMercy', t('input.action.noMercy', 'No Mercy on / off (language skills do not calm enemies)')],
     ['ShotCycle', 'Shot (aboard)'],
   ]),

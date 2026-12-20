@@ -2,6 +2,7 @@ import { injectEnhancedStyle } from './enhancedStyle.js';
 import { inClassicScope } from './enhancedScope.js';
 import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';
 import { windowCovered } from './windowStack.js';
+import { buildDialogFace } from './dialogFace.js';
 
 export const BUTTON_LABELS = Object.freeze({
   0: 'Accept', 1: 'Reject', 2: 'Cancel', 3: 'Yes', 4: 'No', 5: 'OK',
@@ -25,42 +26,19 @@ export const dialogSig = (box) => JSON.stringify([
   box.buttons.map((b) => b.button),
 ]);
 
-const el = (doc, tag, cls, text) => {
-  const n = doc.createElement(tag);
-  if (cls) n.className = cls;
-  if (text != null) n.textContent = text;
-  return n;
-};
+// The way out of a classic box: Reject, Cancel and No.
+const WAY_OUT = new Set([1, 2, 4]);
 
 function build(doc, box) {
   injectEnhancedStyle(doc);
-  const shell = el(doc, 'div', 'dlg-shell');
-  const win = el(doc, 'section', 'dlg-win px-win');
-  win.setAttribute('role', 'alertdialog');
-  win.setAttribute('aria-modal', 'true');
-  const body = el(doc, 'div', 'dlg-body');
-  for (const r of box.rows ?? []) {
-    const row = el(doc, 'p', `dlg-row${r.center ? ' center' : ''}${r.highlight ? ' hl' : ''}`);
-    if (r.cells) for (const c of r.cells) row.append(el(doc, 'span', 'dlg-cell', c.text));
-    else row.textContent = r.text || '\u00a0';
-    body.append(row);
-  }
-  const acts = el(doc, 'footer', 'dlg-acts');
-  for (const b of box.buttons) {
-    const btn = el(doc, 'button', `dlg-btn${PRIMARY_BUTTONS.has(b.button) ? ' primary' : ''}`);
-    btn.type = 'button';
-    btn.tabIndex = -1;
-    const key = BUTTON_KEYS[b.button];
-    if (key) btn.append(el(doc, 'span', 'dlg-key', key));
-    btn.append(el(doc, 'span', 'dlg-label', BUTTON_LABELS[b.button]));
-    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); });
-    btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (!active || active.spent) return; active.spent = true; press(b.button); closeEnhancedDialog(); });
-    acts.append(btn);
-  }
-  win.append(body, acts);
-  shell.append(win);
-  shell.addEventListener('pointerdown', (e) => { if (e.target === shell) e.stopPropagation(); });
-  doc.body.append(shell);
+  const { shell } = buildDialogFace(doc, {
+    rows: (box.rows ?? []).map((r) => ({ text: r.text, cells: r.cells, center: !!r.center, highlight: !!r.highlight })),
+    buttons: box.buttons.map((b) => ({
+      label: BUTTON_LABELS[b.button], key: BUTTON_KEYS[b.button] ?? null, primary: PRIMARY_BUTTONS.has(b.button),
+      way: WAY_OUT.has(b.button) ? 'out' : null,
+      onPress: () => { if (!active || active.spent) return; active.spent = true; press(b.button); closeEnhancedDialog(); },
+    })),
+  });
   return shell;
 }
 
@@ -138,33 +116,17 @@ export function drawEnhancedChoice(owner, lines, options, doc = globalThis.docum
   if (!choice) {
     try {
       injectEnhancedStyle(doc);
-      const shell = el(doc, 'div', CHOICE_CLASS);
-      const win = el(doc, 'section', 'dlg-win px-win');
-      win.setAttribute('role', 'alertdialog');
-      win.setAttribute('aria-modal', 'true');
-      const body = el(doc, 'div', 'dlg-body');
-      for (const l of lines ?? []) body.append(el(doc, 'p', 'dlg-row', l || '\u00a0'));
-      const acts = el(doc, 'footer', 'dlg-acts');
-      for (const o of shown) {
-        const { key, label } = choiceLabel(o.label);
-        const btn = el(doc, 'button', `dlg-btn${o.code === 'KeyY' ? ' primary' : ''}`);
-        btn.type = 'button';
-        btn.tabIndex = -1;
-        if (key) btn.append(el(doc, 'span', 'dlg-key', key));
-        btn.append(el(doc, 'span', 'dlg-label', label));
-        btn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); });
-        btn.addEventListener('click', (e) => {
-          e.preventDefault(); e.stopPropagation();
-          if (windowCovered(owner)) return;
-          closeEnhancedChoice();
-          owner.input(o.code);
-        });
-        acts.append(btn);
-      }
-      win.append(body, acts);
-      shell.append(win);
-      shell.addEventListener('pointerdown', (e) => { if (e.target === shell) e.stopPropagation(); });
-      doc.body.append(shell);
+      const { shell } = buildDialogFace(doc, {
+        shellClass: CHOICE_CLASS,
+        rows: (lines ?? []).map((l) => ({ text: l, center: false })),
+        buttons: shown.map((o) => {
+          const { key, label } = choiceLabel(o.label);
+          return {
+            label, key, primary: o.code === 'KeyY', way: o.code === 'KeyN' || o.code === 'Escape' ? 'out' : null,
+            onPress: () => { if (windowCovered(owner)) return; closeEnhancedChoice(); owner.input(o.code); },
+          };
+        }),
+      });
       choice = { owner, sig, shell, watchdog: null, covered: false };
     } catch { return false; }
   }

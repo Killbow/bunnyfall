@@ -104,8 +104,8 @@ const CSS = `
 .pbind > .card { width: min(640px, 96vw); max-height: 92vh; overflow: auto; margin: 0; padding: 14px 16px 12px;
   border: 2px solid var(--ui-edge-mid); background: #15181e; display: flex; flex-direction: column; gap: 10px; }
 .pbind h2 { margin: 0; text-align: center; font-size: 18px; font-weight: normal; color: var(--ui-text); letter-spacing: 0.06em; }
-.pbind h3 { margin: 4px 0 0; font-size: 12px; font-weight: normal; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-accent); }
-.pbind .pb-note { margin: 0; font-size: 12px; color: #a89f88; min-height: 1.2em; text-align: center; }
+.pbind h3 { margin: 4px 0 0; font-size: var(--ui-fs-xs, 12px); font-weight: normal; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ui-accent); }
+.pbind .pb-note { margin: 0; font-size: var(--ui-fs-xs, 12px); color: #a89f88; min-height: 1.2em; text-align: center; }
 .pbind .pb-note.warn { color: var(--ui-accent-hi); }
 .pbind .pb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
 @media (max-width: 560px) { .pbind .pb-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -121,7 +121,7 @@ const CSS = `
 .pbind .pb-dir > .pb-label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .pbind .pb-dir > .pb-label img { width: 22px; height: 22px; }
 .pbind .pb-pick { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.pbind .pb-pick > span { flex: 1 1 auto; min-width: 0; text-align: center; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pbind .pb-pick > span { flex: 1 1 auto; min-width: 0; text-align: center; font-size: var(--ui-fs-xs, 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pbind .pb-pick .act { min-width: 30px; padding: 2px 6px; }
 .pbind .pb-head { font-size: 11px; color: #a89f88; text-align: center; letter-spacing: 0.1em; text-transform: uppercase; }
 .pbind .pb-stick { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px auto; gap: 6px; align-items: center; }

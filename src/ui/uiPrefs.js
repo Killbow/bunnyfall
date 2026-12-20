@@ -12,6 +12,7 @@ import { isStoredHorseCare, HORSE_CARE_OLD_ON, HORSE_CARE_OLD_ON_TIER, isStoredW
 
 export const PREF_DEFAULTS = Object.freeze({
   hudScale: 1,
+  windowScale: 'auto',
   language: 'en',
   languageOffered: false,
   mapScale: 'auto',
@@ -42,6 +43,10 @@ export const PREF_DEFAULTS = Object.freeze({
   padCursorAssist: true,
   // Double-tap a direction to dodge (player/motor.js _captureDodge).
   dodgeTap: true,
+  // Phase 2: hold the attack button after a swing to charge a heavy one (combat/heavySwing.js); off, mode 2 repeats.
+  heavySwings: true,
+  // Phase 2: a fight's own music, HUD and camera while a fight lasts (combat/combatState.js).
+  combatMusic: true,
   techniqueMotion: 1,
   peerSpellShake: 0.5,
   spellVisualsFirstPerson: 1,

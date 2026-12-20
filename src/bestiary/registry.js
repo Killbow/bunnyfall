@@ -5,11 +5,22 @@ import { bestiaryOn } from '../mods/contentOff.js';
 import magebreakerSentinel from './enemies/magebreaker-sentinel.js';
 import rattler from './enemies/rattler.js';
 import sirAldric from './enemies/sir-aldric-the-drowned.js';
+// BUNNYFALL: the Duty Finder's bosses (net/duty/dutyLaw.js), three a duty
+import dutyGraveWarden from './enemies/duty-grave-warden.js';
+import dutyWeepingBride from './enemies/duty-weeping-bride.js';
+import dutyOssricUnburied from './enemies/duty-ossric-unburied.js';
+import dutyGutrakIronjaw from './enemies/duty-gutrak-ironjaw.js';
+import dutyShamanVrask from './enemies/duty-shaman-vrask.js';
+import dutyWarlordBrugash from './enemies/duty-warlord-brugash.js';
+import dutyCinderMatron from './enemies/duty-cinder-matron.js';
+import dutyAshenSeducer from './enemies/duty-ashen-seducer.js';
+import dutyKraghLordOfEmbers from './enemies/duty-kragh-lord-of-embers.js';
 
 /** @typedef {import('./bestiaryLaw.js').EnemyFile} EnemyFile */
 
 /** @type {readonly EnemyFile[]} */
-const SHIPPED = Object.freeze([magebreakerSentinel, rattler, sirAldric]);
+const SHIPPED = Object.freeze([magebreakerSentinel, rattler, sirAldric,
+  dutyGraveWarden, dutyWeepingBride, dutyOssricUnburied, dutyGutrakIronjaw, dutyShamanVrask, dutyWarlordBrugash, dutyCinderMatron, dutyAshenSeducer, dutyKraghLordOfEmbers]);
 
 let FILES = SHIPPED;
 let BY_ID = new Map(FILES.map((f) => [f.id, f]));

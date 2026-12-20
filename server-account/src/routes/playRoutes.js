@@ -23,6 +23,7 @@ import { claimEventPay } from '../staffEventPay.js';
 import { starRecordOf } from '../stars.js';
 import { claimEngine, engineCindersOf } from '../engineFall.js';
 import { claimBoss, bossPlaques } from '../bestiary.js';   // BUNNYFALL (2026-12-06, bestiary kit)
+import { dutyState, dutyQueue, dutyLeave, dutyGo, dutyEnter, DUTY_STATUS } from '../duty.js';   // BUNNYFALL (2026-12-20, Duty Finder)
 import { royalOf, buyRoyalTier, useHoming } from '../royalWagon.js';
 import { claimSd, sdRecordOf } from '../sds.js';
 import { claimKetch, ketchRecordOf } from '../ketch.js';
@@ -152,6 +153,16 @@ export async function playRoutes({ request, env, subtle, nowS, origin, path, db,
     const r = await claimBoss(ctx, who.player, { receipt: body.receipt }, await gatePublicKey(env, subtle));
     if ('error' in r) return json({ error: r.error, ...(r.why ? { why: r.why } : {}) }, r.error === 'no-gate-key' ? 503 : r.error === 'not-yours' ? 403 : 400, origin);
     return json(r, 200, origin);
+  }
+
+  // BUNNYFALL (2026-12-20, Duty Finder): the queue, the matchmaker's runs and the day's entries (duty.js)
+  if (path.startsWith('/v1/duty/') && request.method === 'POST') {
+    const act = { '/v1/duty/state': () => dutyState(ctx, who.player), '/v1/duty/queue': () => dutyQueue(ctx, who.player, body),
+      '/v1/duty/leave': () => dutyLeave(ctx, who.player), '/v1/duty/go': () => dutyGo(ctx, who.player), '/v1/duty/enter': () => dutyEnter(ctx, who.player, body) }[path];
+    if (act) {
+      const r = /** @type {any} */ (await act());
+      return 'error' in r ? json({ error: r.error }, DUTY_STATUS[r.error] ?? 400, origin) : json(r, 200, origin);
+    }
   }
 
   if (path === '/v1/bestiary/plaques' && request.method === 'POST') {

@@ -77,6 +77,6 @@ test('the motor refuses a flight to a foe that never flees, and tactics and the 
   ai.fleeLeft = 0; ai.neverFlees = true;
   ai.flee([1, 0, 0], 8);
   assert.equal(ai.fleeLeft, 0);
-  assert.match(readFileSync(new URL('../src/ai/tactics.js', import.meta.url), 'utf8'), /!s\.fled && !ai\.neverFlees && share < TACT\.FLEE_SHARE/);
+  assert.match(readFileSync(new URL('../src/ai/tactics.js', import.meta.url), 'utf8'), /const mayFlee = !s\.fled && !ai\.neverFlees && contentOn\('enemiesFlee'\);[^\n]*\n[^\n]*mayFlee && profileBreaks[\s\S]*mayFlee && share < TACT\.FLEE_SHARE/);
   assert.match(readFileSync(new URL('../src/characters/exteriorFoes.js', import.meta.url), 'utf8'), /g\.holdTogether !== kin/);
 });

@@ -43,7 +43,7 @@ export const levelUpText = (level, tier) => {
 const TRADE_CSS = `
 #trade-desk .broker-body { display: block !important; overflow-y: auto !important; overflow-x: hidden !important; max-height: 64vh; padding: 0 16px 16px; }
 #trade-desk .trade-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 16px 0; border-bottom: 2px solid color-mix(in srgb, var(--ui-outline) 60%, transparent); }
-#trade-desk .trade-tab { padding: 6px 14px 5px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: -2px; }
+#trade-desk .trade-tab { padding: 6px 14px 5px; font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: -2px; }
 #trade-desk .trade-tab.on { color: var(--brass-hi); }
 #trade-desk .trade-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0 6px; }
 #trade-desk .trade-why { margin: 10px 0 4px; opacity: 0.9; }
@@ -51,7 +51,7 @@ const TRADE_CSS = `
 #trade-desk .broker-offer { display: grid !important; grid-template-columns: 1fr auto auto !important; align-items: center; gap: 12px; padding: 8px 12px; min-height: 0 !important; width: auto !important; }
 #trade-desk .broker-frame { display: none !important; }
 #trade-desk .broker-offer-body { display: flex !important; flex-direction: column; gap: 2px; min-width: 0; }
-#trade-desk .broker-name { display: block !important; font-size: 16px; white-space: normal; }
+#trade-desk .broker-name { display: block !important; font-size: var(--ui-fs-md, 16px); white-space: normal; }
 #trade-desk .broker-set { display: block !important; font-size: 13px; white-space: normal; opacity: 0.85; }
 #trade-desk .broker-price { white-space: nowrap; }
 #trade-desk .broker-buy { min-width: 100px; }

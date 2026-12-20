@@ -3,6 +3,7 @@
 // against a scripted player, every fight seeded. Exits 1 when a target is missed.
 // Class enemies need ARENA2's CLASS*.CFG files.
 // Usage: node tools/tellDuel.mjs [--fights 1000] [--seconds 30] [--json] [--tell | --feud | --guard | --profiles] [--dex]
+import { contentOn } from '../src/mods/contentOff.js';
 import { MOD_SETTINGS, setModSetting, _resetModSettings } from '../src/mods/modSettings.js';
 import { setPref, getPref, _resetForTests } from '../src/ui/uiPrefs.js';
 import { setTacticsClock, resetTactics, noteLocalPlayer, windupStruck, LOCAL_TARGET, TACT, tokensOut } from '../src/ai/tactics.js';
@@ -327,7 +328,8 @@ export function measureProfiles({ fights = 40, seconds = 40, profiles = true } =
     const verdict = {
       BRUTE_STANDS: leads('brute', 'stand'), DUELIST_FEINTS: leads('duelist', 'feint'), PACK_FLANKS: { ...leads('pack', 'side'), floor: 0.4, held: leads('pack', 'side').held && rows.find((x) => x.arch === 'pack').side >= 0.4 },
       CASTER_KEEPS: { ...leads('caster', 'keep'), band: ARCHETYPES.caster.kite[0] - 1, held: leads('caster', 'keep').held && caster.keep >= ARCHETYPES.caster.kite[0] - 1 }, SWARM_CROWDS: leads('swarm', 'crowd'), STALKER_BACKS: leads('stalker', 'back'),
-      MORALE: { broke: by('broke'), held: rows.every((x) => (x.arch === 'pack' || x.arch === 'swarm' ? x.broke >= 0.9 : x.broke === 0)) },
+      // with enemies fleeing switched off (src/mods/contentOff.js) no archetype breaks
+      MORALE: { broke: by('broke'), held: rows.every((x) => (contentOn('enemiesFlee') && (x.arch === 'pack' || x.arch === 'swarm') ? x.broke >= 0.9 : x.broke === 0)) },
     };
     return { fights, seconds, profiles, rows, verdict };
   } finally { setProfilesOn(true); }

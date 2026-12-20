@@ -71,7 +71,7 @@ test('Performance tests only the centre; Quality tries the head, feet and flanks
   const allBlocked = () => true;
   assert.equal(sight(true, { wallAt: allBlocked }).losClear, false, 'a wall over the whole body still blocks');
   assert.equal(sight(true, { view: () => false }).inView, false);
-  assert.equal(sight(true).dist, 2, 'the reach is measured to the centre, as before');
+  assert.ok(Math.abs(sight(true).dist - 1.65) < 1e-9, 'the reach is measured to the body, FEEL-07');
 });
 
 test('the arrow count shows beside a held bow, conjured arrows first', () => {

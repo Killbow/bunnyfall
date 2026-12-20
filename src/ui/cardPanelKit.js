@@ -24,16 +24,16 @@ export function dressCardPanel(doc = globalThis.document) {
 const CHROME_ROOT = '.card-panel-root';
 const CHROME_CSS = `
 .card-panel-root, .card-panel-root * { box-sizing: border-box; }
-.card-panel-root { position: fixed; z-index: 13; margin: 0; padding: 0 12px 10px; border-width: 2px; border-style: solid; ${PIXEL_FONT_CSS} font-size: 14px; line-height: 1.35;
+.card-panel-root { position: fixed; z-index: 13; margin: 0; padding: 0 12px 10px; border-width: 2px; border-style: solid; ${PIXEL_FONT_CSS} font-size: var(--ui-fs-sm, 14px); line-height: 1.35;
   color: var(--ui-text); --cp-dim: #b9ab93; --cp-word: #d8cfae; --cp-red: #ff9a8a;
   max-height: calc(100vh - 36px); overflow: auto; overscroll-behavior: contain; }
 .card-panel-root .tablehead { display: flex; align-items: center; gap: 8px; margin: 0 -12px 8px; padding: 7px 12px 6px; border-bottom-width: 2px; border-bottom-style: solid;
-  font: inherit; font-size: 14px; }
+  font: inherit; font-size: var(--ui-fs-sm, 14px); }
 .card-panel-root .tabletitle { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0.12em;
   text-transform: uppercase; color: #efe0b8; text-shadow: 2px 2px 0 var(--ui-text-edge); }
 .card-panel-root .fold { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-width: 2px; border-style: solid;
   color: var(--ui-text); line-height: 1; cursor: pointer; user-select: none; -webkit-user-select: none; }
-.card-panel-root .tablenote { margin: 0 0 6px; font-size: 12px; color: var(--cp-dim); }
+.card-panel-root .tablenote { margin: 0 0 6px; font-size: var(--ui-fs-xs, 12px); color: var(--cp-dim); }
 .card-panel-root .msg { margin: 6px 0 0; padding: 3px 0 3px 8px; border-left: 3px solid transparent; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .card-panel-root .msg.warn { color: #ffc4bb; border-left-color: #b83a2e; background: rgba(120,30,20,0.3); }
 .card-panel-root .msg.wait { color: var(--cp-word); border-left-color: ${FRAME_TONES.brassLo}; }
@@ -47,7 +47,7 @@ const CHROME_CSS = `
 .card-panel-root input[type=range] { accent-color: ${FRAME_TONES.brass}; }
 /* the log: room for four lines of 16px under its rule, the first 4px down - so scrolled to the newest, the top of its
    window stands on a whole line (a line a fixed box: the five's own face would grow one that holds a 5) */
-.card-panel-root .log { margin-top: 8px; padding: 0 0 4px; border-top-width: 2px; border-top-style: solid; max-height: 70px; overflow-y: auto; font-size: 12px; color: var(--cp-dim); }
+.card-panel-root .log { margin-top: 8px; padding: 0 0 4px; border-top-width: 2px; border-top-style: solid; max-height: 70px; overflow-y: auto; font-size: var(--ui-fs-xs, 12px); color: var(--cp-dim); }
 .card-panel-root .log > div { height: 16px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-panel-root .log > div:first-child { margin-top: 4px; }
 .card-panel-root.collapsed .tablenote, .card-panel-root.collapsed .log { display: none; }

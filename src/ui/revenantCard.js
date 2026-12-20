@@ -55,7 +55,7 @@ body .rvncard-rank {
 body .rvncard-text { min-width: 0; display: flex; flex-direction: column; }
 body .rvncard-kicker { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: #d0604f; }
 body .rvncard-name {
-  font-size: 16px; line-height: 1.2; color: var(--ui-accent-hi); padding-bottom: 3px; margin-bottom: 3px;
+  font-size: var(--ui-fs-md, 16px); line-height: 1.2; color: var(--ui-accent-hi); padding-bottom: 3px; margin-bottom: 3px;
   border-bottom-width: 1px; border-bottom-style: solid; overflow-wrap: anywhere;
 }
 body .rvncard-sub { font-size: 11px; color: #8b8578; }
@@ -67,7 +67,7 @@ body .rvncard-mood {
 body .rvncard-say { margin-top: 6px; font-size: 13px; line-height: 1.35; color: var(--ui-text); min-height: 1.35em; overflow-wrap: anywhere; }
 body .rvncard-say:empty { display: none; }
 body .rvncard-caret { display: inline-block; width: 0.5em; animation: rvncard-blink 0.8s steps(1) infinite; }
-body .rvncard-body { margin-top: 4px; font-size: 12px; line-height: 1.3; color: #b8b0a0; }
+body .rvncard-body { margin-top: 4px; font-size: var(--ui-fs-xs, 12px); line-height: 1.3; color: #b8b0a0; }
 body .rvncard-body:empty { display: none; }
 @keyframes rvncard-blink { 50% { opacity: 0; } }
 /* what it is: a taunt and a rise in blood, a flight and an escape in amber, a fall in brass */
@@ -141,7 +141,7 @@ body .rvncard .rvncard-sr {
 }
 @media (max-width: 520px) {
   .rvncard-stack { top: calc(12vh + env(safe-area-inset-top, 0px)); }
-  body .rvncard-name { font-size: 14px; }
+  body .rvncard-name { font-size: var(--ui-fs-sm, 14px); }
 }
 `;
 

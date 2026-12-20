@@ -43,12 +43,20 @@ test('a raised shield keeps its share of a foe blow; spells and a lowered guard 
   assert.equal(blowTakenScale(r.foeEntity, r.player, null, { kind: 'spell' }), spellDown, 'spells are not guarded');
   r.frame(false);
   assert.equal(blowTakenScale(r.foeEntity, r.player, null, { kind: 'melee' }), down);
-  assert.equal(guardKeepOf({ isPlayer: true, equip: { slots: [] } }), null);
+  // Phase 2: with no shield, bare hands guard at the unarmed keep.
+  assert.equal(guardKeepOf({ isPlayer: true, equip: { slots: [] } }), P.weaponKeep.unarmed);
 });
 
-test('no shield, no guard; nor while the hands are busy', (t) => {
+test('no shield: a weapon or bare hands guard at their keep, a bow does not; busy hands never guard', (t) => {
   const r = rig(t, { shield: 0 });
-  assert.equal(r.frame(true).up, false);
+  assert.equal(r.frame(true).up, true, 'bare hands guard');
+  assert.equal(guardKeepOf(r.player), P.weaponKeep.unarmed);
+  r.player.equip.slots[EQUIP_SLOTS.RightHand] = { group: 'Weapons', templateIndex: 119, currentCondition: 100, maxCondition: 100 };
+  assert.equal(guardKeepOf(r.player), P.weaponKeep.oneHanded, 'a saber guards one-handed');
+  r.player.equip.slots[EQUIP_SLOTS.RightHand] = { group: 'Weapons', templateIndex: 122, currentCondition: 100, maxCondition: 100 };
+  assert.equal(guardKeepOf(r.player), P.weaponKeep.twoHanded, 'a dai-katana guards two-handed');
+  r.player.equip.slots[EQUIP_SLOTS.RightHand] = { group: 'Weapons', templateIndex: 129, currentCondition: 100, maxCondition: 100 };
+  assert.equal(guardKeepOf(r.player), null, 'a bow has no guard');
   const s = rig(t);
   assert.equal(s.frame(true, 0.05, false).up, false);
 });

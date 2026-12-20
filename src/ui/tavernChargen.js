@@ -421,7 +421,7 @@ export function ledgerStage(ctx, summaryPane) {
 const CSS = `
 #enhanced-chargen { background: #140b06 !important; }
 .tc-root { --tc-ink:#2e160b; --tc-soft:#43250f; --tc-wax:#7a1d12; --tc-gold:#e8b030; --tc-cream:#f0e0b4; --tc-edge:#5a2a12;
-  position: absolute; inset: 0; overflow: hidden; color: var(--tc-ink); font-family: ${PIXEL_STACK}; font-size: 16px; line-height: 1.45; }
+  position: absolute; inset: 0; overflow: hidden; color: var(--tc-ink); font-family: ${PIXEL_STACK}; font-size: var(--ui-fs-md, 16px); line-height: 1.45; }
 .tc-root *, .tc-root *::before, .tc-root *::after { box-sizing: border-box; }
 .tc-hall { position: absolute; inset: 0; overflow: hidden; background: #140b06; }
 .tc-bg { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; image-rendering: pixelated; transition: transform 1.1s cubic-bezier(.4,.1,.2,1), filter .9s, object-position 1.1s cubic-bezier(.4,.1,.2,1); }
@@ -497,7 +497,7 @@ const CSS = `
 .tc-panel { position: relative; background: rgba(184,158,100,.96); border: 3px solid var(--tc-edge); box-shadow: 0 0 0 2px rgba(200,170,110,.35), 5px 5px 0 rgba(10,4,1,.6); padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; }
 .tc-h { margin: 0; font-family: ${HEAD}; font-weight: 400; font-size: 46px; line-height: .95; color: var(--tc-wax); }
 .tc-lbl { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--tc-soft); }
-.tc-note { margin: 0; font-size: 14px; line-height: 1.45; color: var(--tc-soft); }
+.tc-note { margin: 0; font-size: var(--ui-fs-sm, 14px); line-height: 1.45; color: var(--tc-soft); }
 .tc-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tc-acts { display: flex; flex-direction: column; gap: 12px; }
 .tc-wide { width: 100%; }
@@ -511,7 +511,7 @@ const CSS = `
 .tc-portrait { width: 96px; height: 120px; display: flex; align-items: center; justify-content: center; background: #2a160a; border: 3px solid #1c1108; box-shadow: 0 0 0 2px rgba(240,224,180,.25), 4px 4px 0 rgba(10,4,1,.6); overflow: hidden; }
 .tc-portrait canvas { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
 .tc-noface { font-family: ${HEAD}; font-size: 40px; color: var(--tc-cream); }
-.tc-plate { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--tc-cream); text-shadow: 2px 2px 0 rgba(10,4,1,.9); text-align: center; }
+.tc-plate { font-size: var(--ui-fs-xs, 12px); letter-spacing: .08em; text-transform: uppercase; color: var(--tc-cream); text-shadow: 2px 2px 0 rgba(10,4,1,.9); text-align: center; }
 .tc-patron:hover .tc-portrait, .tc-patron:focus-visible .tc-portrait, .tc-patron.on .tc-portrait { border-color: var(--tc-gold); box-shadow: 0 0 0 2px var(--tc-gold), 0 0 22px rgba(232,176,48,.5); }
 .tc-patron:hover .tc-plate, .tc-patron.on .tc-plate { color: var(--tc-gold); }
 .tc-patron:focus-visible { outline: none; }
@@ -545,7 +545,7 @@ const CSS = `
 .tc-sheet:hover, .tc-sheet:focus-visible { transform: translateY(-14px) rotate(0deg); outline: none; }
 .tc-sheet:focus-visible::after { content: ''; position: absolute; inset: -8px; border: 3px solid var(--tc-gold); }
 .tc-sheet-h { font-family: ${HEAD}; font-size: 40px; line-height: 1; color: var(--tc-wax); }
-.tc-sheet-p { font-size: 16px; line-height: 1.45; }
+.tc-sheet-p { font-size: var(--ui-fs-md, 16px); line-height: 1.45; }
 .tc-sheet-f { margin-top: auto; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--tc-soft); }
 /* HISTORY */
 .tc-biomethod { display: flex; justify-content: flex-end; align-items: flex-start; padding: 8vh 6vw 0; }

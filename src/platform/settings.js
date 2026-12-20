@@ -143,7 +143,8 @@ export function tierOf(key) {
 export const PORT_DEFAULTS = Object.freeze({
   Enhancements: Object.freeze({ PlayerTorchFromItems: 'True' }),
   // BowDrawback: DFU ships it off; R5.4 (D22) draws and releases bows by default (Roleplay & Realism prices the draw).
-  Controls: Object.freeze({ WeaponSwingMode: '2', AllowMagicRepairs: 'True', InstantRepairs: 'True', BowDrawback: 'True' }),
+  // BUNNYFALL: MovementAcceleration (Gradual start and stop) is on, so walking ramps up and down over about 0.1 s.
+  Controls: Object.freeze({ WeaponSwingMode: '2', AllowMagicRepairs: 'True', InstantRepairs: 'True', BowDrawback: 'True', MovementAcceleration: 'True' }),
   // Videos have always drawn Point here; DFU ships Bilinear (1).
   GUI: Object.freeze({ VideoFilterMode: '0' }),
 });

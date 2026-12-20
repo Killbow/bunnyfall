@@ -27,7 +27,7 @@ ${DFICON_CSS}
 .dfdecor-open { position: fixed; right: calc(12px + env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%);
   z-index: 6; display: none; pointer-events: auto; min-height: 32px; padding: 6px 12px; border-radius: 3px;
   border: 1px solid var(--iron, var(--ui-line)); background: var(--ui-surface); color: var(--bone, var(--ui-text));
-  ${PIXEL_FONT_CSS} font-size: 14px; cursor: pointer; }
+  ${PIXEL_FONT_CSS} font-size: var(--ui-fs-sm, 14px); cursor: pointer; }
 .dfdecor-open[data-up="1"] { display: block; }
 .dfdecor-open:hover { border-color: var(--ui-accent); color: var(--ui-mark); }
 .dfdecor-open.touch { min-height: 44px; padding: 10px 14px; }
@@ -96,7 +96,7 @@ ${DFICON_CSS}
 .dfdecor-fgroup { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
 .dfdecor-fg-search { flex: 1 1 100%; align-items: center; flex-wrap: wrap; }
 .dfdecor-fg-kinds { flex: 1 1 100%; }
-.dfdecor-flabel, .dfdecor-rooms-label { flex: none; min-width: 4.5em; padding-top: 6px; font-size: 12px; letter-spacing: .06em;
+.dfdecor-flabel, .dfdecor-rooms-label { flex: none; min-width: 4.5em; padding-top: 6px; font-size: var(--ui-fs-xs, 12px); letter-spacing: .06em;
   text-transform: uppercase; color: var(--dim, var(--ui-text-dim)); }
 .dfdecor-ftoggle { display: inline-flex; align-items: center; flex: none; }
 .dfdecor-filters:not([data-open="1"]) .dfdecor-fline-more { display: none; }
@@ -121,16 +121,16 @@ ${DFICON_CSS}
   font-size: 11px; color: var(--dim, var(--ui-text-dim)); border: 1px solid var(--ui-line-soft); border-radius: 2px; }
 .dfdecor-thumb img { max-width: 32px; max-height: 32px; image-rendering: pixelated; }
 .dfdecor-row-name { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
-.dfdecor-row-sub { font-size: 12px; color: var(--dim, var(--ui-text-dim)); line-height: 1.35; }
-.dfdecor-row-price { font-size: 14px; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; color: var(--ui-mark); }
+.dfdecor-row-sub { font-size: var(--ui-fs-xs, 12px); color: var(--dim, var(--ui-text-dim)); line-height: 1.35; }
+.dfdecor-row-price { font-size: var(--ui-fs-sm, 14px); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; color: var(--ui-mark); }
 .dfdecor-row-end { display: flex; align-items: center; gap: 6px; }
 .dfdecor-marks { display: flex; align-items: stretch; gap: 4px; }
-.dfdecor-mark { min-height: 24px; padding: 2px 8px; font-size: 12px; line-height: 1.15; }
+.dfdecor-mark { min-height: 24px; padding: 2px 8px; font-size: var(--ui-fs-xs, 12px); line-height: 1.15; }
 .dfdecor-mark[aria-pressed="true"] { background: var(--ui-accent); color: var(--ui-on-accent); }
 .dfdecor-place-row { display: flex; align-items: stretch; gap: 4px; }
 .dfdecor-place-row > .dfdecor-place { flex: 1 1 auto; }
 .dfdecor-place-row > .dfdecor-mark { flex: 0 0 auto; }
-.dfdecor-empty { padding: 16px; font-size: 14px; color: var(--dim, var(--ui-text-dim)); text-align: center; }
+.dfdecor-empty { padding: 16px; font-size: var(--ui-fs-sm, 14px); color: var(--dim, var(--ui-text-dim)); text-align: center; }
 .dfdecor-side { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow-y: auto; contain: layout; }   /* AUDIT HOME-STATIONS S5: six acts on a short screen; contain: a hover's words stay in this column */
 .dfdecor-preview { flex: 1 1 auto; min-height: 140px; border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px;
   background: transparent; display: flex; align-items: center; justify-content: center; }
@@ -145,7 +145,7 @@ ${DFICON_CSS}
 .dfdecor-pick-price { font-size: 15px; font-variant-numeric: lining-nums tabular-nums; color: var(--ui-mark); }
 /* MENU-ORDER: a side's presses in groups, each named - what it moves, what it switches, what it costs */
 .dfdecor-acts { display: flex; flex-direction: column; gap: 4px; }
-.dfdecor-acts-label { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim, var(--ui-text-dim));
+.dfdecor-acts-label { font-size: var(--ui-fs-xs, 12px); letter-spacing: .06em; text-transform: uppercase; color: var(--dim, var(--ui-text-dim));
   padding-bottom: 3px; border-bottom: 1px solid var(--ui-line-soft); }
 .dfdecor-acts-label:empty { display: none; }
 .dfdecor-acts-btns { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 4px; }
@@ -153,7 +153,7 @@ ${DFICON_CSS}
 .dfdecor-acts-btns > .dfdecor-btn { min-width: 0; overflow-wrap: anywhere; }
 .dfdecor-acts-btns > .dfdecor-btn.flat { grid-column: 1 / -1; }
 .dfdecor-btn { min-height: 32px; padding: 4px 14px; border-radius: 3px; border: 1px solid var(--ui-accent); background: var(--ui-btn);
-  color: var(--bone, var(--ui-text)); font: inherit; font-size: 14px; cursor: pointer;
+  color: var(--bone, var(--ui-text)); font: inherit; font-size: var(--ui-fs-sm, 14px); cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; text-align: center; }
 .dfdecor-btn:hover { background: var(--ui-accent); color: var(--ui-on-accent); }
 .dfdecor-btn[disabled] { opacity: .45; cursor: default; background: var(--ui-btn); color: var(--bone, var(--ui-text)); }
@@ -225,11 +225,11 @@ ${DFICON_CSS}
 .dfdecor-card[data-view="grid"] .dfdecor-row { position: relative; }
 .dfdecor-card[data-view="grid"] .dfdecor-marks { position: absolute; top: 4px; right: 4px; width: auto; }
 .dfdecor-card[data-view="grid"] .dfdecor-marks > .dfdecor-mark:not(.dfdecor-fav) { display: none; }
-.dfdecor-card[data-view="grid"] .dfdecor-marks > .dfdecor-fav { flex-basis: 26px; width: 26px; height: 26px; min-width: 26px; max-width: 26px; min-height: 26px; font-size: 14px; }
+.dfdecor-card[data-view="grid"] .dfdecor-marks > .dfdecor-fav { flex-basis: 26px; width: 26px; height: 26px; min-width: 26px; max-width: 26px; min-height: 26px; font-size: var(--ui-fs-sm, 14px); }
 .dfdecor-card[data-view="grid"] .dfdecor-marks > .dfdecor-fav[aria-pressed="false"] { opacity: .6; }
 .dfdecor-card[data-view="grid"] .dfdecor-row { min-height: 132px; }
 .dfdecor-marks > .dfdecor-fav { flex: 0 0 32px; width: 32px; height: 32px; min-width: 32px; max-width: 32px; min-height: 32px;
-  padding: 0; aspect-ratio: 1; font-size: 16px; line-height: 1; }
+  padding: 0; aspect-ratio: 1; font-size: var(--ui-fs-md, 16px); line-height: 1; }
 .dfdecor-card[data-view="grid"] .dfdecor-empty { grid-column: 1 / -1; }
 /* a side's presses as picture tiles - the glyph over its word */
 .dfdecor-acts-btns > .dfdecor-btn[data-dficon] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;

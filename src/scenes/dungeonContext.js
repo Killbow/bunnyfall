@@ -156,7 +156,7 @@ import {
   takeAimedShot, aimedDirection, aimedArrowMeta, aimedBlowInfo,   // TELL6d: the aimed shot's loose and its weight
   landBlowEffect,                  // TELL6e: what a landing does to the player
 } from '../combat/hostCombat.js';   // AUDIT 18: the laws every host must share
-import { wildLootAfter } from '../combat/hostCombat.js';   // WILD1: the open zone's gold, after the chain
+import { wildLootAfter, playMissSwing } from '../combat/hostCombat.js';   // WILD1: the open zone's gold, after the chain
 import { seededRolls, isRoomWord, roomEmptied } from '../items/roomLoot.js';   // PARTY-LOOT: a room's container is one base list for everyone, and a bonus of each player's own; the host grants a take of it
 import { TELL } from '../ai/tells.js';   // TELL1: the breaking blow's shove
 import { createCharacter } from '../characters/chargen.js';
@@ -273,6 +273,7 @@ import { beatWire, validBeat } from '../systems/sifrit/sifritBeat.js';   // E4: 
 import { createPeerBlowJudge, peerSpellLevel, blowSeqNow } from '../net/peerBlowLaw.js';   // R5.1 (13 WP-30): the owner's judge of a peer's blow, the blow sequence on mine
 import { peerCastOf } from '../characters/castCap.js';   // ENM-16: a joiner's spell write named by its cast   // SIFRIT: her titanheart cap and her Disintegrate immunity
 import { edLayoutFoes, edFoeStood } from '../systems/eliteDungeons/edFoes.js';   // BUNNYFALL: a daily elite dungeon's Cromwark foes and its Sifrit
+import { dutyLayoutFoes, dutyFoeStood } from '../systems/duty/dutyFoes.js';   // BUNNYFALL: Duty Finder runs
 import { isWildRegion, applyWildFoe, wildLootOpts, wildPileMore, wildMask, WILD_RINGS } from '../world/wildZone.js';   // WILD1: the open zone's dungeons (WILD2: by their ring)
 import { wildRingAtPlace } from '../world/wild/etherWild.js';
 import { seaPileMore } from '../systems/naval/sea/seaSpoils.js';   // SEA-SET: the deep's Tidemail, a ruin's pile's last roll   // WILD2: a place's ring by its map pixel - ETHER-WILD: an isle's ruin of the open sea by its band
@@ -306,7 +307,7 @@ import { foeDeathArm } from '../combat/core/foeDeath.js';   // L3: the death arm
 import { applyFoeDamage, FOE_DOOR_DUNGEON, BLOW_TO_OWNER } from '../combat/core/foeDoor.js';   // R2 (13 WP-20): the foe damage door's arithmetic, the dungeon mode
 import { answerPeerBlow, landBlowAnswer } from '../net/blowAnswer.js';
 import { withPlayerDamageKind } from '../combat/core/playerDoor.js';   // R5.5 (13 C11, GAP-04): falls and traps book as the world's harm
-import { revenantFleeStep, revenantFleeHealth, revenantDeed, revenantSay, revenantFleeEvent, revenantCorneredEvent, revenantEscapeEvent, revenantUnbrokenEvent, revenantFlinch, revenantSignatureEvent, revenantById, applyRevenant, grantRevenantLoot, revenantForLair, releaseRevenantStand, revenantSpawnOptions, revenantTauntEvent, revenantWakeEvent, revenantToReturn, REVENANT_TAUNT_DISTANCE, revenantStale } from '../revenants/revenant.js';   // RVN7d: a revenant in its lair, its taunt, its band, a rest's return
+import { enemiesFlee, revenantFleeStep, revenantFleeHealth, revenantDeed, revenantSay, revenantFleeEvent, revenantCorneredEvent, revenantEscapeEvent, revenantUnbrokenEvent, revenantFlinch, revenantSignatureEvent, revenantById, applyRevenant, grantRevenantLoot, revenantForLair, releaseRevenantStand, revenantSpawnOptions, revenantTauntEvent, revenantWakeEvent, revenantToReturn, REVENANT_TAUNT_DISTANCE, revenantStale } from '../revenants/revenant.js';   // RVN7d: a revenant in its lair, its taunt, its band, a rest's return
 import { beginYield, yieldStep, slipEvent, kneelPose, beginExecution, executionStep, finishExecution, beginSpare, spareDone, fateDissolve, fateModel, dropFateHeld, beginTearAway, beginLastStand, roarStep } from '../revenants/revenantFate.js';   // REVENANT-FATE: beaten, it yields - kill it or spare it (the open world's law, one home); RVN-OWNERS-CHOICE: a whole blow closes it only as its owner's
 import { setBatchDissolve } from '../render/dissolve.js';   // DISSOLVE
 import { createPortalSet } from '../travel/portalFx.js';   // COMPANION-PORTAL   // REVENANT-DUNGEON: a special foe of mine alone may run, and get away
@@ -1174,6 +1175,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     for (let i = 0; i < swapped.length; i++) _layoutEnemies[i] = swapped[i];
   }
   edLayoutFoes(dfLocation, _layoutEnemies);   // BUNNYFALL: a daily elite dungeon's series - Cromwark's high tiers (systems/eliteDungeons/edFoes.js)
+  dutyLayoutFoes(dfLocation, _layoutEnemies);   // BUNNYFALL: a Duty Finder run's bosses (systems/duty/dutyFoes.js)
   // PROF2: A DUNGEON VEIN'S WALL (profIdentity / veinWall below; bible/06-Systems/Professions-Arc.md 23) - over the
   // layout's own markers, before an elite copy is added: every client of the dungeon casts the same rays.
   // MINE-PERKS (Professions-Arc 43, the players' "they like to spawn halfway in the wall so its hard to see"): the vein
@@ -1599,6 +1601,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (_wildDungeon) wildLootAfter(entity);   // WILD1: twice the gold
       if (e.eliteFoe) grantEliteLoot(entity, _buildLevel);   // ELITE FOES: better loot
       if (e.revenant && entity.revenant) grantRevenantLoot(entity, _buildLevel, Math.random, { goldMult: e.lairStand ? LAIR_GOLD : 1 });   // RVN7d: its own drop - found in its lair, its gold x LAIR_GOLD
+      dutyFoeStood(dfLocation, entity, e, { puppet });   // BUNNYFALL: a Duty Finder boss - its run's health, an empty corpse (systems/duty/dutyFoes.js)
       const ai = new (getPref('enhancedAI') ? D.EnhancedEnemyAI : D.EnemyAI)(collider, pos, yawDeg * Math.PI / 180, {   // ENHANCED AI 4: the switch chooses the motor; the bake is read per step
         nav: () => enhancedNav.chf, navWorld: enhancedNav.world, navGoal: (f) => navGoalOn(enhancedNav.chf, f, { collider }), navSeed: (yawDeg * 1000) | 0,   // INDOOR-WATCH AUDIT: a player past the mesh's snap is walked in to, as in a building
         // AUDIT 39: a THUNK, not a snapshot - TakeAction re-reads
@@ -1688,6 +1691,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (_wildDungeon) wildLootAfter(entity);   // WILD1: twice the gold
       if (e.eliteFoe) grantEliteLoot(entity, _buildLevel);   // ELITE FOES: the champion's own drop
       if (e.revenant && entity.revenant) grantRevenantLoot(entity, _buildLevel, Math.random, { goldMult: e.lairStand ? LAIR_GOLD : 1 });   // RVN7d: its own drop - found in its lair, its gold x LAIR_GOLD
+      dutyFoeStood(dfLocation, entity, e, { puppet });   // BUNNYFALL: a Duty Finder boss - its run's health, an empty corpse (systems/duty/dutyFoes.js)
       // C12: the behaviour motors - flying/spectral pursue in 3D at
       // the face with no gravity, aquatic ride WaterMove against the
       // block water surface (beached = frozen, verbatim).
@@ -1986,7 +1990,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   /** RVN6's scatter, underground: each follower not already running breaks and runs from it, gone when its run is spent. */
   function scatterDungeonBand(f) {
     const id = f?.entity?.revenant?.id;
-    if (!id) return 0;
+    if (!id || !enemiesFlee()) return 0;   // switched off, its band fights on
     let n = 0;
     for (const g of foes) {
       if (g === f || g.dead || g.retinueOf !== id || g.scattering || !g.ai) continue;
@@ -7807,7 +7811,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
         // AUDIT 23 (C9) - WeaponManager.cs:423-424: the swing sound
         // fires at the HIT FRAME of a swing that hit no enemy (never
         // at strike entry, where the rig used to play it).
-        else audio.playOneShot(swingSoundFor(playerWeapon.weapon), 1.1);
+        else playMissSwing(audio, weaponRig);   // FEEL-12: not again over the widget's own
       }
     }
     // ENHANCED AI 4: his enemy.js:404 - the findPath budget is refilled

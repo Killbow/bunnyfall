@@ -56,7 +56,7 @@ const CSS = `
 .td-sub2 { font-family: var(--ui-font); font-size: 15px; opacity: 0.85; }
 .td-home .td-hero { padding: 30px 32px; }
 .td-hero .td-nm { font-size: 76px; line-height: .95; }
-.td-hero .td-sub2 { font-size: 19px; letter-spacing: .04em; opacity: 1; }
+.td-hero .td-sub2 { font-size: var(--ui-fs-lg, 19px); letter-spacing: .04em; opacity: 1; }
 .td-head { margin: 0; font-family: var(--ui-font-title); font-weight: 400; font-size: 40px; line-height: 1; color: var(--ui-title); }
 .td-note { margin: 0; font-size: 15px; color: var(--ui-text-dim); }
 .td-minor { display: flex; flex-wrap: wrap; justify-content: space-between; border-top: 2px dashed var(--ui-line-soft); padding: 10px 26px 0; }
@@ -65,7 +65,7 @@ const CSS = `
 .td-minor button:hover, .td-minor button:focus-visible { color: var(--ui-accent-hi); text-decoration-color: var(--ui-accent-hi); outline: none; }
 .td-minor button:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .td-bunny { position: fixed; bottom: 0; left: 43.7vw; width: clamp(150px, 15vw, 240px); height: auto; transform: translateX(-50%); z-index: 1; pointer-events: none; filter: drop-shadow(3px 4px 0 rgba(10,4,1,.55)); }
-.td-build { position: absolute; left: clamp(16px, 5vw, 72px); bottom: 20px; margin: 0; z-index: 1; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--ui-text); text-shadow: 2px 2px 0 var(--ui-text-edge); }
+.td-build { position: absolute; left: clamp(16px, 5vw, 72px); bottom: 20px; margin: 0; z-index: 1; font-size: var(--ui-fs-sm, 14px); letter-spacing: .12em; text-transform: uppercase; color: var(--ui-text); text-shadow: 2px 2px 0 var(--ui-text-edge); }
 @media (max-width: 1000px) {
   .td-main { flex-direction: column-reverse; align-items: stretch; }
   .td-right, .td-doll { width: 100%; flex-basis: auto; margin-left: 0; }
@@ -73,7 +73,7 @@ const CSS = `
   .td-hero .td-nm { font-size: 56px; }
   .td-build { position: static; padding: 0 16px 16px; }
 }
-@media (max-width: 560px) { .td-sub { white-space: normal; font-size: 12px; line-height: 15px; top: 74px; max-width: calc(100vw - 110px); } .td-nm { font-size: 34px; } .td-hero .td-nm { font-size: 44px; } .td-menu { padding: 20px 14px; } }
+@media (max-width: 560px) { .td-sub { white-space: normal; font-size: var(--ui-fs-xs, 12px); line-height: 15px; top: 74px; max-width: calc(100vw - 110px); } .td-nm { font-size: 34px; } .td-hero .td-nm { font-size: 44px; } .td-menu { padding: 20px 14px; } }
 `;
 
 function ensureStyle(/** @type {Document} */ doc) {

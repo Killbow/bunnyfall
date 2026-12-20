@@ -130,6 +130,10 @@ const COUNTS = {
   roundCorners: { what: 'rounded corners', of: (css) => (css.match(/border-radius\s*:(?!\s*(?:0\b|0px|var\(--ui-radius|var\(--r\)|inherit))[^;}]+/g) ?? []).length },
   // U4: capture key listeners in files that read Escape decide it for themselves; the close stack decides it for
   // kit layers (ui/kit/layerStack.js), so windows move onto it and this count only falls.
+  // UX-09: type in pixels instead of the type tokens (--ui-fs-*); `node tools/uiFontTokens.mjs --write` moves the sizes
+  // that equal a token.
+  pxFontSizes: { what: 'font sizes written in pixels (use var(--ui-fs-*))', skip: [/^src\/ui\/(kit|theme)\//],
+    of: (css) => (css.match(/font-size\s*:\s*[0-9.]+px/g) ?? []).length },
   escapeListeners: { what: 'capture keydown listeners in files that read Escape (move the window onto the close stack)', raw: true,
     of: (text) => (/['"]Escape['"]|overlayAction\(/.test(text) ? (text.match(/addEventListener\(\s*['"]keydown['"][^;\n]*?,\s*(?:true|\{\s*capture:\s*true)/g) ?? []).length : 0) },
 };

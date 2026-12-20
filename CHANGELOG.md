@@ -3,6 +3,30 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-20
+
+- New: Holding a movement key while you click picks the cut: forward chops down, left or right sweeps from that side, forward with left or right cuts diagonally, back swings up. A click with no movement key alternates left and right sweeps.
+- New: Heavy swings. Hold the attack button to draw the weapon back, then release for a slower blow that hits harder and briefly holds an ordinary enemy in place. A fuller draw hits harder. Turn it off with "Heavy swings" in Settings, Controls, to keep the old repeat-on-hold.
+- Changed: Dodging (double-tap a direction) now has a short cooldown and still costs nothing. While you dodge, enemy blows miss you for a moment, longer for a longer dodge.
+- New: You can raise a guard with any melee weapon or bare hands, not only a shield. It blocks less than a shield, and timing it just before a blow still parries.
+- New: Fights now have their own music, a slightly tighter view and a full HUD while enemies are close; they fade back a few seconds after the fight ends. Turn all three off with "Fight music" in Settings, Audio.
+- New: Swings now wind up and follow through with the weapon, more for heavy swings.
+- Changed: Walking and running now speed up and slow down over about a tenth of a second instead of starting and stopping instantly ("Gradual start and stop" in Settings, Controls, is now on by default; turn it off there for the old instant stop).
+- New: Landing from a jump or a fall dips your view a little, more for a longer fall, and running widens the view slightly. Both follow the "Head bobbing" setting and are off with reduced motion.
+- Changed: Melee reach is now measured to the edge of the enemy's body instead of its middle, so a swing that visibly touches a large creature reaches it.
+- Changed: The hit frame of a melee swing now shows at the moment the hit lands, and the swing animation pauses with the hit-stop instead of running on through it.
+- Changed: Plain click attacks (not drag swings) no longer roll the random bonus or penalty of a swing direction; only chosen drag swings do.
+- Fixed: A missed swing no longer plays its swing sound twice.
+- New: Interface size setting (Settings, Interface). It scales every window, menu and dialog. Auto, the default, makes them larger on screens bigger than 1080p.
+- Changed: Yes/No questions, decision boxes and keyed choice menus now use the same window and buttons as the rest of the interface, with the key letter on each button and the main answer highlighted.
+- Changed: Text sizes across the interface now come from one shared set of sizes.
+- New: Duty Finder at the Hunters' Lodge. Ask the clerk (D) to queue for one of three dungeons built for parties of up to four: The Sunken Barrow (level 6), Orcstone Hold (level 12) and The Ember Vault (level 18). Each has three named bosses that change how they fight as they weaken and call in help. Queue to be matched with other players until there are four, or go now with your own party. Every run is your party's alone. You can enter 8 runs a day, and every boss pays each player their own drops on every run.
+
+## 2026-12-19
+
+- Fixed: On the 3D world map, clicking a quest's pin (or its row under "Your quests") now offers "Set out" wherever the quest sends you, so you can start the journey from there, on foot across the land or paid travel. Before, a quest in a dungeon, or at a place your map had not marked yet, showed only its name and no way to travel.
+- Changed: Enemies no longer run away from a fight. Before, a lone enemy near death (casters, thieves, animals and the like) would turn and flee, a pack would scatter once most of it had fallen, and a marked foe or revenant could run off at low health to come back later. Now every enemy fights to the end, and a revenant's followers no longer scatter when it kneels or falls. Revenants are still born from their other deeds, such as killing you.
+
 ## 2026-12-18
 
 - Fixed: Hunter's Awareness now shows you enemies. While it lasts, every hostile creature within 40 m glows with a red outline you can see through walls, and is marked on your compass. Before, it only marked enemies within 14 m, with a compass mark too small to notice, so it seemed to do nothing. The Detect Enemy spell still reaches 14 m, but its compass marks are now larger and easier to see.
