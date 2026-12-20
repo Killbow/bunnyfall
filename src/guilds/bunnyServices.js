@@ -11,6 +11,7 @@ import { t } from '../ui/textManager.js';
 import { tavernWords, TIP_CHOICES } from '../trade/tavern/tavernLaw.js';
 import { fortuneTavernRows } from '../rp/rolls/fortunes.js';   // BUNNYFALL RP-ROLLS
 import { counterRuns } from '../net/counterLaw.js';
+import { contentOn } from '../mods/contentOff.js';
 import { counterMembersLine } from '../trade/counter/counterWords.js';
 import { noteAct } from '../systems/questlines/qlActs.js';
 
@@ -49,7 +50,7 @@ export function bunnyQuestEnded(/** @type {any} */ quest, /** @type {any} */ ent
 }
 
 /**
- * @param {{ entity: any, openCompany?: (() => boolean) | null, openBoard?: ((focus: any) => boolean) | null, openBounties?: (() => boolean) | null,
+ * @param {{ entity: any, openCompany?: (() => boolean) | null, openBoard?: ((focus: any) => boolean) | null, openBounties?: (() => boolean) | null, openDuty?: (() => boolean) | null,
  *   revealLocation?: (() => { shown: string } | null) | null, openFavor?: (() => void) | null, openClerk?: (() => void) | null }} doors
  * `openClerk`: the Merchants' League clerk's window (Merchant's Counter, Phase B), offered while the counter runs; it
  * sells only to members.
@@ -96,6 +97,9 @@ export function bunnyHallServices(doors) {
     }
     if (key === 'hunters' && doors.openBounties) {
       out.push({ code: 'KeyB', label: t('bguild.hunt.bounties', 'B - Bounties'), action: () => { doors.openBounties?.(); } });
+    }
+    if (key === 'hunters' && doors.openDuty && contentOn('dutyFinder')) {
+      out.push({ code: 'KeyD', label: t('bguild.hunt.duty', 'D - Duty Finder'), action: () => { doors.openDuty?.(); } });
     }
     if (key === 'apothecaries' && doors.openBoard) {
       out.push({ code: 'KeyW', label: t('bguild.apoth.writs', 'W - Potion writs'), action: () => { doors.openBoard?.({ tab: 'work', hall: key, crafts: ['potion'] }); } });

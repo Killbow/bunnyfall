@@ -194,6 +194,7 @@ import { findGateSite } from '../worldEvents/gateSite.js';
 import { createGatePool, GATE_TEXT } from '../worldEvents/gatePool.js';
 import { createEngineFallHost, engineStarClears, engineBoardRows, engineBossMark, engineBossSpell, engineMapMarksNow } from '../systems/engineFall/engineFallHost.js';
 import { createBossWiring } from '../bestiary/bossWiring.js';
+import { createDutyWiring, dutyProbe } from '../systems/duty/dutyWiring.js'; import { dutyTemplates } from '../world/duty/dutyLocation.js';   // BUNNYFALL (2026-12-20): the Duty Finder
 import { withBossMarks } from '../bestiary/bossFound.js';
 import { createRiteHost } from '../worldEvents/riteHost.js';
 import { arcOn, loadArc } from '../systems/offArcs.js';
@@ -1213,6 +1214,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const _sdCityRows = params.has('online') ? _classicRows.filter((loc) => !!hubClaim(loc, maps.getRegionName(loc.regionIndex))) : [];
   const _sdTemplateRows = params.has('online') ? sdTemplates(_classicRows, isMainStoryDungeon) : [];
   const _etherTemplates = etherSea ? etherTemplates(_classicRows ?? _hubRows.map(classicRow).filter(Boolean), isMainStoryDungeon) : null;
+  const _dutyTemplates = params.has('online') || params.has('shot') ? dutyTemplates(_classicRows ?? _hubRows.map(classicRow).filter(Boolean)) : null;   // Duty Finder: the runs' borrowed dungeons, before the rows are released
   _classicRows = null;
   const regionHubs = pickRegionHubs(_hubRows, { regionNameOf: (r) => maps.getRegionName(r) });
   const townSeats = deriveTownSeats(_hubRows, { regionNameOf: (r) => maps.getRegionName(r), isHub: (k) => regionHubs.byMapId.has(k) });
@@ -5172,6 +5174,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       cam.yaw = yaw; cam.pitch = pitch;
     };
     window.__look = (yaw, pitch) => { cam.yaw = yaw; cam.pitch = pitch; lookFilter.settle(); };
+    window.__dutyRun = dutyProbe({ modes: () => modes, templates: _dutyTemplates });   // Duty Finder: into a run's dungeon (systems/duty/dutyWiring.js)
     window.__townGo = () => townGo;   // TOWN-GO: the click-to-go state, for probes
     window.__objectiveLine = () => ({ pts: objectiveLine?.points() ?? null, goal: objectiveLine?.goal() ?? null });   // OBJECTIVE-LINE: the red line's points this frame
     window.__heightAt = (x, z) => heightAt(x, z, true);   // dry ground only: -Infinity over deep water
@@ -7227,6 +7230,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   worldAddons.register(createChimneySmoke({ renderer, built: () => built.values(), translation: (px, py) => state.pixelTranslation(px, py), mode: _mode }));   // GRAND CITIES: chimney smoke
   if (params.has('online')) worldAddons.register(createEngineFallHost({ renderer, state, exteriorFoes, hitEffects, gateScanOf, warmGateScan, surfaceAt, gateGroundAt, player, gamePaused, townTalk, socialLink, _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang, serpentSite: () => serpentOmen?.current?.()?.site ?? null, alive: () => playerEntity.health > 0 && !modes?.deathUp?.(), get collider() { return collider; }, get online() { return online; }, get walkMode() { return walkMode; }, get playerSpawned() { return playerSpawned; }, get _sharedOffsetMs() { return _sharedOffsetMs; } }));   // BUNNYFALL (2026-12-02): Engine Fall
   if (params.has('online')) worldAddons.register(createBossWiring({ renderer, state, exteriorFoes, surfaceAt, townTalk, playerEntity, modes: () => modes, online: () => online, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), toWire: (q) => sceneToOnline(q), getTexture, uploadRecord, region: _questRegionIndex, inTown: () => tvInTown(), saved: () => saveSoon.changed() }));   // BUNNYFALL: the bestiary kit's hidden bosses
+  const dutyWiring = params.has('online') || shotMode ? createDutyWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, templates: _dutyTemplates, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), saved: () => saveSoon.changed() }) : null;   // BUNNYFALL: the Duty Finder (systems/duty/dutyWiring.js)
+  if (dutyWiring) worldAddons.register(dutyWiring);
   const reachEvents = createCromwarkReachHost({
     blight: reachBlight, mask: wildMaskOf(maps), now: () => performance.now(), utc: () => Date.now(),
     ready: () => CROMWARK_ON && !params.has('nofoes') && walkMode && playerSpawned && _bootLoaded && !_loading && !_teleporting && !modes?.transitioning && _mode() === 'exterior' && !gamePaused() && wildZoneKind() === 'wroth',
@@ -8358,6 +8363,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       tryOpen();
       return true;
     },
+    openDutyFinder: () => dutyWiring?.open() ?? false,   // the Hunters' Lodge clerk's D (guilds/bunnyServices.js)
     openHallBoard: (focus) => { const p = playerTravelPixel(); return openNoticeBoard(noticeTownOf(p.x, p.y), [], focus); },
     openBounties: () => { const p = playerTravelPixel(); return bountyHost?.openBoard({ px: p.x, py: p.y, name: noticeTownOf(p.x, p.y)?.name ?? '' }) ?? false; },
     scryWhere,

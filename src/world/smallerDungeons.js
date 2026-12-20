@@ -78,6 +78,7 @@ export function dungeonSizeFor(dfLocation, { questMachine = null,
   world = worldDungeonSizesWanted(), whole = false } = {}) {
   if (!dfLocation?.hasDungeon || isMainStoryDungeon(dfLocation.mapTableData?.mapId)) return 'full';
   if (dfLocation.editorDungeon) return 'full';
+  if (dfLocation.duty) return 'full';   // BUNNYFALL: a Duty Finder run is laid out by its duty (world/duty/dutyLocation.js)
   if (isArenaUndercroft(dfLocation)) return 'full';
   if (dungeonTier(dfLocation) === 'super') return 'full';
   if (online) return whole ? 'full' : onlineDungeonSize(dfLocation);

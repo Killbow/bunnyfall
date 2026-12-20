@@ -1383,6 +1383,20 @@ export function accountRoyal({ fetch, storage }) {
   };
 }
 
+// BUNNYFALL (2026-12-20, Duty Finder): the queue at a Hunters' Lodge, the runs it forms and entering one (server-account/src/duty.js).
+export function accountDuty({ fetch, storage }) {
+  const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
+  const go = (path, body = {}) => { const i = io(); return i ? call(i, path, body) : Promise.resolve({ ok: false, error: 'no-session' }); };
+  return {
+    state: () => go('/v1/duty/state'),
+    queue: (duty, members, fill) => go('/v1/duty/queue', { duty, members, fill }),
+    leave: () => go('/v1/duty/leave'),
+    goNow: () => go('/v1/duty/go'),
+    enter: (run) => go('/v1/duty/enter', { run }),
+    me: () => storedSession(storage)?.id ?? null,
+  };
+}
+
 export const claimSdReceipt = (io, receipt) => call(io, '/v1/sd/claim', { receipt });
 
 export function accountSds({ fetch, storage }) {

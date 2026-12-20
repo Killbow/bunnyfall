@@ -273,6 +273,7 @@ import { beatWire, validBeat } from '../systems/sifrit/sifritBeat.js';   // E4: 
 import { createPeerBlowJudge, peerSpellLevel, blowSeqNow } from '../net/peerBlowLaw.js';   // R5.1 (13 WP-30): the owner's judge of a peer's blow, the blow sequence on mine
 import { peerCastOf } from '../characters/castCap.js';   // ENM-16: a joiner's spell write named by its cast   // SIFRIT: her titanheart cap and her Disintegrate immunity
 import { edLayoutFoes, edFoeStood } from '../systems/eliteDungeons/edFoes.js';   // BUNNYFALL: a daily elite dungeon's Cromwark foes and its Sifrit
+import { dutyLayoutFoes, dutyFoeStood } from '../systems/duty/dutyFoes.js';   // BUNNYFALL: Duty Finder runs
 import { isWildRegion, applyWildFoe, wildLootOpts, wildPileMore, wildMask, WILD_RINGS } from '../world/wildZone.js';   // WILD1: the open zone's dungeons (WILD2: by their ring)
 import { wildRingAtPlace } from '../world/wild/etherWild.js';
 import { seaPileMore } from '../systems/naval/sea/seaSpoils.js';   // SEA-SET: the deep's Tidemail, a ruin's pile's last roll   // WILD2: a place's ring by its map pixel - ETHER-WILD: an isle's ruin of the open sea by its band
@@ -1174,6 +1175,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     for (let i = 0; i < swapped.length; i++) _layoutEnemies[i] = swapped[i];
   }
   edLayoutFoes(dfLocation, _layoutEnemies);   // BUNNYFALL: a daily elite dungeon's series - Cromwark's high tiers (systems/eliteDungeons/edFoes.js)
+  dutyLayoutFoes(dfLocation, _layoutEnemies);   // BUNNYFALL: a Duty Finder run's bosses (systems/duty/dutyFoes.js)
   // PROF2: A DUNGEON VEIN'S WALL (profIdentity / veinWall below; bible/06-Systems/Professions-Arc.md 23) - over the
   // layout's own markers, before an elite copy is added: every client of the dungeon casts the same rays.
   // MINE-PERKS (Professions-Arc 43, the players' "they like to spawn halfway in the wall so its hard to see"): the vein
@@ -1599,6 +1601,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (_wildDungeon) wildLootAfter(entity);   // WILD1: twice the gold
       if (e.eliteFoe) grantEliteLoot(entity, _buildLevel);   // ELITE FOES: better loot
       if (e.revenant && entity.revenant) grantRevenantLoot(entity, _buildLevel, Math.random, { goldMult: e.lairStand ? LAIR_GOLD : 1 });   // RVN7d: its own drop - found in its lair, its gold x LAIR_GOLD
+      dutyFoeStood(dfLocation, entity, e, { puppet });   // BUNNYFALL: a Duty Finder boss - its run's health, an empty corpse (systems/duty/dutyFoes.js)
       const ai = new (getPref('enhancedAI') ? D.EnhancedEnemyAI : D.EnemyAI)(collider, pos, yawDeg * Math.PI / 180, {   // ENHANCED AI 4: the switch chooses the motor; the bake is read per step
         nav: () => enhancedNav.chf, navWorld: enhancedNav.world, navGoal: (f) => navGoalOn(enhancedNav.chf, f, { collider }), navSeed: (yawDeg * 1000) | 0,   // INDOOR-WATCH AUDIT: a player past the mesh's snap is walked in to, as in a building
         // AUDIT 39: a THUNK, not a snapshot - TakeAction re-reads
@@ -1688,6 +1691,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
       if (_wildDungeon) wildLootAfter(entity);   // WILD1: twice the gold
       if (e.eliteFoe) grantEliteLoot(entity, _buildLevel);   // ELITE FOES: the champion's own drop
       if (e.revenant && entity.revenant) grantRevenantLoot(entity, _buildLevel, Math.random, { goldMult: e.lairStand ? LAIR_GOLD : 1 });   // RVN7d: its own drop - found in its lair, its gold x LAIR_GOLD
+      dutyFoeStood(dfLocation, entity, e, { puppet });   // BUNNYFALL: a Duty Finder boss - its run's health, an empty corpse (systems/duty/dutyFoes.js)
       // C12: the behaviour motors - flying/spectral pursue in 3D at
       // the face with no gravity, aquatic ride WaterMove against the
       // block water surface (beached = frozen, verbatim).
