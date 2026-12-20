@@ -67,7 +67,7 @@ export const DUTY_CSS = `
   background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ui-edge-dark) 88%, transparent)); }
 .df-cap { position: absolute; left: 18px; right: 18px; bottom: 12px; }
 .df-cap .df-kicker { color: color-mix(in srgb, var(--df-tone) 30%, var(--ui-edge-hi)); text-shadow: 0 1px 3px var(--ui-edge-dark); }
-.df-cap-name { margin: 2px 0 6px; font-family: var(--ui-font-title); font-size: 30px; line-height: 1.05;
+.df-cap-name { margin: 2px 0 6px; font-family: var(--ui-font-title); font-size: calc(var(--ui-fs-xl) * 1.25); line-height: 1.05;
   color: var(--ui-edge-hi); text-shadow: 0 2px 8px var(--ui-edge-dark); letter-spacing: 0.02em; }
 .df-badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .df-badge { padding: 2px 8px; font-size: var(--ui-fs-xs); color: var(--ui-edge-hi);
