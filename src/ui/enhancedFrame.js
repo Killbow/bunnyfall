@@ -95,7 +95,7 @@ export const FRAME_ROLES = withKitRoles({
     '.px-menu .doorbtn',
     'body .fmt-btn',
     'body .eg-k-btn', 'body .eg-k-x', 'body .eg-spire.enhanced .eg-fold', 'body .eg-spire.enhanced .eg-touch button'],
-  primary: ['.lv-ok', '.hmroot .act:not(.hmtool)', 'body .dfdecor-place', 'body .bounty-shell .act.primary', 'body .lgs-shell .act.primary', 'body .notice-shell .act.primary',
+  primary: ['.lv-ok', '.hmroot .act:not(.hmtool, .hmclose, .hmghost)', 'body .dfdecor-place', 'body .bounty-shell .act.primary', 'body .lgs-shell .act.primary', 'body .notice-shell .act.primary',
     'body .aw-shell .act.primary',
     'body .dfnaval-take',
     'body .dfcards button[data-kind="primary"]', 'body .dfiliac button[data-kind="primary"]',

@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-20
 
+- Changed: On the map, Close and the answers that back out (Not now, Cancel, Stay) are plain buttons; only the map's own actions keep the highlighted look, as in every other window.
 - New: When buying in a shop, the shelf has the same search box and a sort menu: shop order, price (highest or lowest first) or name.
 - Fixed: The pause menu keeps one size on every tab. Before, it grew taller on the Growth and Crafting tabs (covering the date in the corner), and in the Grimoire themes the Quests tab changed its size and tab style; the quest list and the quest are now written on the same open book as the other tabs.
 - New: Your pack has a search box and a sort menu above its items. Type part of a name to find it on every page at once (the page tabs show how many matches each holds); sort by your own order, name, value, weight or rarity. Dragging to rearrange works while the list is in your own order with no search typed. Stash all moves what the list shows.
