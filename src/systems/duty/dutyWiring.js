@@ -13,7 +13,8 @@ import { eliteLoot } from '../../characters/eliteFoes.js';
 import { generateItems } from '../../items/loot.js';
 import { addItem } from '../../items/inventory.js';
 import { contentOn } from '../../mods/contentOff.js';
-import { confirmDialog, toast } from '../../ui/kit/kit.js';
+import { toast } from '../../ui/kit/kit.js';
+import { openDutyReady } from '../../ui/duty/dutyReady.js';
 import { openDutyFinderWindow } from '../../ui/dutyFinderWindow.js';
 
 /**
@@ -51,7 +52,7 @@ export function createDutyWiring(w) {
     toast: (text) => { toast(text); },
     ask: (run) => {
       if (runLoc()?.duty?.run === run.id) return;
-      void confirmDialog({ title: DUTY_TEXT.ready(dutyName(run.duty), run.members.length), text: DUTY_TEXT.readyAsk(), confirm: DUTY_TEXT.enter(), cancel: DUTY_TEXT.later() })
+      void openDutyReady(run)
         .then((yes) => { if (yes) void host.enter(run).then((/** @type {any} */ r) => { if (r && r.ok === false) toast(DUTY_TEXT.refusal(r.error)); }); });
     },
     enter: (run) => {

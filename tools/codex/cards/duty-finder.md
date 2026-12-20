@@ -11,6 +11,9 @@ files:
   - src/systems/duty/dutyHost.js
   - src/systems/duty/dutyWiring.js
   - src/ui/dutyFinderWindow.js
+  - src/ui/duty/dutyArt.js
+  - src/ui/duty/dutyCss.js
+  - src/ui/duty/dutyReady.js
   - src/systems/duty/dutyWords.js
   - src/bestiary/enemies/duty-ashen-seducer.js
   - src/bestiary/enemies/duty-cinder-matron.js
@@ -49,4 +52,4 @@ tags:
   - boss
 ---
 
-The Hunters' Lodge clerk's D opens the window. Balance numbers and the trust model are in docs/notes/duty-finder.md.
+The Hunters' Lodge clerk's D opens the window: duties on the left with their banner art, the chosen duty's banner, encounters and party seats on the right. A matched run opens the Duty ready call with a countdown. The art is SVG painted from theme tokens, one tone per duty. Balance numbers and the trust model are in docs/notes/duty-finder.md.
