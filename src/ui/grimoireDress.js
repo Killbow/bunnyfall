@@ -236,6 +236,8 @@ export function markGrimoireSurfaces(root) {
   each(INK_SEL, 'ink');
   // Wood is stamped after ink, so a surface in both lists is wood.
   each(WOOD_SEL, 'wood');
+  // A list written on a book's page is ink, though the kit calls it a well (QUEST-BOOK).
+  each('.px-body > .qb .qb-list', 'ink');
   const desk = (el) => { if (el.dataset && el.dataset.grimDesk == null) { el.dataset.grimDesk = ''; n++; } };
   if (root.matches?.(DESK_SEL)) desk(root);
   for (const el of root.querySelectorAll?.(DESK_SEL) ?? []) desk(el);
@@ -281,7 +283,8 @@ export function bookSound(was, now, t = nowMs()) {
 }
 const BOOK_PAGES = '.px-journal, .sb-shell .sb-catalogue, .sb-shell > .px-win > .px-body > .px-note';
 // A window is a book when its body holds a journal, directly or in the Tutorials pane's wrapper.
-const BOOK_WIN = '.px-win:has(> .px-body > .px-journal, > .px-body > .tut-pane > .px-journal)';
+// The quest window (quests/questBook.js, .qb) is a book too, so the pause menu keeps one frame and one tab row on every tab.
+const BOOK_WIN = '.px-win:has(> .px-body > .px-journal, > .px-body > .tut-pane > .px-journal, > .px-body > .qb)';
 const BOOK_TABS = `:is(${BOOK_WIN}, `
   + '.sb-shell > .px-win:has(> .px-body > :is(.sb-catalogue, .px-note))) > .px-tabs';
 let _audio = null;
@@ -1861,6 +1864,14 @@ ${G} ${BOOK_WIN} > .px-body { padding: 0 ${px(4)} ${px(4)} !important; overflow:
   display: flex; flex-direction: column; position: relative; z-index: 1; min-height: 0; border: 0 !important; box-shadow: none !important; }
 ${G} .px-journal { gap: 0; position: relative; flex: 1 1 auto; min-height: 0 !important; height: auto; background: none; border: 0; padding: 0;
   filter: drop-shadow(${px(1)} ${px(2)} 0 rgba(0,0,0,0.5)) drop-shadow(0 4px 10px rgba(0,0,0,0.35)); }
+/* QUEST-BOOK: the quest window written on the same open book as the System, Tutorials and spellbook pages: its list is
+   the left page, the quest the right, its own tabs and search on the board above them. */
+${G} ${BOOK_WIN} > .px-body > .qb { flex: 1 1 auto; height: auto; min-height: 0; gap: ${px(1)};
+  filter: drop-shadow(${px(1)} ${px(2)} 0 rgba(0,0,0,0.5)) drop-shadow(0 4px 10px rgba(0,0,0,0.35)); }
+${G} ${BOOK_WIN} > .px-body > .qb > .qb-top { padding: ${px(2)} ${px(3)} ${px(1)}; filter: none; }
+${G} ${BOOK_WIN} > .px-body > .qb > .qb-cols { gap: 0; grid-template-columns: minmax(${px(84)}, 31%) minmax(0, 1fr); }
+${G} ${BOOK_WIN} > .px-body > .qb .qb-list { ${bookPage('left')} box-shadow: none !important; outline: none !important; padding: ${px(1)} 0 ${px(1)} ${px(1)}; }
+${G} ${BOOK_WIN} > .px-body > .qb .qb-page { ${bookPage('right')} box-shadow: none; padding: ${px(2)} calc(${px(2)} + ${px(BG - BO)}) ${px(1)} ${px(2)}; }
 ${G} ${BOOK_WIN} > .px-body > .tut-pane { flex: 1 1 auto; height: auto; min-height: 0; display: flex; flex-direction: column; }
 ${G} .tut-pane .tut-search { background: rgba(255,244,214,0.6) !important; color: ${T.ink} !important; -webkit-text-fill-color: ${T.ink} !important;
   border: 1px solid rgba(92,56,24,0.6) !important; border-radius: 0 !important; caret-color: ${T.red}; text-shadow: none !important; }
