@@ -57,9 +57,9 @@ export const BOSS_BAR_CSS = `
 .wb-boss-bar { position: fixed; left: 50%; top: ${BOSS_BAR_TOP}; transform: translateX(-50%); width: ${BOSS_BAR_WIDTH}px; max-width: 88vw;
   pointer-events: none; z-index: 30; font: 600 13px 'Cormorant', Georgia, serif; letter-spacing: 0.08em; color: #f3d9c4;
   text-shadow: 0 0 3px #000, 0 0 8px rgba(0,0,0,0.9); text-align: center; }
-.wb-boss-name { font-size: 16px; letter-spacing: 0.12em; text-transform: uppercase; color: ${GATE_RING_CSS}; white-space: nowrap; overflow: hidden;
+.wb-boss-name { font-size: var(--ui-fs-md, 16px); letter-spacing: 0.12em; text-transform: uppercase; color: ${GATE_RING_CSS}; white-space: nowrap; overflow: hidden;
   text-overflow: ellipsis; text-shadow: 0 0 3px #000, 0 0 10px rgba(255,70,30,0.5); }
-.wb-boss-sub { font-size: 12px; letter-spacing: 0.06em; line-height: 1.2; color: #d9b9a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wb-boss-sub { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.06em; line-height: 1.2; color: #d9b9a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wb-boss-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 14px; margin: 1px 0 3px; }
 .wb-boss-chip { flex: 0 0 auto; text-align: left; line-height: 1.15; }
 .wb-boss-chip-head { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
@@ -90,7 +90,7 @@ export const BOSS_BAR_CSS = `
 .wb-boss-bar.warded .wb-boss-fill { filter: saturate(0.45) brightness(0.8); }
 .wb-boss-bar.wbreak .wb-boss-track { animation: wb-ward-break ${FLASH_MS.wardBreak}ms ease-out; }
 @keyframes wb-ward-break { from { box-shadow: 0 0 0 2px #fff, 0 0 22px 6px rgba(255,244,214,0.95); } }
-.wb-boss-callout { display: inline-block; font-size: 16px; text-transform: uppercase; min-height: 18px; margin-top: 1px; }
+.wb-boss-callout { display: inline-block; font-size: var(--ui-fs-md, 16px); text-transform: uppercase; min-height: 18px; margin-top: 1px; }
 .wb-boss-callout-line { height: 2px; margin-top: 1px; background: currentColor; transform-origin: left center; transform: scaleX(0); opacity: 0.85; }
 .wb-boss-callout.cin { animation: wb-callout-in 140ms ease-out; }
 @keyframes wb-callout-in { from { opacity: 0; transform: translateY(-4px) scale(1.06); } }
@@ -102,7 +102,7 @@ export const BOSS_BAR_CSS = `
   vertical-align: 2px; box-shadow: 0 0 8px rgba(255,90,20,0.7); }
 .wb-boss-callout.aimed .wb-boss-move { display: inline-block; animation: wb-move 250ms ease-in-out infinite alternate; }
 @keyframes wb-move { from { opacity: 0.75; } to { opacity: 1; } }
-.wb-boss-foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 3px 6px; margin-top: 2px; font-size: 12px; font-variant-numeric: lining-nums tabular-nums; }
+.wb-boss-foot { display: flex; justify-content: center; flex-wrap: wrap; gap: 3px 6px; margin-top: 2px; font-size: var(--ui-fs-xs, 12px); font-variant-numeric: lining-nums tabular-nums; }
 .wb-boss-tag { padding: 0 6px; line-height: 16px; background: rgba(20,4,2,0.55); border: 1px solid rgba(255,120,60,0.22); opacity: 0.9; }
 .wb-boss-wrath { color: #ff9a7a; border-color: rgba(255,90,60,0.55); opacity: 1; }
 .wb-boss-wrath.near { color: #fff0e8; background: rgba(150,14,8,0.85); animation: wb-wrath-near 500ms ease-in-out infinite alternate; }

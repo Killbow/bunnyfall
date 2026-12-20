@@ -18,7 +18,7 @@ const DOOR_CSS = `
 .px-menu .px-pagenote { display: none; }
 .px-menu .door-word { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
 .px-menu .door-name { display: block; }
-.px-menu .door-sub { display: block; font-size: 14px; line-height: 1.25; letter-spacing: 0.03em; text-indent: 0; text-transform: none; white-space: normal; }
+.px-menu .door-sub { display: block; font-size: var(--ui-fs-sm, 14px); line-height: 1.25; letter-spacing: 0.03em; text-indent: 0; text-transform: none; white-space: normal; }
 ${P} .px-menu .door-sub { color: ${CALM_INK.quiet}; text-shadow: 1px 1px 0 rgba(0,0,0,0.8); }
 ${P} .px-menu .doorbtn:hover .door-sub, ${P} .px-menu .doorbtn:focus-visible .door-sub { color: ${CALM_INK.line}; }
 .px-home .px-menu[data-level="top"] { gap: 14px; width: min(460px, 100%); }
@@ -27,12 +27,12 @@ ${P} .px-menu .doorbtn.door-online:not(:hover):not(:focus-visible) .door-name { 
 .px-menu[data-level="top"] .doorbtn { min-height: 88px; padding-top: 12px; padding-bottom: 12px; font-size: 34px; }
 .px-menu[data-level="offline"] .px-page-games .px-pagehead { display: block; margin: 0 0 2px; text-align: center; font: inherit;
   font-size: 15px; letter-spacing: 0.28em; text-indent: 0.28em; text-transform: uppercase; }
-.px-menu[data-level="offline"] .px-page-games .px-pagenote { display: block; margin: 0 0 6px; text-align: center; font-size: 14px; letter-spacing: 0.03em; }
+.px-menu[data-level="offline"] .px-page-games .px-pagenote { display: block; margin: 0 0 6px; text-align: center; font-size: var(--ui-fs-sm, 14px); letter-spacing: 0.03em; }
 ${P} .px-menu[data-level="offline"] .px-page-games .px-pagehead { color: var(--ui-accent-hi); text-shadow: 2px 2px 0 rgba(0,0,0,0.8); }
 ${P} .px-menu[data-level="offline"] .px-page-games .px-pagenote { color: ${CALM_INK.quiet}; text-shadow: 1px 1px 0 rgba(0,0,0,0.8); }
 /* the way back is a smaller door, set apart - never mistaken for a game */
 .px-menu .doorbtn.door-back { margin-top: 10px; min-height: 40px; font-size: 18px; letter-spacing: 0.16em; text-indent: 0.16em; }
-.px-menu .doorbtn.door-back .px-c { font-size: 14px; }
+.px-menu .doorbtn.door-back .px-c { font-size: var(--ui-fs-sm, 14px); }
 /* Settings and Overhauls stand in the foot's box, beside Screenshots and About (appendPxFoot) - four plaques in a row,
    wrapping to two rows before they would run under the doors */
 .px-footright { flex-wrap: wrap; justify-content: flex-end; max-width: min(640px, 60vw); }
@@ -61,7 +61,7 @@ ${P} .px-menu[data-level="offline"] .px-page-games .px-pagenote { color: ${CALM_
 .rail .railbtn.railhome { margin-bottom: 8px; }
 .rail .railbtn.railhome .rk::before { content: '\\2039'; display: inline-block; margin-right: 10px; }
 /* the shell's rail: Offline's doors under their word, as on the door */
-.rail .railgroup { display: block; margin: 14px 24px 2px; font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; }
+.rail .railgroup { display: block; margin: 14px 24px 2px; font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.24em; text-transform: uppercase; }
 /* a phone's rail wraps its rows - the head takes a whole row of its own, never a slot beside a door (AUDIT UICALM-FIRM1
    L3 L4) */
 @media (max-width: 860px), (pointer: coarse) { .shell:not(.wizard) .rail .railgroup { flex: 0 0 100%; margin: 8px 12px 0; } }
@@ -95,17 +95,17 @@ ${P} { --dim: #b9b2a1; }
 /* THE TYPE FLOOR: no word a player must read under 12px - the settings screen's chips, segments, counts and tags, the
    Overhauls cards' labels, the shell's foot, the tutorials' "new" */
 .ft-segb { font-size: 13px; }
-.opt-filters .chip, .sec-jumpbtn, .ft-tile-more, .kind, .ft-tile-meta .kind { font-size: 12px; }
-.subbtn .count, .sec-head .count, .px-setwrap .subbtn .count, .group-head .count { font-size: 12px; }
+.opt-filters .chip, .sec-jumpbtn, .ft-tile-more, .kind, .ft-tile-meta .kind { font-size: var(--ui-fs-xs, 12px); }
+.subbtn .count, .sec-head .count, .px-setwrap .subbtn .count, .group-head .count { font-size: var(--ui-fs-xs, 12px); }
 .row-note { font-size: 13px; line-height: 1.4; }
-.look-title, .look-badge, .look-by, .look-colours-label { font-size: 12px; }
+.look-title, .look-badge, .look-by, .look-colours-label { font-size: var(--ui-fs-xs, 12px); }
 .look-note { font-size: 13px; }
-.shell .foot { font-size: 12px; }
-.px-qtimed.tut-new { font-size: 12px; }
+.shell .foot { font-size: var(--ui-fs-xs, 12px); }
+.px-qtimed.tut-new { font-size: var(--ui-fs-xs, 12px); }
 /* the pack: an empty slot's word was #333c47 on the dark - a socket may be quiet, never unreadable (4:1) */
-.wornrow.wornempty .wornslot, .pack-shell .wornpair > .wornrow .wornslot { font-size: 12px; }
+.wornrow.wornempty .wornslot, .pack-shell .wornpair > .wornrow .wornslot { font-size: var(--ui-fs-xs, 12px); }
 ${P} .wornrow.wornempty .wornslot { color: #7a776d; }
-.pack-shell .shelflabel { font-size: 12px; }
+.pack-shell .shelflabel { font-size: var(--ui-fs-xs, 12px); }
 `;
 
 const SETTINGS_CSS = `
@@ -117,15 +117,15 @@ const SETTINGS_CSS = `
 .opt-filters .chip, .opt-tools .act { letter-spacing: 0.03em; }
 /* AUDIT UICALM-FIRM1 L3 L3: the floor's words the first pass left at 11px - the Settings screen's All off and Reset, the
    walk's pool heads ("points to spend"), a phone's map names */
-.opt-tools .act, .wizard .poolk { font-size: 12px; }
+.opt-tools .act, .wizard .poolk { font-size: var(--ui-fs-xs, 12px); }
 .sec-jump { padding: 6px 20px 14px; gap: 6px; }
 .sec-jumpbtn { letter-spacing: 0.03em; text-transform: none; }
 .sec-head { padding: 28px 20px 8px; }
-.sec-head h3 { letter-spacing: 0.04em; font-size: 14px; }
+.sec-head h3 { letter-spacing: 0.04em; font-size: var(--ui-fs-sm, 14px); }
 .ft-tile, .opt-body > .row { padding-left: 20px; padding-right: 20px; }
 .ft-tile::before { width: 2px; top: 14px; bottom: 14px; opacity: 0.8; }
 .ft-tile-meta { gap: 0 6px; }
-.ft-tile-meta .kind, .row .kinds .kind { border: 0; padding: 0; background: none; font-size: 12px; letter-spacing: 0.03em; text-transform: none; }
+.ft-tile-meta .kind, .row .kinds .kind { border: 0; padding: 0; background: none; font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.03em; text-transform: none; }
 .ft-tile-meta .kind + .kind::before { content: '\\00b7'; margin-right: 6px; }
 ${P} .ft-tile-meta .kind, ${P} .row .kinds .kind { color: #a49c86; }
 ${P} .ft-tile-meta .kind.mod { color: #7fae9f; }
@@ -155,7 +155,7 @@ ${P} .wizard .dcard .cprof-way { color: var(--ui-accent-hi); }
 .wizard .cprof-fill { position: absolute; left: 0; top: 0; bottom: 0; }
 .wizard .cprof-v { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .wizard .cprof-skills { display: grid; grid-template-columns: 5.6em minmax(0, 1fr); gap: 10px; margin: 0; font-size: 13px; line-height: 1.4; }
-.wizard .cprof-label { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.wizard .cprof-label { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.14em; text-transform: uppercase; }
 ${P} .wizard .cprof-name, ${P} .wizard .cprof-label { color: #bdb4a0; }
 ${P} .wizard .cprof-v, ${P} .wizard .cprof-skills { color: #ddd5bd; }
 /* a bar's colours are Plus's, as every colour here (AUDIT UICALM-FIRM1 L5 L3: they stood for both dresses - the
@@ -229,7 +229,7 @@ ${P} .wizard .cprof-fill { background: var(--ui-accent); }
 .wizard .maplabel { position: absolute; translate: -50% -50%; pointer-events: auto; white-space: nowrap; margin: 0;
   padding: 3px 9px; min-height: 0; line-height: 1.15; font-size: 13px; letter-spacing: 0.03em; text-transform: none;
   border-radius: 0; cursor: pointer; transition: none; }
-.wizard .maplabel.inert { pointer-events: none; cursor: default; padding: 0 4px; font-size: 12px; font-style: italic; }
+.wizard .maplabel.inert { pointer-events: none; cursor: default; padding: 0 4px; font-size: var(--ui-fs-xs, 12px); font-style: italic; }
 .wizard .provlabel { display: none; }
 ${P} .wizard .prov { fill: #1b222b; stroke: #4a5563; stroke-width: 0.7; }
 ${P} .wizard .prov.hot:not(.inert), ${P} .wizard .prov:not(.inert):hover { fill: #29323e; stroke: #b9b2a1; }
@@ -251,7 +251,7 @@ ${P} .wizard .maplabel.inert { background: none; border: 0; box-shadow: none; co
   justify-content: center; gap: 8px; text-align: center; text-transform: none; letter-spacing: 0.04em; font-size: 22px;
   text-decoration: none; }
 .wizard .bigchoice .bigbtn .bigk { font-size: 20px; letter-spacing: 0.03em; }
-.wizard .bigchoice .bigbtn .bign { font-size: 14px; line-height: 1.35; margin: 0; letter-spacing: 0.01em; }
+.wizard .bigchoice .bigbtn .bign { font-size: var(--ui-fs-sm, 14px); line-height: 1.35; margin: 0; letter-spacing: 0.01em; }
 ${P} .wizard .bigchoice .bigbtn { background: rgba(12,15,20,0.78); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); color: #ddd5bd; text-shadow: 1px 1px 0 rgba(0,0,0,0.7); }
 ${P} .wizard .bigchoice .bigbtn .bigk { color: #ece5d2; }
 ${P} .wizard .bigchoice .bigbtn .bign { color: #b9b2a1; text-shadow: none; }
@@ -260,7 +260,7 @@ ${P} .wizard .bigchoice .bigbtn.on { border-color: #e0b062; box-shadow: inset 0 
 .wizard .choose .acts { display: flex; justify-content: center; gap: 10px; }
 .wizard .namebox { text-align: center; }
 @media (max-width: 860px) {
-  .wizard .maplabel { font-size: 12px; padding: 2px 5px; }
+  .wizard .maplabel { font-size: var(--ui-fs-xs, 12px); padding: 2px 5px; }
   .wizard .bigchoice, .wizard .bigchoice.tall { grid-template-columns: minmax(0, 1fr); }
   .wizard .bigchoice .bigbtn { min-height: 84px; }
 }

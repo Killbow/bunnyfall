@@ -65,26 +65,26 @@ export const HOLDINGS_CSS = `
 .px-sys .hld-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .px-sys .hld-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .px-sys .hld-name { font-size: 17px; color: var(--ui-accent-hi); overflow-wrap: anywhere; }
-.px-sys .hld-state { flex: none; padding: 0 6px; border-width: 1px; border-style: solid; font-size: 12px; line-height: 1.5; letter-spacing: 0.1em; text-transform: uppercase; color: #8fc7a0; }
+.px-sys .hld-state { flex: none; padding: 0 6px; border-width: 1px; border-style: solid; font-size: var(--ui-fs-xs, 12px); line-height: 1.5; letter-spacing: 0.1em; text-transform: uppercase; color: #8fc7a0; }
 .px-sys .hld-state.is-away { color: #b8b0a0; }
 .px-sys .hld-state.is-hurt { color: #e0a54a; }
 .px-sys .hld-state.is-lost { color: #ff8a78; }
-.px-sys .hld-sub { font-size: 14px; line-height: 1.35; color: #bdb4a0; }   /* UI-CALM: the card's words were 11px grey under 17px presses */
+.px-sys .hld-sub { font-size: var(--ui-fs-sm, 14px); line-height: 1.35; color: #bdb4a0; }   /* UI-CALM: the card's words were 11px grey under 17px presses */
 .px-sys .hld-meter { display: grid; grid-template-columns: 96px minmax(0, 1fr) 104px; align-items: center; gap: 10px; max-width: 400px; }
 .px-sys .hld-meter.hld-stat { grid-template-columns: 96px minmax(0, 1fr) 104px; }
-.px-sys .hld-mk { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #cfc7b1; }
+.px-sys .hld-mk { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.08em; text-transform: uppercase; color: #cfc7b1; }
 .px-sys .hld-mn { font-size: 13px; color: #ddd5bd; font-variant-numeric: lining-nums tabular-nums; }
 .px-sys .hld-why { font-size: 13px; color: #e0a54a; }
 .px-sys .hld-said { font-size: 13px; color: #8fc7a0; }
 .px-sys .hld-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.px-sys .hld-acts .act { min-width: 0; padding-left: 12px; padding-right: 12px; font-size: 14px; letter-spacing: 0.06em; }
+.px-sys .hld-acts .act { min-width: 0; padding-left: 12px; padding-right: 12px; font-size: var(--ui-fs-sm, 14px); letter-spacing: 0.06em; }
 .px-sys .hld-acts .act[aria-disabled="true"] { opacity: 0.55; }
-.px-sys .hld-field { font: inherit; font-size: 14px; min-height: 32px; padding: 2px 8px; box-sizing: border-box; width: 100%; max-width: 260px;
+.px-sys .hld-field { font: inherit; font-size: var(--ui-fs-sm, 14px); min-height: 32px; padding: 2px 8px; box-sizing: border-box; width: 100%; max-width: 260px;
   color: var(--ui-text); background: rgba(15,17,22,0.75); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 70%, transparent); }
 .px-sys .hld-foot { font-size: 13px; line-height: 1.35; color: #bdb4a0; margin: 6px 0 0; }
 /* UI-CALM: the card's sections - the care, then the stats under a small head, then the look a line and a small press */
 .px-sys .hld-stats { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; }
-.px-sys .hld-subhead { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text-dim); margin-bottom: 2px; }
+.px-sys .hld-subhead { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ui-text-dim); margin-bottom: 2px; }
 .px-sys .hld-lookline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; }
 .px-sys .hld-linkbtn { font: inherit; font-size: 13px; letter-spacing: 0.04em; padding: 2px 0; min-height: 0; background: none; border: 0;
   color: var(--ui-accent-hi); text-decoration: none; cursor: pointer; }
@@ -92,8 +92,8 @@ export const HOLDINGS_CSS = `
 .px-sys .hld-linkbtn:hover, .px-sys .hld-linkbtn:focus-visible { color: var(--ui-mark); outline: none; }
 /* UI-CALM: a look's choice is a SELECTOR - swatches where each choice is a colour, a stepper where it is a word */
 .px-sys .hld-pick { display: grid; grid-template-columns: 96px auto 1fr; align-items: center; gap: 10px; min-height: 30px; }
-.px-sys .hld-picklabel { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #cfc7b1; }
-.px-sys .hld-pickname { font-size: 14px; color: #ddd5bd; }
+.px-sys .hld-picklabel { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.08em; text-transform: uppercase; color: #cfc7b1; }
+.px-sys .hld-pickname { font-size: var(--ui-fs-sm, 14px); color: #ddd5bd; }
 .px-sys .hld-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .px-sys .hld-swatch { width: 22px; height: 22px; padding: 0; min-height: 0; box-sizing: border-box; cursor: pointer; background: var(--sw, #555);
   border: 2px solid var(--ui-outline); box-shadow: 0 0 0 1px #5a5446; }
@@ -110,7 +110,7 @@ export const HOLDINGS_CSS = `
 .px-sys .hld-flag svg { display: block; }
 .px-sys .hld-swatch.hld-swatch-none { background: repeating-linear-gradient(45deg, #2a2a2a 0 4px, #555 4px 8px); }
 .px-sys .hld-log { display: grid; grid-template-columns: minmax(120px, 38%) 1fr; align-items: baseline; gap: 8px; }
-@media (max-width: 480px) { .px-sys .hld-field { font-size: 16px; } }
+@media (max-width: 480px) { .px-sys .hld-field { font-size: var(--ui-fs-md, 16px); } }
 :root[data-plus-theme="stone"] .px-sys .hld-sub, :root[data-plus-theme="stone"] .px-sys .hld-foot { color: #e2d9c4; }
 @media (max-width: 480px) { .px-sys .hld-pick { grid-template-columns: 1fr; gap: 4px; } .px-sys .hld-pick:has(.hld-step) { grid-template-columns: auto minmax(0, 1fr) auto; } .px-sys .hld-pick:has(.hld-step) .hld-picklabel { grid-column: 1 / -1; } .px-sys .hld-stepname { min-width: 0; overflow-wrap: anywhere; } }   /* AUDIT UICALM-FIRM1 L4 L6: the name gives way, the › stays on the card */
 `;

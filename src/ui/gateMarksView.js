@@ -123,12 +123,12 @@ export const MARKS_CARD_CSS = `
   box-shadow: 0 0 22px rgba(0,0,0,0.85), inset 0 0 18px rgba(120,20,6,0.45); text-shadow: 0 0 3px #000; }
 .wb-marks-card.wb-marks-arrive { right: 18px; bottom: max(96px, 14vh); width: 340px; }
 .wb-marks-card.wb-marks-gate { right: 18px; top: 104px; width: 340px; }
-.wb-marks-title { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: #ff8a4a; text-align: center; }
-.wb-marks-sub { font-size: 16px; text-align: center; margin: 2px 0 8px; color: #ffe2c8; }
+.wb-marks-title { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.22em; text-transform: uppercase; color: #ff8a4a; text-align: center; }
+.wb-marks-sub { font-size: var(--ui-fs-md, 16px); text-align: center; margin: 2px 0 8px; color: #ffe2c8; }
 .wb-marks-row { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0; }
 .wb-marks-icon { flex: 0 0 22px; height: 22px; display: flex; align-items: center; justify-content: center; }
 .wb-marks-body { flex: 1 1 auto; }
-.wb-marks-name { font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; }
+.wb-marks-name { font-size: var(--ui-fs-sm, 14px); letter-spacing: 0.1em; text-transform: uppercase; }
 .wb-marks-text { font-size: 13px; opacity: 0.92; }
 .wb-marks-tip { font-size: 13px; opacity: 0.85; color: #e9c9a6; }
 /* AUDIT SD III (T3): the Hour's own - its brass and its light (ui/superDungeon/sdTitleCard.js), never Dagon's red */

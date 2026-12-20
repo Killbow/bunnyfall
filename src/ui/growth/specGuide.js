@@ -414,22 +414,22 @@ function pathDetail(el, fam, p, rerender, askCard, on) {
 }
 
 export const SPEC_GUIDE_CSS = `
-.px-sys .gr-lead { font-size: 14px; line-height: 1.45; color: var(--ui-text-dim); margin: 4px 0 10px; }
-.px-sys .gr-warn { font-size: 14px; color: var(--ui-text); border-left: 3px solid var(--ui-warn); padding-left: 8px; margin: 0 0 10px; }
+.px-sys .gr-lead { font-size: var(--ui-fs-sm, 14px); line-height: 1.45; color: var(--ui-text-dim); margin: 4px 0 10px; }
+.px-sys .gr-warn { font-size: var(--ui-fs-sm, 14px); color: var(--ui-text); border-left: 3px solid var(--ui-warn); padding-left: 8px; margin: 0 0 10px; }
 .px-sys .gr-switch { display: flex; gap: 6px; margin: 0 0 10px; flex-wrap: wrap; }
 .px-sys .gr-fam { font: inherit; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 14px; min-height: 36px;
   color: var(--ui-text-dim); background: var(--ui-surface-sunk); border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 55%, transparent); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
 .px-sys .gr-fam.on { color: var(--ui-mark); border-color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 15%, transparent); }
-.px-sys .gr-count { box-sizing: border-box; min-width: 24px; height: 22px; padding: 0 6px; font-size: 16px; line-height: 20px; letter-spacing: 0; text-align: center;
+.px-sys .gr-count { box-sizing: border-box; min-width: 24px; height: 22px; padding: 0 6px; font-size: var(--ui-fs-md, 16px); line-height: 20px; letter-spacing: 0; text-align: center;
   color: var(--ui-ok); font-weight: 700; font-family: inherit; text-shadow: none; background: transparent; border: 2px solid var(--ui-ok); }   /* GROWTH-BOOK: the rail's plaque, in the theme's green */
 .px-sys .gr-head { padding: 10px 12px; }
 .px-sys .gr-headline { font-size: 15px; line-height: 1.4; color: var(--ui-text); margin-bottom: 8px; }
 .px-sys .gr-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
 .px-sys .gr-skill { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.px-sys .gr-skilltop { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 14px; height: 20px; line-height: 20px; }   /* GROWTH-BOOK: one height, so a mastered skill's mark never lifts its row */
+.px-sys .gr-skilltop { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: var(--ui-fs-sm, 14px); height: 20px; line-height: 20px; }   /* GROWTH-BOOK: one height, so a mastered skill's mark never lifts its row */
 .px-sys .gr-skilltop .k { color: var(--ui-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .px-sys .gr-skilltop .v { color: #ddd5bd; font-variant-numeric: lining-nums tabular-nums; }
-.px-sys .gr-skillstate { font-size: 12px; color: var(--ui-text-dim); }
+.px-sys .gr-skillstate { font-size: var(--ui-fs-xs, 12px); color: var(--ui-text-dim); }
 .px-sys .gr-skill.is-mastered .gr-skillstate { color: var(--ui-accent-hi); }
 .px-sys .gr-skill.is-ready .gr-skillstate { color: #8fc7a0; }
 .px-sys .gr-skill.is-full .gr-skillstate, .px-sys .gr-skill.is-misc .gr-skillstate { color: #8b8578; }
@@ -438,20 +438,20 @@ export const SPEC_GUIDE_CSS = `
 .px-sys .gr-path { padding: 0; }
 .px-sys .gr-pathbar { font: inherit; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; align-items: center; gap: 10px;
   padding: 8px 12px; text-align: left; color: inherit; background: none; border: none; cursor: pointer; }
-.px-sys .gr-pathname { font-size: 16px; color: var(--ui-accent-hi); overflow-wrap: anywhere; }
+.px-sys .gr-pathname { font-size: var(--ui-fs-md, 16px); color: var(--ui-accent-hi); overflow-wrap: anywhere; }
 .px-sys .gr-pathpair { font-size: 13px; color: #bdb4a0; overflow-wrap: anywhere; }
 .px-sys .gr-path.is-never .gr-pathname, .px-sys .gr-path.is-slots .gr-pathname, .px-sys .gr-path.is-closed .gr-pathname { color: var(--ui-text-dim); }
 .px-sys .gr-tag.is-open { color: #8fc7a0; }
 .px-sys .gr-tag.is-ready { color: #e0c36a; }
 .px-sys .gr-tag.is-never, .px-sys .gr-tag.is-slots, .px-sys .gr-tag.is-closed { color: #8b8578; }
 .px-sys .gr-detail { padding: 4px 14px 12px; border-top: 1px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
-.px-sys .gr-why { font-size: 14px; line-height: 1.4; color: var(--ui-text); margin: 8px 0; }
+.px-sys .gr-why { font-size: var(--ui-fs-sm, 14px); line-height: 1.4; color: var(--ui-text); margin: 8px 0; }
 .px-sys .gr-why.is-open { color: #8fc7a0; }
-.px-sys .gr-sub { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: #c9a45a; margin: 10px 0 3px; }
-.px-sys .gr-text { font-size: 14px; line-height: 1.45; color: #ddd5bd; margin: 0 0 4px; }
+.px-sys .gr-sub { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.12em; text-transform: uppercase; color: #c9a45a; margin: 10px 0 3px; }
+.px-sys .gr-text { font-size: var(--ui-fs-sm, 14px); line-height: 1.45; color: #ddd5bd; margin: 0 0 4px; }
 .px-sys .gr-fine { font-size: 13px; line-height: 1.4; color: #a9a08b; margin: 0 0 3px; }
 .px-sys .gr-use { margin-top: 8px; color: #bdb4a0; }
-.px-sys .gr-steps { margin: 0 0 4px; padding-left: 18px; font-size: 14px; line-height: 1.45; color: #ddd5bd; }
+.px-sys .gr-steps { margin: 0 0 4px; padding-left: 18px; font-size: var(--ui-fs-sm, 14px); line-height: 1.45; color: #ddd5bd; }
 .px-sys .gr-steps li.is-mastered { color: var(--ui-accent-hi); }
 .px-sys .gr-steps li.is-ready { color: #8fc7a0; }
 .px-sys .gr-steps li.is-full, .px-sys .gr-steps li.is-misc { color: var(--ui-text-dim); }

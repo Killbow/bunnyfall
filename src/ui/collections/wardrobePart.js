@@ -54,10 +54,10 @@ export function wardrobeAccount(kit, rerender) {
 export const wardrobeOfFlow = (/** @type {any} */ flow) => (flow?.stage === 'in' ? flow.wardrobe ?? null : null);
 
 export const WARDROBE_PART_CSS = `
-.px-sys .coll-acct { font-size: 12px; color: #b8b0a0; margin: 0 0 8px; }
+.px-sys .coll-acct { font-size: var(--ui-fs-xs, 12px); color: #b8b0a0; margin: 0 0 8px; }
 .px-sys .coll-acct .said { color: var(--ui-text); }
 .px-sys .coll-acct .fail { color: #ff8a78; }
-.px-sys .coll-season { font-size: 12px; color: #a7e08a; margin: 0 0 8px; }
+.px-sys .coll-season { font-size: var(--ui-fs-xs, 12px); color: #a7e08a; margin: 0 0 8px; }
 .px-sys .coll-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
 .px-sys .coll-filter { padding: 3px 10px; border-width: 2px; border-style: solid; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #b8b0a0; cursor: pointer; }
 .px-sys .coll-filter.on { color: var(--ui-accent-hi); }
@@ -68,7 +68,7 @@ export const WARDROBE_PART_CSS = `
 .px-sys .coll-row.nopic { grid-template-columns: minmax(0, 1fr) auto; min-height: 36px; }
 .px-sys .coll-prev { display: flex; align-items: center; justify-content: center; width: 34px; height: 26px; }
 .px-sys .coll-prev svg { display: block; }
-.px-sys .coll-nm { min-width: 0; font-size: 14px; color: var(--ui-text); overflow-wrap: anywhere; }
+.px-sys .coll-nm { min-width: 0; font-size: var(--ui-fs-sm, 14px); color: var(--ui-text); overflow-wrap: anywhere; }
 .px-sys .coll-row:not(.held) .coll-prev, .px-sys .coll-row:not(.held) .coll-nm { opacity: 0.8; }
 .px-sys .coll-row.on .coll-prev, .px-sys .coll-row.on .coll-nm { opacity: 1; }
 .px-sys .coll-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
@@ -87,12 +87,12 @@ export const WARDROBE_PART_CSS = `
 .px-sys .coll-foot { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .px-sys .coll-foot h5 { margin: 0; }
 .px-sys .coll-whole h5 { margin: 4px 0 0; font-size: 11px; font-weight: normal; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ui-accent); }
-.px-sys .coll-whole p { margin: 0; font-size: 12px; color: var(--ui-text); }
+.px-sys .coll-whole p { margin: 0; font-size: var(--ui-fs-xs, 12px); color: var(--ui-text); }
 .px-sys .coll-whole .coll-look { font-style: italic; color: #cfc6b2; }
 .px-sys .coll-whole .coll-own { color: #8fc7a0; }
 .px-sys .coll-whole .coll-own.no { color: #8b8578; }
 .px-sys .coll-withs { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.px-sys .coll-with { padding: 2px 8px; border-width: 2px; border-style: solid; font-size: 12px; color: var(--ui-text); cursor: pointer; }
+.px-sys .coll-with { padding: 2px 8px; border-width: 2px; border-style: solid; font-size: var(--ui-fs-xs, 12px); color: var(--ui-text); cursor: pointer; }
 .px-sys .coll-acts { margin-top: 2px; }
 .px-sys .coll-acct .coll-retry { margin-left: 8px; padding: 1px 8px; border-width: 2px; border-style: solid; font-size: 11px; }
 .px-sys .coll-wear.busy { opacity: 0.6; cursor: default; }

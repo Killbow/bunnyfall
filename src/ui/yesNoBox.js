@@ -8,6 +8,7 @@ import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
 import { armDrawWatchdog, disarmDraw } from './drawWatchdog.js';
+import { buildDialogFace } from './dialogFace.js';
 
 export const YES_NO_BOX_ID = 'enhanced-yesno';
 export const YES_NO_WATCHDOG_MS = 400;
@@ -24,51 +25,38 @@ let schedule = (fn, ms) => (typeof setTimeout === 'function' ? setTimeout(fn, ms
 let cancel = (t) => { if (t != null && typeof clearTimeout === 'function') clearTimeout(t); };
 export function _setYesNoClockForTests(s, c) { schedule = s ?? schedule; cancel = c ?? cancel; }
 
-function buildFace(doc, owner) {
+// The kit's dialog face (dialogFace.js), as every question box. Return answers No, so No is the button that has focus
+// and Yes, the affirmative, is the primary.
+function buildFace(doc, owner, rows) {
   injectEnhancedStyle(doc);
   injectEnhancedFonts(doc);
-  const root = doc.createElement('div');
-  root.id = YES_NO_BOX_ID;
-  root.className = 'inputbox yesnobox';
-  root.setAttribute('role', 'alertdialog');
-  const rows = doc.createElement('div');
-  rows.className = 'inputbox-rows';
-  const acts = doc.createElement('div');
-  acts.className = 'yesnobox-acts';
   const press = (yes) => () => { audio.playOneShot(SOUND.ButtonClick, 1); owner.answer(yes); };
-  const yes = doc.createElement('button');
-  yes.type = 'button'; yes.className = owner.okOnly ? 'act primary yesnobox-ok' : 'act yesnobox-yes'; yes.textContent = owner.okOnly ? OK_LABEL : YES_NO_LABELS.yes;
-  yes.onclick = press(true);
-  acts.append(yes);
-  let no = null;
-  if (!owner.okOnly) {
-    no = doc.createElement('button');
-    no.type = 'button'; no.className = 'act primary yesnobox-no'; no.textContent = YES_NO_LABELS.no;
-    no.onclick = press(false);
-    acts.append(no);
-  }
-  const hint = doc.createElement('div');
-  hint.className = 'notice-hint';
-  hint.textContent = owner.okOnly ? OK_HINT : YES_NO_HINT;
-  root.append(rows, acts, hint);
-  doc.body.append(root);
-  return { owner, root, rows, yes, no, rowsKey: null };
+  const buttons = owner.okOnly
+    ? [{ label: OK_LABEL, key: 'O', primary: true, onPress: press(true), className: 'yesnobox-ok' }]
+    : [{ label: YES_NO_LABELS.yes, key: 'Y', primary: true, onPress: press(true), className: 'yesnobox-yes' },
+      { label: YES_NO_LABELS.no, key: 'N', way: 'out', onPress: press(false), className: 'yesnobox-no' }];
+  const f = buildDialogFace(doc, { id: YES_NO_BOX_ID, shellClass: 'dlg-shell yesnobox', rows: faceRows(rows), buttons });
+  const yes = f.buttons.find((b) => b.classList.contains(owner.okOnly ? 'yesnobox-ok' : 'yesnobox-yes')) ?? null;
+  const no = f.buttons.find((b) => b.classList.contains('yesnobox-no')) ?? null;
+  return { owner, root: f.shell, rows: f.body, yes, no, rowsKey: null };
 }
+
+const faceRows = (rows) => rows.map((r) => ({ text: rowText(r), center: !(typeof r === 'object' && r?.center === false) }));
 
 function drawFace(owner, rows, doc = (typeof document === 'undefined' ? null : document)) {
   if (!doc) return null;
   if (face && face.owner !== owner) releaseYesNoFace(face.owner);
-  if (!face) face = buildFace(doc, owner);
+  if (!face) face = buildFace(doc, owner, rows);
   disarmDraw(watchdog);
   watchdog = armDrawWatchdog(YES_NO_WATCHDOG_MS, () => { if (face?.owner === owner) releaseYesNoFace(owner); }, { schedule, cancel });
   const key = rows.map(rowText).join('\n');
   if (face.rowsKey !== key) {
     face.rowsKey = key;
     face.rows.textContent = '';
-    for (const r of rows) {
-      const n = doc.createElement('div');
-      n.className = `notice-row${typeof r === 'object' && r?.center === false ? '' : ' center'}`;
-      n.textContent = rowText(r);
+    for (const r of faceRows(rows)) {
+      const n = doc.createElement('p');
+      n.className = `ui-text dlg-row${r.center ? ' center' : ''}`;
+      n.textContent = r.text || '\u00a0';
       face.rows.append(n);
     }
   }

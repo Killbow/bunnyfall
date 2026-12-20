@@ -15,8 +15,9 @@ export {
 import { getBool, getInt } from '../platform/settings.js';
 import { liveStat } from '../characters/statMods.js';
 import {
-  getMeleeWeaponAnimTime, CLASSIC_UPDATE_INTERVAL, HIT_FRAME_MELEE, HIT_FRAME_BOW, MELEE_NUM_FRAMES, BOW_NUM_FRAMES,
+  getMeleeWeaponAnimTime, CLASSIC_UPDATE_INTERVAL, HIT_FRAME_MELEE, HIT_FRAME_BOW, MELEE_NUM_FRAMES, BOW_NUM_FRAMES, blowSchedule,
 } from '../characters/weaponStates.js';
+import { hitStopScale } from './hitStop.js';
 import { bowRecovery } from './bowDraw.js';
 import { WEAPON_TYPES, STATE_INDEX, ALIGN, NATIVE_W, NATIVE_H, WEAPON_FILE, weaponTypeForItem } from './fpsWeapon.js';
 import { weaponOffsetHeight } from '../ui/hudLarge.js';
@@ -83,6 +84,11 @@ export function createWeaponWidget({
   const machineIsAttacking = () => !!ctx?.machine && ctx.machine.state !== 'Idle';
   const machineFrame = () => ctx?.machine?.frame ?? 0;
   const hitFrame = () => (ctx?.machine?.isBow ? HIT_FRAME_BOW : HIT_FRAME_MELEE);
+  // Seconds until the machine's blow lands; Infinity when it cannot say (the wind-up then waits for the hit, as before).
+  const untilHit = () => {
+    const m = ctx?.machine, sc = m ? blowSchedule(m, liveSpeed(), animCtx(), 0) : null;
+    return sc && Number.isFinite(sc.hitAt) ? sc.hitAt - (Number(m.acc) || 0) : Infinity;
+  };
   const liveSpeed = () => (ctx?.entity ? liveStat(ctx.entity, 'speed') : 50);
   const animCtx = () => ctx?.animCtx?.() ?? ({ entity: ctx?.entity ?? null, weaponType: w.currentWeaponType, usingRightHand: usingRightHand() });
   const anims = () => w.art?.anims ?? null;
@@ -111,7 +117,9 @@ export function createWeaponWidget({
   const recoveryOverride = () => w.weaponState === S.StrikeUp && !(w.currentWeaponType === T.Dagger || w.currentWeaponType === T.Dagger_Magic);
 
   function playSheatheSound() { audio?.playOneShot?.(SHEATHE_CLIP, 1, 1); }
-  function playSwingSound() { audio?.playOneShot?.(swingSoundFor(w.specificWeapon), 1.1, 1); }
+  // FEEL-12: when the swing sound played, so the host's miss sound can stand aside (swungRecently).
+  let swungAt = -Infinity;
+  function playSwingSound() { swungAt = globalThis.performance?.now?.() ?? Date.now(); audio?.playOneShot?.(swingSoundFor(w.specificWeapon), 1.1, 1); }
 
   function changeWeaponState(state) {
     w.weaponState = state;
@@ -261,7 +269,10 @@ export function createWeaponWidget({
     let tickTime = widgetAnimTickTime(w.currentWeaponType, liveSpeed(), w.s.swing, animCtx()) / 5 / (w.s.swingSpeed || 1e-6);
     if (w.s.swingWindup === WINDUP.FirstFrame) changeWeaponState(state); else changeWeaponState(S.Idle);
     if (w.s.swingRecoveryOverride && recoveryOverride()) tickTime *= 0.5;
-    while (machineIsAttacking() && machineFrame() < hitFrame()) {
+    // FEEL-08: the strike frames start early enough that the blade's contact frame shows on the machine's hit.
+    const from = w.s.swingWindup === WINDUP.FirstFrame || w.s.swingWindup === WINDUP.Idle ? 0 : -1;
+    const lead = (hitFrame() - from) * tickTime;
+    while (machineIsAttacking() && machineFrame() < hitFrame() && untilHit() > lead) {
       if (w.s.swingWindup === WINDUP.FirstFrame) w.currentFrame = 0;
       else if (w.s.swingWindup === WINDUP.Idle) {
         if (offsetOverride()) w.offsetTarget = leanFor(state, w.flipHorizontal);
@@ -273,6 +284,12 @@ export function createWeaponWidget({
     if (!machineIsAttacking()) { finishSwing(state); return; }
     changeWeaponState(state);
     playSwingSound();
+    // Each frame shows the strike frame the time left to the hit calls for, so the last one before contact is up on it.
+    while (machineIsAttacking() && machineFrame() < hitFrame()) {
+      const want = Math.min(hitFrame() - 1, hitFrame() - 1 - Math.floor(Math.max(0, untilHit()) / tickTime));
+      while (w.currentFrame < want) { w.offsetTarget = [0, 0]; w.offsetCurrent = [0, 0]; w.currentFrame += 1; updateWeapon(); }
+      yield FRAME;
+    }
     if (w.s.recoil && w.s.recoilEnvironment && checkForEnvDamage()) w.hasCurrentAttackHit = true;
     yield FRAME;
     if (w.hasCurrentAttackHit) {
@@ -448,7 +465,7 @@ export function createWeaponWidget({
       w.time = k.time;
     } else w.time += dt;
     if (w.born) { w.born = false; if (c.shown) { w.offsetCurrent = [0, 0]; w.offsetTarget = [0, 0]; } }
-    stepSecondsWaits(dt);
+    stepSecondsWaits(dt * hitStopScale());   // FEEL-09: the swing's frames hold with the foes on a landed blow
     w.screenRect = { x: 0, y: 0, width: c.canvas?.width ?? NATIVE_W, height: c.canvas?.height ?? NATIVE_H };
     w.leftHanded = !!handedness();
     w.art = c.art ?? null;
@@ -593,6 +610,7 @@ export function createWeaponWidget({
 
   return {
     lateUpdate, draw, drawing, applies, endOfFrame, onAttackDamageCalculated, armsTransform, transformRect, pairRect,
+    swungRecently(ms = 400, now = globalThis.performance?.now?.() ?? Date.now()) { return now - swungAt <= ms; },
     setShowWeapon(v) { w.showWeapon = !!v; },
     setThirdPerson(v) { w.isInThirdPerson = !!v; },
     get position() { return [w.position[0], w.position[1]]; },

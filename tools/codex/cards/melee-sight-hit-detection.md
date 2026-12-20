@@ -11,15 +11,17 @@ files:
   - src/characters/exteriorFoes.js
   - src/characters/cityGuards.js
   - tools/settingsLive.test.mjs
+  - tools/meleeReachSurface.test.mjs
 routes: []
 tables: []
 related:
   - two-handed-cleave-once-per-swing
 invariants:
   - "meleeSight(eye, centre, o) is the one test of what a player's swing sees of a foe's capsule; the dungeon, the streets and the city guards call it from their canSee."
-  - "dist is always measured to the capsule's centre, so reach (WEAPON_REACH in playerMeleeCanHit) does not change with the setting."
+  - "dist is measured from the eye to the capsule's surface along the ray to its centre (capsuleRayDistance, FEEL-07), the same on both settings, so reach does not change with Hit Detection."
   - "On Performance (MeleeAttacks/MeleeAttackDetection 0) only the centre is tested for view and line of sight. On Quality (1) four more points are tried when the centre fails: a quarter of the height above and below, half the radius to each side (DFU WeaponManager.cs:968-1057)."
 traps:
+  - "Online peer paths (onlineWorld, siegeWorld, wildWorld) still measure to the centre."
   - "Bosses, crystals, hosts and arena rivals go through bossSight (their surface), not meleeSight; Hit Detection does not apply to them."
   - "DFU offsets along the camera's up and right; meleeSight uses world up and the horizontal line across to the foe."
 ---

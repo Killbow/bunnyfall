@@ -27,14 +27,14 @@ const CSS = `
 .dfglass-card { position: absolute; left: 50%; top: calc(50% + 8 * var(--g-m)); width: max(260px, calc(40 * var(--g-m))); transform: translateX(-50%) scale(var(--g-scale)); transform-origin: 50% 0;
   background: rgba(10,12,16,0.72); border: 1px solid rgba(201,162,92,0.55); padding: 8px 10px 9px; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfglass-title { display: block; font-size: 17px; line-height: 1.15; }
-.dfglass-sub { display: block; font-size: 12px; opacity: 0.8; margin-top: 2px; }
+.dfglass-sub { display: block; font-size: var(--ui-fs-xs, 12px); opacity: 0.8; margin-top: 2px; }
 .dfglass-study { display: block; height: 3px; margin: 6px 0 4px; background: rgba(230,220,184,0.15); }
 .dfglass-study i { display: block; height: 100%; width: 0; background: #c9a25c; }
-.dfglass-rows { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px; font-size: 12px; margin-top: 4px; }
+.dfglass-rows { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 2px; font-size: var(--ui-fs-xs, 12px); margin-top: 4px; }
 .dfglass-rows b { font-weight: normal; opacity: 0.7; }
-.dfglass-hint { display: block; font-size: 12px; margin-top: 6px; color: #c9a25c; }
+.dfglass-hint { display: block; font-size: var(--ui-fs-xs, 12px); margin-top: 6px; color: #c9a25c; }
 .dfglass-foot { position: absolute; left: 50%; bottom: calc(50% - ${GLASS_FIELD * 50} * var(--g-m) + 2 * var(--g-m)); transform: translateX(-50%) scale(var(--g-scale)); transform-origin: 50% 100%;
-  font-size: 12px; text-align: center; white-space: nowrap; text-shadow: 1px 1px 0 var(--ui-text-edge); opacity: 0.85; }
+  font-size: var(--ui-fs-xs, 12px); text-align: center; white-space: nowrap; text-shadow: 1px 1px 0 var(--ui-text-edge); opacity: 0.85; }
 .dfglass-btn { display: none; pointer-events: auto; margin-left: 10px; padding: 6px 12px; font-size: 13px; color: #e6dcb8; background: rgba(10,12,16,0.8);
   border: 1px solid rgba(201,162,92,0.7); touch-action: none; }
 .dfglass.touch .dfglass-btn { display: inline-block; }

@@ -31,10 +31,10 @@ ${gradeRules}
 .sock-choose { margin: 0 0 8px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .sock-choose > li { margin: 0; }
 .sock-pick { width: 100%; display: flex; align-items: center; gap: 8px; padding: 3px 8px; text-align: left; cursor: pointer;
-  font: inherit; font-size: 12px; color: var(--ui-text); background: rgba(5,6,8,0.55); border: 1px solid #6a6253; }
+  font: inherit; font-size: var(--ui-fs-xs, 12px); color: var(--ui-text); background: rgba(5,6,8,0.55); border: 1px solid #6a6253; }
 .sock-pick:hover, .sock-pick:focus-visible { border-color: var(--gem-ring, var(--ui-accent-hi)); }
 .sock-pick .sock-gem { color: var(--gem-ring, var(--ui-text)); }
-.sock-none { margin: 0 0 8px; font-size: 12px; color: #a89f88; text-align: center; }
+.sock-none { margin: 0 0 8px; font-size: var(--ui-fs-xs, 12px); color: #a89f88; text-align: center; }
 .sock-pips { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; z-index: 2;
   pointer-events: none; }
 .sock-pips > i { width: 5px; height: 5px; border-radius: 50%; background: #050608; box-shadow: 0 0 0 1px #8a8170; }

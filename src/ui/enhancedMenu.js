@@ -69,6 +69,7 @@ import { NAV_MARK } from './menuNav.js';
 import { drawPixelGround } from './pixelGround.js';
 import { hudLocked, setHudLocked, resetHudLayout, hudBarsSplit, setHudBarsSplit } from './hudLayout.js';
 import { enhancedHudScale as hudScaleNow, HUD_SCALE_MIN, HUD_SCALE_MAX } from './enhancedHud.js';
+import { windowScalePref, windowScaleLabel, nextWindowScale, setWindowScale } from './windowScale.js';
 import { mapScaleLabel, nextMapScale } from './mapScale.js';
 import { playerEntity } from '../characters/playerEntity.js';
 import { overlayAction, bindings, eventMeans } from './input.js';
@@ -1884,6 +1885,26 @@ function hudScaleRow() {
   return row;
 }
 
+// BUNNYFALL: Interface size, every window and menu (ui/windowScale.js).
+function windowScaleRow() {
+  const row = el('div', 'row');
+  row.dataset.opt = 'windowScale'; row.dataset.pref = 'windowScale';
+  const main = el('div', 'row-main');
+  main.append(el('div', 'row-name', t('menu.settings.windowScaleName', 'Interface size')), el('div', 'row-note', t('menu.settings.windowScaleNote', 'Every window, menu and dialog. Auto grows them on screens larger than 1080p.')));
+  row.append(main);
+  const ctl = el('div', 'ctl');
+  const label = () => windowScaleLabel(windowScalePref(), globalThis.innerWidth || 0, globalThis.innerHeight || 0);
+  const val = el('span', 'val', label());
+  const step = (dir, glyph) => {
+    const b = el('button', 'step', glyph);
+    b.onclick = () => { setWindowScale(nextWindowScale(windowScalePref(), dir)); val.textContent = label(); };
+    return b;
+  };
+  ctl.append(step(-1, '\u2039'), val, step(1, '\u203a'));
+  row.append(ctl);
+  return row;
+}
+
 function mapScaleRow() {
   const row = el('div', 'row');
   row.dataset.opt = 'mapScale'; row.dataset.pref = 'mapScale';
@@ -2128,6 +2149,7 @@ function portRowsInterface({ pause = false } = {}) {
   const out = [];
   if (!pause) out.push(languageRow());
   if (!pause) { const packRow = translationPackRow(); if (packRow) out.push(packRow); }
+  out.push(windowScaleRow());
   out.push(hudScaleRow());
   out.push(mapScaleRow());
   out.push(prefRow('standingAll', t('menu.settings.standingAll', 'Every faction\'s standing'),
@@ -3299,7 +3321,7 @@ function plusControllerRows() {
   if (!document.getElementById('look-padplus-style')) {
     const st = document.createElement('style');
     st.id = 'look-padplus-style';
-    st.textContent = `.look-padlegend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; margin: 8px 0; font-size: 12px; }
+    st.textContent = `.look-padlegend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; margin: 8px 0; font-size: var(--ui-fs-xs, 12px); }
 .look-paditem { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .look-paditem img { width: 20px; height: 20px; flex: 0 0 auto; }
 .look-paditem span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

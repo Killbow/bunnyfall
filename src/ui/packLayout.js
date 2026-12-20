@@ -40,7 +40,7 @@ export const PACK_LAYOUT_CSS = `
   ${L} .pack-shell .wornmap-doll.hasart { max-width: 210px; }
   ${L} .pack-shell .wornshelf { grid-area: shelf; flex-direction: column; justify-content: space-between; margin: 0; }
   ${L} .pack-shell .shelfgrp { flex: 0 0 auto; gap: 2px; }
-  ${L} .pack-shell .shelflabel { font-size: 14px; line-height: 17px; }
+  ${L} .pack-shell .shelflabel { font-size: var(--ui-fs-sm, 14px); line-height: 17px; }
   /* BELT-LANTERN: each socket is the column's height shared among the groups drawn (--shelf-n) less their names, never
      past 56px, so the column never runs under the band at any window's height. */
   ${L} .pack-shell .wornshelf { container-type: size; gap: 2px; padding: 2px 0; }

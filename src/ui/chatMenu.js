@@ -15,7 +15,7 @@ export const CHAT_MENU_CSS = `
   letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dfchat-pmenu-sep { height: 1px; margin: 3px 4px; background: rgba(233, 228, 217, .1); flex: none; }
 .dfchat-mi { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; background: none; border: 0;
-  border-radius: 4px; color: var(--bone, var(--ui-text)); font: inherit; font-size: 12px; line-height: 1.25; text-align: left;
+  border-radius: 4px; color: var(--bone, var(--ui-text)); font: inherit; font-size: var(--ui-fs-xs, 12px); line-height: 1.25; text-align: left;
   padding: 5px 8px; cursor: pointer; flex: none; text-indent: 0; }
 .dfchat-mi:hover, .dfchat-mi:focus-visible { background: rgba(233, 228, 217, .09); outline: none; }
 .dfchat-mi[disabled] { cursor: default; opacity: .5; }

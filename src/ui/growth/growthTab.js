@@ -138,7 +138,7 @@ const GROWTH_STYLE_ID = 'growth-tab-style';
 const GROWTH_CSS = `
 /* GROWTH-BOOK: the counts on the rail - the pixel font at its own 16px (12px blurred it), no shadow (the row's doubled
    it), a gold plaque in whole pixels */
-.px-qrow .gr-due { margin-left: auto; flex: none; box-sizing: border-box; min-width: 26px; height: 22px; padding: 0 6px; font-size: 16px; line-height: 20px;
+.px-qrow .gr-due { margin-left: auto; flex: none; box-sizing: border-box; min-width: 26px; height: 22px; padding: 0 6px; font-size: var(--ui-fs-md, 16px); line-height: 20px;
   letter-spacing: 0; text-align: center; color: var(--ui-on-accent); text-shadow: none; background: var(--ui-accent); border: 1px solid var(--ui-accent-dark);
   box-shadow: inset 0 -2px 0 var(--ui-accent-dark); font-family: inherit; }
 .px-qrow.on .gr-due { filter: brightness(1.15); }
@@ -151,7 +151,7 @@ const GROWTH_CSS = `
 .gr-book > .px-qrail .px-qrow .px-c { margin-top: 4px; }
 .gr-book .gr-railtext { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .gr-book .gr-railname { line-height: 1.15; }
-.gr-book .gr-railsub { font-size: 12px; letter-spacing: 0.04em; text-transform: none; color: var(--ui-text-dim); text-shadow: none; line-height: 1.2; }
+.gr-book .gr-railsub { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.04em; text-transform: none; color: var(--ui-text-dim); text-shadow: none; line-height: 1.2; }
 .gr-book > .px-qrail .px-qrow .gr-due { margin-top: 0; }
 .gr-book > .px-qdetail.gr-pane { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 4px 6px 4px 22px; }
 .gr-book > .gr-pane.gr-staged { overflow: hidden; }

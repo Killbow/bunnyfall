@@ -10,8 +10,8 @@ const CSS = `
 .dfdeco[data-state="open"] { display: flex; }
 .dfdeco-card { pointer-events: auto; width: min(460px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box;
   display: flex; flex-direction: column; gap: 8px; padding: 14px; background: rgba(14, 16, 19, .97); border: 1px solid #b8943f; border-radius: 6px; }
-.dfdeco-title { font-size: 16px; color: #f2c46b; }
-.dfdeco-head { font-size: 14px; color: #f2c46b; margin-top: 6px; }
+.dfdeco-title { font-size: var(--ui-fs-md, 16px); color: #f2c46b; }
+.dfdeco-head { font-size: var(--ui-fs-sm, 14px); color: #f2c46b; margin-top: 6px; }
 .dfdeco-row { display: flex; align-items: center; gap: 8px; }
 .dfdeco-row > span { flex: 1; }
 .dfdeco-empty, .dfdeco-note { color: var(--dim, var(--ui-text-dim)); font-size: 13px; }

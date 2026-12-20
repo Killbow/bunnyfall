@@ -520,7 +520,7 @@ export const ETHER_CHART_CSS = `
 .dfchart-stage { position: relative; flex: 1 1 auto; min-height: 120px; }
 .dfchart-map { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; background: ${DEPTH_TONES.reaches}; }
 .dfchart-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; flex: 0 0 auto; }
-.dfchart-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; flex: 1 1 320px; font-size: 12px; color: #c9bfa4; }
+.dfchart-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; flex: 1 1 320px; font-size: var(--ui-fs-xs, 12px); color: #c9bfa4; }
 .dfchart-key > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .dfchart-tools { display: flex; gap: 8px; justify-content: flex-end; flex: 0 0 auto; }
 .dfchart-over[hidden] { display: none; }

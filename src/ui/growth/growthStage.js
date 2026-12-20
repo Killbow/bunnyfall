@@ -139,7 +139,7 @@ function asked(me) {
 
 export const STAGE_CSS = `
 .px-sys .gr-stagebar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin: 0 0 6px; }
-.px-sys .gr-stagelead { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; color: var(--ui-text-dim); }
+.px-sys .gr-stagelead { flex: 1; min-width: 0; font-size: var(--ui-fs-sm, 14px); line-height: 1.35; color: var(--ui-text-dim); }
 .px-sys .gr-stagebar .act { flex: none; min-height: 38px; padding: 4px 14px; font-size: 15px; }
 .px-sys .gr-frame { position: relative; display: flex; box-sizing: border-box; padding: 4px; background: var(--ui-page);
   border: 2px solid var(--ui-edge-mid); box-shadow: 0 0 0 1px var(--ui-outline), inset 0 0 0 1px var(--ui-outline), 0 6px 18px rgba(0,0,0,0.45); }
@@ -147,15 +147,15 @@ export const STAGE_CSS = `
 .px-sys .gr-stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 50%, transparent); background: #07080b;
   box-shadow: inset 0 0 0 1px #000; }
 .gr-stagehost { position: absolute; inset: 0; overflow: hidden; }
-.gr-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; font-size: 14px; color: var(--ui-text-dim); }
+.gr-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; font-size: var(--ui-fs-sm, 14px); color: var(--ui-text-dim); }
 .gr-fullbox { position: fixed; inset: 0; z-index: 15; background: #07080b; }
 /* AUDIT GROWTH LANE2-8 / LANE2 N3: the face stands above a strip of its own and the leave press is in it - laid over the
    face it sat on the Ascension's Ascend and on the skies' summary panel */
 .gr-fullbox > .gr-stagehost { bottom: 48px; }
-.gr-fullbox .gr-fullleave { position: absolute; right: 12px; bottom: 6px; z-index: 2; min-height: 36px; padding: 4px 12px; font-size: 14px; }
+.gr-fullbox .gr-fullleave { position: absolute; right: 12px; bottom: 6px; z-index: 2; min-height: 36px; padding: 4px 12px; font-size: var(--ui-fs-sm, 14px); }
 .px-sys .gr-stagecard { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 16px; text-align: center; }
 .px-sys .gr-stagecard .gr-stagelead { flex: none; max-width: 520px; font-size: 15px; line-height: 1.45; }
-.px-sys .gr-stagecard .act { min-height: 40px; min-width: 180px; padding: 6px 22px; font-size: 16px; }
+.px-sys .gr-stagecard .act { min-height: 40px; min-width: 180px; padding: 6px 22px; font-size: var(--ui-fs-md, 16px); }
 .px-sys .gr-crest { position: relative; isolation: isolate; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center;
   font-size: 36px; line-height: 1; color: var(--ui-mark); text-shadow: var(--ui-text-shadow); }
 .px-sys .gr-crest::before { content: ''; position: absolute; inset: 16px; z-index: -1; transform: rotate(45deg);

@@ -33,7 +33,7 @@ const CSS = `
 .rpf-sub { margin: 2px 0 0; opacity: 0.85; }
 .rpf-x { cursor: pointer; background: none; border: none; font-size: 20px; line-height: 1; padding: 4px 6px; }
 .rpf-body { overflow-y: auto; padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 12px; }
-.rpf-intro, .rpf-omen { margin: 0; text-align: center; font-size: 14px; line-height: 1.45; }
+.rpf-intro, .rpf-omen { margin: 0; text-align: center; font-size: var(--ui-fs-sm, 14px); line-height: 1.45; }
 .rpf-omen { font-style: italic; }
 .rpf-spread { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; perspective: 900px; }
 .rpf-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 14px; min-height: 260px;
@@ -47,13 +47,13 @@ const CSS = `
 .rpf-card.back span { font-size: 34px; color: #d9b45a; text-shadow: 0 0 10px rgba(217,180,90,0.6); }
 .rpf-place { text-transform: uppercase; letter-spacing: 0.2em; font-size: 11px; text-align: center; color: #7a4e1e; }
 .rpf-num { text-align: center; font-size: 13px; color: #8a5a22; }
-.rpf-name { margin: 0; text-align: center; font-size: 19px; color: #5a1a0e; }
+.rpf-name { margin: 0; text-align: center; font-size: var(--ui-fs-lg, 19px); color: #5a1a0e; }
 .rpf-rule { height: 1px; margin: 2px 12px; background: linear-gradient(90deg, transparent, #8a6a3a, transparent); }
 .rpf-image { margin: 0; font-style: italic; font-size: 13px; line-height: 1.4; text-align: center; opacity: 0.9; }
-.rpf-read { margin: 0; font-size: 14px; line-height: 1.45; }
+.rpf-read { margin: 0; font-size: var(--ui-fs-sm, 14px); line-height: 1.45; }
 .rpf-note { margin: 0; text-align: center; min-height: 0; font-size: 13px; }
 .rpf-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.rpf-btn { cursor: pointer; padding: 7px 14px; font-size: 14px; letter-spacing: 0.04em; border-radius: 2px; transition: transform 80ms, filter 120ms; }
+.rpf-btn { cursor: pointer; padding: 7px 14px; font-size: var(--ui-fs-sm, 14px); letter-spacing: 0.04em; border-radius: 2px; transition: transform 80ms, filter 120ms; }
 .rpf-btn:hover:not([disabled]) { filter: brightness(1.15); }
 .rpf-btn:active:not([disabled]) { transform: translateY(1px); }
 .rpf-btn[disabled] { cursor: not-allowed; opacity: 0.45; }
@@ -63,7 +63,7 @@ const CSS = `
   font-family: var(--data, system-ui, sans-serif); }
 .rpf-enh .rpf-head { background: linear-gradient(180deg, color-mix(in srgb, var(--brass, var(--ui-accent)) 22%, var(--slate, var(--ui-rail))), var(--slate, var(--ui-rail))); border-bottom: 1px solid var(--iron, var(--ui-line)); }
 .rpf-enh .rpf-title { font-family: var(--display, Georgia, serif); font-size: 26px; font-weight: 500; }
-.rpf-enh .rpf-sub { color: var(--brass, var(--ui-accent)); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.rpf-enh .rpf-sub { color: var(--brass, var(--ui-accent)); font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.14em; text-transform: uppercase; }
 .rpf-enh .rpf-x { color: var(--dim, var(--ui-text-dim)); }
 .rpf-enh .rpf-name { font-family: var(--display, Georgia, serif); }
 .rpf-enh .rpf-btn { font-family: var(--data, system-ui); color: var(--bone, var(--ui-text)); background: linear-gradient(180deg, #2a3038, #1b1f25); border: 1px solid var(--iron, var(--ui-line)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 0 #000; }

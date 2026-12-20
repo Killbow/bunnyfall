@@ -67,16 +67,16 @@ export function paintRpName(node, code) {
 }
 
 export const RP_STORY_CSS = `
-.dfrp-story { display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.45; }
+.dfrp-story { display: flex; flex-direction: column; gap: 10px; font-size: var(--ui-fs-sm, 14px); line-height: 1.45; }
 .dfrp-tabs { display: flex; justify-content: center; gap: 4px; }
-.dfrp-tab { background: none; border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 12px;
+.dfrp-tab { background: none; border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: var(--ui-fs-xs, 12px);
   letter-spacing: .08em; text-transform: uppercase; padding: 5px 14px; cursor: pointer; min-height: 32px; }
 .dfrp-tab:hover { color: var(--bone, var(--ui-text)); }
 .dfrp-tab.on { color: var(--bone, var(--ui-text)); background: color-mix(in srgb, var(--ui-accent) 18%, transparent); border-color: var(--brass, var(--ui-accent)); }
-.dfrp-status { align-self: center; font-size: 12px; letter-spacing: .06em; padding: 2px 8px; border: 1px solid currentColor; border-radius: 3px; }
+.dfrp-status { align-self: center; font-size: var(--ui-fs-xs, 12px); letter-spacing: .06em; padding: 2px 8px; border: 1px solid currentColor; border-radius: 3px; }
 .dfrp-tagline { text-align: center; font-style: italic; color: #d8c79a; overflow-wrap: anywhere; }
 .dfrp-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.dfrp-fact { font-size: 12px; padding: 3px 8px; background: rgba(255, 255, 255, .03); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; overflow-wrap: anywhere; }
+.dfrp-fact { font-size: var(--ui-fs-xs, 12px); padding: 3px 8px; background: rgba(255, 255, 255, .03); border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; overflow-wrap: anywhere; }
 .dfrp-fact b { font-weight: normal; color: var(--dim, var(--ui-text-dim)); margin-right: 4px; }
 .dfrp-h { font-size: 11px; color: var(--dim, var(--ui-text-dim)); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
 .dfrp-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--bone, var(--ui-text)); }
@@ -95,11 +95,11 @@ export const RP_STORY_CSS = `
   padding: 4px 10px; cursor: pointer; }
 .dfrp-btn:hover:not([disabled]) { background: var(--brass, var(--ui-accent)); color: var(--ink, #0e1013); }
 .dfrp-btn[disabled] { opacity: .5; cursor: default; }
-.dfrp-link { background: none; border: 0; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 4px; min-height: 28px; }
+.dfrp-link { background: none; border: 0; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: var(--ui-fs-xs, 12px); text-decoration: underline; cursor: pointer; padding: 4px; min-height: 28px; }
 .dfrp-link:hover { color: var(--bone, var(--ui-text)); }
 .dfrp-form { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--iron, var(--ui-line)); border-radius: 4px; }
 .dfrp-input, .dfrp-select, .dfrp-area { box-sizing: border-box; width: 100%; background: rgba(0, 0, 0, .35); color: var(--bone, var(--ui-text));
-  border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; font: inherit; font-size: 14px; padding: 5px 7px; }
+  border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; font: inherit; font-size: var(--ui-fs-sm, 14px); padding: 5px 7px; }
 .dfrp-area { resize: vertical; min-height: 4.5em; line-height: 1.4; }
 .dfrp-input:focus, .dfrp-select:focus, .dfrp-area:focus { outline: 1px solid var(--brass, var(--ui-accent)); }
 .dfrp-check { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--dim, var(--ui-text-dim)); }

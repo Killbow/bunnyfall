@@ -110,6 +110,6 @@ export const WORLD_MAP_TRAVEL_CSS = `
 .wm-tv-row .wm-seg { display: grid; grid-template-columns: 1fr 1fr; }
 .wm-tv-row .wm-seg button { white-space: nowrap; }
 .wm-tv-k { color: var(--dim, var(--ui-text-dim)); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
-.wm-tv-stat { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.wm-tv-stat { display: flex; justify-content: space-between; gap: 10px; font-size: var(--ui-fs-sm, 14px); }
 .wm-tv-notice { color: #ff8d7d; }
 .wm-tv-ask { margin-top: 10px; font-size: 15px; color: var(--bone, var(--ui-text)); }`;

@@ -14,10 +14,10 @@ const CSS = `
 #${ID} p { margin: 0 0 14px; font-size: 15px; line-height: 1.4; color: #cdbf9f; }
 #${ID} .vp-label { display: block; font-size: 13px; letter-spacing: 0.04em; color: #b9a77c; margin: 12px 0 6px; }
 #${ID} .vp-tones { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-#${ID} .vp-tones button { font: inherit; font-size: 14px; padding: 6px 4px; color: #efe4c8; background: #0c0b08; border: 1px solid #5d5238; cursor: pointer; }
+#${ID} .vp-tones button { font: inherit; font-size: var(--ui-fs-sm, 14px); padding: 6px 4px; color: #efe4c8; background: #0c0b08; border: 1px solid #5d5238; cursor: pointer; }
 #${ID} .vp-tones button.on { border-color: var(--ui-accent-hi); color: var(--ui-accent-hi); background: #2a2316; }
 #${ID} input[type=range] { width: 100%; accent-color: #f3cf86; }
-#${ID} .vp-ends { display: flex; justify-content: space-between; font-size: 12px; color: #9d8f70; }
+#${ID} .vp-ends { display: flex; justify-content: space-between; font-size: var(--ui-fs-xs, 12px); color: #9d8f70; }
 #${ID} .vp-said { min-height: 1.4em; margin: 14px 0 0; padding: 6px 10px; background: rgba(14, 16, 19, .86); border: 1px solid var(--ui-line);
   border-radius: 6px; font-size: 15px; color: var(--ui-text); }
 #${ID} .vp-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }

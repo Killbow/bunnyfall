@@ -24,7 +24,7 @@ const CANNON_CSS = `
 #great-cannon .broker-offer { display: grid !important; grid-template-columns: 1fr auto !important; align-items: center; gap: 12px; padding: 8px 12px; min-height: 0 !important; width: auto !important; }
 #great-cannon .broker-frame { display: none !important; }
 #great-cannon .gc-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-#great-cannon .broker-name { display: block !important; color: #fbe9d6; font-size: 16px; white-space: normal; }
+#great-cannon .broker-name { display: block !important; color: #fbe9d6; font-size: var(--ui-fs-md, 16px); white-space: normal; }
 #great-cannon .broker-set { display: block !important; font-size: 13px; white-space: normal; opacity: 0.85; }
 #great-cannon .broker-buy { min-width: 110px; }
 `;

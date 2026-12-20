@@ -25,7 +25,7 @@ const CSS = `
 #sentinel-noble .sn-bar > i { display: block; height: 100%; }
 #sentinel-noble .sn-stay { background: #d9573a; }
 #sentinel-noble .sn-go { background: #5b86b8; }
-#sentinel-noble .sn-legend { display: flex; justify-content: space-between; font-size: 14px; color: #fbe9d6; }
+#sentinel-noble .sn-legend { display: flex; justify-content: space-between; font-size: var(--ui-fs-sm, 14px); color: #fbe9d6; }
 #sentinel-noble .broker-offers { display: flex !important; flex-direction: column !important; gap: 6px; margin: 0; padding: 0; list-style: none; grid-template-columns: none !important; }
 #sentinel-noble .broker-offer { display: grid !important; grid-template-columns: 1fr auto auto !important; align-items: center; gap: 8px; padding: 8px 12px; min-height: 0 !important; width: auto !important; }
 #sentinel-noble .broker-frame { display: none !important; }

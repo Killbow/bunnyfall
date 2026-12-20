@@ -175,6 +175,13 @@ export function zeroDamageHitSound({ weapon = null, arrowHit = false, parrySound
 
 export const enemyMissSound = (weapon) => swingSoundFor(weapon);
 
+/** FEEL-12: the swing that met nothing; skipped when the weapon widget already played this swing's sound. */
+export function playMissSwing(audio, rig, weapon = rig?.playerWeapon?.weapon) {
+  if (rig?.swingSoundTaken?.()) return false;
+  audio?.playOneShot?.(swingSoundFor(weapon), 1.1);
+  return true;
+}
+
 export { KNIGHT_CITY_WATCH } from '../characters/mobileTypes.js';
 
 const foeVoiceGender = (f) =>

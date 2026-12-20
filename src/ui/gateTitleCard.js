@@ -12,7 +12,7 @@ export const TITLE_CARD_CSS = `
 .wb-title-card { position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%); width: min(720px, 92vw);
   pointer-events: none; z-index: 32; text-align: center; font: 600 15px 'Cormorant', Georgia, serif; color: #f3d9c4;
   text-shadow: 0 0 4px #000, 0 0 14px rgba(0,0,0,0.95); }
-.wb-title-kicker { font-size: 14px; letter-spacing: 0.42em; text-transform: uppercase; color: ${GATE_RING_CSS}; min-height: 17px; }
+.wb-title-kicker { font-size: var(--ui-fs-sm, 14px); letter-spacing: 0.42em; text-transform: uppercase; color: ${GATE_RING_CSS}; min-height: 17px; }
 .wb-title-main { font-size: 42px; line-height: 1.05; letter-spacing: 0.1em; text-transform: uppercase; color: #ffe7cf;
   text-shadow: 0 0 4px #000, 0 0 18px rgba(255,70,30,0.55), 0 0 36px rgba(0,0,0,0.9); }
 .wb-title-rule { height: 1px; width: 62%; margin: 7px auto 6px; background: linear-gradient(90deg, transparent, ${GATE_RING_CSS}, transparent);
@@ -24,8 +24,8 @@ export const TITLE_CARD_CSS = `
 .wb-title-card.still .wb-title-rule { transition: none; }
 .wb-title-card.still .wb-title-main { animation: none; }
 @media (prefers-reduced-motion: reduce) { .wb-title-rule { transition: none; } .wb-title-card.in .wb-title-main { animation: none; } }
-@media (max-width: 640px) { .wb-title-card { top: 30%; } .wb-title-main { font-size: 28px; } .wb-title-sub { font-size: 15px; } .wb-title-kicker { font-size: 12px; letter-spacing: 0.22em; } }
-@media (max-height: 480px) { .wb-title-card { top: 48%; } .wb-title-main { font-size: 26px; } .wb-title-kicker { font-size: 12px; } }
+@media (max-width: 640px) { .wb-title-card { top: 30%; } .wb-title-main { font-size: 28px; } .wb-title-sub { font-size: 15px; } .wb-title-kicker { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.22em; } }
+@media (max-height: 480px) { .wb-title-card { top: 48%; } .wb-title-main { font-size: 26px; } .wb-title-kicker { font-size: var(--ui-fs-xs, 12px); } }
 `;
 
 /**

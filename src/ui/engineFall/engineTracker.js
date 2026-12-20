@@ -18,8 +18,8 @@ export const ENGINE_TRACKER_CSS = `
   box-sizing: border-box; pointer-events: none; z-index: 30; padding: 9px 12px 10px; border-width: 2px; border-style: solid;
   ${PIXEL_FONT_CSS} font-size: calc(14px * var(--hud-scale, 1)); line-height: 1.35; color: #f8ece8; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
 .ef-hud.touch { top: max(24%, ${under(PARTY_TOUCH_TOP)}); }
-.ef-hud-title { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: ${ENGINE_RED_CSS}; }
-.ef-hud-near { font-size: 16px; line-height: 1.25; margin-top: 3px; color: #ffffff; }
+.ef-hud-title { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.14em; text-transform: uppercase; color: ${ENGINE_RED_CSS}; }
+.ef-hud-near { font-size: var(--ui-fs-md, 16px); line-height: 1.25; margin-top: 3px; color: #ffffff; }
 .ef-hud-phase { font-size: 15px; margin-top: 6px; }
 .ef-hud-wave, .ef-hud-fighters, .ef-hud-you, .ef-hud-left, .ef-hud-cinders { font-size: 13px; margin-top: 2px; color: #e3c9c2; font-variant-numeric: lining-nums tabular-nums; }
 .ef-hud.open .ef-hud-you { color: ${ENGINE_RED_CSS}; }

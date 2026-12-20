@@ -156,7 +156,7 @@ import {
   takeAimedShot, aimedDirection, aimedArrowMeta, aimedBlowInfo,   // TELL6d: the aimed shot's loose and its weight
   landBlowEffect,                  // TELL6e: what a landing does to the player
 } from '../combat/hostCombat.js';   // AUDIT 18: the laws every host must share
-import { wildLootAfter } from '../combat/hostCombat.js';   // WILD1: the open zone's gold, after the chain
+import { wildLootAfter, playMissSwing } from '../combat/hostCombat.js';   // WILD1: the open zone's gold, after the chain
 import { seededRolls, isRoomWord, roomEmptied } from '../items/roomLoot.js';   // PARTY-LOOT: a room's container is one base list for everyone, and a bonus of each player's own; the host grants a take of it
 import { TELL } from '../ai/tells.js';   // TELL1: the breaking blow's shove
 import { createCharacter } from '../characters/chargen.js';
@@ -7807,7 +7807,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
         // AUDIT 23 (C9) - WeaponManager.cs:423-424: the swing sound
         // fires at the HIT FRAME of a swing that hit no enemy (never
         // at strike entry, where the rig used to play it).
-        else audio.playOneShot(swingSoundFor(playerWeapon.weapon), 1.1);
+        else playMissSwing(audio, weaponRig);   // FEEL-12: not again over the widget's own
       }
     }
     // ENHANCED AI 4: his enemy.js:404 - the findPath budget is refilled

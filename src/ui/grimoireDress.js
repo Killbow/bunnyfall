@@ -638,15 +638,15 @@ ${G} ${SB_WOOD}::-webkit-scrollbar-thumb:hover { background: ${SB_PALE_HI}; }
    Reset on one slim strip (two at most) - the page is for the settings. A touch screen keeps its thumb-sized targets. */
 @media (any-pointer: fine) {
   ${G} .px-journal .subrail { padding: ${px(1)} ${px(1)} ${px(2)} !important; gap: 0 ${px(1)} !important; }
-  ${G} .px-journal .subrail .subbtn { min-height: 0 !important; padding: 1px ${px(2)} !important; font-size: 16px !important; line-height: 20px !important; }
+  ${G} .px-journal .subrail .subbtn { min-height: 0 !important; padding: 1px ${px(2)} !important; font-size: var(--ui-fs-md, 16px) !important; line-height: 20px !important; }
   ${G} .opt-tools { padding: ${px(1)} ${px(2)} !important; gap: ${px(1)} ${px(2)} !important; flex-wrap: wrap; }
-  ${G} .opt-search { flex: 1 1 ${px(60)} !important; width: auto !important; max-width: 34% !important; min-height: 0 !important; height: 26px; padding: 0 ${px(2)} !important; font-size: 16px !important; }
+  ${G} .opt-search { flex: 1 1 ${px(60)} !important; width: auto !important; max-width: 34% !important; min-height: 0 !important; height: 26px; padding: 0 ${px(2)} !important; font-size: var(--ui-fs-md, 16px) !important; }
   ${G} .opt-filters { gap: 0 ${px(1)} !important; flex: 0 1 auto; }
-  ${G} .opt-filters .chip { min-height: 0 !important; padding: 1px ${px(2)} !important; font-size: 16px !important; line-height: 20px !important; }
+  ${G} .opt-filters .chip { min-height: 0 !important; padding: 1px ${px(2)} !important; font-size: var(--ui-fs-md, 16px) !important; line-height: 20px !important; }
   ${G} .opt-tools .acts { gap: ${px(2)} !important; margin: 0 0 0 auto !important; flex-wrap: nowrap; }
-  ${G} .opt-tools .act { min-height: 0 !important; padding: 1px ${px(1)} !important; font-size: 16px !important; line-height: 20px !important; white-space: nowrap; }
+  ${G} .opt-tools .act { min-height: 0 !important; padding: 1px ${px(1)} !important; font-size: var(--ui-fs-md, 16px) !important; line-height: 20px !important; white-space: nowrap; }
   ${G} .sec-jump { gap: 0 ${px(1)} !important; padding: ${px(1)} ${px(2)} !important; }
-  ${G} .sec-jumpbtn { min-height: 0 !important; padding: 0 ${px(2)} !important; font-size: 16px !important; line-height: 22px !important; }
+  ${G} .sec-jumpbtn { min-height: 0 !important; padding: 0 ${px(2)} !important; font-size: var(--ui-fs-md, 16px) !important; line-height: 22px !important; }
 }
 /* A BAR THAT STAYS PUT while the rest scrolls under it (the settings' search and filters, the pool's head, a review's
    head, the controls' head) keeps a ground of its own - the page's paper on a page, the desk's wood on the desk - or
@@ -803,7 +803,7 @@ ${G} .px-setwrap .subrail .subbtn.on { ${TAB_ON_CSS} }
 /* ...and the menu's rails keep their diamond, the chosen word in ink over the red line every chosen thing wears */
 ${G} .shell :is(.railbtn, .subbtn).on { color: ${T.ink} !important; text-decoration: underline solid ${T.red} !important;
   text-decoration-thickness: 2px !important; text-underline-offset: 0.28em !important; }
-${G} .px-setwrap .subrail .subbtn .count { color: #2a1a0a !important; opacity: 0.8; font-size: 12px !important; margin-left: 6px; }
+${G} .px-setwrap .subrail .subbtn .count { color: #2a1a0a !important; opacity: 0.8; font-size: var(--ui-fs-xs, 12px) !important; margin-left: 6px; }
 ${G} .px-setwrap .opt-tools .chip { background: linear-gradient(180deg, #ddbe89 0%, #d3ad70 100%) !important; border: 1px solid rgba(60,34,14,0.7) !important;
   border-radius: 2px !important; color: ${T.ink} !important; font-size: 13px !important; padding: 4px 10px !important;
   box-shadow: inset 0 1px 0 rgba(255,244,214,0.5), 0 1px 0 rgba(20,11,4,0.3) !important; }
@@ -814,14 +814,14 @@ ${G} .px-setwrap .sec-head { margin-top: 14px; border-bottom: 2px solid rgba(142
 ${G} .px-setwrap.px-setwrap .opt-body .sec-head .sec-title h3 { color: ${T.ink} !important; font-size: 17px !important; letter-spacing: 0.06em !important; text-shadow: none !important; }
 ${G} .px-setwrap.px-setwrap .opt-body .sec-head .count { color: ${T.inkSoft} !important; }
 ${G} .px-setwrap .opt-body .row { border-bottom: 1px solid rgba(60,34,14,0.22) !important; }
-${G} .px-setwrap .row-name { color: ${T.ink} !important; font-size: 16px !important; }
+${G} .px-setwrap .row-name { color: ${T.ink} !important; font-size: var(--ui-fs-md, 16px) !important; }
 ${G} .px-setwrap .row-note, ${G} .px-setwrap .row-sub { color: #3d240e !important; }
 ${G} .px-setwrap .ft-seg { background: rgba(40,22,8,0.12) !important; border: 1px solid rgba(60,34,14,0.7) !important; border-radius: 2px !important; padding: 2px !important; gap: 2px; }
 ${G} .px-setwrap .ft-seg .ft-segb { color: ${T.ink} !important; background: none !important; border: 1px solid transparent !important; border-radius: 2px !important; text-shadow: none !important; }
 ${G} .px-setwrap .ft-seg .ft-segb:is(:hover, :focus-visible) { background: rgba(255,236,190,0.35) !important; border-color: rgba(60,34,14,0.5) !important; }
 ${G} .px-setwrap .ft-seg .ft-segb[aria-pressed="true"]:not(.off) { ${CHOSEN_WOOD} }
 ${G} .px-setwrap .opt-body .card { background: rgba(40,22,8,0.1) !important; }
-${G} .px-setwrap .subrail .subbtn { white-space: nowrap; font-size: 14px !important; }
+${G} .px-setwrap .subrail .subbtn { white-space: nowrap; font-size: var(--ui-fs-sm, 14px) !important; }
 /* PRIMARY - the one press a window is for, in the pack's own red Exit frame: cut from its inventory's Exit press
    (ui/grimoireArt.js), the pack's yellow lettering set in it. Until 2026-12-10 the way out wore it too; now it is the
    window's main action alone (a \`.primary\` press or the kit's primary). */
@@ -999,12 +999,12 @@ ${G} body .reforge-shell .reforge-tabs .act.reforge-tab.on[data-grim-on]:not(:ho
 ${G} .notice:not(.notice-toast) { border: ${px(1)} solid rgba(48,26,10,0.85) !important; border-left: ${px(2)} solid ${T.red} !important; border-right: 0 !important;
   box-shadow: ${px(1)} ${px(2)} 0 rgba(0,0,0,0.4), 0 8px 18px rgba(0,0,0,0.4) !important; padding: 12px 18px 10px 16px; }
 ${G} .notice:not(.notice-toast), ${G} .notice:not(.notice-toast) * { text-shadow: none !important; }
-${G} .notice:not(.notice-toast) .notice-row { color: ${T.ink} !important; font-size: 16px; line-height: 20px; }
+${G} .notice:not(.notice-toast) .notice-row { color: ${T.ink} !important; font-size: var(--ui-fs-md, 16px); line-height: 20px; }
 ${G} .notice:not(.notice-toast) .notice-row.highlight { color: ${T.red} !important; }
-${G} .notice:not(.notice-toast) .notice-hint { color: ${T.inkSoft} !important; border-top: 2px solid rgba(92,56,24,0.55); font-size: 16px; letter-spacing: 0; text-transform: none; }
+${G} .notice:not(.notice-toast) .notice-hint { color: ${T.inkSoft} !important; border-top: 2px solid rgba(92,56,24,0.55); font-size: var(--ui-fs-md, 16px); letter-spacing: 0; text-transform: none; }
 
 /* THE UI OVERHAUL CARD's own little rows, legible on their page */
-${G} .look-colours-label { color: ${T.ink} !important; text-shadow: none !important; font-size: 12px; }
+${G} .look-colours-label { color: ${T.ink} !important; text-shadow: none !important; font-size: var(--ui-fs-xs, 12px); }
 /* OVERHAULS CONTRAST (2026-12-10): the choices sat as bare words on the Overhauls panel, whose scroll is darker than a
    page: the ink measured 3.8:1 and the chosen one's red 1.6 to 1.9:1. Each choice is now a plate of fresher paper, as
    every press on a page is, and the chosen one keeps the ink and wears the red line twice. */
@@ -1055,9 +1055,9 @@ ${G} .hud-magicka .hud-fill { background: ${tube('Magicka')}, var(--v-body); }
 ${G} .hud-fatigue .hud-fill { background: ${tube('Fatigue')}, var(--v-body); }
 ${G} .hud-vital .hud-fill::after { width: min(1px, 100%); opacity: 0.5; }
 ${G} .hud-vital .hud-chunk { display: none !important; }
-${G} .hud-vlabel, ${G} .hud-shield > .hud-slabel { padding-left: ${px(VIAL_CUT.cork + 2, 'gq')}; color: #fff3cf; letter-spacing: 0; text-transform: none; font-size: 12px;
+${G} .hud-vlabel, ${G} .hud-shield > .hud-slabel { padding-left: ${px(VIAL_CUT.cork + 2, 'gq')}; color: #fff3cf; letter-spacing: 0; text-transform: none; font-size: var(--ui-fs-xs, 12px);
   text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
-${G} .hud-num, ${G} .hud-rate, ${G} .hud-shield > .hud-snum, ${G} .hud-shield > .hud-stime { color: #fffbe6; font-size: 12px; text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
+${G} .hud-num, ${G} .hud-rate, ${G} .hud-shield > .hud-snum, ${G} .hud-shield > .hud-stime { color: #fffbe6; font-size: var(--ui-fs-xs, 12px); text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
 /* the Shield bar in the vials: the magicka glass turned violet, drained where the shield has gone; no falling chunks */
 ${G} .hud-vital .hud-shield { background: none; }
 ${G} .hud-vital .hud-shield::before { content: ''; position: absolute; inset: 0; background: ${tube('Shield', true)}, var(--sh-ground); }
@@ -1091,7 +1091,7 @@ ${G} .hud-fatigue .hud-ghost { background: ${tube('Fatigue')}, #1a3a14; }
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-ghost { background: ${v('vialHealthUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, #5a1410; }
 ${G}[data-grim-vitals="upright"] .hud-magicka .hud-ghost { background: ${v('vialMagickaUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, #142a5a; }
 ${G}[data-grim-vitals="upright"] .hud-fatigue .hud-ghost { background: ${v('vialFatigueUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, #1a3a14; }
-${G} .hud-foename { font-size: 16px; margin-bottom: 2px; }
+${G} .hud-foename { font-size: var(--ui-fs-md, 16px); margin-bottom: 2px; }
 ${G} .hud-foepoise { width: min(360px, 50vw); height: ${px(3, 'gq')}; max-height: ${px(3, 'gq')}; margin-top: ${px(2, 'gq')}; background: rgba(28,14,6,0.75); box-shadow: 0 0 0 ${px(1, 'gq')} ${T.outline}; border-radius: 0; }
 ${G} .hud-foepoise.poise-windup .hud-poisefill { background: linear-gradient(180deg, #f6dc7a 0 ${px(1, 'gq')}, ${T.goldLeaf} ${px(1, 'gq')}); }
 ${G} .hud-poiseword { color: ${T.yellow}; text-shadow: ${WORD_ON_WOOD}; text-transform: none; letter-spacing: 0; }
@@ -1274,7 +1274,7 @@ ${G} .qtyfield > span { margin: 0 !important; padding: 0 !important; line-height
 ${G} .pack-shell .packgold { align-items: center; }
 /* GOLD-ALL: the field's verb over its "all", two written words stacked beside the box in the pack's face */
 ${G} .goldfield .goldacts { gap: 2px; }
-${G} .goldfield .goldacts .act { min-height: 0 !important; padding: 0 ${px(2)} !important; font-size: 16px !important; line-height: 1 !important; white-space: nowrap; }
+${G} .goldfield .goldacts .act { min-height: 0 !important; padding: 0 ${px(2)} !important; font-size: var(--ui-fs-md, 16px) !important; line-height: 1 !important; white-space: nowrap; }
 ${G} .pack-shell .packbar :is(.packcarry, .packgold) > :is(.k, .v) { line-height: 20px; }
 ${G} .pack-shell .packcarry .px-meter { flex: 0 0 auto; width: ${px(60, 'gq')}; height: ${px(3, 'gq')}; border: 0; border-radius: 0;
   background: rgba(20,11,4,0.6); box-shadow: 0 0 0 ${px(1, 'gq')} ${T.outline}, 0 1px 0 ${px(1, 'gq')} rgba(255,214,150,0.12); }
@@ -1333,7 +1333,7 @@ ${G} .dfchat-peek .dfchat-mention { color: ${PING_COLOURS.mention.light} !import
    clear of it; a tab holding a line that names me, the mention's gold with the number in ink. */
 ${G} body .dfchat-box .dfchat-tab .dfchat-badge:not(:empty) { display: inline-flex !important; align-items: center; justify-content: center;
   box-sizing: border-box; min-width: 17px; height: 17px; padding: 0 4px !important; margin: 0 0 0 7px !important; border-radius: 9px !important;
-  font-size: 12px !important; line-height: 1 !important; letter-spacing: 0 !important; text-indent: 0 !important; vertical-align: middle;
+  font-size: var(--ui-fs-xs, 12px) !important; line-height: 1 !important; letter-spacing: 0 !important; text-indent: 0 !important; vertical-align: middle;
   position: relative; top: -1px; color: #fff0c8 !important; -webkit-text-fill-color: #fff0c8 !important; text-shadow: none !important;
   text-decoration: none !important; background: ${T.red} !important; box-shadow: 0 0 0 1px rgba(40,14,4,0.65), inset 0 1px 0 rgba(255,190,150,0.35) !important; }
 ${G} body .dfchat-box .dfchat-tab.pinged .dfchat-badge:not(:empty) { background: #e2ad42 !important; color: ${T.ink} !important; -webkit-text-fill-color: ${T.ink} !important;
@@ -1377,7 +1377,7 @@ ${G} .dfchat-peek .dfchat-line.rp .dfchat-text { color: ${RP_COLOURS.light} !imp
    ink at the face's own size, as its word is, on the same line; the block is wide enough that no word is cut, and the
    waypoints' hint wraps on its page instead of running off it. */
 ${G} .tview-side { width: 316px; }
-${G} .tview-filter .tview-fnum { font-size: 16px !important; line-height: 20px; color: ${T.inkSoft} !important; text-shadow: none !important; opacity: 1; }
+${G} .tview-filter .tview-fnum { font-size: var(--ui-fs-md, 16px) !important; line-height: 20px; color: ${T.inkSoft} !important; text-shadow: none !important; opacity: 1; }
 ${G} .tview-filter.on .tview-fnum { color: ${T.ink} !important; }
 ${G} .tview-filter.tview-wp-pick { white-space: normal; overflow: visible; text-overflow: clip; line-height: 20px; }
 /* THE PACE STEPS (Dudey: "the + next to the speed multiplayers is too close to the boxes"): the minus and the plus are
@@ -1402,9 +1402,9 @@ ${G} .notice.notice-toast, ${G} .lv-note.lv-note-skill .lv-note-title, ${G} .lv-
    the title in the pack's red, the line under it in the darkest ink (the key keeps its wooden box and its light word) -
    never the gold, the faint ink or a shadow the stone skins give them; and a hand big enough to read over a fight */
 ${G} .lv-note:not(.lv-note-skill) .lv-note-title, ${G} .lv-note:not(.lv-note-skill) .lv-note-gem { color: ${T.red} !important; text-shadow: none !important; opacity: 1 !important; }
-${G} .lv-note:not(.lv-note-skill) .lv-note-title { font-size: 16px !important; letter-spacing: 0.08em !important; text-indent: 0.08em !important; }
+${G} .lv-note:not(.lv-note-skill) .lv-note-title { font-size: var(--ui-fs-md, 16px) !important; letter-spacing: 0.08em !important; text-indent: 0.08em !important; }
 ${G} .lv-note:not(.lv-note-skill) .lv-note-sub { color: ${T.ink} !important; text-shadow: none !important; opacity: 1 !important; font-size: 18px !important; }
-${G} .lv-note.lv-standing:not(.lv-note-skill) .lv-note-title { font-size: 14px !important; }
+${G} .lv-note.lv-standing:not(.lv-note-skill) .lv-note-title { font-size: var(--ui-fs-sm, 14px) !important; }
 ${G} .lv-note.lv-standing:not(.lv-note-skill) .lv-note-sub { font-size: 15px !important; }
 ${G} .hud-cross { filter: sepia(0.6) saturate(1.4); }
 /* the crosshair's world plaque - a scrap of page held over the world, never a slab */
@@ -1528,7 +1528,7 @@ ${meterCss(['.lv-sky', '.lv-foot'])}
   /* GRIM5 (Dudey: "put the points left under the last number of the attributes not too close"): the points stand on the
      ledger's own columns - the box in the figures' column, its right edge on theirs, its word before it - a line's breath
      under the last attribute */
-  ${G} .lv-plate { grid-column: 2; grid-row: 4; justify-self: stretch; align-self: end; z-index: 1; margin: 16px 0 0; font-size: 16px;
+  ${G} .lv-plate { grid-column: 2; grid-row: 4; justify-self: stretch; align-self: end; z-index: 1; margin: 16px 0 0; font-size: var(--ui-fs-md, 16px);
     padding: 0 calc(${pxs(BOOK_SLICE.gutter - 6)} + 10px) 0 calc(${pxs(BOOK_SLICE.outer - 3)} + 10px);
     display: grid; grid-template-columns: minmax(0, 1fr) auto 2.2em; column-gap: 10px; align-items: center; text-align: right; }
   ${G} .lv-plate { align-items: baseline !important; }
@@ -1537,19 +1537,19 @@ ${meterCss(['.lv-sky', '.lv-foot'])}
   ${G} .lv-plate > :is(.lv-hint, .lv-refuse) { grid-column: 1 / 3; grid-row: 2; justify-self: end; max-width: none; }
   ${G} .lv-plate > * { position: static !important; margin: 0 !important; transform: none !important; inset: auto !important; }
   ${G} .lv-plate .lv-howto, ${G} .lv-plate .lv-hint:empty, ${G} .lv-plate .lv-refuse:empty { display: none; }
-  ${G} .lv-plate .lv-hint, ${G} .lv-plate .lv-refuse { max-width: 200px; font-size: 16px; }
-  ${G} .lv-plate .lv-countk { font-size: 16px; color: ${T.red} !important; }
+  ${G} .lv-plate .lv-hint, ${G} .lv-plate .lv-refuse { max-width: 200px; font-size: var(--ui-fs-md, 16px); }
+  ${G} .lv-plate .lv-countk { font-size: var(--ui-fs-md, 16px); color: ${T.red} !important; }
   ${G} .lv-choice { grid-column: 2; grid-row: 5; align-self: start; justify-self: stretch; z-index: 1; margin: ${pxs(3)} ${pxs(BOOK_SLICE.gutter - 6)} 0 ${pxs(BOOK_SLICE.outer - 3)}; padding: 0; gap: 0; }
   ${G} .lv-choice .lv-ask { display: none; }
   ${G} .lv-choice .lv-pick { width: 100%; justify-content: center; align-items: center; gap: 6px; }
   ${G} .lv-choice .lv-pickname { width: auto; min-width: 190px; flex: 0 1 auto; }
   ${G} .lv-choice .lv-pickname .n { font-size: 32px !important; }
-  ${G} .lv-choice .lv-pickname .f { font-size: 16px !important; }
+  ${G} .lv-choice .lv-pickname .f { font-size: var(--ui-fs-md, 16px) !important; }
   ${G} .lv-choice .lv-pick .lv-arrow, ${G} .lv-choice .lv-pick .lv-press { width: 36px; min-width: 36px; height: 36px; padding: 0; font-size: 32px; line-height: 32px; }
   ${G} .lv-choice .lv-pick .lv-press { color: ${T.red} !important; border: 0 !important; background: none !important; box-shadow: none !important; }
   ${G} .lv-choice .lv-pick .lv-press:disabled { opacity: 0.35; }
   ${G} .lv-choice .lv-blurb { width: 100%; max-width: none; min-height: 0; text-align: center; }
-  ${G} .lv-choice .lv-blurb p { font-size: 16px; line-height: 16px; margin: 4px 0 0; }
+  ${G} .lv-choice .lv-blurb p { font-size: var(--ui-fs-md, 16px); line-height: 16px; margin: 4px 0 0; }
   /* the right-hand page: the skills, written down it from the top to the foot */
   ${G} .lv-ribbonwrap { grid-column: 4; grid-row: 2 / 7; z-index: 1; min-height: 0; position: relative;
     margin: ${pxs(4)} calc(-1 * ${pxs(4)}) ${pxs(3)} calc(-1 * ${pxs(7)}); padding: ${pxs(1)} ${pxs(1)} ${pxs(1)} 0 !important;
@@ -1577,9 +1577,9 @@ ${meterCss(['.lv-sky', '.lv-foot'])}
     padding: 6px 8px !important; border-bottom: 1px solid rgba(92,56,24,0.45) !important; text-align: left; }
   ${G} .lv-sk .n { font-size: 32px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   ${G} .lv-sk .v { font-size: 32px !important; }
-  ${G} .lv-ribbon:has(.lv-sk:nth-child(15)) .lv-sk .n, ${G} .lv-ribbon:has(.lv-sk:nth-child(15)) .lv-sk .v { font-size: 16px !important; }
+  ${G} .lv-ribbon:has(.lv-sk:nth-child(15)) .lv-sk .n, ${G} .lv-ribbon:has(.lv-sk:nth-child(15)) .lv-sk .v { font-size: var(--ui-fs-md, 16px) !important; }
   ${G} .lv-sk.on { background: rgba(142,26,16,0.13) !important; box-shadow: none !important; }
-  ${G} .lv-skrole { margin: 8px 0 0; text-align: center; font-size: 16px; }
+  ${G} .lv-skrole { margin: 8px 0 0; text-align: center; font-size: var(--ui-fs-md, 16px); }
   ${G} .lv-foot { grid-column: 1 / -1; grid-row: 7; }
 }
 /* the ledger */
@@ -1602,7 +1602,7 @@ ${G} .lv-star .lv-gem { display: none !important; }
 ${G} .lv-star .lv-name { font-size: 32px !important; letter-spacing: 0 !important; text-indent: 0 !important; text-transform: none !important;
   color: ${T.ink} !important; text-shadow: none !important; }
 ${G} .lv-star .lv-val { font-size: 32px !important; color: ${T.ink} !important; text-shadow: none !important; }
-${G} .lv-star .lv-delta { font-size: 16px !important; color: ${T.red} !important; text-shadow: none !important; }
+${G} .lv-star .lv-delta { font-size: var(--ui-fs-md, 16px) !important; color: ${T.red} !important; text-shadow: none !important; }
 ${G} .lv-star:hover .lv-name, ${G} .lv-star:focus-visible .lv-name { color: ${T.redHi} !important; }
 ${G} .lv-star.on { background: rgba(142,26,16,0.1) !important; box-shadow: inset 4px 0 0 ${T.red}; }
 ${G} .lv-star.on .lv-name, ${G} .lv-star.on .lv-val, ${G} .lv-star.raised .lv-val { color: ${T.red} !important; }
@@ -1724,7 +1724,7 @@ ${G} .px-home:not(.px-over):not(.lv-sky) .px-menu .doorbtn .px-c { display: none
    under the page's ink ("Main menu" read at 1.29:1) */
 @media (max-width: 860px), (pointer: coarse) { ${G} .shell:not(.wizard) .rail { background: ${PAGE} !important; } }
 /* UI-CALM: the shell's rail - Offline's word a small head in the page's red over its four, never read as a door */
-${G} .rail .railgroup { margin: 18px 24px 2px; font-family: ${GRIMOIRE_STACK}; font-size: 16px; letter-spacing: 0.04em; text-transform: none;
+${G} .rail .railgroup { margin: 18px 24px 2px; font-family: ${GRIMOIRE_STACK}; font-size: var(--ui-fs-md, 16px); letter-spacing: 0.04em; text-transform: none;
   color: ${T.redDeep}; border-bottom: 1px solid rgba(43,26,12,0.25); padding-bottom: 2px; }   /* AUDIT UICALM-FIRM1 L3 M8: the deep red, whole - its 0.85 of the red read at 3.4:1 */
 /* UI-CALM II (2026-10-14, a player: "cheap letters, overlapping, dotted lines everywhere, the highlighting of words is
    bad, the summary board looks cut off"): THE WALK IN THE PACK'S OWN HAND. A question's answers are leaves of the
@@ -1739,7 +1739,7 @@ ${G} .wizard .bigchoice .bigbtn, ${G} .wizard .bigchoice .bigbtn[data-grim-on] {
   color: ${T.ink} !important; text-shadow: none !important; text-decoration: none !important; font-size: 32px !important;
   box-shadow: 4px 6px 14px rgba(0,0,0,0.55) !important; filter: none !important; translate: none !important; }
 ${G} .wizard .bigchoice .bigbtn .bigk { color: ${T.ink} !important; font-size: 32px !important; text-shadow: none !important; }
-${G} .wizard .bigchoice .bigbtn .bign { color: ${T.inkSoft} !important; font-size: 16px !important; text-shadow: none !important; }
+${G} .wizard .bigchoice .bigbtn .bign { color: ${T.inkSoft} !important; font-size: var(--ui-fs-md, 16px) !important; text-shadow: none !important; }
 ${G} .wizard .bigchoice .bigbtn:hover, ${G} .wizard .bigchoice .bigbtn:focus-visible,
 ${G} .wizard .bigchoice .bigbtn:hover .bigk, ${G} .wizard .bigchoice .bigbtn:focus-visible .bigk { color: ${T.red} !important; outline: none !important; }
 ${G} .wizard .bigchoice .bigbtn.on, ${G} body .wizard .stagebody .bigchoice .bigbtn.bigbtn.on.on[data-grim-on]:not(:hover):not(:focus-visible) { color: ${T.red} !important; box-shadow: inset 0 0 0 3px rgba(142,26,16,0.7), 4px 6px 14px rgba(0,0,0,0.55) !important; }
@@ -1747,7 +1747,7 @@ ${G} .wizard .bigchoice .bigbtn.on .bigk, ${G} body .wizard .stagebody .bigchoic
 /* the presses on the walk - the bar's, a card's, a stage's own - are plates on the desk; on a card, the card's ink */
 ${G} .wizard :is(.actionbar, .choose .acts, .skillpane .acts) .act, ${G} .wizard :is(.actionbar, .choose .acts, .skillpane .acts) .act[data-grim-on] {
   background: rgba(28,17,8,0.72) !important; border: 2px solid rgba(239,220,174,0.32) !important; border-image: none !important; border-radius: 0 !important;
-  color: ${T.cream} !important; text-decoration: none !important; text-shadow: none !important; font-size: 16px !important; line-height: 20px !important;
+  color: ${T.cream} !important; text-decoration: none !important; text-shadow: none !important; font-size: var(--ui-fs-md, 16px) !important; line-height: 20px !important;
   padding: 8px 22px !important; min-height: 40px !important; box-shadow: none !important; filter: none !important; translate: none !important; }
 ${G} .wizard :is(.actionbar, .choose .acts, .skillpane .acts) .act.primary { border-color: ${T.yellowDeep} !important; color: ${T.yellow} !important; }
 ${G} .wizard :is(.actionbar, .choose .acts, .skillpane .acts) .act:hover:not(:disabled), ${G} .wizard :is(.actionbar, .choose .acts, .skillpane .acts) .act:focus-visible {
@@ -1757,7 +1757,7 @@ ${G} .wizard :is(.actionbar, .choose .acts, .skillpane .acts) .act.primary:disab
 ${G} .wizard .actionbar { background: rgba(20,12,5,0.72) !important; border-top: 2px solid rgba(239,220,174,0.16) !important; }
 ${G} .wizard .dcard .acts .act, ${G} .wizard .dcard .acts .act[data-grim-on] { background: none !important; border: 2px solid rgba(92,56,24,0.55) !important;
   border-image: none !important; color: ${T.ink} !important; text-decoration: none !important; text-shadow: none !important;
-  font-size: 16px !important; padding: 6px 14px !important; min-height: 0 !important; box-shadow: none !important; filter: none !important; translate: none !important; }
+  font-size: var(--ui-fs-md, 16px) !important; padding: 6px 14px !important; min-height: 0 !important; box-shadow: none !important; filter: none !important; translate: none !important; }
 ${G} .wizard .dcard .acts .act.primary { border-color: ${T.red} !important; color: ${T.red} !important; }
 ${G} .wizard .dcard .acts .act:hover, ${G} .wizard .dcard .acts .act:focus-visible { background: rgba(142,26,16,0.1) !important; color: ${T.redHi} !important; outline: none !important; }
 ${G} .wizard .dcard p { text-shadow: none !important; }
@@ -1795,7 +1795,7 @@ ${G} .wizard .prov { fill: rgba(227,201,149,0.2); stroke: rgba(239,220,174,0.5);
 ${G} .wizard .prov.hot:not(.inert), ${G} .wizard .prov:not(.inert):hover { fill: rgba(227,201,149,0.38); stroke: ${T.cream}; }
 ${G} .wizard .prov.on { fill: rgba(142,26,16,0.5); stroke: ${T.goldLeaf}; stroke-width: 1; }
 ${G} .wizard .prov.inert { fill: rgba(0,0,0,0.28); stroke: rgba(239,220,174,0.2); }
-${G} .wizard .maplabel { background: ${PAGE} !important; color: ${T.ink} !important; font-size: 16px !important; line-height: 18px !important;
+${G} .wizard .maplabel { background: ${PAGE} !important; color: ${T.ink} !important; font-size: var(--ui-fs-md, 16px) !important; line-height: 18px !important;
   border: 1px solid ${T.outline} !important; text-shadow: none !important; text-decoration: none !important; box-shadow: 0 2px 0 rgba(0,0,0,0.5) !important; }
 ${G} .wizard .maplabel.hot, ${G} .wizard .maplabel:hover, ${G} .wizard .maplabel:focus-visible { color: ${T.red} !important; outline: none !important; }
 ${G} .wizard .maplabel.on { background: ${T.red} !important; color: ${T.cream} !important; }
@@ -1830,7 +1830,7 @@ ${G} .px-home.px-title { background: transparent; }
 ${G} .px-home.px-title .px-menu { background: ${PAGE}; padding: 14px 22px; gap: 4px 18px;
   border: 2px solid; border-image: ${v('frame')} ${FRAME_ART.band} / ${FRAME_ART.band}px / ${FRAME_ART.band - 14}px round; box-shadow: 6px 10px 26px rgba(0,0,0,0.65); }
 ${G} .px-home.px-title:not(.px-over) .px-menu:not([data-level="top"]) .doorbtn { font-size: 22px; }
-@media (max-width: 600px), (max-height: 560px) { ${G} .px-home.px-title:not(.px-over) .px-menu:not([data-level="top"]) .doorbtn { font-size: 16px; } }
+@media (max-width: 600px), (max-height: 560px) { ${G} .px-home.px-title:not(.px-over) .px-menu:not([data-level="top"]) .doorbtn { font-size: var(--ui-fs-md, 16px); } }
 
 /* THE INVENTORY - the pack's own paint for the centered pack: the body on the grey marble in the middle, the goods in
    a dark well on the right, the shelf names in gold. Where each piece stands is the player's choice in every theme
@@ -1884,7 +1884,7 @@ ${G} ${BOOK_TABS} { background: none !important; border: 0 !important; box-shado
   padding: ${px(3)} ${px(4)} 0 !important; gap: ${px(1)} !important; justify-content: center; align-items: flex-end; flex-wrap: nowrap;
   position: relative; z-index: 2; margin-bottom: calc(-1 * ${px(2)}); }
 ${G} ${BOOK_TABS} button { min-height: 0; margin: 0; padding: ${px(1, 'gk')} ${px(10, 'gk')} 0 !important; flex: 0 1 ${px(46)};
-  font-size: 16px; line-height: 20px; letter-spacing: 0; text-indent: 0; text-transform: none; justify-content: center; ${TAB_CSS} transition: none; }
+  font-size: var(--ui-fs-md, 16px); line-height: 20px; letter-spacing: 0; text-indent: 0; text-transform: none; justify-content: center; ${TAB_CSS} transition: none; }
 ${G} ${BOOK_TABS} button:hover:not(.on), ${G} ${BOOK_TABS} button:focus-visible:not(.on) { ${TAB_HOVER} }
 ${G} ${BOOK_TABS} button.on { ${TAB_ON_CSS} }
 @media (max-width: 480px) {
@@ -1892,11 +1892,12 @@ ${G} ${BOOK_TABS} button.on { ${TAB_ON_CSS} }
 }
 ${meterCss(['.px-journal'])}
 
-/* a question's answers are written on its scroll, not stood on a plank across it */
+/* a question's answers are written on its scroll, not stood on a plank across it; kit buttons (the shared dialog
+   face) keep the kit's own dress, the same as the confirm box */
 ${G} .dlg-win .dlg-acts { background: none !important; border-color: rgba(92,56,24,0.55) !important; border-top-style: solid !important; box-shadow: none !important; }
-${G} .dlg-win .dlg-btn { background: none !important; border-color: transparent !important; box-shadow: none !important; border-radius: 0;
-  color: #f4e04c !important; text-shadow: ${YELLOW_EDGE} !important; font-size: 16px !important; line-height: 24px !important; }
-${G} .dlg-win .dlg-btn:hover, ${G} .dlg-win .dlg-btn:focus-visible { color: #fff27a !important; background: none !important; }
+${G} .dlg-win .dlg-btn:not(.ui-btn) { background: none !important; border-color: transparent !important; box-shadow: none !important; border-radius: 0;
+  color: #f4e04c !important; text-shadow: ${YELLOW_EDGE} !important; font-size: var(--ui-fs-md, 16px) !important; line-height: 24px !important; }
+${G} .dlg-win .dlg-btn:not(.ui-btn):hover, ${G} .dlg-win .dlg-btn:not(.ui-btn):focus-visible { color: #fff27a !important; background: none !important; }
 /* a line of a list on a page is written in ink; the chosen one in the pack's red, never Plus's gold */
 ${G} [data-grim="ink"] .port-row:not(.on) .port-rowname, ${G} [data-grim="ink"] .port-row:not(.on) .port-rowvalue { color: ${T.ink} !important; text-shadow: none !important; }
 ${G} [data-grim="ink"] .port-row.on, ${G} [data-grim="ink"] .port-row.on *, ${G} [data-grim="ink"] .pick-row.on, ${G} [data-grim="ink"] .pick-row.on * { color: ${T.red} !important; text-shadow: none !important; }
@@ -1987,7 +1988,7 @@ ${G} .pack-shell .packtip > .card .acts, ${G} .inv-info > .card .acts { display:
 ${G} .pack-shell .packtip > .card .acts .act, ${G} .inv-menu button, ${G} .inv-menu .act, ${G} .inv-info > .card .acts .act {
   background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; outline: none;
   flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 6px !important;
-  font-size: 16px !important; line-height: 24px !important; letter-spacing: 0 !important; text-transform: none !important; text-decoration: none !important;
+  font-size: var(--ui-fs-md, 16px) !important; line-height: 24px !important; letter-spacing: 0 !important; text-transform: none !important; text-decoration: none !important;
   color: ${T.ink} !important; text-shadow: 1px 1px 0 rgba(255,240,205,0.45) !important; translate: none !important; filter: none !important; }
 ${G} .inv-menu { display: flex !important; flex-direction: column !important; align-items: center !important; gap: 0 !important; }
 ${G} .pack-shell .packtip > .card .acts .act.primary, ${G} .inv-menu .primary, ${G} .inv-info > .card .acts .act.primary { color: ${T.red} !important; }
@@ -2101,9 +2102,9 @@ ${SB} > .px-win > .sb-top { position: absolute !important; inset: 0 !important; 
 ${SB} .sb-top .sb-spacer { display: none; }
 ${SB} .sb-top .sb-who h2 { position: absolute; left: ${pk(80)}; top: 0; width: ${pk(200)}; height: ${pk(32)}; margin: 0; opacity: 0; }
 ${SB} .sb-top .sb-magicka { position: absolute; left: ${pk(26)}; top: ${pk(34)}; width: ${pk(318)}; margin: 0; text-align: center;
-  color: ${T.inkSoft} !important; text-shadow: none !important; font-size: 16px; letter-spacing: 0; text-transform: none; }
+  color: ${T.inkSoft} !important; text-shadow: none !important; font-size: var(--ui-fs-md, 16px); letter-spacing: 0; text-transform: none; }
 ${SB} .sb-top .act { pointer-events: auto; position: absolute !important; left: ${pk(650)}; top: ${pk(447)}; width: ${pk(125)}; height: ${pk(43)};
-  margin: 0 !important; padding: 0 !important; color: transparent !important; text-shadow: none !important; font-size: 16px;
+  margin: 0 !important; padding: 0 !important; color: transparent !important; text-shadow: none !important; font-size: var(--ui-fs-md, 16px);
   background: none !important; border: 0 !important; border-image: none !important; box-shadow: none !important; translate: none !important; }
 ${SB} .sb-top .act:hover, ${SB} .sb-top .act:focus-visible { background: rgba(255,232,120,0.14) !important; box-shadow: inset 0 0 0 ${pk(3)} rgba(255,236,130,0.55) !important; outline: none; }
 ${SB} > .px-win > .px-body { position: absolute !important; inset: 0 !important; padding: 0 !important; margin: 0 !important; overflow: visible !important;
@@ -2116,24 +2117,24 @@ ${SB} .px-journal { position: static !important; display: block !important; heig
 ${SB} .px-journal > .px-qrail { position: absolute; left: ${pk(26)}; top: ${pk(58)}; width: ${pk(318)}; height: ${pk(382)}; margin: 0;
   border: 0 !important; border-image: none !important; background: none !important; padding: 0 !important; overflow-y: auto; scrollbar-width: none; }
 ${SB} .px-journal > .px-qrail::-webkit-scrollbar { display: none; width: 0; }
-${SB} .px-qrail .px-qrow { min-height: 0; padding: ${pk(4)} ${pk(8)} !important; font-size: 16px; line-height: 20px; letter-spacing: 0; text-transform: none; }
-${SB} .px-qrail .sb-cost { color: ${T.inkSoft} !important; text-shadow: none !important; font-size: 16px; }
+${SB} .px-qrail .px-qrow { min-height: 0; padding: ${pk(4)} ${pk(8)} !important; font-size: var(--ui-fs-md, 16px); line-height: 20px; letter-spacing: 0; text-transform: none; }
+${SB} .px-qrail .sb-cost { color: ${T.inkSoft} !important; text-shadow: none !important; font-size: var(--ui-fs-md, 16px); }
 ${SB} .px-qrail .px-qrow.on .sb-cost { color: ${T.red} !important; }
 ${SB} .px-journal > .px-qdetail { position: absolute; inset: 0; border: 0 !important; border-image: none !important; background: none !important;
   padding: 0 !important; overflow: visible; pointer-events: none; }
 ${SB} .px-qdetail > * { pointer-events: auto; }
 ${SB} .px-qdetail > .px-qname { position: absolute; left: ${pk(424)}; top: ${pk(4)}; width: ${pk(326)}; height: ${pk(28)}; margin: 0; justify-content: center; }
 ${SB} .px-qdetail > .px-qname .px-qwing { display: none; }
-${SB} .px-qdetail > .px-qname h3 { font-size: 16px !important; line-height: 20px; color: ${T.red} !important; text-shadow: none !important; letter-spacing: 0; text-indent: 0; text-transform: none;
+${SB} .px-qdetail > .px-qname h3 { font-size: var(--ui-fs-md, 16px) !important; line-height: 20px; color: ${T.red} !important; text-shadow: none !important; letter-spacing: 0; text-indent: 0; text-transform: none;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 ${SB} .px-qdetail > .px-qmeta { position: absolute; left: ${pk(441)}; top: ${pk(35)}; width: ${pk(58)}; height: ${pk(61)}; margin: 0;
   display: flex; align-items: center; justify-content: center; text-align: center; }
-${SB} .px-qmeta .px-qtimer { color: ${GRIM_YELLOW} !important; text-shadow: ${YELLOW_EDGE} !important; font-size: 16px; line-height: 16px; letter-spacing: 0; text-transform: none; }
+${SB} .px-qmeta .px-qtimer { color: ${GRIM_YELLOW} !important; text-shadow: ${YELLOW_EDGE} !important; font-size: var(--ui-fs-md, 16px); line-height: 16px; letter-spacing: 0; text-transform: none; }
 ${SB} .px-qmeta .px-qtimer.urgent { color: #ff7a5a !important; }
 ${SB} .px-qdetail > .sb-frame { position: absolute; left: ${pk(540)}; top: ${pk(35)}; width: ${pk(184)}; height: ${pk(61)}; margin: 0;
   display: grid; grid-template-columns: ${pk(86)} ${pk(60)}; column-gap: ${pk(38)}; flex-wrap: nowrap; gap: 0 ${pk(38)}; }
 ${SB} .sb-frame .sb-chip { display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 !important; border: 0 !important; background: none !important;
-  box-shadow: none !important; color: ${GRIM_YELLOW} !important; text-shadow: ${YELLOW_EDGE} !important; font-size: 16px; line-height: 16px; letter-spacing: 0; text-transform: none; }
+  box-shadow: none !important; color: ${GRIM_YELLOW} !important; text-shadow: ${YELLOW_EDGE} !important; font-size: var(--ui-fs-md, 16px); line-height: 16px; letter-spacing: 0; text-transform: none; }
 ${SB} .px-qdetail > .sb-scalecap { position: absolute; left: ${pk(430)}; top: ${pk(98)}; width: ${pk(312)}; height: ${pk(24)}; margin: 0;
   display: flex; align-items: center; gap: ${pk(4)}; flex-wrap: nowrap; }
 ${SB} .sb-scalecap .sb-renamelabel { display: none; }
@@ -2145,11 +2146,11 @@ ${SB} .px-qdetail > .px-divider { display: none; }
 ${SB} .px-qdetail > .sb-effects, ${SB} .px-qdetail > .px-note { position: absolute; left: ${pk(430)}; top: ${pk(124)}; width: ${pk(312)}; height: ${pk(316)}; margin: 0;
   display: grid; grid-template-rows: repeat(3, ${pk(112)}); row-gap: ${pk(3)}; overflow: hidden; gap: ${pk(3)} 0; }
 ${SB} .sb-effects .sb-effect { padding: ${pk(4)} ${pk(6)}; border: 0 !important; background: none !important; overflow: hidden; }
-${SB} .sb-effect .sb-group { color: ${T.ink} !important; font-size: 16px; } ${SB} .sb-effect .sb-sub { color: ${T.inkSoft} !important; font-size: 16px; letter-spacing: 0; text-transform: none; }
-${SB} .sb-effect .sb-nums { margin: ${pk(2)} 0 0 ${pk(10)}; } ${SB} .sb-effect .sb-num { color: ${T.red} !important; text-shadow: none !important; font-size: 16px; letter-spacing: 0; }
+${SB} .sb-effect .sb-group { color: ${T.ink} !important; font-size: var(--ui-fs-md, 16px); } ${SB} .sb-effect .sb-sub { color: ${T.inkSoft} !important; font-size: var(--ui-fs-md, 16px); letter-spacing: 0; text-transform: none; }
+${SB} .sb-effect .sb-nums { margin: ${pk(2)} 0 0 ${pk(10)}; } ${SB} .sb-effect .sb-num { color: ${T.red} !important; text-shadow: none !important; font-size: var(--ui-fs-md, 16px); letter-spacing: 0; }
 ${SB} .px-qdetail > .sb-acts { position: absolute !important; left: ${pk(18)}; top: ${pk(446)}; width: ${pk(622)}; height: ${pk(36)}; margin: 0 !important; padding: 0 !important;
   display: flex !important; align-items: center; justify-content: flex-start; gap: 0 ${pk(6)}; flex-wrap: nowrap; border: 0 !important; background: none !important; box-shadow: none !important; }
-${SB} .px-qdetail > .sb-acts .act { font-size: 16px !important; line-height: 20px; padding: 0 ${pk(3)} !important; min-height: 0; white-space: nowrap;
+${SB} .px-qdetail > .sb-acts .act { font-size: var(--ui-fs-md, 16px) !important; line-height: 20px; padding: 0 ${pk(3)} !important; min-height: 0; white-space: nowrap;
   flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; margin: 0 !important; }
 ${SB} .px-qdetail > .sb-acts .act:first-child { color: ${T.red} !important; }
 ${SB} .px-qdetail > .sb-acts .act:nth-child(4) { margin-left: auto !important; }
@@ -2193,7 +2194,7 @@ ${G}[data-grim-vitals="upright"] .hud-num, ${G}[data-grim-vitals="upright"] .hud
   ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-track, ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-shield { padding-left: ${px(VIAL_CUT.cork, 'gq')}; }
   ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-rate, ${G}:not([data-grim-vitals="upright"]) .hud-shield > .hud-stime { margin: 0 4px 0 0; }
   ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-rate, ${G}:not([data-grim-vitals="upright"]) .hud-vital .hud-num,
-  ${G}:not([data-grim-vitals="upright"]) .hud-shield > .hud-stime, ${G}:not([data-grim-vitals="upright"]) .hud-shield > .hud-snum { font-size: 14px; }
+  ${G}:not([data-grim-vitals="upright"]) .hud-shield > .hud-stime, ${G}:not([data-grim-vitals="upright"]) .hud-shield > .hud-snum { font-size: var(--ui-fs-sm, 14px); }
 }
 ${G}[data-grim-vitals="upright"] .hud-vital .hud-shield::before { background: ${v('vialShieldUpEmpty')} 0 0 / 100% 100% no-repeat, var(--sh-ground); }
 ${G}[data-grim-vitals="upright"] .hud-shield > .hud-sfill { background: ${v('vialShieldUp')} 0 0 / ${px(86, 'gq')} 100% no-repeat, var(--sh-body); }
@@ -2257,7 +2258,7 @@ ${G} body:has(> .wb-boss-bar[data-hm-ghost]) .hud .hud-foe {
 /* THE BOSS'S BAR: the bigger glass, as thick as it was - the red vial drawn out the bar's whole width, his name in the
    yellow and his title in the cream over it, the night's marks and the court's chips under it, his phases notched into
    the glass; nothing behind it. Its length is the editor's too (the bar's width; the glass follows it). */
-${G} .wb-boss-name { font-size: 16px; line-height: 20px; }
+${G} .wb-boss-name { font-size: var(--ui-fs-md, 16px); line-height: 20px; }
 ${G} .wb-boss-sub { color: ${T.cream} !important; line-height: 16px;
   text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
 /* BAR-SCREEN: the boss's measure (above) - its width the bar's, its glass's thickness the screen's */
@@ -2319,7 +2320,7 @@ ${G} .px-setwrap .detail.open code { display: inline-block; background: none !im
   border-top: 2px solid rgba(92,56,24,0.45) !important; padding-top: ${px(1)} !important; text-shadow: none !important; }
 ${G} .px-setwrap .detail.open > .sheet-close { order: 2; align-self: center; width: auto !important; min-height: 0 !important; margin: ${px(3, 'gq')} 0 0 !important;
   padding: 0 ${px(3, 'gq')} !important; background: none !important; border: 0 !important; box-shadow: none !important; border-image: none !important;
-  color: ${T.red} !important; letter-spacing: 0 !important; text-transform: none !important; text-shadow: none !important; font-size: 16px !important; line-height: 24px; }
+  color: ${T.red} !important; letter-spacing: 0 !important; text-transform: none !important; text-shadow: none !important; font-size: var(--ui-fs-md, 16px) !important; line-height: 24px; }
 ${G} .px-setwrap .detail.open > .sheet-close:hover, ${G} .px-setwrap .detail.open > .sheet-close:focus-visible { color: ${T.redHi} !important;
   text-decoration: underline solid ${T.red}; text-underline-offset: 0.2em; outline: none; }
 

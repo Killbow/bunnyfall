@@ -12,6 +12,7 @@ import { isStoredHorseCare, HORSE_CARE_OLD_ON, HORSE_CARE_OLD_ON_TIER, isStoredW
 
 export const PREF_DEFAULTS = Object.freeze({
   hudScale: 1,
+  windowScale: 'auto',
   language: 'en',
   languageOffered: false,
   mapScale: 'auto',

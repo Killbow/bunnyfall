@@ -24,8 +24,8 @@ export const NAVAL_PLUNDER_CSS = `
 .dfnaval-wintitle { flex: 1 1 auto; min-width: 0; }
 .dfnaval-wintitle h2 { margin: 0; font-size: 20px; font-weight: normal; letter-spacing: 0.12em; text-transform: uppercase; color: #efe0b8; text-shadow: 2px 2px 0 var(--ui-text-edge);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dfnaval-winsub { margin: 2px 0 0; font-size: 12px; color: #b9ab93; }
-.dfnaval-note { margin: 5px 0 0; font-size: 12px; color: ${T.brassHi}; text-shadow: 1px 1px 0 var(--ui-text-edge); }
+.dfnaval-winsub { margin: 2px 0 0; font-size: var(--ui-fs-xs, 12px); color: #b9ab93; }
+.dfnaval-note { margin: 5px 0 0; font-size: var(--ui-fs-xs, 12px); color: ${T.brassHi}; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfnaval-note.warn { color: #e59a8e; }
 .dfnaval-note[hidden] { display: none; }
 .dfnaval-claim[hidden], .dfnaval-claimnote[hidden] { display: none; }
@@ -38,9 +38,9 @@ export const NAVAL_PLUNDER_CSS = `
 .dfnaval-item { padding: 4px 0; font-size: 13px; color: #e6dccb; border-bottom: 1px solid; text-shadow: 1px 1px 0 var(--ui-text-edge); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dfnaval-item:last-child { border-bottom-color: transparent; }
 .dfnaval-item.more { color: #9a8e7c; }
-.dfnaval-lede { margin: 0; font-size: 12px; color: #b9ab93; text-align: center; }
+.dfnaval-lede { margin: 0; font-size: var(--ui-fs-xs, 12px); color: #b9ab93; text-align: center; }
 .dfnaval-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-.dfnaval-btn { min-width: 136px; padding: 6px 14px; font: inherit; font-size: 14px; letter-spacing: 0.06em; color: var(--ui-text); border: 2px solid; cursor: pointer; text-shadow: 1px 1px 0 var(--ui-text-edge); }
+.dfnaval-btn { min-width: 136px; padding: 6px 14px; font: inherit; font-size: var(--ui-fs-sm, 14px); letter-spacing: 0.06em; color: var(--ui-text); border: 2px solid; cursor: pointer; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .dfnaval-btn:disabled { cursor: default; color: var(--ui-text-dim); }
 .dfnaval-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .dfnaval-choice { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 8px 9px; font: inherit; text-align: center; color: var(--ui-text);
