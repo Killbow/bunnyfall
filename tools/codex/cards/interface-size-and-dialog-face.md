@@ -7,6 +7,7 @@ parent: interface-themes-and-kit
 files:
   - src/ui/windowScale.js
   - src/ui/dialogFace.js
+  - src/ui/enhancedDialogStyle.js
   - src/ui/enhancedDialog.js
   - src/ui/yesNoBox.js
   - src/ui/staffMessageBox.js

@@ -13,6 +13,7 @@ files:
   - src/ui/kit/kit.js
   - src/ui/kit/kitCss.js
   - src/ui/kit/roles.js
+  - src/ui/accountVaultWindow.js
   - src/ui/kit/layers.js
   - src/ui/kit/layerStack.js
   - src/ui/kit/motion.js
