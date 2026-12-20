@@ -33,10 +33,10 @@ invariants:
   - "A dodge waits `DEFENCE.DODGE.cooldownS` from its start, costs nothing, and evades marked foe blows for `iframeSPerM` x distance seconds, at most `iframeMaxS` (registered evasion `dodge-window`)."
   - "`combatEngaged` is true for `calmS` after a blow landed or taken, a parry or a dodged blow; after a kill it ends `calmAfterKillS` later once no live hostile foe is within `nearM`. Pref `combatMusic` off turns it off."
   - "While engaged, `combatScoreFrame` holds the music chain (after the boss scores, before the place's director), the calm HUD stays up and the view narrows `FIGHT_FOV_DEG`."
-  - "`basicPose` poses the weapon only when no technique blow does: plain swings at `PLAIN_SWING_SHARE` of the strike shape, heavy swings in full, a draw-back while charging and a raised weapon guard; strength is the Technique camera motion setting."
+  - "`basicPose` poses the weapon only when no technique blow does: plain swings at `PLAIN_SWING_SHARE` of the strike shape, heavy swings in full, and a draw-back while charging; strength is the Technique camera motion setting."
 traps:
   - "`endLoadoutAttack` calls `cancelHold`, which clears `_clickHeld`: a held button after a dodge reads as a new press."
-  - "Numbers in `HEAVY`, `DEFENCE.DODGE` and `weaponKeep` are placeholders for the owner's tuning."
+  - "Numbers in `HEAVY` and `DEFENCE.DODGE` are placeholders for the owner's tuning."
 dfu: []
 tags:
   - combat
