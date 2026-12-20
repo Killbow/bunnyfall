@@ -18,7 +18,7 @@
 // compare with the reference owner (allyOwnerRef: enemies.csv playerDealtPerSwing / playerSwingS).
 // Run:  node tools/combatAudit/gapAllies.mjs [--arena2 <dir>] [--n 2000]   (ARENA2: --arena2, else $ARENA2_PATH,
 //       else ../bunnyfall-data/ARENA2; a missing directory stops the run instead of silently dropping enemy careers)
-// Out:  docs/combat-audit/data/gap_allies.csv
+// Out:  docs/archive/combat-audit/data/gap_allies.csv
 import fs from 'node:fs';
 import path from 'node:path';
 import { registerCustomTemplates } from '../../src/items/itemTemplates.js';
@@ -52,7 +52,7 @@ const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); retur
 const ARENA2 = arg('arena2', process.env.ARENA2_PATH ?? '../bunnyfall-data/ARENA2');
 if (!fs.existsSync(ARENA2)) throw Error(`gapAllies: ARENA2 not found at ${path.resolve(ARENA2)} (set ARENA2_PATH or --arena2)`);
 const N = Number(arg('n', 2000));
-const OUT = 'docs/combat-audit/data';
+const OUT = 'docs/archive/combat-audit/data';
 const LEVELS = [1, 5, 10, 20, 30, 45];
 
 const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

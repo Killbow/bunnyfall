@@ -90,7 +90,7 @@ test('grottos keep one plain room', () => {
   }
 });
 
-// BUNNYFALL (2026-12-03, cavern boss): the den is Vaskarra's arena (docs/superpowers/specs/2026-12-03-cavern-boss-design.md).
+// BUNNYFALL (2026-12-03, cavern boss): the den is Vaskarra's arena (docs/archive/superpowers/specs/2026-12-03-cavern-boss-design.md).
 test('the den is a wide round arena: radius 18-22, flat, no tiers, ramps, slabs, lips or pillars', () => {
   assert.deepEqual([...CAVERN_DEN_R], [18, 22]);
   for (const L of layouts) {

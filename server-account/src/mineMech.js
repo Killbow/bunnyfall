@@ -1,4 +1,4 @@
-// BUNNYFALL (2026-12-04, mech companion): A CHARACTER'S MECH BUILT AND UPGRADED (docs/superpowers/specs/2026-12-04-
+// BUNNYFALL (2026-12-04, mech companion): A CHARACTER'S MECH BUILT AND UPGRADED (docs/archive/superpowers/specs/2026-12-04-
 // mech-companion-design.md; the law is src/net/mine/mineMech.js). A character holds one step of eight (`mine_mech`);
 // the next is bought with the Stores' own ore and, for the last two, its mech parts, in one batch: the step moved from
 // the one before (so a second click is refused), each ore and the parts taken where held, or nothing at all.

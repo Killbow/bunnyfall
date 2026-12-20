@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Combat audit (STA): the buff / status / modifier catalogue and the stacking matrix, written from production constants
 // where a module exports them (so the numbers follow the code). Diagnostic only.
-// Run: node tools/combatAudit/staBuffs.mjs  -> docs/combat-audit/data/buffs.csv, docs/combat-audit/data/stacking_matrix.csv
+// Run: node tools/combatAudit/staBuffs.mjs  -> docs/archive/combat-audit/data/buffs.csv, docs/archive/combat-audit/data/stacking_matrix.csv
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { isMain } from '../lib/isMain.mjs';
 import { GUARD_TOPS, GUARD_LEAST, BLOW_TOPS } from '../../src/characters/powerCeiling.js';
@@ -89,8 +89,8 @@ const csv = (rows) => rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, "
 if (isMain(import.meta.url)) {
   const list = catalogue();
   const keys = Object.keys(list[0]);
-  mkdirSync('docs/combat-audit/data', { recursive: true });
-  writeFileSync('docs/combat-audit/data/buffs.csv', csv([keys, ...list.map((r) => keys.map((k) => r[k]))]));
-  writeFileSync('docs/combat-audit/data/stacking_matrix.csv', csv([['category', 'combines', 'cap', 'sources'], ...STACKING]));
+  mkdirSync('docs/archive/combat-audit/data', { recursive: true });
+  writeFileSync('docs/archive/combat-audit/data/buffs.csv', csv([keys, ...list.map((r) => keys.map((k) => r[k]))]));
+  writeFileSync('docs/archive/combat-audit/data/stacking_matrix.csv', csv([['category', 'combines', 'cap', 'sources'], ...STACKING]));
   console.log(`wrote buffs.csv (${list.length} rows) and stacking_matrix.csv (${STACKING.length} rows)`);
 }

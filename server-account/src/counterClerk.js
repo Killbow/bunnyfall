@@ -1,5 +1,5 @@
 // @ts-check
-// Merchant's Counter, Phase B (docs/superpowers/specs/2026-12-03-merchant-counter-phase-b-design.md): the League clerk
+// Merchant's Counter, Phase B (docs/archive/superpowers/specs/2026-12-03-merchant-counter-phase-b-design.md): the League clerk
 // sells a house's shop upgrades and the account's flex pieces to Merchants' League members, from the buying character's
 // purse. Each purchase pays the way rent.js rentRoom does (the purse is debited inside the record preparation, and the
 // record, the upgrade or unlock and the receipt land in one batch); its receipt in counter_spends is keyed by the request

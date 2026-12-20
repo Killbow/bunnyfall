@@ -6,7 +6,7 @@
 // party toughness is partyToughness.
 // Layers that need a fully dressed character (item rolls, blow registries) are COMPOSED as multipliers taken from the
 // production constants and the EQP ladder (stated per row in LAYERS below): those rows are theoretical, not measured.
-// Run: node tools/combatAudit/benchmarks.mjs [--n 100]  -> docs/combat-audit/data/benchmarks.csv + markdown on stdout.
+// Run: node tools/combatAudit/benchmarks.mjs [--n 100]  -> docs/archive/combat-audit/data/benchmarks.csv + markdown on stdout.
 // SPELLS.STD comes from $ARENA2_PATH (default ../bunnyfall-data/ARENA2) through magicCatalogue.mjs.
 // Cross-validation 2026-11-30 (work/XV-tools-bench.md): the online tiers run on the online lane (location ?online)
 // with raw skills (weapon skill 200 mastered), so production weaponMastery / schoolPotency / online pricing apply per
@@ -415,7 +415,7 @@ for (const [bossName, bossFor] of [['Sifrit (court, health for n)', sifritN], ['
 for (const m of matrix) rows.push(['party', 30, `${m.boss}: n=${m.n} all weak / all strong / 1 strong + weak`, '', '', '', '', '', '', '', '', '', '', '', '', '', '', fm(m.allWeak), fm(m.allStrong), '', '', '', '', `mixed ${fm(m.mixed)} s; fastest alone ${fm(m.fastest)} s; never slower: ${m.ok}`]);
 
 const q = (v) => { const x = String(v); return /[",]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
-fs.writeFileSync(path.join(ROOT, 'docs/combat-audit/data/benchmarks.csv'), rows.map((r) => r.map(q).join(',')).join('\n') + '\n');
+fs.writeFileSync(path.join(ROOT, 'docs/archive/combat-audit/data/benchmarks.csv'), rows.map((r) => r.map(q).join(',')).join('\n') + '\n');
 console.log(`| tier | build | layers | layers x mastery, raw -> composite | mean hit | max hit | dps 5s | dps 15s | dps 60s | dps 300s | TTK rep | TTK elite | TTK staff boss | TTK Sifrit |`);
 console.log('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
 for (const r of [...table, partyRow]) console.log(`| ${r[0]} | ${r[2]} | ${r[3]} | ${r[4] === '' ? '' : `x${(r[4] * (1 + r[5] / 100)).toFixed(2)} -> x${r[6]}`} | ${r[8]} | ${r[9]} | ${r[10]} | ${r[11]} | ${r[12]} | ${r[13]} | ${r[15]} | ${r[16]} | ${r[17]} | ${r[18]} |`);

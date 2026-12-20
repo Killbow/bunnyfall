@@ -1,5 +1,5 @@
 // @ts-check
-// Merchant's Counter, Phase B: the decorator's check of flex pieces (docs/superpowers/specs/2026-12-03-merchant-counter-phase-b-design.md),
+// Merchant's Counter, Phase B: the decorator's check of flex pieces (docs/archive/superpowers/specs/2026-12-03-merchant-counter-phase-b-design.md),
 // beside honorDecorAllowed. A flex piece is known by its model id (src/net/counterShopLaw.js counterFlexForPiece): it
 // needs the account's unlock (counter_unlocks), the shop sign needs the Shop sign upgrade on the house it goes in. Like
 // Honor Shop pieces they are pure decoration, placed free, never in a yard; a piece already placed is kept.

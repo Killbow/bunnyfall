@@ -42,6 +42,6 @@ traps:
   - "mintToken copies claims by a whitelist: a new claim must be added there or it is silently dropped."
 ---
 
-RP11-RP15 (docs/renaissance/ROLEPLAY.md, vertical slice A). Door rows come from `venueHost.rows` through the
+RP11-RP15 (docs/archive/renaissance/ROLEPLAY.md, vertical slice A). Door rows come from `venueHost.rows` through the
 `venues` host object in worldModes; `/venues` opens the open list. Grants reach the relay with the next token (five
 minutes at most); a refused host inside their own venue reconnects once.

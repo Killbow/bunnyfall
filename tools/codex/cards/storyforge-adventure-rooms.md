@@ -8,7 +8,7 @@ files:
   - src/net/storyforge/adventureRoom.js
   - server/src/worker/entry.js
   - tools/adventureRoom.test.mjs
-  - docs/renaissance/STORYFORGE.md
+  - docs/archive/renaissance/STORYFORGE.md
 routes: []
 tables: []
 related:

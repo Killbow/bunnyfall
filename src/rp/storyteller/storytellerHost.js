@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL RP suite, storyteller tools (docs/superpowers/specs/2026-12-01-rp-suite-design.md section 5). The game's half:
+// BUNNYFALL RP suite, storyteller tools (docs/archive/superpowers/specs/2026-12-01-rp-suite-design.md section 5). The game's half:
 // the chat commands (storyCommands.js), the relay's word (net/onlineFrames/story.js hands it in through the area
 // session's onStory), scene notes as parchment toasts, scene music held on the music service, Daggerfall sounds at the
 // speaker's place, handouts kept in the journal, and scene beacons on the held map (storyBeacons.js).

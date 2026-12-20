@@ -14,7 +14,7 @@ files:
   - tools/cityPropSheet.mjs
   - tools/citySpots.json
   - tools/wildLandsShots.mjs
-  - docs/superpowers/specs/2026-12-06-grand-cities-design.md
+  - docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md
 routes: []
 tables: []
 related:

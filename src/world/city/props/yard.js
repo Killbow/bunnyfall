@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 5: the yards' pieces (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Gardens and
+// GRAND CITIES, Part 5: the yards' pieces (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md, "Gardens and
 // yards"), so open ground between houses reads as used: a wattle fence, a picket fence and a drystone wall (each a
 // 2.4 m length, laid end to end along x) with its pier, a well under a little roof, a woodpile under a lean-to, a kitchen bed, a
 // washing line and a water trough. Each stands on the ground at its origin, its front toward -z. Pure.

@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 6, "Crowding" (docs/superpowers/specs/2026-12-06-grand-cities-design.md): the people who stand in a
+// GRAND CITIES, Part 6, "Crowding" (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md): the people who stand in a
 // busy town by day, as Calpheon's and Hernand's markets are full: a customer or two before each market stall, and knots
 // of two to four in the squares, talking. They are the classic standing townsfolk (TEXTURE.182), drawn as flats, out
 // of the walkers' way and nobody's to talk to; the walkers (LivingTown) are left as they are, so the town's people and

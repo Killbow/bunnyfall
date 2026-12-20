@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Combat audit (diagnostic only): summarises docs/combat-audit/data/melee_core.csv (written by meleeCore.mjs) into
-// docs/combat-audit/data/melee_core_summary.json and prints markdown tables for the MEL notes. The main grid is SPD 50;
+// Combat audit (diagnostic only): summarises docs/archive/combat-audit/data/melee_core.csv (written by meleeCore.mjs) into
+// docs/archive/combat-audit/data/melee_core_summary.json and prints markdown tables for the MEL notes. The main grid is SPD 50;
 // melee_core_speed.csv (same script) adds the Speed axis, summarised under `speedAxis`.
 // Run: node tools/combatAudit/meleeCoreSummary.mjs
 import fs from 'node:fs';
 
-const DATA = 'docs/combat-audit/data';
+const DATA = 'docs/archive/combat-audit/data';
 const readCsv = (file) => {
   const [head, ...lines] = fs.readFileSync(`${DATA}/${file}`, 'utf8').trim().split(/\r?\n/);
   const keys = head.split(',');

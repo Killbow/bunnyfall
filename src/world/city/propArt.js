@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 7: the street pieces' pictures (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "The
+// GRAND CITIES, Part 7: the street pieces' pictures (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md, "The
 // props pipeline"): boards, crates, barrels, sackcloth, iron, striped awning canvas, a stall's goods, flowers, a
 // lantern's lit glass, a rune lantern's crystal and the trade signs. Painted top-down at 64 px and passed through dfLook
 // at upload, as the towers' are (cityArt.js). Tiling pictures repeat by the metre (PROP_TILE); face pictures (a crate's

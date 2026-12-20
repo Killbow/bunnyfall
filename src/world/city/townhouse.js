@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 6: the townhouse, the kit's infill house (docs/superpowers/specs/2026-12-06-grand-cities-design.md,
+// GRAND CITIES, Part 6: the townhouse, the kit's infill house (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md,
 // "Crowding"). A narrow house of two to four storeys standing shoulder to shoulder with its neighbours along a street:
 // each upper storey jettied out over the one below toward the street, a beam along every floor, a steep gable to the
 // street (or, on a wide house, its eave), a stack of the wall's stone on the ridge, and a shut plank door. It wears the

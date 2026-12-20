@@ -55,4 +55,4 @@ Raising the guard just before a blow lands parries it: for 0.2 s after a raise (
 
 Two bars beside the crosshair (both HUDs; the enhanced one as the reticle's `guard` and `parry` classes) show the guard, bright while the parry window is open. `tools/tellDuel.mjs
 --guard` measures both against real telegraphing foes; the design note is
-`docs/renaissance/work/F3-active-defence.md`.
+`docs/archive/renaissance/work/F3-active-defence.md`.

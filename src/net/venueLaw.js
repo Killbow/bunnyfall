@@ -1,5 +1,5 @@
 // @ts-check
-// Venues (docs/renaissance/ROLEPLAY.md, RP11-RP15): a record on a home that says "this is a tavern, open now". Pure and
+// Venues (docs/archive/renaissance/ROLEPLAY.md, RP11-RP15): a record on a home that says "this is a tavern, open now". Pure and
 // shared by the client (what to offer), the account service (server-account/src/venues.js) and the relay (who may use
 // the storyteller tools inside the property, decision D-13). Capabilities follow the Storyforge law's shape
 // (sfCapabilityLaw.js): the owner holds all, staff only what their role lists, nothing implies staff powers.

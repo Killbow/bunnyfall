@@ -8,7 +8,7 @@
 // Math.random is swapped for a seeded mulberry32 while production code runs (any reader left), so two runs
 // write byte-identical CSVs. The saber's flow stack (meleeRework.js flowBlow) is wall-clock keyed: samples are drawn
 // within milliseconds, so they sit at the full 1.25x sustained-flow value.
-// Writes docs/combat-audit/data/ability_dps.csv and docs/combat-audit/data/rotation_dps.csv.
+// Writes docs/archive/combat-audit/data/ability_dps.csv and docs/archive/combat-audit/data/rotation_dps.csv.
 // Run: node tools/combatAudit/abilityDps.mjs [--iter=1000]
 import fs from 'node:fs';
 import { makeHero, makeWeapon, timeAbility, swingPeriod, mulberry } from './ablRig.mjs';
@@ -40,7 +40,7 @@ const LIMIT_FATIGUE = !process.argv.includes('--no-fatigue-limit');
 const ITER = Number(process.argv.find(a => a.startsWith('--iter='))?.slice(7) ?? 1000);
 const RANKS = [25, 50, 75, 100, 130];
 const WINDOWS = [5, 15, 60];
-const OUT = 'docs/combat-audit/data';
+const OUT = 'docs/archive/combat-audit/data';
 
 function heroAt(rank) {
   const level = { 25: 1, 50: 12, 75: 20, 100: 30, 130: 30 }[rank];

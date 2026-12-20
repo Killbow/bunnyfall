@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL RP suite, storyteller tools (docs/superpowers/specs/2026-12-01-rp-suite-design.md section 5). Pure, read by
+// BUNNYFALL RP suite, storyteller tools (docs/archive/superpowers/specs/2026-12-01-rp-suite-design.md section 5). Pure, read by
 // every end: the wire's `story` arm (net/wire.js), the relay (server/src/social/storyteller.js), the account service
 // (server-account/src/storyteller.js, beacons and grants) and the game (src/rp/storyteller/). No DOM, no network, no clock.
 // It uses wire.js only inside functions, so either module may load first.

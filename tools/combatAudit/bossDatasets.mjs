@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // COMBAT AUDIT (ENM): every boss-like enemy's health, damage multiplier, phases and party scaling, read from the
 // production constants, with time-to-kill at stated per-player DPS and party sizes. Diagnostic only.
-// Run: node tools/combatAudit/bossDatasets.mjs   -> docs/combat-audit/data/bosses.csv
+// Run: node tools/combatAudit/bossDatasets.mjs   -> docs/archive/combat-audit/data/bosses.csv
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -91,5 +91,5 @@ for (const p of CROMWARK_ROSTER) push({ boss: `Cromwark ${p.name} (elite/titanhe
 
 const keys = Object.keys(rows[0]);
 const esc = (v) => { const s = String(v ?? ''); return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-fs.writeFileSync('docs/combat-audit/data/bosses.csv', [keys.join(','), ...rows.map((r) => keys.map((k) => esc(r[k])).join(','))].join('\n') + '\n');
+fs.writeFileSync('docs/archive/combat-audit/data/bosses.csv', [keys.join(','), ...rows.map((r) => keys.map((k) => esc(r[k])).join(','))].join('\n') + '\n');
 console.log(`bosses.csv: ${rows.length} rows; swing ${SWING_S} s (L${SWING_REF_LEVEL} reference); partyToughness ${PARTY.map((n) => `${n}:${partyToughness(n)}`).join(' ')}; partyDamageFactor ${PARTY.map((n) => `${n}:${partyDamageFactor(n)}`).join(' ')}`);

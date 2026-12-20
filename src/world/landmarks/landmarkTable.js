@@ -1,5 +1,5 @@
 // @ts-check
-// WILD LANDS PART 4: the Iliac Bay's named landmarks (docs/superpowers/specs/2026-12-05-wild-lands-landmarks-design.md).
+// WILD LANDS PART 4: the Iliac Bay's named landmarks (docs/archive/superpowers/specs/2026-12-05-wild-lands-landmarks-design.md).
 // Built ones are generated (gen/*.js) and sited by landmarkSites.js; a `place` row only marks a standing location.
 
 /**

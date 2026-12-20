@@ -1,4 +1,4 @@
-// Writes docs/CRAFTING-TABLES.md from src/net/craft/ so the crafting data can be reviewed as tables.
+// Writes docs/archive/CRAFTING-TABLES.md from src/net/craft/ so the crafting data can be reviewed as tables.
 // Run: node tools/craftTables.mjs.
 
 import { writeFileSync } from 'node:fs';
@@ -132,5 +132,5 @@ for (const g of groups.values()) {
   line();
 }
 
-writeFileSync(fileURLToPath(new URL('../docs/CRAFTING-TABLES.md', import.meta.url)), `${out.join('\n')}\n`);
-console.log(`wrote docs/CRAFTING-TABLES.md (${out.length} lines)`);
+writeFileSync(fileURLToPath(new URL('../docs/archive/CRAFTING-TABLES.md', import.meta.url)), `${out.join('\n')}\n`);
+console.log(`wrote docs/archive/CRAFTING-TABLES.md (${out.length} lines)`);

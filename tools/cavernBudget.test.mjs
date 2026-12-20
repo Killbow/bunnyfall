@@ -1,4 +1,4 @@
-// BUNNYFALL (2026-12-03, cavern shapes): what a cavern costs the page (docs/superpowers/specs/2026-12-03-cavern-shapes-design.md,
+// BUNNYFALL (2026-12-03, cavern shapes): what a cavern costs the page (docs/archive/superpowers/specs/2026-12-03-cavern-shapes-design.md,
 // "Budget": mid-low PCs) - its triangles, its build, and the enemies' walking map baked over it. The bake (in the nav
 // worker) took 8.5-20 s here over these mines before the hall kit; with the edge-indexed polygon merge and the
 // garbage-free clip it takes 5-10 s. Its ceiling catches a regression, and the times are logged (the spec: measure, then

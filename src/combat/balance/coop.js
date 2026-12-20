@@ -1,5 +1,5 @@
 // @ts-check
-// Co-op combat moves (docs/renaissance/work/COOP-combat.md). D-16 (owner, 2026-12-15): throws are limited only by the
+// Co-op combat moves (docs/archive/renaissance/work/COOP-combat.md). D-16 (owner, 2026-12-15): throws are limited only by the
 // party - any party mate may throw another; the thrown client still refuses a throw into a hazard or mid-climb.
 export const COOP = Object.freeze({
   THROW: Object.freeze({

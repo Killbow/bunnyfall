@@ -1,6 +1,6 @@
 // The game's player in node: the real test character, motor, weapon rig and combat code, stepped on a fake clock with
 // scripted input. No browser and no GL, so a check that needs exact timing (a double tap, a swing's recovery) runs in
-// milliseconds and gives the same answer every time. See docs/renaissance/TESTING.md.
+// milliseconds and gives the same answer every time. See docs/archive/renaissance/TESTING.md.
 // The clock replaces performance.now for the whole process, and the player entity is the game's singleton, so use
 // one bench per test file (node --test runs each file in its own process).
 import { existsSync, readFileSync } from 'node:fs';

@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (2026-12-03, cavern boss): VASKARRA IN THE WORLD (docs/superpowers/specs/2026-12-03-cavern-boss-design.md).
+// BUNNYFALL (2026-12-03, cavern boss): VASKARRA IN THE WORLD (docs/archive/superpowers/specs/2026-12-03-cavern-boss-design.md).
 // The relay runs her (src/net/mine/mineWidowLaw.js); this draws and hears her on one page. Each state carries the
 // relay's clock (`boss.now`), so the page keeps an offset and poses her at relay time: everyone in the den sees the
 // same charge. Her charge hurts the local player once when it catches them; her spit lands where it was aimed at its

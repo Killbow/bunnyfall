@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Combat audit (EQP): the itemization ladder, layer by layer, computed with the production item functions.
-// Run: node tools/combatAudit/itemProgression.mjs [--csv docs/combat-audit/data/item_progression.csv]
+// Run: node tools/combatAudit/itemProgression.mjs [--csv docs/archive/combat-audit/data/item_progression.csv]
 // Offense: average damage of one swing (every roll of the weapon range enumerated), Strength 50 unless a step says
 // otherwise, no backstab, no swing-direction modifier, neutral target. Defense: hit-chance points one body part
 // takes off an enemy's swing, and the share of a hurt kept after the percentage guards.

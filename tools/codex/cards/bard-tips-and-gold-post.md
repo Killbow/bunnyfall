@@ -33,7 +33,7 @@ traps:
   - "PostBox.claim gives the realm session up ('unknown') when it cannot put the claimed gold or item into the character, since the record already holds it."
 ---
 
-Decision D-9 (docs/renaissance/DECISIONS.md): bard tips move real gold. Before, `tipBard` only set pose fields and no
+Decision D-9 (docs/archive/renaissance/DECISIONS.md): bard tips move real gold. Before, `tipBard` only set pose fields and no
 gold moved although both players were told it did. The tipper's purse is reserved while the service settles
 (`realmGoldAct` with `reserve`), refunded on a refusal, and retried with the same request id. The payer is set by
 `marketWorld.js` (`setTipPayer`), so the world host file is unchanged.

@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL: the market stall on the client (Merchant's Counter, Phase C; docs/superpowers/specs/2026-12-03-merchant-counter-phase-c-design.md).
+// BUNNYFALL: the market stall on the client (Merchant's Counter, Phase C; docs/archive/superpowers/specs/2026-12-03-merchant-counter-phase-c-design.md).
 // It talks to /v1/counter/stall (server-account/src/counterStall.js): renting at a town's Wagon Yard (a ten-minute hold,
 // nothing paid), setting the stall down (the band's fee from the purse), renewing, packing up and repricing, and the
 // standing stalls near the player. The acts that checkpoint go through `act` (the world's realmGoldAct door, as the League

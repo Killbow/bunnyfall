@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 1: where a town's towers stand (docs/superpowers/specs/2026-12-06-grand-cities-design.md).
+// GRAND CITIES, Part 1: where a town's towers stand (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md).
 // Pure and shared: the same buildings give the same towers on every client. This first law grows every tower out of
 // the building it belongs to, inside that building's own footprint, so no tower ever stands on a street, before a
 // door or on a quest site: a temple's bell tower rises through its roof, a palace gains a keep over its hall and

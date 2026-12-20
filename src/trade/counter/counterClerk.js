@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL: the Merchants' League clerk on the client (docs/superpowers/specs/2026-12-03-merchant-counter-phase-b-design.md).
+// BUNNYFALL: the Merchants' League clerk on the client (docs/archive/superpowers/specs/2026-12-03-merchant-counter-phase-b-design.md).
 // It reads and buys through /v1/counter/clerk (server-account/src/counterClerk.js): a house's shop upgrades and the
 // account's flex pieces, paid from the character's purse. `act` is the world's realmGoldAct door; a purchase holds the
 // purse through its `reserve`, as rent does (homes/homeRent.js). Each purchase carries a fresh txn; a send whose answer was

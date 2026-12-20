@@ -7,10 +7,10 @@
 // installed: it only swaps enemy rows and the enemy equipment assigner, which the player-side grid does not read.
 //
 // Run:  node tools/combatAudit/meleeCore.mjs [--n 2000] [--quick]
-// Out:  docs/combat-audit/data/melee_core.csv            player -> monster/class grid (weapon x material x skill x STR x target), SPD 50
-//       docs/combat-audit/data/melee_core_speed.csv      the Speed axis (50/80/100/115) at steel and daedric, skill 50/100, STR 50/100
-//       docs/combat-audit/data/melee_enemy_to_player.csv enemy -> player by armour set
-//       docs/combat-audit/data/melee_core_probes.json    targeted probes (caps, crit/luck, natural resist, cliffs ...)
+// Out:  docs/archive/combat-audit/data/melee_core.csv            player -> monster/class grid (weapon x material x skill x STR x target), SPD 50
+//       docs/archive/combat-audit/data/melee_core_speed.csv      the Speed axis (50/80/100/115) at steel and daedric, skill 50/100, STR 50/100
+//       docs/archive/combat-audit/data/melee_enemy_to_player.csv enemy -> player by armour set
+//       docs/archive/combat-audit/data/melee_core_probes.json    targeted probes (caps, crit/luck, natural resist, cliffs ...)
 // Every random draw (Math.random included; the flail whip takes the attack's rolls since MEL-17) is a seeded mulberry32.
 import fs from 'node:fs';
 import { mintCondition } from '../../src/items/itemTemplates.js';
@@ -43,7 +43,7 @@ import { modSetting } from '../../src/mods/modSettings.js';
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? Number(process.argv[i + 1]) : d; };
 const N = arg('--n', 2000);
 const QUICK = process.argv.includes('--quick');
-const OUT = 'docs/combat-audit/data';
+const OUT = 'docs/archive/combat-audit/data';
 
 // --- seeded randomness -----------------------------------------------------------------------------------------
 export const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

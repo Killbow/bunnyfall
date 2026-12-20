@@ -35,4 +35,4 @@ tags:
 
 `showAbilityArt` is the funnel. With the look on, `wind-up`, `self` and `impact` play the pixel sheet of the group, loaded lazily (`abilityPixelEvent`); strokes and arrow trails stay ribbons in the material of the group. `showAbilityProc` adds `opening`, `rider`, `shield` and `buff` procs. The sheets ride the sprite pass beside the melee hit sparks.
 
-`abilityPixelIconPixels` redraws the SVG icon parts (`abilityIconParts`) as 32 px pixel art in the ramp of the group. Contact sheets live in `docs/combat-audit/work/r8-visuals/`.
+`abilityPixelIconPixels` redraws the SVG icon parts (`abilityIconParts`) as 32 px pixel art in the ramp of the group. Contact sheets live in `docs/archive/combat-audit/work/r8-visuals/`.

@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (2026-12-04, mech companion): THE MECH'S LAW (docs/superpowers/specs/2026-12-04-mech-companion-design.md).
+// BUNNYFALL (2026-12-04, mech companion): THE MECH'S LAW (docs/archive/superpowers/specs/2026-12-04-mech-companion-design.md).
 // A character's mech is built and upgraded in eight steps at the Mining Society's desk, in order, with its own Stores
 // ore and, for the last two, Vaskarra's mech parts: the account service sells them (server-account/src/mineMech.js).
 // It fights as the classic Archer stood as a companion (src/party/mechCompanion.js), stronger with each step but only

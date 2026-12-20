@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 5, "Steps and edges" (docs/superpowers/specs/2026-12-06-grand-cities-design.md): classic
+// GRAND CITIES, Part 5, "Steps and edges" (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md): classic
 // Daggerfall hangs some doors an upper storey up a house's wall with nothing outside them (an upper flat's door, 3.3 m
 // over the street, or 6.4 m on a hall), so a door floats. Each such door gets a stone stair: a landing before it and a
 // straight flight down along the wall, a parapet on its open side, in the building's own stone (dressInWall). Measured

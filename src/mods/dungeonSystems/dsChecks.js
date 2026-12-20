@@ -145,7 +145,7 @@ export const flagPhase = (x, z) => ((x * 0.23 + z * 0.31) % (2 * Math.PI) + 2 * 
 // The mod deals flat DFU numbers (ballista bolt 15, dart 4, debris 2, vents 3 a second). Bunnyfall's traps roll a range
 // and add half the player's level (systems/dungeonTraps/trapLaw.js trapDamage), so these do the same, with ranges
 // round the mod's numbers. A bolt the player fires is the Royal Ballista's span (characters/heavyGearIds.js), which
-// is tuned against Bunnyfall's enemies (docs/combat-audit/11: median HP 19.5 at level 1, 65 at 10, 100 at 20).
+// is tuned against Bunnyfall's enemies (docs/archive/combat-audit/11: median HP 19.5 at level 1, 65 at 10, 100 at 20).
 
 export const DS_DAMAGE = Object.freeze({
   bolt: Object.freeze({ range: [10, 18], perLevel: 0.5 }),       // a crewed ballista's bolt at the player (mod: 15)

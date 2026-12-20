@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES: the towers' and street pieces' pictures, painted in code (docs/superpowers/specs/2026-12-06-grand-cities-design.md,
+// GRAND CITIES: the towers' and street pieces' pictures, painted in code (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md,
 // "The props pipeline"). Tiling pictures (stone, slate, lead, copper, timber) repeat by the metre; face pictures
 // (belfry, lancet, clock) are laid whole on one face of a tower. Painted top-down at 64 px (the face pictures at 128)
 // and passed through dfLook at upload, so they sit in Daggerfall's palette with its grain. Pure: no randomness at run

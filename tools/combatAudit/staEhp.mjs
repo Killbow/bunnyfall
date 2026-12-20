@@ -165,9 +165,9 @@ if (isMain(import.meta.url)) {
   const arena2 = arg('arena2', process.env.ARENA2_PATH ?? '../bunnyfall-data/ARENA2');
   if (!existsSync(arena2) || !statSync(arena2).isDirectory()) throw new Error(`staEhp: ARENA2 not found at '${resolve(arena2)}'. Run sh tools/fetch-data.sh and set ARENA2_PATH or pass --arena2.`);
   const { phys, magic, guardKeep, floorHolds } = run(arena2, Number(arg('n', 2000)));
-  mkdirSync('docs/combat-audit/data', { recursive: true });
-  writeFileSync('docs/combat-audit/data/sta_ehp_physical.csv', csv(phys));
-  writeFileSync('docs/combat-audit/data/sta_ehp_magic.csv', csv(magic));
+  mkdirSync('docs/archive/combat-audit/data', { recursive: true });
+  writeFileSync('docs/archive/combat-audit/data/sta_ehp_physical.csv', csv(phys));
+  writeFileSync('docs/archive/combat-audit/data/sta_ehp_magic.csv', csv(magic));
   console.table(phys);
   console.table(magic.filter((r) => r.tier === 'mid').map((r) => ({ race: r.race, stack: r.stack, fire: r.fire_save, fireLand: r.fire_landShare, frost: r.frost_save, magic: r.magic_save, magicLand: r.magic_landShare, poison: r.poison_save })));
   console.log(`all percentage guard registries at their tops keep ${(guardKeep * 100).toFixed(2)}% (GUARD_LEAST ${(GUARD_LEAST * 100).toFixed(2)}%)`);

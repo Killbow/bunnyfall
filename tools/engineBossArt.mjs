@@ -1,5 +1,5 @@
 // ENGINE FALL: draw the Orrery Heart's layers as pixel art, from the owner's concept
-// (docs/superpowers/specs/2026-12-01-engine-fall-boss-art.webp): a dark sphere core, a red cage over it (closed and
+// (docs/archive/superpowers/specs/2026-12-01-engine-fall-boss-art.webp): a dark sphere core, a red cage over it (closed and
 // open), two heavy rings and the red nodes on them (dim and lit). Each layer is its own PNG so the game can spin, lay
 // down and fold the rings in code (src/systems/engineFall/engineBoss.js).
 //

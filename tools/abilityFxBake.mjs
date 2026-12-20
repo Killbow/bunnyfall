@@ -7,7 +7,7 @@
 // src/fx/bunnyfall/, rendered there with its own tools/lib/fxlib.mjs, and the sheets land in
 // public/art/bunnyfall-abilities/<group>-<moment>.png. src/render/abilityPixelSheets.js is written from the result
 // (cell, grid, frames, fps, pivot); src/render/abilityPixelFx.js plays them. The contact sheets go to
-// docs/combat-audit/work/r8-visuals/ so the looks can be judged without the game.
+// docs/archive/combat-audit/work/r8-visuals/ so the looks can be judged without the game.
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -71,7 +71,7 @@ console.log(`abilityFxBake: ${jobs.length} sheets -> public/art/bunnyfall-abilit
 if (flag('contact')) {
   // One contact sheet per group (rows: wind-up, impact, then the procs; every frame, twice size, on Daggerfall-dark),
   // and one overview GIF of every group's wind-up and impact playing side by side.
-  const out = join(ROOT, 'docs/combat-audit/work/r8-visuals');
+  const out = join(ROOT, 'docs/archive/combat-audit/work/r8-visuals');
   mkdirSync(out, { recursive: true });
   const K = 2, pad = 6, label = 14;
   for (const g of GROUPS) {
@@ -127,5 +127,5 @@ if (flag('contact')) {
     iy += IS + 6;
   }
   writeFileSync(join(out, 'icons.png'), icons.png());
-  console.log(`abilityFxBake: contact sheets -> docs/combat-audit/work/r8-visuals/ ${ok ? '(with overview.gif)' : '(no ffmpeg: no gif)'}`);
+  console.log(`abilityFxBake: contact sheets -> docs/archive/combat-audit/work/r8-visuals/ ${ok ? '(with overview.gif)' : '(no ffmpeg: no gif)'}`);
 }

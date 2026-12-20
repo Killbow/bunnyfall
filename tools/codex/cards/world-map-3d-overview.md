@@ -76,4 +76,4 @@ five groups with presets; an "Across the Bay" list of raids, festivals, gates, t
 dangerous roads; and a journey card with the Basic Roads route, fast-travel days on foot, by horse, and by ship under the
 Held Map's travel rules, and notes along the way trimmed to what matters. "Set out" opens the travel card in the
 journey panel itself, using the Held Map's travel rules (`travel/travelCard.js`); "Parchment map" opens the Held Map.
-The map has its own WebGL2 canvas (`worldMapGl.js`), freed on close. Design: `docs/superpowers/specs/2026-12-02-world-map-3d-design.md`.
+The map has its own WebGL2 canvas (`worldMapGl.js`), freed on close. Design: `docs/archive/superpowers/specs/2026-12-02-world-map-3d-design.md`.

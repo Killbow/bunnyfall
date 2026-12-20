@@ -1,7 +1,7 @@
 // ABL audit: catalogue of every combat ability and legacy technique, built from PRODUCTION data (the martial path
 // signatures went with the paths, R6.2b / M15)
 // and functions, with per-beat multipliers and timings measured through the real rig (ablRig.mjs).
-// Writes docs/combat-audit/data/weapon_abilities.csv and docs/combat-audit/data/mastery_abilities.csv.
+// Writes docs/archive/combat-audit/data/weapon_abilities.csv and docs/archive/combat-audit/data/mastery_abilities.csv.
 // Run: node tools/combatAudit/abilityCatalogue.mjs
 import fs from 'node:fs';
 import { makeHero, makeWeapon, timeAbility } from './ablRig.mjs';
@@ -23,7 +23,7 @@ const { TECHNIQUES, techniqueMult, TECHNIQUE_BANDS } = await import('../../src/c
 const { RACIAL_TRAITS } = await import('../../src/combat/abilities/racialProfiles.js');
 const { ARROW_TEMPLATE } = await import('../../src/items/inventory.js');
 
-const OUT = 'docs/combat-audit/data';
+const OUT = 'docs/archive/combat-audit/data';
 const FAMILY_TEMPLATE = { [SKILLS.ShortBlade]: 113, [SKILLS.LongBlade]: 120, [SKILLS.Axe]: 127, [SKILLS.BluntWeapon]: 124, [SKILLS.HandToHand]: 'bare', [SKILLS.Archery]: 130 };
 const RACE_IDS = { Breton: 0, Redguard: 1, Nord: 2, DarkElf: 3, HighElf: 4, WoodElf: 5, Khajiit: 6, Argonian: 7, Imperial: 100, Lilmothit: 101, Lungaris: 102, Orc: 103 };
 

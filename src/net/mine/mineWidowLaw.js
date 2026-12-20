@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (2026-12-03, cavern boss): VASKARRA, THE ORE-WIDOW, as pure law (docs/superpowers/specs/2026-12-03-cavern-
+// BUNNYFALL (2026-12-03, cavern boss): VASKARRA, THE ORE-WIDOW, as pure law (docs/archive/superpowers/specs/2026-12-03-cavern-
 // boss-design.md). Her fight is a timeline of phases, each with its start and end in the relay's milliseconds: the
 // relay steps it (server/src/world/mineWidow.js through net/mine/mineWidowOps.js) and every client draws it with
 // `widowPose`. She sleeps, wakes when a player stands in the den, roams, winds up at a player's spot and charges in a

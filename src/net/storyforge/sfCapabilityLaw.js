@@ -1,5 +1,5 @@
 // @ts-check
-// Storyforge project permissions (docs/renaissance/STORYFORGE.md): who may do what inside one project. Shared by the
+// Storyforge project permissions (docs/archive/renaissance/STORYFORGE.md): who may do what inside one project. Shared by the
 // client (what to offer) and the account service (what to allow, checked inside each write). A capability is scoped to
 // its project and never implies a staff role; this law takes no staff flags at all.
 // A project is { owner, members: { [accountId]: { role?: string, caps?: string[] } } }.

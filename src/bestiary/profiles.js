@@ -2,7 +2,7 @@
 // E6 (renaissance): fight profiles. Every classic and Enemy Expansion creature fights as one of six archetypes, each
 // a table of knobs the tactics brain already has (ai/profileTactics.js reads them). Pure data with no imports, keyed
 // by mobileType, so every client holds the same table and nothing travels on the wire.
-// Design: docs/renaissance/work/LANE-enemy-brains.md. Card: tools/codex/cards/enemy-fight-profiles.md.
+// Design: docs/archive/renaissance/work/LANE-enemy-brains.md. Card: tools/codex/cards/enemy-fight-profiles.md.
 
 /**
  * @typedef {{ name: string, stance: 'presses'|'flanks'|'stalks', windup: number, cadence: number,

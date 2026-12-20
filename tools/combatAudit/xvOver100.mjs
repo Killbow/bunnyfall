@@ -11,7 +11,7 @@
 //    Molag Bal strength loop through its strikes handler, offline cast cost and offline Mercantile.
 //
 // Run:  node tools/combatAudit/xvOver100.mjs
-// Out:  docs/combat-audit/data/xv_skill_ceiling.csv  (+ a JSON summary on stdout)
+// Out:  docs/archive/combat-audit/data/xv_skill_ceiling.csv  (+ a JSON summary on stdout)
 // Randomness: meleeCore.mjs (imported for its PCAAO install and entity builders) swaps Math.random for a seeded
 // mulberry32; every roll here passes a seeded mulberry32 explicitly as well.
 import fs from 'node:fs';
@@ -46,7 +46,7 @@ const { createWeaponMachine, machineAttack, machineStep, getBowCooldownTime, CLA
 const { SPECIAL_ARTIFACT_HANDLERS, ARTIFACTS, MACE_MAX_INCREASE_ROUNDS } = await import('../../src/items/artifactEffects.js');
 
 const MODULES = pcaaoModules();
-const OUT = 'docs/combat-audit/data/xv_skill_ceiling.csv';
+const OUT = 'docs/archive/combat-audit/data/xv_skill_ceiling.csv';
 const summary = {};
 
 // --- 1. the gear ceiling -----------------------------------------------------------------------------------------
