@@ -21,7 +21,7 @@ export const DEFENCE = Object.freeze({
   // to-hit part). Chance = `atFull * reflex * (1 - wornArmourKg / weightKg)`: 44% unarmoured, ~25% in a leather suit
   // (12.25 kg), ~5% in chain (24.75 kg), none in plate from 28 kg.
   GLANCE: Object.freeze({ share: 0.25, atFull: 0.44, dodgeWeight: 0.75, agilityWeight: 0.25, reflexSpan: 0.25, weightKg: 28 }),
-  // F3 (D-3 b, docs/renaissance/work/F3-active-defence.md): the held shield guard and its timed parry. `keep`: the share
+  // F3 (D-3 b, docs/archive/renaissance/work/F3-active-defence.md): the held shield guard and its timed parry. `keep`: the share
   // of a foe's blow a raised shield lets through, by shield template. Poise: a guarded blow costs the damage that got
   // through as a share of maximum health times `poisePerHealth` (times the telegraph multiplier, iron blows `ironPoise`
   // more); at zero the guard breaks for `brokenS`. Fatigue in classic units (a swing costs 8). The parry window opens

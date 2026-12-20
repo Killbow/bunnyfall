@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (2026-12-04, mech companion): THE MECH DRAWN WHERE ITS BODY STANDS (docs/superpowers/specs/2026-12-04-
+// BUNNYFALL (2026-12-04, mech companion): THE MECH DRAWN WHERE ITS BODY STANDS (docs/archive/superpowers/specs/2026-12-04-
 // mech-companion-design.md, "Looks"). A mech fights as an Archer foe whose sprite is never drawn (combatVisuals.js
 // foeDraw hides a foe with `mech`); each frame, in every place, the spell pass (magic/hostMagic.js drawFx) calls
 // drawMechs, which draws the model of each live foe with `mech` in the place's pool - the maker's own and the mechs of

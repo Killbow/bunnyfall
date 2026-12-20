@@ -1,9 +1,9 @@
-// Summarises docs/combat-audit/data/rotation_dps.csv and ability_dps.csv by rank: node tools/combatAudit/abilityDpsSummary.mjs
+// Summarises docs/archive/combat-audit/data/rotation_dps.csv and ability_dps.csv by rank: node tools/combatAudit/abilityDpsSummary.mjs
 import fs from 'node:fs';
 const read = (f) => { const parse = (l) => { const o = []; let c = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (q) { if (ch === '"' && l[i + 1] === '"') { c += '"'; i++; } else if (ch === '"') q = false; else c += ch; } else if (ch === '"') q = true; else if (ch === ',') { o.push(c); c = ''; } else c += ch; } o.push(c); return o; };
   const [h, ...rows] = fs.readFileSync(f, 'utf8').trim().split(/\r?\n/); const head = parse(h); return rows.map(r => { const v = parse(r); return Object.fromEntries(head.map((c, i) => [c, isNaN(+v[i]) || v[i] === '' ? v[i] : +v[i]])); }); };
-const rot = read('docs/combat-audit/data/rotation_dps.csv');
-const abl = read('docs/combat-audit/data/ability_dps.csv');
+const rot = read('docs/archive/combat-audit/data/rotation_dps.csv');
+const abl = read('docs/archive/combat-audit/data/ability_dps.csv');
 const RANGED = new Set(['short-bow', 'long-bow', 'crossbow', 'ballista']);
 const q = (xs) => { const s = [...xs].sort((a, b) => a - b); return `${s[0].toFixed(2)} / ${s[Math.floor(s.length / 2)].toFixed(2)} / ${s.at(-1).toFixed(2)}`; };
 console.log('Rotation DPS vs plain swing, melee styles (min / median / max over 21 melee styles), best-of-policies unless named');

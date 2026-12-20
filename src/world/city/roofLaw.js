@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 3: what each classic building's roof is laid in (docs/superpowers/specs/2026-12-06-grand-cities-design.md,
+// GRAND CITIES, Part 3: what each classic building's roof is laid in (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md,
 // "Roofs"). Daggerfall gives each climate four roof pictures and lays most of a capital in thatch; here a town's rank and
 // its climate give a weighted set of materials (cityArt.js: slate, dark slate, pantile, grey tile, cedar shingle, the
 // desert's flat plaster, or the classic picture kept), so a hamlet stays thatch and sod, a market town goes to shingle and

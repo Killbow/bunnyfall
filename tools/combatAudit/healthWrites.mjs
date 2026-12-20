@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Combat audit (diagnostic only): lists every source line that writes an entity's health, magicka or fatigue
 // directly, so bypasses of the damage pipeline (armour, resist, caps, hurtPlayer) can be reviewed.
-// Run: node tools/combatAudit/healthWrites.mjs > docs/combat-audit/data/health_writes.csv
+// Run: node tools/combatAudit/healthWrites.mjs > docs/archive/combat-audit/data/health_writes.csv
 import fs from 'node:fs';
 import path from 'node:path';
 

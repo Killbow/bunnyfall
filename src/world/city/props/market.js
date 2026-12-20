@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 7: the market's pieces (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Markets"): a
+// GRAND CITIES, Part 7: the market's pieces (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md, "Markets"): a
 // stall under a striped awning with its goods heaped on the table (four variants: canvas and goods), a stack of
 // crates, barrels, sacks of grain and a handcart. Each stands on the ground at its origin, its front (the buyer's side,
 // the cart's shafts) toward -z. Bigger than the Merchant's Counter stall (counterStallArt.js), so the two never pass

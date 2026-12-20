@@ -1,5 +1,5 @@
 // BUNNYFALL (2026-12-03, cavern boss): Vaskarra's fight as pure law (src/net/mine/mineWidowLaw.js), the timeline the
-// relay decides and every client draws (docs/superpowers/specs/2026-12-03-cavern-boss-design.md).
+// relay decides and every client draws (docs/archive/superpowers/specs/2026-12-03-cavern-boss-design.md).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mineLayout } from '../src/net/mine/mineLayout.js';

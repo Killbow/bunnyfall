@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // RNG audit: ranged damage, cadence and ammo per kill, through the production cores (diagnostic only, changes nothing).
-// Run: node tools/combatAudit/rangedCore.mjs [--n 4000]  -> docs/combat-audit/data/ranged.csv + a summary on stdout.
-// Model (see docs/combat-audit/work/RNG-ranged.md): online defaults, so PCAAO's armorHitFormulaRedone core with RR
+// Run: node tools/combatAudit/rangedCore.mjs [--n 4000]  -> docs/archive/combat-audit/data/ranged.csv + a summary on stdout.
+// Model (see docs/archive/combat-audit/work/RNG-ranged.md): online defaults, so PCAAO's armorHitFormulaRedone core with RR
 // advancedArchery on; the hit lands while the bow machine is Idle (SWING_MODS 0/0) unless a row says StrikeDown;
 // weaponAnimTime 0 is the default BowDrawback=False lane (every shot), the other draws need BowDrawback=True.
 // Cross-validation 2026-11-30 (work/XV-tools-bench.md): the run is on the online lane; Archery 140 is raw 200 mastered,

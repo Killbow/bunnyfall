@@ -57,4 +57,4 @@ faces. The thrown player's game waits 0.15 s (a movement key cancels), predicts 
 hurting drop or water, then launches its own motor about 4.5 m forward and 1 m up. Both players hear a whoosh and get
 a line. Springboard (C3): jumping next to a crouching party mate launches about three times as high. Cover (C2): a
 party mate's raised shield between an enemy and me keeps its share of the blow, and the holder's guard pays.
-Design: `docs/renaissance/work/COOP-combat.md`.
+Design: `docs/archive/renaissance/work/COOP-combat.md`.

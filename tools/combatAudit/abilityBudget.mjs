@@ -2,7 +2,7 @@
 // Fix plan R6.1 (ABL-08, 13 A7): sets and checks each ability's damage budget. An ability's damage per second while in
 // use, over a plain swing's DPS with the same weapon, must sit at 1.2-1.6x for ladder (rank 25-75), combination and
 // racial abilities and at 2.0-2.5x over their lock for capstones, and no ability under 1.0x. The measured ratio comes
-// from abilityDps.mjs (docs/combat-audit/data/ability_dps.csv: the PRODUCTION rig, rolls and multipliers, neutral
+// from abilityDps.mjs (docs/archive/combat-audit/data/ability_dps.csv: the PRODUCTION rig, rolls and multipliers, neutral
 // target), at the rank-100 reference hero (all skills 100, level 30, stats 100, Daedric).
 //
 // Each ability's damage scales linearly with its budget scale (damage.js abilityScale multiplies every beat and shot),
@@ -31,7 +31,7 @@ const FATIGUE_TARGET = 0.75;
 const TARGET = { 25: 1.3, 50: 1.4, 75: 1.5, combination: 1.5, racial: 1.4, capstone: 2.25 };
 
 const parse = (l) => { const o = []; let c = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (q) { if (ch === '"' && l[i + 1] === '"') { c += '"'; i++; } else if (ch === '"') q = false; else c += ch; } else if (ch === '"') q = true; else if (ch === ',') { o.push(c); c = ''; } else c += ch; } o.push(c); return o; };
-const [head, ...lines] = fs.readFileSync('docs/combat-audit/data/ability_dps.csv', 'utf8').trim().split(/\r?\n/);
+const [head, ...lines] = fs.readFileSync('docs/archive/combat-audit/data/ability_dps.csv', 'utf8').trim().split(/\r?\n/);
 const cols = parse(head);
 const rows = lines.map(l => { const v = parse(l); return Object.fromEntries(cols.map((c, i) => [c, v[i] === '' || isNaN(+v[i]) ? v[i] : +v[i]])); })
   .filter(r => r.useDpsVsSwing !== '' && r.useDpsVsSwing != null);

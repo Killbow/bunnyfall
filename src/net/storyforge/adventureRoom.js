@@ -1,5 +1,5 @@
 // @ts-check
-// Storyforge adventure rooms (docs/renaissance/STORYFORGE.md): one relay room a run, `adv:` and a 16-hex run id, the
+// Storyforge adventure rooms (docs/archive/renaissance/STORYFORGE.md): one relay room a run, `adv:` and a 16-hex run id, the
 // way Elite Breach keys its rooms (eliteGates/egLaw.js). Location rooms are keyed by map id and isolate nothing, so a
 // run needs its own key, and a player enters only with an order the account service signed for that run.
 // Until the adventure room brain exists, ADV_ROOMS_LIVE is false and the relay refuses every adv: key, so a well-formed

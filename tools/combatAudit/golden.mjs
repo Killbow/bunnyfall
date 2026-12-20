@@ -2,7 +2,7 @@
 // Combat audit (diagnostic only): golden baseline of every deterministic probe that imports the combat core.
 // Runs each probe with its committed arguments, hashes what it prints and every dataset it writes (line endings and
 // path separators normalised), and stores { probe: { stdout, files: { path: sha256 } } } in
-// docs/combat-audit/data/golden.json. A combat change that is meant to keep numbers identical (fix plan R2) must leave
+// docs/archive/combat-audit/data/golden.json. A combat change that is meant to keep numbers identical (fix plan R2) must leave
 // `--check` passing; a change that moves numbers shows exactly which probes and files moved.
 //
 // Run:  node tools/combatAudit/golden.mjs            write golden.json from the current tree
@@ -17,7 +17,7 @@ import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
-const DATA = 'docs/combat-audit/data';
+const DATA = 'docs/archive/combat-audit/data';
 const GOLDEN = path.join(ROOT, DATA, 'golden.json');
 
 export const PROBES = [

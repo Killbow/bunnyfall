@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 7: the pieces by doors and along streets (docs/superpowers/specs/2026-12-06-grand-cities-design.md,
+// GRAND CITIES, Part 7: the pieces by doors and along streets (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md,
 // "By doors", "Edges"): a trade's sign hung from an iron bracket, a bench, a tub and a box of flowers, a shop's
 // awning, a lantern on a post, a lantern on a wall bracket, and the rune lantern: a crystal held in iron claws that
 // lights a street with cold blue light (the lived-in city's magic, chosen by the owner). Ground pieces stand at their

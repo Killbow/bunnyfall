@@ -2,7 +2,7 @@
 // F3 online: a parry against a puppet foe (one another client owns) holds it on its owner's client. The defender
 // sends a hit record with `hd: 1` and the parried blow's number `wn`; the owner holds its foe only when that blow
 // landed lately, was aimed at that peer, is not iron, and was not held already. The hold then reaches every client
-// as the stagger in the foe stream (`ws` in ai/puppetBlows.js blowWire). Design: docs/renaissance/work/F3-active-defence.md.
+// as the stagger in the foe stream (`ws` in ai/puppetBlows.js blowWire). Design: docs/archive/renaissance/work/F3-active-defence.md.
 import { DEFENCE } from './balance/defence.js';
 import { breakWindup } from '../ai/tactics.js';
 import { tacticsNow } from '../ai/tacticsClock.js';

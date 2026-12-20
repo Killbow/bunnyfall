@@ -9,7 +9,7 @@
 // live encounter door serves (DEX/MUDEX tables when DEX is on, the classic ones with --vanilla).
 // The reference player swings a Longsword with the melee rework loaded (straight-blade steady floor), at the swing
 // period the production PlayerWeapon machine measures with RRI's anim time (playerSwingPeriod.mjs).
-// Writes docs/combat-audit/data/enemies.csv and enemy_variants.csv.
+// Writes docs/archive/combat-audit/data/enemies.csv and enemy_variants.csv.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -48,7 +48,7 @@ if (!fs.existsSync(ARENA2) || !fs.statSync(ARENA2).isDirectory()) {
 }
 const N = Number(arg('n', 600));
 const VANILLA = process.argv.includes('--vanilla');
-const OUT = 'docs/combat-audit/data';
+const OUT = 'docs/archive/combat-audit/data';
 // --levels 1,5,10 checks other encounter levels (the committed dataset keeps the five below).
 const LEVELS = arg('levels', '1,10,20,30,40').split(',').map(Number);
 // The reference player's plain Longsword swing period by level, from the production weapon machine (own process).

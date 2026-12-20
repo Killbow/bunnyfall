@@ -1,7 +1,7 @@
 // Combat audit (MAG): which custom spells the Spell Maker legitimately allows that are cheap for their damage.
 // Every price is production calculateCastCost; every damage number is checked against production applySpell.
 //   node tools/combatAudit/magicSpellmaker.mjs [--n=1000 | --n 1000]
-// Writes docs/combat-audit/data/spellmaker_best.csv.
+// Writes docs/archive/combat-audit/data/spellmaker_best.csv.
 // Cross-validation 2026-11-30 (work/XV-tools-bench.md): best() searches 1..3 effect slots (the Spell Maker allows the same
 // effect three times, spellMakerWindow.js:397-445, MAX_EFFECTS_PER_SPELL 3), and the measured column casts as a PLAYER
 // on the row's lane, so online rows carry schoolPotency (1.40x at effective 140). Default --n is 1000 (the committed CSV).
@@ -283,7 +283,7 @@ for (const [S, on] of SK) {
 console.error(JSON.stringify({ r35: check, allWithin2x: check.every((c) => c.ok) }, null, 1));
 
 for (const r of rows) while (r.length < rows[0].length) r.push('');
-fs.writeFileSync(path.join(ROOT, 'docs/combat-audit/data/spellmaker_best.csv'), rows.map((r) => r.join(';')).join('\n') + '\n');
+fs.writeFileSync(path.join(ROOT, 'docs/archive/combat-audit/data/spellmaker_best.csv'), rows.map((r) => r.join(';')).join('\n') + '\n');
 console.log(rows.map((r) => r.join(' ; ')).join('\n'));
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) main();

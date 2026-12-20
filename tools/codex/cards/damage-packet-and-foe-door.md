@@ -14,7 +14,7 @@ files:
   - src/scenes/dungeonContext.js
   - src/characters/cityGuards.js
   - tools/combatAudit/foeDoorCases.mjs
-  - docs/combat-audit/data/foe_door_cases.csv
+  - docs/archive/combat-audit/data/foe_door_cases.csv
 routes: []
 tables: []
 replacesBible: []

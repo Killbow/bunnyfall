@@ -1,6 +1,6 @@
 // @ts-check
 // WORLD-04: a line about a landmark, said with its name when it is first reached. Built ones and the natural wonders
-// describe what stands there, in the words of the landmarks spec (docs/superpowers/specs/2026-12-05-wild-lands-
+// describe what stands there, in the words of the landmarks spec (docs/archive/superpowers/specs/2026-12-05-wild-lands-
 // landmarks-design.md, "What stands there"). The named-only places say what the game already holds of them
 // (Gortwog's Orsinium, the Direnni Tower, Rodney's creatures at Cromwark); the owner may rewrite them.
 import { t } from '../../ui/textManager.js';

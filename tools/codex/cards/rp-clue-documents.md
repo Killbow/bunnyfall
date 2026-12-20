@@ -33,5 +33,5 @@ traps:
   - "`/clues` in chat opens the window (clueCommand.js), which builds its own clue routes; it shows only what the service answers."
 ---
 
-RP8 (docs/renaissance/ROLEPLAY.md, SF-SOCIAL 2.7 and 3.4). Text is masked on read; at most CLUE_WRITTEN_MAX clues an
+RP8 (docs/archive/renaissance/ROLEPLAY.md, SF-SOCIAL 2.7 and 3.4). Text is masked on read; at most CLUE_WRITTEN_MAX clues an
 author and CLUE_PEOPLE_MAX holders or participants a clue. Reports for clues belong with RP10.

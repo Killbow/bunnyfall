@@ -1,7 +1,7 @@
 // Combat audit (MAG): every standard SPELLS.STD spell plus Bunnyfall's ready-made, signature and Discipline records,
 // priced and measured through production code. Changes nothing at runtime.
 //   node tools/combatAudit/magicCatalogue.mjs [path/to/SPELLS.STD]
-// Writes docs/combat-audit/data/spells.csv and docs/combat-audit/data/spell_effects.csv.
+// Writes docs/archive/combat-audit/data/spells.csv and docs/archive/combat-audit/data/spell_effects.csv.
 import fs from 'node:fs';
 import path from 'node:path';
 import { readSpellsStd } from '../../src/formats/spellsStd.js';
@@ -20,7 +20,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 // ARENA2: $ARENA2_PATH (tools/fetch-data.sh puts it at /home/claude/dfdata/arena2), else ../bunnyfall-data/ARENA2 by the repo.
 export const ARENA2 = process.env.ARENA2_PATH ? path.resolve(process.env.ARENA2_PATH) : path.resolve(ROOT, '../bunnyfall-data/ARENA2');
 const stdPath = process.argv.slice(2).find((a) => !a.startsWith('--') && /SPELLS\.STD$/i.test(a)) ?? path.join(ARENA2, 'SPELLS.STD');
-const OUT = path.join(ROOT, 'docs/combat-audit/data');
+const OUT = path.join(ROOT, 'docs/archive/combat-audit/data');
 fs.mkdirSync(OUT, { recursive: true });
 
 export const SKILL_STEPS = [25, 50, 75, 100, 140];

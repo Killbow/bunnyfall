@@ -51,7 +51,7 @@ export const CAVERN_CLIMB_M = 4;
 export const CAVERN_CLEAR_M = 3;
 export const CAVERN_LEDGE_M = Object.freeze([3, 6]);
 export const CAVERN_TURN = 110 * Math.PI / 180;
-// BUNNYFALL (2026-12-03, cavern shapes): hall kinds (docs/superpowers/specs/2026-12-03-cavern-shapes-design.md). A drop
+// BUNNYFALL (2026-12-03, cavern shapes): hall kinds (docs/archive/superpowers/specs/2026-12-03-cavern-shapes-design.md). A drop
 // a player may jump is at most CAVERN_JUMP_M (about 15 damage); taller faces are climbed, with rest points at most
 // CAVERN_REST_M apart.
 export const CAVERN_JUMP_M = 8;

@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 2c: raised ground (docs/superpowers/specs/2026-12-06-grand-cities-design.md). A town's ground is
+// GRAND CITIES, Part 2c: raised ground (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md). A town's ground is
 // stepped into terraces on its 6.4 m ground tiles, one level two storeys high: the uphill side of the land and the
 // town's crown (its palace, else its largest temple) stand highest. What stands keeps one level (a building, the
 // ground before its doors, a merchant yard); where a street crosses an edge a flight of stairs climbs

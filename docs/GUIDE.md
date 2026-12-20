@@ -61,12 +61,12 @@ A change that touches the relay or account service needs a server update on the 
 ↻ button in the main menu when signed in as Killbunny. A client-only change is live after the same update, since it
 rebuilds `dist/`. Never edit files on the box itself.
 
-## The gameplay renaissance
+## Archived notes
 
-`docs/renaissance/` holds the gameplay, interface and world audit of 2026-12-14 and the work built on it: start with
-`HANDOFF.md` (where the work stands), then `ROADMAP.md` (the backlog with acceptance criteria), `AUDIT.md`
-(baseline and scorecard), `DECISIONS.md` (what waits for the owner) and `DIRECTION.md`. The area notes are in
-`docs/renaissance/work/`. The numeric combat audit stays in `docs/combat-audit/`.
+`docs/archive/` keeps finished or paused work logs, read-only: the gameplay renaissance (`renaissance/`, its
+`DECISIONS.md` still lists questions for the owner), the combat audit (`combat-audit/`), the older plans and
+specs (`superpowers/`), the UI unification log, the crafting rework draft and the Sifrit analysis. Code comments
+still point into them for background. New notes go in `docs/notes/<area>.md` or a codex card, not here.
 
 ## Rules that matter
 
@@ -186,9 +186,9 @@ authors to `src/ui/credits.js`.
 | World Builder live view (`/play/?live`: the open draft over the real world) | `src/poi/poiLive.js` (game half), `tools/poi-editor/src/liveLink.js` (builder half) |
 | World Builder (POIs: build, review, DM content, Sandbox) | `tools/poi-editor/` (the editor, see its README), `src/poi/` (the law, `poiLawV2.js`; the game logic, `poiDmCore.js`) |
 | POI trades and events in the world, paid by the server | `src/poi/poiDmRuntime.js`, `src/poi/poiHost.js`, `server-account/src/poiTrade.js` |
-| Rocky mountains (Wild Lands rock paint: rock faces, scree, strata, snow shedding off faces, a stone per climate, the far ring's rock; switch `rock-paint`) | `src/world/rockPaint.js` (the law), `src/render/rockPaintGlsl.js`, `src/render/rockPaintArt.js`, hooks in `renderer.js`, `enhancedLighting.js`, `snowCoverGlsl.js`, `farRing.js`, `pixelBuild.js`, `airFrame.js`; probe `tools/wildLandsShots.mjs`; card `wild-lands-rock-paint`; design `docs/superpowers/specs/2026-12-04-wild-lands-terrain-design.md` |
+| Rocky mountains (Wild Lands rock paint: rock faces, scree, strata, snow shedding off faces, a stone per climate, the far ring's rock; switch `rock-paint`) | `src/world/rockPaint.js` (the law), `src/render/rockPaintGlsl.js`, `src/render/rockPaintArt.js`, hooks in `renderer.js`, `enhancedLighting.js`, `snowCoverGlsl.js`, `farRing.js`, `pixelBuild.js`, `airFrame.js`; probe `tools/wildLandsShots.mjs`; card `wild-lands-rock-paint`; design `docs/archive/superpowers/specs/2026-12-04-wild-lands-terrain-design.md` |
 | Cliffs, rivers and the way through (Wild Lands Part 2: cliff shapes and pass lanes, the river network with its water, falls, swimming, boats, bridges and fords, rocks across the land, travellers steered to passes and crossings; switch `rivers`) | `src/world/cliffForms.js`, `riverField.js`, `riverMesh.js`, `waterTop.js`, `riverSwim.js`, `bridgeKit.js`, `riverCrossings.js`, `landRocks.js`, `riverMap.js`, `src/render/riverWater.js`, `waterfallFx.js`, `farRivers.js`, `src/systems/naval/riverBoats.js`, `src/travel/passSteer.js`; bakes `tools/bakeErosion.mjs`, `tools/bakeRivers.mjs`; probe `tools/journeyProbe.mjs`; cards `wild-lands-cliffs`, `wild-lands-rivers-bake`, `wild-lands-river-water`, `wild-lands-crossings`, `wild-lands-land-rocks`, `wild-lands-way-through` |
-| Wild forests (the forest law over Real Forests: woods thick and old in hollows, thin on crests, none on rock; groves, giants, glades, saplings at the edge; dark forest floor and fern carpet; fallen trees; switch `wild-forests`) | `src/world/forest/` (`forestLaw.js` the law, `forestLand.js`, `forestRoles.js`, `forestFloorHost.js`, `deadfallMesh.js`, `deadfallPlace.js`), `src/render/forestFloorGlsl.js`, `forestFloorArt.js`, `deadfallArt.js`, hooks in `terrainNature.js`, `terrainGen.js`, `pixelBuild.js`, `airFrame.js`, `renderer.js`, `enhancedLighting.js`; tests `tools/wildForests.test.mjs`; probe `tools/wildLandsShots.mjs` (`woods-*`, `*-fallen` spots); cards `wild-forests-law`, `wild-forests-floor`, `wild-forests-deadfall`; design `docs/superpowers/specs/2026-12-05-wild-forests-design.md` |
+| Wild forests (the forest law over Real Forests: woods thick and old in hollows, thin on crests, none on rock; groves, giants, glades, saplings at the edge; dark forest floor and fern carpet; fallen trees; switch `wild-forests`) | `src/world/forest/` (`forestLaw.js` the law, `forestLand.js`, `forestRoles.js`, `forestFloorHost.js`, `deadfallMesh.js`, `deadfallPlace.js`), `src/render/forestFloorGlsl.js`, `forestFloorArt.js`, `deadfallArt.js`, hooks in `terrainNature.js`, `terrainGen.js`, `pixelBuild.js`, `airFrame.js`, `renderer.js`, `enhancedLighting.js`; tests `tools/wildForests.test.mjs`; probe `tools/wildLandsShots.mjs` (`woods-*`, `*-fallen` spots); cards `wild-forests-law`, `wild-forests-floor`, `wild-forests-deadfall`; design `docs/archive/superpowers/specs/2026-12-05-wild-forests-design.md` |
 | What level a fight is built at (party level, dungeon session, wilds, quests) | `src/characters/encounterLevel.js` (all the numbers), `dungeonLevel.js`, `wildLevel.js`, `mentorMode.js` `partyLevel` |
 | The air's small life: fireflies, butterflies, petals, dust, sun shafts, far birds (visual only; on with the Enhanced sky through the `airLife` preference, `?atmo=off` turns it off) | `src/render/atmosphere.js` (sim and draw), `src/weather/atmosphereHost.js` (the host), six lines in `world.js` marked `ATMO1` |
 

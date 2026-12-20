@@ -1,5 +1,5 @@
 // @ts-check
-// Storyforge variable scopes (docs/renaissance/STORYFORGE.md). A project keeps its state in four scopes: scene (memory
+// Storyforge variable scopes (docs/archive/renaissance/STORYFORGE.md). A project keeps its state in four scopes: scene (memory
 // of one play session, never stored), run (one adventure instance), campaign (a chain of runs) and character (one
 // player character). A world binding reads a world moment (quests/momentLaw.js) and is read-only, except for moment
 // keys the publisher was allowed to set. Scope ids follow the poi_state_vars form: run:<id>, camp:<id>, char:<id>.

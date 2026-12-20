@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 7, "Landmarks of a square" and "Across lanes" (docs/superpowers/specs/2026-12-06-grand-cities-design.md):
+// GRAND CITIES, Part 7, "Landmarks of a square" and "Across lanes" (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md):
 // a fountain (an eight-sided basin, a pillar with a bowl of water, a bronze finial), a statue on a stepped plinth
 // (a robed figure in bronze gone green), a market cross (three steps, a shaft and a cross head), a pillory (two posts and
 // a board on a low platform), a banner pole (a crossbar and the town's crimson banner) and a string of pennants hung

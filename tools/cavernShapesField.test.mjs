@@ -1,4 +1,4 @@
-// BUNNYFALL (2026-12-03, cavern shapes): the rock the hall kit makes (docs/superpowers/specs/
+// BUNNYFALL (2026-12-03, cavern shapes): the rock the hall kit makes (docs/archive/superpowers/specs/
 // 2026-12-03-cavern-shapes-design.md) - climb faces calm and never overhanging, floors where the plan stands things,
 // lips, stalactites, wall slots and shafts where the plan puts them, under the rough noise of walls and roofs.
 import test from 'node:test';

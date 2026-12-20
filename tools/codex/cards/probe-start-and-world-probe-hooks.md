@@ -29,4 +29,4 @@ Browser probes need to start where the cost or the bug is, not only in a town (W
 `worldProbes.js`, the shot-mode helpers, so `world.js` grows by a line. The first-hour probe takes each shortcut only
 after it has checked the player's own path (the Overworld ride setting out; the map refused with enemies near) and
 names the shortcut in its output. Frame baselines for the wilds, a fort and a landmark are in
-`docs/renaissance/TESTING.md`.
+`docs/archive/renaissance/TESTING.md`.

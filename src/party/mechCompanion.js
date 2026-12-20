@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (2026-12-04, mech companion): THE MECH WITH ITS MAKER (docs/superpowers/specs/2026-12-04-mech-companion-
+// BUNNYFALL (2026-12-04, mech companion): THE MECH WITH ITS MAKER (docs/archive/superpowers/specs/2026-12-04-mech-companion-
 // design.md). A one-member party for the shared follower placement (systems/naval/crewAshore.js), as a thrall's is:
 // out when its maker took it from the Society's desk (the save keeps that), it stands as an allied Archer and shoots
 // with the bow rules, as strong as its step and its maker's level allow (net/mine/mineMech.js). It takes one companion

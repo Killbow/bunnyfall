@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (2026-12-03, cavern shapes): the whole-plan rules a cavern's hall kit must keep (docs/superpowers/specs/
+// BUNNYFALL (2026-12-03, cavern shapes): the whole-plan rules a cavern's hall kit must keep (docs/archive/superpowers/specs/
 // 2026-12-03-cavern-shapes-design.md). Each check returns a list of problems, empty when the plan is fine.
 import { CAVERN_MAX_GRADE, CAVERN_JUMP_M, CAVERN_REST_M, TRENCH_LIP_OFF_M } from '../../src/net/mine/cavernLayout.js';
 import { VEIN_HOLE_M } from '../../src/net/mine/mineVeins.js';

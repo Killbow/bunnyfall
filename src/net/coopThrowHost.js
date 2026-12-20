@@ -1,5 +1,5 @@
 // @ts-check
-// Co-op moves between party mates, both ends (docs/renaissance/work/COOP-combat.md). C4 throw (D-16): the thrower
+// Co-op moves between party mates, both ends (docs/archive/renaissance/work/COOP-combat.md). C4 throw (D-16): the thrower
 // asks with a `coop` frame; the thrown client decides - in reach, not thrown by them in coolS, a moment to cancel with
 // a movement key, an arc over floor with no hurting drop or water (combat/coopThrow.js) - then its motor flies.
 // C3 springboard: a jump beside a crouching party mate is boosted (`springBoost`, the motor's jumpBoost); the base

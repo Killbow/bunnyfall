@@ -38,6 +38,6 @@ traps:
   - "Refunds of commissions closed by expiry are sent when the poster next reads the work board or their gold commissions (lazy, as the Argents ones)."
 ---
 
-RP16 (docs/renaissance/ROLEPLAY.md, vertical slice D; decision D-8: the service settles every gold move). The client
+RP16 (docs/archive/renaissance/ROLEPLAY.md, vertical slice D; decision D-8: the service settles every gold move). The client
 reserves the pay from the purse while the service takes it (writBook `goldCommission`), and fills through the same
 piece hold as the Argents commission (`realmPieceAct`).

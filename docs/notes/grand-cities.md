@@ -5,7 +5,7 @@ after the file it describes; the file's own header keeps a one-line summary.
 
 ## `src/world/city/infill.js`
 
-GRAND CITIES, Part 6: built density (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Crowding"). The empty
+GRAND CITIES, Part 6: built density (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md, "Crowding"). The empty
 lots along a town's streets fill with townhouses (townhouse.js) standing shoulder to shoulder, so a street reads as a
 continuous frontage. Outside only: no interior, the door shut for good (owner's call). Pure: from the town's blocks,
 its walkers' grid and what already stands, the same houses on every client. In the town's frame (x, z in metres,
@@ -21,7 +21,7 @@ the grid's cells NAV_CELL across).
 
 ## `src/world/city/propPlan.js`
 
-GRAND CITIES, Part 7: where a town's street pieces stand (docs/superpowers/specs/2026-12-06-grand-cities-design.md,
+GRAND CITIES, Part 7: where a town's street pieces stand (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md,
 "Street dressing"). Pure: from the town's blocks, its walkers' grid, its buildings and what is already there, the
 same list on every client. In the town's frame (x, z in metres, the grid's cells NAV_CELL across, y the raised ground).
   - Doors: a shop's trade sign on a bracket beside its door, a striped awning over half of them, a wall lantern
@@ -38,7 +38,7 @@ quays and the clock tower's square (`avoid`), and its cells are cut out of the w
 ## `src/world/city/groundTowers.js`
 
 GRAND CITIES, Part 1: the towers that stand on a town's own ground and walls, not in a building
-(docs/superpowers/specs/2026-12-06-grand-cities-design.md). Pure, from the town's blocks alone, in the town's frame
+(docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md). Pure, from the town's blocks alone, in the town's frame
 (block grid origin, y up, ground at 0), so every client raises the same ones:
   - a crown on each corner tower of the walls (model 444): a spire, or a dome in the desert, on four short posts, so
     the corner's platform keeps its head room;
@@ -51,7 +51,7 @@ built outside the wall's walkway, so the wall top stays a path.
 
 ## `src/world/city/pavingArt.js`
 
-GRAND CITIES, Part 5: the town paving's pictures (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Lanes and
+GRAND CITIES, Part 5: the town paving's pictures (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md, "Lanes and
 squares"). A ground set holds Daggerfall's 56 ground records; the tilemap's byte has room for 64, so the eight
 after them are the towns': setts (cobbles) in a city's streets, large flags in its squares, packed earth in a
 village, and the paving's edges toward dirt and grass made again with each. Every picture is painted from the set's
@@ -64,7 +64,7 @@ Pure: layers in ({ width, height, colors } RGBA, the shape a ground set uploads)
 
 ## `src/world/city/yardPlan.js`
 
-GRAND CITIES, Part 5: yards and gardens (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Gardens and
+GRAND CITIES, Part 5: yards and gardens (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md, "Gardens and
 yards"). Open ground left between a town's houses becomes used: fenced kitchen gardens, work yards with a woodpile and
 a washing line, and the odd well, so a block's back lots read as lived in, not left over. Pure: from the walkers'
 grid and what already stands (run after the townhouses, before the street pieces), the same lots on every client. In
@@ -97,7 +97,7 @@ its look.
 
 ## `src/world/city/kerbPlan.js`
 
-GRAND CITIES, Part 5: where a city's kerbs run (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "Lanes and
+GRAND CITIES, Part 5: where a city's kerbs run (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md, "Lanes and
 squares": kerb stones and a gutter where paving meets a wall or the grass). Read from the town's ground tiles after
 the paving (townPaving.js), the same on every client:
   - a paving tile (setts, flags) is paving to all four sides;
@@ -110,7 +110,7 @@ Runs are joined end to end along a straight line and mitred where they turn, so 
 
 ## `src/world/city/props/hall.js`
 
-GRAND CITIES, the skyline (docs/superpowers/specs/2026-12-06-grand-cities-design.md, "a covered market hall"): the
+GRAND CITIES, the skyline (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md, "a covered market hall"): the
 market house that stands in a capital's or a city's largest square, a big shape that reads from across the town, as
 the market halls of Calpheon and Hernand do. An open arcade of stone arches on a low plinth (the market walks in under
 it), a limewashed, timber-framed hall jettied out over it, a tall tiled roof with gables, and a clock lantern on the
@@ -123,7 +123,7 @@ pictures), their lantern spire shingled. Stands on the ground at its origin, its
 
 ## `src/world/city/townPaving.js`
 
-GRAND CITIES, Part 5: which of a town's ground tiles take the towns' paving (pavingArt.js) (docs/superpowers/specs/
+GRAND CITIES, Part 5: which of a town's ground tiles take the towns' paving (pavingArt.js) (docs/archive/superpowers/specs/
 2026-12-06-grand-cities-design.md, "Lanes and squares"). A town's ground is its blocks' own tiles, written into the
 map pixel's tilemap by setLocationTiles (terrainTiles.js); this reads the same blocks the same way and, after the
 terrain is made, gives the paving its picture by the town's rank and the part of town:

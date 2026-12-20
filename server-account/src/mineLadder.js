@@ -1,4 +1,4 @@
-// BUNNYFALL (2026-12-04, kit ladder): THE MINING SOCIETY'S UPGRADES SOLD (docs/superpowers/specs/2026-12-04-kit-ladder-
+// BUNNYFALL (2026-12-04, kit ladder): THE MINING SOCIETY'S UPGRADES SOLD (docs/archive/superpowers/specs/2026-12-04-kit-ladder-
 // design.md; the law is src/net/mine/mineLadder.js). A character holds one rung of four (`mine_ladder`); the next is
 // bought with the Stores' own ore in one batch: the rung moved from the one before (so a second click is refused) and
 // each ore taken where the Stores hold it, or nothing at all. The rung reaches the relay on the identity token (`mk`).

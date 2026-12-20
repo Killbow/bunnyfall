@@ -2,7 +2,7 @@
 // (with registered cost mods), castRate, applySpell (spell power, school potency, saves), tickActiveEffects for DoT
 // rounds (one magic round = 5 s, worldTick CLASSIC_MINUTES_PER_SECOND), and pathLanded for the Soulbinder refund.
 //   node tools/combatAudit/magicSustain.mjs [--n=1000 | --n 1000]   (SPELLS.STD from $ARENA2_PATH via magicCatalogue.mjs)
-// Writes docs/combat-audit/data/mage_sustain.csv. Changes nothing at runtime.
+// Writes docs/archive/combat-audit/data/mage_sustain.csv. Changes nothing at runtime.
 // Cross-validation 2026-11-30 (work/XV-tools-bench.md): each profile runs on its own lane (offline profiles offline);
 // custom spells come from best() over 1..3 effect slots; one extra profile adds the online magicka sources the kit
 // left out (Renown 50 and one ExtraSpellPts item), labelled as an assumption. The Firmament mp + mpPct pair keeps
@@ -159,5 +159,5 @@ for (const p of PROFILES) {
 }
 const q = (v) => { const t = String(v); return /[",]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
 const csv = rows.map((r) => r.map(q).join(',')).join('\n') + '\n';
-fs.writeFileSync(path.join(ROOT, 'docs/combat-audit/data/mage_sustain.csv'), csv);
+fs.writeFileSync(path.join(ROOT, 'docs/archive/combat-audit/data/mage_sustain.csv'), csv);
 console.log(csv);

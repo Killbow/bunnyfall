@@ -7,7 +7,7 @@ parent: poi-editor-and-approvals-overview
 files:
   - src/net/storyforge/sfCapabilityLaw.js
   - tools/sfCapability.test.mjs
-  - docs/renaissance/STORYFORGE.md
+  - docs/archive/renaissance/STORYFORGE.md
 routes: []
 tables: []
 related:
@@ -21,7 +21,7 @@ traps:
   - "The account service must check these inside the same SQL write it guards (the OWNS pattern), not in a read before it, or two requests race past the check."
 ---
 
-Storyforge (player-authored adventures, docs/renaissance/STORYFORGE.md) gives creators rights inside a project
+Storyforge (player-authored adventures, docs/archive/renaissance/STORYFORGE.md) gives creators rights inside a project
 without the global builder and approver handle lists the POI store uses. `sfCapabilityLaw.js` is the shared rule: the
 client asks it what to offer, and the account service will ask it what to allow once projects have tables (roadmap
 SF1, then the Storyforge 0.3 migration). Returns from the refusal functions are null when allowed, else a reason

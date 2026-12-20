@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 2: taller houses (docs/superpowers/specs/2026-12-06-grand-cities-design.md). A share of a
+// GRAND CITIES, Part 2: taller houses (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md). A share of a
 // town's houses, shops and taverns gains a storey or two, more of them toward the town's middle, so the town rises
 // toward its heart. A building is cut just under its eave: everything above the cut (roof, gables, chimney tops)
 // moves up, and every wall the cut crosses is drawn on up through the gap in its own picture. Classic wall pictures

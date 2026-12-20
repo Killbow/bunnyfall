@@ -1,4 +1,4 @@
-// BUNNYFALL (2026-12-03, cavern shapes): the hall kit and the hall kinds (docs/superpowers/specs/
+// BUNNYFALL (2026-12-03, cavern shapes): the hall kit and the hall kinds (docs/archive/superpowers/specs/
 // 2026-12-03-cavern-shapes-design.md) - every chamber carries its open rooms, ramps, shafts and rock pieces, its floors
 // and climb lines, and the whole plan keeps the route, drop, rest and vein rules.
 import test from 'node:test';

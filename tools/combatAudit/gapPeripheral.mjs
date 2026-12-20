@@ -6,7 +6,7 @@
 // REGRESSED otherwise (the process exits 1 on a REGRESSED row); the other door rows say what stays by design.
 //
 // Run:  node tools/combatAudit/gapPeripheral.mjs
-// Out:  docs/combat-audit/data/gap_peripheral.csv (one row per measured quantity) + a PASS/FAIL probe table on stdout.
+// Out:  docs/archive/combat-audit/data/gap_peripheral.csv (one row per measured quantity) + a PASS/FAIL probe table on stdout.
 import fs from 'node:fs';
 import path from 'node:path';
 import { isMain } from '../lib/isMain.mjs';
@@ -33,7 +33,7 @@ import { HEALTH_FLOOR, HARM_EVERY_MINUTES } from '../../src/systems/survival/nee
 import { necroSpells } from '../../src/systems/necromancy/necromancy.js';
 import { calculateCastCost } from '../../src/magic/spellcost.js';
 
-const OUT = 'docs/combat-audit/data';
+const OUT = 'docs/archive/combat-audit/data';
 // Reference player HP by level: enemies.csv playerHp (heroMeasure anchors, +10/level past 30).
 const REF_HP = { 1: 40, 10: 115, 20: 210, 30: 310, 45: 460 };
 const LEVELS = [1, 10, 20, 30, 45];

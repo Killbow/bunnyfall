@@ -1,5 +1,5 @@
 // @ts-check
-// Clue documents (RP8, docs/renaissance/ROLEPLAY.md): written for a mystery or a scene, read only by their author, by
+// Clue documents (RP8, docs/archive/renaissance/ROLEPLAY.md): written for a mystery or a scene, read only by their author, by
 // those who hold them (handed over, then passed on), by the scene's participants the author names, or by anyone once
 // the author reveals them. Never by id alone: the account service (server-account/src/clues.js) checks this rule inside
 // the read. Pure, shared with the client. Player books and readBook are separate and unchanged.

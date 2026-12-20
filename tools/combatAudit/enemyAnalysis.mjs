@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// COMBAT AUDIT (ENM): summaries of docs/combat-audit/data/enemies.csv (run enemyDatasets.mjs first), the enemy attack
+// COMBAT AUDIT (ENM): summaries of docs/archive/combat-audit/data/enemies.csv (run enemyDatasets.mjs first), the enemy attack
 // cadence grid, and the encounter-band pools by level. Prints markdown. Diagnostic only.
-// Run: node tools/combatAudit/enemyAnalysis.mjs [--csv docs/combat-audit/data/enemies.csv]
+// Run: node tools/combatAudit/enemyAnalysis.mjs [--csv docs/archive/combat-audit/data/enemies.csv]
 import fs from 'node:fs';
 import { EnemyAttack, resetMeleeTimer } from '../../src/characters/enemyAttack.js';
 import { withinYaw } from '../../src/characters/enemyMotor.js';
@@ -10,7 +10,7 @@ import { placeOffset, wildTier, partyThreatLevel } from '../../src/characters/en
 import { mulberry } from '../heroMeasure.mjs';
 
 const arg = (name, dflt) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : dflt; };
-const file = arg('csv', 'docs/combat-audit/data/enemies.csv');
+const file = arg('csv', 'docs/archive/combat-audit/data/enemies.csv');
 const text = fs.readFileSync(file, 'utf8').trim().split(/\r?\n/);
 const head = text[0].split(',');
 const split = (l) => { const out = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; };

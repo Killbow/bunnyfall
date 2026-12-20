@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Cross-validation XV-A (items and network), 2026-11-30. Diagnostic only: imports production modules, changes nothing.
-// Checks the external spec claims recorded in docs/combat-audit/work/XV-items-net.md.
+// Checks the external spec claims recorded in docs/archive/combat-audit/work/XV-items-net.md.
 // Run: node tools/combatAudit/xvItemsNet.mjs
 // Deterministic: Math.random is a seeded mulberry32 while production code runs.
 

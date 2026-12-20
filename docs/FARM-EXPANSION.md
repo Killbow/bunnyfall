@@ -450,7 +450,7 @@ lifts a batch's quality.
 - Food goes into **Provisioning** as ingredients with traits (flour, cheese, butter, wine, berries, smoked meat). Their
   traits are written into `provisionLaw.js`'s ingredient table, and farm quality raises them as rank does.
 - Cloth (wool, linen, silk), wax and oil are **Outfitting and Enchanting materials** where the crafting rework has slots
-  for them (`docs/CRAFTING.md`).
+  for them (`docs/archive/CRAFTING.md`).
 - Every product can fill **orders**: the order post gets **product orders** too (barrels of ale for a tavern, cheese for
   a castle) that pay better than raw crops and rotate weekly.
 

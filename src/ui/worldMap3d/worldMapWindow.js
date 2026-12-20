@@ -2,7 +2,7 @@
 // The World Map window: the real Bay as a small copy of the world you walk in (3D or flat), the layers, "Across the
 // Bay", and the journey card. A townTalk overlay with its own WebGL2 canvas. "Set out" opens the travel card here
 // (worldMapTravel.js), reckoned by the Held Map's own law (travel/travelCard.js) and handed to the same `onTravel`, so
-// there is still one travel law. Design: docs/superpowers/specs/2026-12-02-world-map-3d-design.md.
+// there is still one travel law. Design: docs/archive/superpowers/specs/2026-12-02-world-map-3d-design.md.
 import { t } from '../textManager.js';
 import { overlayAction } from '../input.js';
 import { registerOverlay } from '../enhancedOverlays.js';

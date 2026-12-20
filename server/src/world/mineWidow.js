@@ -1,4 +1,4 @@
-// BUNNYFALL (2026-12-03, cavern boss): THE RELAY RUNS VASKARRA (docs/superpowers/specs/2026-12-03-cavern-boss-design.md),
+// BUNNYFALL (2026-12-03, cavern boss): THE RELAY RUNS VASKARRA (docs/archive/superpowers/specs/2026-12-03-cavern-boss-design.md),
 // the part of a mine's room (server/src/world/mine.js) that keeps her fight. Who is in the den is memory (`_mnDen`):
 // each page says so about once a second (`den`), and a lost entry comes back with its next word. Her timeline lives in
 // the mine's state (`boss`, src/net/mine/mineWidowOps.js): the room's alarm steps it at each phase end and the minute's

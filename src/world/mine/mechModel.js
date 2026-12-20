@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (2026-12-04, mech companion): THE MECH'S MODEL (docs/superpowers/specs/2026-12-04-mech-companion-
+// BUNNYFALL (2026-12-04, mech companion): THE MECH'S MODEL (docs/archive/superpowers/specs/2026-12-04-mech-companion-
 // design.md, "Looks") - a four-legged walker with a gun turret, of meshKit pieces as Vaskarra's body is. Local space:
 // its feet on the floor at y 0, facing +z, its left +x, unscaled (mechLooks' scale is the drawer's). The body is one
 // model a step (net/mine/mineMech.js mechLooks: barrels, plates, trim, heart, crest); each leg is two draws of one

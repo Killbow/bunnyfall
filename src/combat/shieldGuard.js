@@ -3,7 +3,7 @@
 // frame from the held `Guard` action (stepGuard); the guard then answers a foe's blow in three places: its keep is a
 // guard registrant at the blow-taken door, the struck listener spends poise and fatigue (or takes a parry and holds
 // the attacker), and the parried blow is turned aside at the player door as an evasion.
-// Numbers: balance/defence.js DEFENCE.SHIELD_GUARD. Design: docs/renaissance/work/F3-active-defence.md.
+// Numbers: balance/defence.js DEFENCE.SHIELD_GUARD. Design: docs/archive/renaissance/work/F3-active-defence.md.
 // Card: tools/codex/cards/shield-guard-and-parry.md.
 import { DEFENCE } from './balance/defence.js';
 import { registerBlowTakenMod } from './blowTaken.js';

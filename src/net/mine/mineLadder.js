@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (2026-12-04, kit ladder): THE MINING SOCIETY'S UPGRADES (docs/superpowers/specs/2026-12-04-kit-ladder-
+// BUNNYFALL (2026-12-04, kit ladder): THE MINING SOCIETY'S UPGRADES (docs/archive/superpowers/specs/2026-12-04-kit-ladder-
 // design.md). Four rungs, bought once each and in order, per character, with the character's own ore from the Stores:
 // the account service sells them (server-account/src/mineLadder.js), the identity token carries the rung held (`mk`),
 // the relay judges braces, Rockbreaker and Deep hopper (net/mine/mineBrain.js), and the page draws the lamps' light.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Combat audit (EQP): writes the equipment datasets from the production tables, never by hand.
-// Run: node tools/combatAudit/itemDatasets.mjs [outDir]   (default docs/combat-audit/data)
+// Run: node tools/combatAudit/itemDatasets.mjs [outDir]   (default docs/archive/combat-audit/data)
 // Reads only; it changes no production state.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -34,7 +34,7 @@ import { SIGIL_SETS, SET_STAGE_MAX } from '../../src/items/sigilSets.js';
 import { SIGIL_BANDS, SIGIL_STAGES } from '../../src/items/sigil.js';
 import { SALVAGE_SHARDS, REFORGE_PRICE, IMBUE_PRICE } from '../../src/items/reforge.js';
 
-const out = process.argv[2] ?? 'docs/combat-audit/data';
+const out = process.argv[2] ?? 'docs/archive/combat-audit/data';
 mkdirSync(out, { recursive: true });
 const q = (v) => {
   if (v == null) return '';

@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (2026-12-03, cavern boss): VASKARRA'S BODY (docs/superpowers/specs/2026-12-03-cavern-boss-design.md, "What
+// BUNNYFALL (2026-12-03, cavern boss): VASKARRA'S BODY (docs/archive/superpowers/specs/2026-12-03-cavern-boss-design.md, "What
 // she is") - a spider body of meshKit pieces under her paperdoll top (widowDoll.js). Local space: her middle on the
 // floor at the origin, facing +z, her left +x. The body is one model; each leg is two draws of one tapered segment
 // (widowLegModel, y 0..1) placed hip to knee and knee to foot by widowSegMatrix; the knee comes from her two leg

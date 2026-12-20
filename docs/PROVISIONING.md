@@ -14,7 +14,7 @@ As built, where it differs from the design below:
 - The Grocers' pantry (Grain, Milk, Honey, Salt) is bought from the page and delivered to the Stores.
 - Butchery gives Boar, Bear and Crab Meat; Company farms grow Grain and Milk among their food.
 
-Provisioning leaves the crafting system (docs/CRAFTING.md) and becomes its own system: its own line on the Crafting rail,
+Provisioning leaves the crafting system (docs/archive/CRAFTING.md) and becomes its own system: its own line on the Crafting rail,
 its own rules, its own minigame. The only things kept are the skill (Provisioning, rank 1 to 100) and every character's
 rank and XP in it. It is no longer a Focus choice.
 

@@ -1,4 +1,4 @@
-// BUNNYFALL (2026-12-03, cavern shapes): foes back off from a player they cannot reach (docs/superpowers/specs/
+// BUNNYFALL (2026-12-03, cavern shapes): foes back off from a player they cannot reach (docs/archive/superpowers/specs/
 // 2026-12-03-cavern-shapes-design.md, "Enemies"): a walking foe well under or over the player that makes no headway for a
 // while flees for a few seconds, then tries again.
 import test from 'node:test';

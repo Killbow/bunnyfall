@@ -1,5 +1,5 @@
 // @ts-check
-// Merchant's Counter, Phase C (docs/superpowers/specs/2026-12-03-merchant-counter-phase-c-design.md): the market stall.
+// Merchant's Counter, Phase C (docs/archive/superpowers/specs/2026-12-03-merchant-counter-phase-c-design.md): the market stall.
 // A character rents a stall at a town's Wagon Yard (a ten-minute hold, nothing paid), sets it down outdoors in that town
 // and pays the town band's fee from the purse, renews it, reprices its listings and packs it up. Its stock is ordinary
 // trader listings with the stall as vendor (vendor_map = the town, vendor_id = the stall), so the settle path returns

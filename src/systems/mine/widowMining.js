@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (2026-12-03, cavern boss): MINING VASKARRA (docs/superpowers/specs/2026-12-03-cavern-boss-design.md, "Mining
+// BUNNYFALL (2026-12-03, cavern boss): MINING VASKARRA (docs/archive/superpowers/specs/2026-12-03-cavern-boss-design.md, "Mining
 // her"). A pick pressed at one of her whole parts while she is stuck starts the ordinary hand-mining act
 // (src/professions/mineAct.js) at tier 5, with no rank gate; its end sends one `bp` word (the part, the act's points) to
 // the relay, which judges it (src/net/mine/mineWidowOps.js). She tearing free drops the act unsent.

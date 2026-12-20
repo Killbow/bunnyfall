@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 3: the classic buildings' roofs dressed (docs/superpowers/specs/2026-12-06-grand-cities-design.md,
+// GRAND CITIES, Part 3: the classic buildings' roofs dressed (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md,
 // "Roofs", Dressing). A ridge cap runs along every ridge of a building's roof and a chimney stack straddles its main
 // ridge near a gable end, with clay pots on its cap; the stacks of houses with a fire in smoke (chimneySmoke.js).
 // The ridges are found on the model itself: a roof face's (texture family 69/70, roofLaw.js isClassicRoof) level top

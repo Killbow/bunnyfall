@@ -1,5 +1,5 @@
 // BUNNYFALL (2026-12-04, kit ladder): the Mining Society's four upgrades (src/net/mine/mineLadder.js) - in order, once
-// each, for Stores ore - and the factor each rung gives (docs/superpowers/specs/2026-12-04-kit-ladder-design.md).
+// each, for Stores ore - and the factor each rung gives (docs/archive/superpowers/specs/2026-12-04-kit-ladder-design.md).
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MINE_LADDER, MINE_LADDER_TOP, ladderRung, ladderRefused, ladderPropK, ladderLampM, ladderRockK, ladderDeep } from '../src/net/mine/mineLadder.js';

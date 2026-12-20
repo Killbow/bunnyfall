@@ -1,5 +1,5 @@
 // @ts-check
-// GRAND CITIES, Part 1: the towers that give a town its skyline (docs/superpowers/specs/2026-12-06-grand-cities-design.md).
+// GRAND CITIES, Part 1: the towers that give a town its skyline (docs/archive/superpowers/specs/2026-12-06-grand-cities-design.md).
 // Each builder returns a custom model in metres, y up, standing on the ground at its origin (the plinth runs 2 m into
 // the ground for slopes), symmetric about y so it may face any way. Painted from cityArt.js; v runs up every face, so
 // slates point down the roof and arches stand upright. Pure: the same numbers give the same mesh on every client.

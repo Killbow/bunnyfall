@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (2026-12-03, cavern boss): VASKARRA'S TOP (docs/superpowers/specs/2026-12-03-cavern-boss-design.md, "What
+// BUNNYFALL (2026-12-03, cavern boss): VASKARRA'S TOP (docs/archive/superpowers/specs/2026-12-03-cavern-boss-design.md, "What
 // she is") - a dark-elven woman in priestess robes, composed as a peer's paperdoll is (src/net/remotePlayers.js) and
 // cut at the waist: the upper half of what the doll draws, uploaded bottom-up so her host stands it on the spider's
 // front (widowModel.js WIDOW_BODY.waist) as a billboard.

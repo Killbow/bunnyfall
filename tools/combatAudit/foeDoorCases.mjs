@@ -23,7 +23,7 @@
 //
 // guard     (R2.4) createCityGuards is built the same way and its `hurtGuard` called, on a plain and a shielded watchman.
 //
-// Run:  node tools/combatAudit/foeDoorCases.mjs           write docs/combat-audit/data/foe_door_cases.csv
+// Run:  node tools/combatAudit/foeDoorCases.mjs           write docs/archive/combat-audit/data/foe_door_cases.csv
 //       node tools/combatAudit/foeDoorCases.mjs --check   recompute and compare with that file (exit 1 if it differs)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +31,7 @@ import { pathToFileURL } from 'node:url';
 import * as acorn from 'acorn';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
-const OUT = path.join(ROOT, 'docs/combat-audit/data/foe_door_cases.csv');
+const OUT = path.join(ROOT, 'docs/archive/combat-audit/data/foe_door_cases.csv');
 const check = process.argv.includes('--check');
 
 // ---- determinism ---------------------------------------------------------------------------------------------

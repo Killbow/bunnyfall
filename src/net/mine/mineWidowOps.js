@@ -1,5 +1,5 @@
 // @ts-check
-// BUNNYFALL (2026-12-03, cavern boss): VASKARRA IN THE MINE'S STATE (docs/superpowers/specs/2026-12-03-cavern-boss-
+// BUNNYFALL (2026-12-03, cavern boss): VASKARRA IN THE MINE'S STATE (docs/archive/superpowers/specs/2026-12-03-cavern-boss-
 // design.md). A cavern mine's state carries her fight as `boss` (src/net/mine/mineWidowLaw.js); the relay's words
 // move it through stepMine (src/net/mine/mineBrain.js): `den` (a player stands in the den: she wakes), `widow` (the
 // relay's beat, with who is in the den and whether anyone is in the mine) and `bp` (a finished mining act on one of her
