@@ -18,6 +18,7 @@ import { towersText } from '../net/fortLaw.js';
 import { heraldryIndex, armsNamed } from '../net/heraldryIndex.js';
 import { heraldrySwatch, chronicleGuildOf } from './heraldrySwatch.js';
 import { t } from './textManager.js';
+import { uiEmpty, uiError, uiLoading, uiListState } from './kit/kit.js';
 
 export const SEAT_RELINQUISH_ARM_MS = 4000;
 
@@ -213,7 +214,7 @@ export function createSeatTab(host, ui) {
       }
       list.append(li);
     });
-    if (!rows.length) list.append(el('li', 'notice-empty', seatNoStandingsLine(seat)));
+    if (!rows.length) list.append(uiListState(uiEmpty(seatNoStandingsLine(seat))));
     for (const w of Array.isArray(data?.towers) ? data.towers : []) list.append(el('li', 'notice-seat-towers', towersText(seat.name, guildWords({ name: w.name, tag: w.tag }), w.share)));
     return list;
   }
@@ -478,9 +479,8 @@ export function createSeatTab(host, ui) {
       };
       if (!data) {
         const shut = SHUT.has(error ?? '');
-        const p = el('p', 'notice-empty', loading || !error ? SEAT_TAB_WORDS.reading : shut ? (error === 'seat-unconfirmed' ? accountRefusalText(error) : SEAT_TAB_WORDS.shut) : SEAT_TAB_WORDS.slow);
-        if (error && !shut && !loading) p.append(button('notice-retry', t('notice.seat.retry', 'Try again'), () => load(true)));
-        body.append(p);
+        body.append(loading || !error ? uiLoading(SEAT_TAB_WORDS.reading)
+          : uiError(shut ? (error === 'seat-unconfirmed' ? accountRefusalText(error) : SEAT_TAB_WORDS.shut) : SEAT_TAB_WORDS.slow, { onRetry: shut ? null : () => load(true) }));
         explain();
         return body;
       }

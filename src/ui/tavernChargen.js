@@ -556,10 +556,6 @@ const CSS = `
 .tc-root .tc-wiz > .pane { flex: 1; min-height: 0; overflow: auto; }
 .tc-root .tc-wiz { color: var(--bone, var(--ui-text)); font-size: 15px; line-height: normal; }   /* the wizard's own stages letter themselves from the page's colour, not the tavern's ink */
 .tc-leaf .tc-wiz { box-shadow: none; }
-/* the Grimoire look letters the wizard's desk as wood, in cream: the few words it inks for its map backdrop follow */
-:root[data-plus-dress="grimoire"] .tc-root .tc-wiz :is(.detail, .dcard, .choose, .question) :is(h1, h2, h3, h4) { color: #f0e0b4 !important; text-shadow: 0 2px 0 rgba(0,0,0,.6) !important; }
-:root[data-plus-dress="grimoire"] .tc-root .tc-wiz .detail :is(.acts .act, .act) { color: #f0e0b4 !important; border-color: rgba(240,224,180,.45) !important; }
-:root[data-plus-dress="grimoire"] body .tc-root .tc-wiz .detail :is(.dcard .acts, .acts, *) .act.primary.primary { color: #e8b030 !important; border-color: #e8b030 !important; }
 .tc-main > .tc-pagewrap.tc-askwrap { flex: 0 1 auto; align-self: flex-end; width: min(780px, 52vw); margin: 12px 4vw 90px auto; max-height: calc(100% - 102px); }
 .tc-askwrap .tc-wiz { flex: 0 1 auto; }
 /* THE LEDGER */

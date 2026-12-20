@@ -12,7 +12,7 @@ export const UI = Object.freeze({
   list: 'ui-list', row: 'ui-row', tile: 'ui-tile', chip: 'ui-chip', well: 'ui-well', slot: 'ui-slot',
   meter: 'ui-meter', fill: 'ui-meter-fill',
   tip: 'ui-tip', menu: 'ui-menu', menuItem: 'ui-menu-item', toast: 'ui-toast',
-  empty: 'ui-empty', loading: 'ui-loading', key: 'ui-key', rule: 'ui-rule', grid: 'ui-grid', stack: 'ui-stack', bar: 'ui-bar',
+  empty: 'ui-empty', loading: 'ui-loading', listState: 'ui-liststate', key: 'ui-key', rule: 'ui-rule', grid: 'ui-grid', stack: 'ui-stack', bar: 'ui-bar',
 });
 
 // Role name → selectors, in the frame sheet's own vocabulary (ui/enhancedFrame.js FRAME_ROLES).

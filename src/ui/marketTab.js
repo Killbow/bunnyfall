@@ -11,6 +11,7 @@ import { QUALITY_NAMES, MASTERWORK } from '../net/recipeLaw.js';
 import { marksText, MARK_WORTH_GOLD } from '../net/marksLaw.js';
 import { pictureNode, frameWake } from './menuGlyphs.js';
 import { t, currentLocale } from './textManager.js';
+import { uiEmpty, uiError, uiLoading, uiListState } from './kit/kit.js';
 import { mintPiece, asMinted } from '../professions/smithItems.js';
 import { itemLongName } from '../items/itemInfo.js';
 import { walledText } from './storesWalled.js';
@@ -808,7 +809,7 @@ export function createMarketTab(m, ui) {
       if (l.state === 'open') li.append(button('market-cancel', 'Cancel', () => act(() => m.book.cancel(l.id, m.mint), l.currency === 'gold' ? t('market.cancel.goodsGold', 'Canceled. The goods are back.') : t('market.cancel.goodsFee', 'Canceled. The goods are back, but the fee is kept.'))));
       ul.append(li);
     }
-    if (!rows.length && st.data) ul.append(el('li', 'notice-empty', MARKET_WORDS.noListings));
+    if (!rows.length && st.data) ul.append(uiListState(uiEmpty(MARKET_WORDS.noListings)));
     box.append(ul);
     const auctions = st.data?.auctions ?? [];
     if (auctions.length) {
@@ -860,7 +861,7 @@ export function createMarketTab(m, ui) {
       if (line) li.append(line);
       ul.append(li);
     }
-    if (st.data && !(st.data.history?.length)) ul.append(el('li', 'notice-empty', MARKET_WORDS.noHistory));
+    if (st.data && !(st.data.history?.length)) ul.append(uiListState(uiEmpty(MARKET_WORDS.noHistory)));
     box.append(ul);
     const trades = st.data?.trades ?? [];
     if (trades.length) {
@@ -896,13 +897,11 @@ export function createMarketTab(m, ui) {
     const road = roadNode();
     if (road) box.append(road);
     if (st.error && !st.data) {
-      const p = el('p', 'notice-empty', shut ? accountRefusalText(st.error) : st.error === 'offline' || st.error === 'server'
-        ? MARKET_WORDS.slow : accountRefusalText(st.error));
-      if (!shut) p.append(button('notice-retry', t('market.retry', 'Try again'), () => load(true)));
-      box.append(p);
+      box.append(uiError(shut ? accountRefusalText(st.error) : st.error === 'offline' || st.error === 'server'
+        ? MARKET_WORDS.slow : accountRefusalText(st.error), { onRetry: shut ? null : () => load(true) }));
       if (shut) return box;
     }
-    if (st.loading && !st.data) box.append(el('p', 'notice-empty', MARKET_WORDS.reading));
+    if (st.loading && !st.data) box.append(uiLoading(MARKET_WORDS.reading));
     if (st.view === 'auctions') {
       box.append(filtersNode(CRAFTED_FAMILIES));
       const rows = st.data?.rows ?? [];
@@ -912,7 +911,7 @@ export function createMarketTab(m, ui) {
         list.append(auctionRow(a));
         if (st.picked === a.id) list.append(auctionBar(a));
       }
-      if (st.data && !rows.length) list.append(el('p', 'notice-empty', st.family || marketQueryOf(st.find) ? t('market.auction.noneKind', 'No Masterwork of that kind is up for auction.') : t('market.auction.none', 'No Masterwork is up for auction.')));
+      if (st.data && !rows.length) list.append(uiEmpty(st.family || marketQueryOf(st.find) ? t('market.auction.noneKind', 'No Masterwork of that kind is up for auction.') : t('market.auction.none', 'No Masterwork is up for auction.')));
       box.append(list);
       paged(box, list);
     } else if (st.view === 'materials' || st.view === 'crafted') {
@@ -924,7 +923,7 @@ export function createMarketTab(m, ui) {
         list.append(st.view === 'materials' ? materialRow(r) : pieceRow(r));
         if (st.picked === r.id) list.append(pickedBar(r));
       }
-      if (st.data && !rows.length) list.append(el('p', 'notice-empty', st.view === 'materials' ? MARKET_WORDS.noMaterials : MARKET_WORDS.noCrafted));
+      if (st.data && !rows.length) list.append(uiEmpty(st.view === 'materials' ? MARKET_WORDS.noMaterials : MARKET_WORDS.noCrafted));
       box.append(list);
       paged(box, list);
       if (st.view === 'materials') box.append(suppliersNode());
@@ -939,7 +938,7 @@ export function createMarketTab(m, ui) {
         list.append(goodRow(r));
         if (st.picked === r.id) list.append(pickedBar(r));
       }
-      if (st.data && !rows.length) list.append(el('p', 'notice-empty', st.family ? MARKET_WORDS.noGoodsKind : MARKET_WORDS.noGoods));
+      if (st.data && !rows.length) list.append(uiEmpty(st.family ? MARKET_WORDS.noGoodsKind : MARKET_WORDS.noGoods));
       if (!goldOk()) list.append(el('p', 'notice-tip', accountRefusalText('market-gold-realm')));
       box.append(list);
       paged(box, list);
@@ -949,7 +948,7 @@ export function createMarketTab(m, ui) {
       const ul = el('ul', 'market-list');
       const orders = st.data?.orders ?? [];
       for (const o of orders) ul.append(orderRow(o));
-      if (st.data && !orders.length) ul.append(el('li', 'notice-empty', MARKET_WORDS.noOrders));
+      if (st.data && !orders.length) ul.append(uiListState(uiEmpty(MARKET_WORDS.noOrders)));
       box.append(ul);
       paged(box, ul);
       box.append(orderForm());

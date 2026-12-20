@@ -148,6 +148,9 @@ button.ui-row, .ui-row[role="option"], .ui-row[tabindex] { cursor: pointer; }
 .ui-empty, .ui-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   min-height: 96px; padding: var(--ui-pad); text-align: center; color: var(--ui-text-dim); font-size: var(--ui-fs-sm); }
 .ui-empty > strong { font-weight: 400; font-family: var(--ui-font-title); font-size: var(--ui-fs-md); color: var(--ui-text); }
+.ui-empty[data-kind="error"] > strong { color: var(--ui-warn); }
+.ui-empty > .ui-btn { margin-top: 4px; }
+.ui-liststate { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; }
 .ui-loading::before { content: ''; width: 10px; height: 10px; background: var(--ui-accent);
   animation: ui-fade var(--ui-dur-slow) steps(2, end) infinite alternate; }
 

@@ -17,6 +17,7 @@ import { hallPosterName, isChapterWrit, meritLineOf, chapterLineOf, chapterFocus
   SEAT_MERIT_WEEKS, CHAPTER_EVENTS, CHAPTER_PATRON_MIN, CHAPTER_PATRON_BAND, ROLL_BOOK_RANK_MAX, ROLL_GAIN_DAY_MAX, HALL_WRIT_REP, RECEIPT_REP } from '../net/npcChapterLaw.js';
 import { chapterSeasonLines, chapterBackChoices, chapterBackedLine } from '../net/chapterEvents.js';
 import { t } from './textManager.js';
+import { uiEmpty, uiError, uiLoading, uiListState } from './kit/kit.js';
 import { movedFirstText } from '../net/bagLaw.js';
 import { createMarketTab } from './marketTab.js';
 import { craftNeedText, craftMadeText, craftPayText, craftHeldText, craftShortText, craftFilledText } from '../net/craftWritLaw.js';
@@ -605,15 +606,13 @@ export function mountNoticeBoard(host, deps) {
     const list = writs?.writs ?? [];
     const entries = [...list.map(writEntry), ...(workMore ? workMore.entries(writs) : [])];
     const gridWords = () => {
-      if (writsBusy && !writs) return [el('li', 'notice-empty', BOARD_WORDS.writsReading)];
+      if (writsBusy && !writs) return [uiListState(uiLoading(BOARD_WORDS.writsReading))];
       if (!writs && writsError) {
         const shut = writsError === 'prof-closed' || writsError === 'no-session' || writsError === 'auth';
-        const li = el('li', 'notice-empty', shut ? BOARD_WORDS.writsShut : BOARD_WORDS.writsSlow);
-        if (!shut) li.append(button('notice-retry', t('notice.window.retry', 'Try again'), () => loadWrits(true)));
-        return [li];
+        return [uiListState(uiError(shut ? BOARD_WORDS.writsShut : BOARD_WORDS.writsSlow, { onRetry: shut ? null : () => loadWrits(true) }))];
       }
       const sifting = sift.kind !== 'all' || !!sift.find.trim() || sift.fill;
-      return writs && !list.length && (!entries.length || !sifting) ? [el('li', 'notice-empty', BOARD_WORDS.writsNone(work.regionName))] : [];
+      return writs && !list.length && (!entries.length || !sifting) ? [uiListState(uiEmpty(BOARD_WORDS.writsNone(work.regionName)))] : [];
     };
     const foot = el('div', 'work-sift-foot');
     const bar = entries.length ? workSiftBar(sift, entries, () => refresh()) : null;
@@ -682,10 +681,12 @@ export function mountNoticeBoard(host, deps) {
     if (work.length) body.append(sectionHead(t('ql.board.head', 'Help wanted'), work.length), gridOf(work));
     body.append(sectionHead(BOARD_WORDS.notes, board ? notes.length : null));
     const grid = gridOf(notes);
-    if (!board && !busy && error) {
-      grid.append(el('li', 'notice-empty', error === 'board-closed' || error === 'no-session' || error === 'auth' ? BOARD_WORDS.closed : BOARD_WORDS.slow));
+    if (!board && busy) grid.append(uiListState(uiLoading(BOARD_WORDS.reading)));
+    else if (!board && error) {
+      const shut = error === 'board-closed' || error === 'no-session' || error === 'auth';
+      grid.append(uiListState(uiError(shut ? BOARD_WORDS.closed : BOARD_WORDS.slow, { onRetry: shut ? null : () => load(true) })));
     }
-    else if (board && !notes.length) grid.append(el('li', 'notice-empty', `${BOARD_WORDS.noNotes}${me().canPin ? t('notice.window.pinFirst', ' Pin the first.') : ''}`));
+    else if (board && !notes.length) grid.append(uiListState(uiEmpty(BOARD_WORDS.noNotes, me().canPin ? t('notice.window.pinFirstHint', 'Pin the first.') : null)));
     body.append(grid);
     return body;
   }
@@ -726,14 +727,13 @@ export function mountNoticeBoard(host, deps) {
     grid.setAttribute('role', 'list');
     const notes = gboard?.notes ?? [];
     for (const n of notes) grid.append(cardNode({ key: `gnote:${n.id}`, seal: 'guild', subject: n.subject, body: n.body, from: n.from, at: n.at, expiresAt: n.expiresAt, gnote: n }));
-    if (gbusy && !gboard) grid.append(el('li', 'notice-empty', t('notice.window.readingGuild', 'Reading your company\'s board...')));
+    if (gbusy && !gboard) grid.append(uiListState(uiLoading(t('notice.window.readingGuild', 'Reading your company\'s board...'))));
     else if (!gboard && gerror) {
       const shut = gerror === 'board-closed' || gerror === 'no-session' || gerror === 'auth';
-      const li = el('li', 'notice-empty', gerror === 'no-guild' ? GUILD_BOARD_EMPTY['no-guild'] : shut ? GUILD_BOARD_EMPTY.shut : GUILD_BOARD_EMPTY.slow);
-      if (!shut && gerror !== 'no-guild') li.append(button('notice-retry', t('notice.window.retry', 'Try again'), () => loadGuild(true)));
-      grid.append(li);
+      if (gerror === 'no-guild') grid.append(uiListState(uiEmpty(GUILD_BOARD_EMPTY['no-guild'])));
+      else grid.append(uiListState(uiError(shut ? GUILD_BOARD_EMPTY.shut : GUILD_BOARD_EMPTY.slow, { onRetry: shut ? null : () => loadGuild(true) })));
     }
-    else if (gboard && !notes.length) grid.append(el('li', 'notice-empty', GUILD_BOARD_EMPTY.none(g?.name ?? t('notice.window.yourCompanyLower', 'your company'))));
+    else if (gboard && !notes.length) grid.append(uiListState(uiEmpty(GUILD_BOARD_EMPTY.none(g?.name ?? t('notice.window.yourCompanyLower', 'your company')))));
     body.append(grid);
     if (!guildOnly) {
       const posters = recruitPosters(board);
@@ -741,7 +741,7 @@ export function mountNoticeBoard(host, deps) {
       const pg = el('ul', 'notice-grid');
       pg.setAttribute('role', 'list');
       for (const n of posters) pg.append(posterNode(n));
-      if (!posters.length) pg.append(el('li', 'notice-empty', BOARD_WORDS.noRecruits));
+      if (!posters.length) pg.append(uiListState(uiEmpty(BOARD_WORDS.noRecruits)));
       body.append(pg);
     }
     return body;

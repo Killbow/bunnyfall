@@ -9,6 +9,7 @@ files:
   - src/ui/dialogFace.js
   - src/ui/enhancedDialog.js
   - src/ui/yesNoBox.js
+  - src/ui/staffMessageBox.js
   - src/ui/enhancedMenu.js
   - tools/uiFontTokens.mjs
   - tools/uiCheck.mjs
@@ -26,7 +27,8 @@ invariants:
 traps:
   - "grimoireDress writes old .dlg-btn answers as text with no plank; kit buttons (.ui-btn) are excluded so they keep the kit's dress."
   - "Enter still answers No on the Yes/No box (DFU parity)."
-  - "staffMessageBox and the Master Skills ask card still use the old inputbox markup."
+  - "The staff message box (shell .dlg-shell.staffmsg) neither dims play nor takes the pointer from the world, and takes no key or focus; only OK closes it."
+  - "The pause menu's askCard (Master Skills, Growth swaps) puts its first line in the title, drops blank lines, and keeps No as the primary: Y yes; N, Enter or Escape no."
 ---
 
 Interface size is in Settings, Interface. CSS zoom keeps hit-testing right in Chromium; pointer-placed tips inside a

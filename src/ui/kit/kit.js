@@ -167,6 +167,17 @@ export function uiLoading(text = null, doc = null) {
   const d = doc ?? globalThis.document;
   return h('div', { doc: d, class: UI.loading, role: 'status', 'aria-live': 'polite' }, text ?? t('kit.loading', 'Loading…'));
 }
+// What a window says when its data did not arrive. With onRetry it carries one Try again button.
+export function uiError(title, { hint = null, onRetry = null, retryLabel = null, doc = null } = {}) {
+  const d = doc ?? globalThis.document;
+  const retry = onRetry ? uiButton({ doc: d, label: retryLabel ?? t('kit.retry', 'Try again'), onPress: onRetry }) : null;
+  return h('div', { doc: d, class: UI.empty, role: 'alert', data: { kind: 'error' } },
+    h('strong', { doc: d }, title), hint ? h('span', { doc: d }, hint) : null, retry);
+}
+// Holds an empty, loading or error state inside a list or a grid, across every column.
+export function uiListState(node, tag = 'li', doc = null) {
+  return h(tag, { doc: doc ?? globalThis.document, class: UI.listState }, node);
+}
 
 // ── Tabs ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 /**

@@ -515,7 +515,7 @@ export function inkCss(css) {
 export const faceCss = (url = grimoireFontUrl()) => `
 @font-face { font-family: '${GRIMOIRE_FAMILY}'; src: url("${url}") format('truetype'); font-display: swap; }
 ${GF} { --display: ${GRIMOIRE_STACK}; --data: ${GRIMOIRE_STACK}; --brand: ${GRIMOIRE_STACK}; -webkit-font-smoothing: none; font-synthesis: none; }
-${GF} body, ${GF} .hud, ${GF} #enhanced-menu, ${GF} .shell, ${GF} .px-win { font-family: ${GRIMOIRE_STACK}; }`;
+${GF} body, ${GF} .hud, ${GF} #enhanced-menu, ${GF} .shell, ${GF} .px-win, ${GF} .farming-hud { font-family: ${GRIMOIRE_STACK}; }`;
 
 const at = (sels, suffix = '') => sels.map((s) => `${G} ${s}${suffix}`).join(',\n');
 const v = (name, fallback = 'none') => `var(${artVar(name)}, ${fallback})`;
@@ -1249,6 +1249,13 @@ ${G} .wb-boss-bar.sea .wb-boss-ghost { background: ${v('vialMagicka')} 0 0 / ${p
 ${G} .wb-boss-bar.brass .wb-boss-fill { filter: sepia(1) saturate(1.8) hue-rotate(-6deg) brightness(1.08); }
 ${G} .wb-boss-bar.star .wb-boss-fill, ${G} .wb-boss-bar.star .wb-boss-ghost { filter: hue-rotate(255deg) saturate(0.85) brightness(1.12); }
 ${G} .wb-boss-mark { top: 0; bottom: 0; width: ${px(1, 'gq')}; background: rgba(20,11,4,0.8) !important; }
+/* SPEAKER PLATE AND TAVERN DESK: a talking person's name plate is a slip of parchment; the tavern's character
+   creation lays the wizard's stages on a dark desk, so the words the dress would ink are lettered cream instead. */
+${G} #speaker-stage .ss-name { color: ${T.ink}; text-shadow: 0 1px 0 rgba(255,240,205,0.4);
+  background: #cca568; border: 2px solid ${T.outline}; box-shadow: 0 0 0 2px #3a2414, 2px 3px 0 rgba(0,0,0,0.45); }
+${G} .tc-root .tc-wiz :is(.detail, .dcard, .choose, .question) :is(h1, h2, h3, h4) { color: #f0e0b4 !important; text-shadow: 0 2px 0 rgba(0,0,0,.6) !important; }
+${G} .tc-root .tc-wiz .detail :is(.acts .act, .act) { color: #f0e0b4 !important; border-color: rgba(240,224,180,.45) !important; }
+${G} body .tc-root .tc-wiz .detail :is(.dcard .acts, .acts, *) .act.primary.primary { color: #e8b030 !important; border-color: #e8b030 !important; }
 ${G} .wb-boss-name { color: ${T.yellow}; letter-spacing: 0.02em; text-transform: none;
   text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
 @media (prefers-reduced-motion: no-preference) { ${G} .wb-boss-bar.low .wb-boss-track { animation: grim-vlow 0.9s steps(1, end) infinite; } }

@@ -1,6 +1,7 @@
 // @ts-check
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { t } from './textManager.js';
+import { buildDialogFace } from './dialogFace.js';
 
 export const STAFF_MESSAGE_BOX_ID = 'staff-message-box';
 let current = /** @type {any} */ (null);
@@ -18,24 +19,14 @@ export function showStaffMessageBox({ from, text, onOk }, doc = (typeof document
   current?.remove();
   injectEnhancedStyle(doc);
   injectEnhancedFonts(doc);
-  const el = (/** @type {string} */ tag, /** @type {string} */ cls, /** @type {string} */ words) => { const n = doc.createElement(tag); n.className = cls; n.textContent = words; return n; };
-  const root = doc.createElement('div');
-  root.id = STAFF_MESSAGE_BOX_ID;
-  root.className = 'inputbox yesnobox';
-  root.setAttribute('role', 'alertdialog');
-  root.setAttribute('aria-labelledby', `${STAFF_MESSAGE_BOX_ID}-head`);
-  const rows = el('div', 'inputbox-rows', '');
-  const head = el('div', 'notice-row center highlight', staffMessageTitle());
-  head.id = `${STAFF_MESSAGE_BOX_ID}-head`;
-  rows.append(head, el('div', 'notice-row center inputbox-label', staffMessageFrom(from)), el('div', 'notice-row', text));
-  const acts = el('div', 'yesnobox-acts', '');
-  const ok = el('button', 'act primary', staffMessageOk());
-  /** @type {any} */ (ok).type = 'button';
   let done = false;
-  ok.onclick = () => { if (done) return; done = true; root.remove(); onOk(); };
-  acts.append(ok);
-  root.append(rows, acts);
-  doc.body.append(root);
+  // The kit's question box (dialogFace), with no key and no focus: only the OK button dismisses it.
+  const f = buildDialogFace(doc, {
+    id: STAFF_MESSAGE_BOX_ID, shellClass: 'dlg-shell staffmsg', title: staffMessageTitle(),
+    rows: [{ text: staffMessageFrom(from) }, { text, center: false }],
+    buttons: [{ label: staffMessageOk(), primary: true, onPress: () => { if (done) return; done = true; f.shell.remove(); onOk(); } }],
+  });
+  const root = f.shell;
   current = root;
   return root;
 }

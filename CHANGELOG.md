@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-20
 
+- Changed: The account vault, the Notice Board (players' notes, writs, your company's board, recruiting), the market, player stalls and the seats page all show "loading", "nothing here" and "didn't load" the same way. When something fails to load and trying again could help, there is a Try again button.
+- Changed: Staff messages and the Master Skills question (and the other questions in the Growth pages) use the same question box as the rest of the game, with the question as its title and the key letters on the buttons. A staff message still does not dim the game or close from a stray key press; only OK closes it.
+- Changed: In the Classic and Enhanced Plus looks, a talking person's name plate under their picture takes that look's own colours.
 - Changed: On the map, Close and the answers that back out (Not now, Cancel, Stay) are plain buttons; only the map's own actions keep the highlighted look, as in every other window.
 - New: When buying in a shop, the shelf has the same search box and a sort menu: shop order, price (highest or lowest first) or name.
 - Fixed: The pause menu keeps one size on every tab. Before, it grew taller on the Growth and Crafting tabs (covering the date in the corner), and in the Grimoire themes the Quests tab changed its size and tab style; the quest list and the quest are now written on the same open book as the other tabs.

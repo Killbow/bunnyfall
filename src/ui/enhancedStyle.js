@@ -2013,8 +2013,6 @@ ${badgeCss()}
   .px-spec .px-mtop { flex-wrap: wrap; gap: 2px 10px; }
 }
 .px-master-foot { margin-top: 6px; }
-.px-master-ask { position: fixed; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); }
-.px-master-ask .yesnobox { position: static; transform: none; }
 .px-skillgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 4px 26px; margin-bottom: 8px; }
 .px-skill { margin: 0 0 8px; }

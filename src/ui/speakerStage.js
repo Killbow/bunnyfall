@@ -36,12 +36,10 @@ const STAGE_CSS = `
   image-rendering: pixelated; filter: drop-shadow(0 0 18px rgba(0,0,0,0.55)); }
 #${STAGE_ID} .ss-figure img.flip { transform: scaleX(-1); }
 #${STAGE_ID} .ss-name { margin-top: 18px; padding: 6px 22px 7px; max-width: 90%; text-align: center; font-size: 22px; line-height: 1.2;
-  letter-spacing: 0.04em; color: #f4e04c; text-shadow: 1px 1px 0 #3a2400, 2px 2px 0 rgba(58,36,0,0.35);
-  background: rgba(20,12,6,0.82); border-top: 2px solid #8e6a2e; border-bottom: 2px solid #3a2414; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+  letter-spacing: 0.04em; color: var(--ui-title); text-shadow: var(--ui-text-shadow);
+  background: var(--ui-surface); border-top: 2px solid var(--ui-edge-lit); border-bottom: 2px solid var(--ui-edge-dark); box-shadow: var(--ui-shadow-soft);
   overflow-wrap: anywhere; }
 #${STAGE_ID} .ss-name:empty { display: none; }
-:root[data-plus-dress="grimoire"] #${STAGE_ID} .ss-name { color: #2b1a0c; text-shadow: 0 1px 0 rgba(255,240,205,0.4);
-  background: #cca568; border: 2px solid #140b04; box-shadow: 0 0 0 2px #3a2414, 2px 3px 0 rgba(0,0,0,0.45); }
 :root[data-speaker] [data-speaker-docked] { left: var(--speaker-col) !important; width: auto !important; right: 0 !important; }
 @keyframes speaker-in { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #${STAGE_ID} { animation: none; } }
