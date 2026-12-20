@@ -11,6 +11,16 @@ files:
   - src/systems/duty/dutyHost.js
   - src/systems/duty/dutyWiring.js
   - src/ui/dutyFinderWindow.js
+  - src/systems/duty/dutyWords.js
+  - src/bestiary/enemies/duty-ashen-seducer.js
+  - src/bestiary/enemies/duty-cinder-matron.js
+  - src/bestiary/enemies/duty-grave-warden.js
+  - src/bestiary/enemies/duty-gutrak-ironjaw.js
+  - src/bestiary/enemies/duty-kragh-lord-of-embers.js
+  - src/bestiary/enemies/duty-ossric-unburied.js
+  - src/bestiary/enemies/duty-shaman-vrask.js
+  - src/bestiary/enemies/duty-warlord-brugash.js
+  - src/bestiary/enemies/duty-weeping-bride.js
 routes:
   - /v1/duty/state
   - /v1/duty/queue
