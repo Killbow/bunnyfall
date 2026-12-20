@@ -27,7 +27,8 @@ related:
   - shield-widget-poses-block-and-rig-wiring
 invariants:
   - "The parry window shows by shape as well as colour: the guard bars close in and become brackets on both reticles (`guardBarQuads` in `src/ui/hudCrosshair.js`, `.hud-reticle.parry` in `src/ui/enhancedStyle.js`; tools/parryCue.test.mjs)."
-  - "The guard is up only while `Guard` is held with a shield in the left hand (`heldShield`), the weapon drawn and idle, no cast, not climbing or paralyzed, not broken, and fatigue of at least `blockFatigue`."
+  - "The guard is up only while `Guard` is held with something to guard with (`guardKeepOf` not null), the weapon drawn and idle, no cast, not climbing or paralyzed, not broken, and fatigue of at least `blockFatigue`."
+  - "With no shield (phase 2), the right-hand weapon guards at `weaponKeep` by `weaponGuardKind`: twoHanded, oneHanded, or unarmed for bare hands or a broken weapon; a bow or crossbow gives null, no guard. Parry, poise and fatigue work as with a shield."
   - "Its keep is the guard registrant `shield-guard` (blow-taken door, guard true): foe melee blows and arrows only, never spells; it passes the R4.1 guard floor."
   - "A raise after at least `rearmS` down opens a `parryS` window; a non-iron foe blow struck inside it is parried: the door's `shield-parry` evasion takes it whole, the attacker is held `holdS` and its wind-up broken."
   - "A guarded blow costs `blockFatigue` and poise (damage share of max health x `poisePerHealth`, x the telegraph multiplier, x `ironPoise` for iron); at zero the guard breaks for `brokenS`."

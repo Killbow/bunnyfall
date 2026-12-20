@@ -2039,7 +2039,9 @@ function portRowsAudio() {
   if (!can) b.disabled = true;
   ctl.append(b, el('span', `tier ${can ? 'live' : 'unavailable'}`));
   row.append(ctl);
-  return [row, monsterVolumeRow(), companionVolumeRow(), horseVolumeRow(), animalVolumeRow()];
+  const fight = prefRow('combatMusic', t('menu.settings.combatMusic', 'Fight music'),
+    t('menu.settings.combatMusicNote', 'While enemies are close: fight music, a slightly tighter view and a full HUD. Off keeps the normal music, view and HUD.'));
+  return [row, fight, monsterVolumeRow(), companionVolumeRow(), horseVolumeRow(), animalVolumeRow()];
 }
 
 export const MONSTER_VOLUME_NAME = 'Monster Volume';
@@ -2095,6 +2097,8 @@ function portRowsControls() {
     t('menu.settings.padCursorAssistNote', 'Eases the controller\u2019s menu cursor onto buttons.')));
   out.push(prefRow('dodgeTap', t('menu.settings.dodgeTap', 'Double-tap to dodge'),
     t('menu.settings.dodgeTapNote', 'Tapping a direction twice quickly makes a short dodge. Off stops dodges.')));
+  out.push(prefRow('heavySwings', t('menu.settings.heavySwings', 'Heavy swings'),
+    t('menu.settings.heavySwingsNote', 'Hold the attack button to draw back, then release for a slower, harder blow. Off repeats swings while held.')));
   if (!isTouchDevice()) return out;
   const times = (v) => `${v.toFixed(2)}\u00d7`;
   out.push(stepRow('touchLookSensitivity', t('menu.touch.look', 'Look sensitivity'),
