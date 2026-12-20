@@ -23,6 +23,8 @@ related:
   - "two-hands-sprite-lane-mirror-guard-and-running"
   - "martial-swing-pace-and-frame-floor"
 invariants:
+  - "The wind-up ends when the machine's time to the hit (blowSchedule) is within the strike frames before the contact frame; the contact frame shows when the machine hits, not one widget tick later (FEEL-08). The widget's waits run on dt * hitStopScale() so the blade holds through hit-stop (FEEL-09)."
+  - "playSwingSound stamps swungAt; hosts play a miss through playMissSwing, which stays quiet when rig.swingSoundTaken() (FEEL-12)."
   - "widgetAnimTickTime: a bow takes CLASSIC_UPDATE_INTERVAL (0.0625), melee takes getMeleeWeaponAnimTime. With Swings on, the tick is remapped to Lerp(0.045918, 0.352041, InverseLerp(0, 2, t / 0.198979))."
   - "playWeaponAnimation ticks at widgetAnimTickTime / 5 / Swings.Speed, halved when VanillaRecoveryOverride applies. Its reverse recovery is latched (`reversed`) so it runs once (F1)."
   - "`overrideAlignment` centers `StrikeDown` and `StrikeUp` for every weapon type except Bow, bare hands (`Melee`), Dagger, and Warhammer (including werecreatures); `offsetOverride` excludes bare hands and werecreatures, and `recoveryOverride` applies to `StrikeUp` on non-daggers."

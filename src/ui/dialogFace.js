@@ -8,7 +8,7 @@ import { uiWindow, uiButton, mountKit } from './kit/kit.js';
 /**
  * @param {Document} doc
  * @param {{ rows: Array<{ text?: string, cells?: Array<{text: string}>, center?: boolean, highlight?: boolean }>,
- *   buttons: Array<{ label: string, key?: string|null, primary?: boolean, way?: 'out'|null, onPress: () => void, className?: string }>,
+ *   buttons: Array<{ label: string, key?: string|null, primary?: boolean, way?: string|null, onPress: () => void, className?: string }>,
  *   title?: string, shellClass?: string, id?: string|null, role?: string }} o
  * @returns {{ shell: HTMLElement, win: HTMLElement, body: HTMLElement, buttons: HTMLButtonElement[] }}
  */
