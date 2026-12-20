@@ -1939,9 +1939,9 @@ export class HeldMapWindow {
     const row = el('div', 'hmacts');
     const yes = el('button', 'act', t('heldMap.resume', 'Resume'));
     yes.onclick = () => this.input('KeyY');
-    const no = el('button', 'act hmghost', t('heldMap.notNow', 'Not now'));
+    const no = el('button', 'act hmghost ui-btn', t('heldMap.notNow', 'Not now'));
     no.onclick = () => this.input('KeyN');
-    const forget = el('button', 'act hmghost', t('heldMap.forgetIt', 'Forget it'));
+    const forget = el('button', 'act hmghost ui-btn', t('heldMap.forgetIt', 'Forget it'));
     forget.onclick = () => this.input('KeyF');
     row.append(yes, no, forget);
     box.append(row);
@@ -2280,7 +2280,7 @@ export class HeldMapWindow {
     searchInput.maxLength = 32;
     const results = el('ul', 'hmresults');
     search.append(searchInput, results);
-    const close = el('button', 'act hmclose', t('heldMap.close', 'Close'));
+    const close = el('button', 'act hmclose ui-btn', t('heldMap.close', 'Close'));
     close.onclick = () => { if (this._phase === 'map') this._beginClose(null); };
     const findMe = el('button', 'act hmfindme', t('heldMap.findMe', 'Find me'));
     findMe.onclick = () => { if (this._phase === 'map') this._findMe(); };
@@ -2751,7 +2751,7 @@ export class HeldMapWindow {
       if (feeRefused) {
         if (!onPanel) card.append(el('p', 'hmprompt', t('heldMap.noGold', 'You do not have enough gold.')));
         const row = el('div', 'hmacts');
-        const ok = el('button', 'act hmghost', t('heldMap.close', 'Close'));
+        const ok = el('button', 'act hmghost ui-btn', t('heldMap.close', 'Close'));
         ok.onclick = () => this._confirmTeleport(false);
         row.append(ok);
         card.append(row);
@@ -2761,7 +2761,7 @@ export class HeldMapWindow {
       const row = el('div', 'hmacts');
       const yes = el('button', 'act', fee ? `Pay ${fee.cost} gold` : t('heldMap.teleport', 'Teleport'));
       yes.onclick = () => this._confirmTeleport(true);
-      const no = el('button', 'act hmghost', t('heldMap.notThere', 'Not there'));
+      const no = el('button', 'act hmghost ui-btn', t('heldMap.notThere', 'Not there'));
       no.onclick = () => this._confirmTeleport(false);
       row.append(yes, no);
       card.append(row);
@@ -2775,7 +2775,7 @@ export class HeldMapWindow {
         const row = el('div', 'hmacts');
         const yes = el('button', 'act', t('heldMap.travelAnyway', 'Travel anyway'));
         yes.onclick = () => this._confirmDiseased(true);
-        const no = el('button', 'act hmghost', t('heldMap.stay', 'Stay'));
+        const no = el('button', 'act hmghost ui-btn', t('heldMap.stay', 'Stay'));
         no.onclick = () => this._confirmDiseased(false);
         row.append(yes, no);
         card.append(row);
@@ -2826,7 +2826,7 @@ export class HeldMapWindow {
       const row = el('div', 'hmacts');
       const go = el('button', 'act', t('heldMap.beginJourney', 'Begin journey'));
       go.onclick = () => this._begin();
-      const cancel = el('button', 'act hmghost', t('heldMap.cancel', 'Cancel'));
+      const cancel = el('button', 'act hmghost ui-btn', t('heldMap.cancel', 'Cancel'));
       cancel.onclick = () => this._closePanel();
       row.append(go, cancel);
       card.append(row);

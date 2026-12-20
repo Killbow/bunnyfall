@@ -225,3 +225,28 @@ test('a press on a modal layer stays in it; a plain window lets it through', () 
   assert.equal(pressPlain('mousedown'), false);
   m.close(); p.close();
 });
+
+test('uiError carries one Try again button only when it can retry, and uiListState spans a list', async () => {
+  const { uiError, uiListState } = await import('../src/ui/kit/kit.js');
+  const mk = (doc, tag) => {
+    const n = { tagName: tag.toUpperCase(), nodeType: 1, ownerDocument: doc, className: '', dataset: {}, style: {}, attrs: {}, kids: [], heard: {},
+      append(...k) { this.kids.push(...k); }, setAttribute(a, v) { this.attrs[a] = v; }, getAttribute(a) { return this.attrs[a] ?? null; },
+      addEventListener(e, fn) { this.heard[e] = fn; }, disabled: false, type: '', title: '' };
+    return n;
+  };
+  const doc = { createElement: (tag) => mk(doc, tag), createTextNode: (s) => ({ nodeType: 3, text: s }) };
+  let tries = 0;
+  const err = uiError('The board did not load.', { onRetry: () => { tries++; }, doc });
+  assert.equal(err.className, UI.empty);
+  assert.equal(err.dataset.kind, 'error');
+  const btn = err.kids.find((k) => k.tagName === 'BUTTON');
+  assert.ok(btn, 'a retry button');
+  btn.heard.click({});
+  assert.equal(tries, 1);
+  const shut = uiError('Closed to you.', { doc });
+  assert.equal(shut.kids.some((k) => k.tagName === 'BUTTON'), false);
+  const li = uiListState(shut, 'li', doc);
+  assert.equal(li.tagName, 'LI');
+  assert.equal(li.className, UI.listState);
+  assert.match(KIT_CSS, /\.ui-liststate \{ grid-column: 1 \/ -1;/);
+});

@@ -6,6 +6,9 @@ export const DIALOG_CSS = `
   padding: 24px; background: rgba(5,6,8,0.5); font-family: ${PIXEL_STACK};
   -webkit-font-smoothing: none; font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'clig' 0;
   color: #d8cfae; }
+/* A staff message stands over play without dimming it or taking the pointer from the world; only its window takes clicks. */
+.dlg-shell.staffmsg { background: none; pointer-events: none; }
+.dlg-shell.staffmsg .dlg-win { pointer-events: auto; }
 .dlg-shell .dlg-win { width: auto; height: auto; min-width: min(340px, 92vw); max-width: min(560px, 92vw);
   max-height: 80dvh; }
 /* UX-04: the box is a kit window (ui/dialogFace.js); its row text keeps the box's reading size and centring. */

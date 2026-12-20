@@ -102,6 +102,7 @@ import { PLUS_THEMES } from './enhancedFrame.js';
 import { activeTheme, activeThemeId } from './theme/themeManager.js';
 import { themePicker } from './theme/themePicker.js';
 import { toast } from './kit/kit.js';
+import { buildDialogFace } from './dialogFace.js';
 import { plusTheme, setPlusTheme } from './enhancedPlusStyle.js';
 import { plusCursorOn, setPlusCursor } from './plusCursor.js';
 import { CHAT_LANGS } from '../net/wire.js';
@@ -4087,14 +4088,6 @@ let askUp = /** @type {null | (() => void)} */ (null);
 let askSeq = 0;
 function askCard(lines, onYes) {
   askUp?.();
-  const back = el('div', 'px-master-ask');
-  const card = el('div', 'inputbox yesnobox');
-  card.setAttribute('role', 'alertdialog');
-  card.setAttribute('aria-modal', 'true');
-  const rows = el('div', 'inputbox-rows');
-  rows.id = `px-ask-${++askSeq}`;
-  card.setAttribute('aria-labelledby', rows.id);
-  for (const t of lines) rows.append(el('div', 'notice-row center', t));
   const opener = globalThis.document?.activeElement ?? null;
   const under = app && !app.hasAttribute?.('inert') ? app : null;
   let answered = false;
@@ -4106,24 +4099,25 @@ function askCard(lines, onYes) {
     if (e.repeat) return;
     answer(k === 'KeyY');
   };
+  // The kit's question box (dialogFace): Y yes; N, Enter or Escape no, so No is the primary answer here.
+  const [head, ...rest] = lines;
+  const face = buildDialogFace(document, {
+    id: `px-ask-${++askSeq}`, shellClass: 'dlg-shell px-master-ask', title: head ?? '',
+    rows: rest.filter((text) => text !== '').map((text) => ({ text })),
+    buttons: [
+      { label: t('pause.ask.yes', 'Yes'), key: 'Y', onPress: () => answer(true) },
+      { label: t('pause.ask.no', 'No'), key: 'N', primary: true, way: 'out', onPress: () => answer(false) },
+    ],
+  });
   const close = () => {
-    removeEventListener('keydown', onKey, true); back.remove(); under?.removeAttribute?.('inert');
+    removeEventListener('keydown', onKey, true); face.shell.remove(); under?.removeAttribute?.('inert');
     if (askUp === close) askUp = null;
     if (opener?.isConnected) opener.focus?.({ preventScroll: true });
   };
   addEventListener('keydown', onKey, true);
   askUp = close;
-  const bar = acts([
-    { label: t('pause.ask.yes', 'Yes'), onClick: () => answer(true) },
-    { label: t('pause.ask.no', 'No'), primary: true, onClick: () => answer(false) },
-  ]);
-  bar.classList.add('yesnobox-acts');
-  const hint = el('div', 'notice-hint', t('pause.ask.hint', 'Y yes · N or Enter no'));
-  card.append(rows, bar, hint);
-  back.append(card);
-  document.body.append(back);
   under?.setAttribute?.('inert', '');
-  [...(bar.querySelectorAll?.('button') ?? [])].pop()?.focus?.({ preventScroll: true });
+  face.buttons.find((b) => b.classList.contains('ui-btn--primary'))?.focus?.({ preventScroll: true });
 }
 
 export function skillTickText(p) {

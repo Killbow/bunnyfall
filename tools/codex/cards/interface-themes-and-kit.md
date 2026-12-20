@@ -13,6 +13,7 @@ files:
   - src/ui/kit/kit.js
   - src/ui/kit/kitCss.js
   - src/ui/kit/roles.js
+  - src/ui/accountVaultWindow.js
   - src/ui/kit/layers.js
   - src/ui/kit/layerStack.js
   - src/ui/kit/motion.js
@@ -36,6 +37,7 @@ invariants:
   - "The old prefs skin, uiPack, and plusDress are moved once (prefs shelf revision 3) and deleted; running the move again changes nothing."
   - "New CSS reads var(--ui-*) tokens and ui- role classes; tools/uiCheck.mjs fails when a count of literal colours, hand-made style elements, raw z-index, or rounded corners rises."
   - "A theme paints and never moves or resizes a piece: a sheet keyed on a theme, family, or dress writes no layout."
+  - "Empty, loading and failed states use uiEmpty, uiLoading and uiError (a Try again button only when a retry can help); in a list or grid uiListState spans every column. The vault, notice board, market, stalls and seats use them."
   - "A promise returned by a kit button's onPress holds it busy, so one press sends one request, and success shows only after the answer."
   - "A modal layer (layerStack.js openLayer modal) keeps its keys and its mouse presses from the game under it; only Escape and the release of a button pass through."
 traps:

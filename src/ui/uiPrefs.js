@@ -38,6 +38,7 @@ export const PREF_DEFAULTS = Object.freeze({
   packPhoneDoll: false,
   // The inventory's arrangement, the same in every theme (ui/packLayout.js).
   packLayout: 'centered',
+  packSort: 'own',
   plusCrossbar: 'auto', plusToggleRun: true, plusPadLayout: 0,
   plusDpad: null, plusStickLeft: 1, plusStickRight: 1,
   padCursorAssist: true,

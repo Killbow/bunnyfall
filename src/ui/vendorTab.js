@@ -5,6 +5,7 @@ import { vendorSearch, VENDOR_LISTING_S } from '../net/vendorLaw.js';
 import { pictureNode, frameWake } from './menuGlyphs.js';
 import { packPickerNode, packCardNode, freshPackSift, packTierWord } from './packPicker.js';
 import { t } from './textManager.js';
+import { uiEmpty, uiError, uiLoading, uiListState } from './kit/kit.js';
 import { isStolen, stolenTag } from '../justice/stolenGoods.js';
 
 const el = (tag, cls = null, text = null) => {
@@ -233,12 +234,10 @@ export function createVendorTab(v, ui) {
     injectVendorStatsCss();
     const box = el('div', 'notice-cork market-body vendor-body');
     if (st.error && !st.data) {
-      const p = el('p', 'notice-empty', st.error === 'offline' || st.error === 'server' ? VENDOR_TEXT.cold : accountRefusalText(st.error));
-      p.append(button('notice-retry', t('vendor.retry', 'Try again'), () => load()));
-      box.append(p);
+      box.append(uiError(st.error === 'offline' || st.error === 'server' ? VENDOR_TEXT.cold : accountRefusalText(st.error), { onRetry: () => load() }));
       return box;
     }
-    if (st.loading && !st.data) { box.append(el('p', 'notice-empty', VENDOR_TEXT.reading)); return box; }
+    if (st.loading && !st.data) { box.append(uiLoading(VENDOR_TEXT.reading)); return box; }
     const rows = st.data?.rows ?? [];
     const list = el('div', 'market-rows');
     if (!stall) {
@@ -246,14 +245,14 @@ export function createVendorTab(v, ui) {
       const found = vendorSearch(rows, st.query, { nameOf, townOf });
       if (found.length) list.append(listHead([t('vendor.head.item', 'Item'), t('vendor.head.condition', 'Condition'), t('vendor.head.price', 'Price'), t('vendor.head.soldAt', 'Sold at')]));
       for (const r of found) list.append(...rowNodes(r, { where: true }));
-      if (st.data && !found.length) list.append(el('p', 'notice-empty', rows.length ? VENDOR_TEXT.searchEmpty : VENDOR_TEXT.boardEmpty));
+      if (st.data && !found.length) list.append(uiEmpty(rows.length ? VENDOR_TEXT.searchEmpty : VENDOR_TEXT.boardEmpty));
       box.append(list);
       return box;
     }
     const own = v.own === true;
     if (rows.length) list.append(listHead([t('vendor.head.item', 'Item'), t('vendor.head.condition', 'Condition'), t('vendor.head.price', 'Price'), t('vendor.head.staysUp', 'Stays up')]));
     for (const r of rows) list.append(...rowNodes(r, { buy: !own && !r.mine, take: own && r.mine }));
-    if (st.data && !rows.length) list.append(el('p', 'notice-empty', own ? VENDOR_TEXT.ownEmpty : VENDOR_TEXT.stallEmpty));
+    if (st.data && !rows.length) list.append(uiEmpty(own ? VENDOR_TEXT.ownEmpty : VENDOR_TEXT.stallEmpty));
     box.append(list);
     if (own) box.append(putNode());
     return box;

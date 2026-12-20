@@ -236,6 +236,8 @@ export function markGrimoireSurfaces(root) {
   each(INK_SEL, 'ink');
   // Wood is stamped after ink, so a surface in both lists is wood.
   each(WOOD_SEL, 'wood');
+  // A list written on a book's page is ink, though the kit calls it a well (QUEST-BOOK).
+  each('.px-body > .qb .qb-list', 'ink');
   const desk = (el) => { if (el.dataset && el.dataset.grimDesk == null) { el.dataset.grimDesk = ''; n++; } };
   if (root.matches?.(DESK_SEL)) desk(root);
   for (const el of root.querySelectorAll?.(DESK_SEL) ?? []) desk(el);
@@ -281,7 +283,8 @@ export function bookSound(was, now, t = nowMs()) {
 }
 const BOOK_PAGES = '.px-journal, .sb-shell .sb-catalogue, .sb-shell > .px-win > .px-body > .px-note';
 // A window is a book when its body holds a journal, directly or in the Tutorials pane's wrapper.
-const BOOK_WIN = '.px-win:has(> .px-body > .px-journal, > .px-body > .tut-pane > .px-journal)';
+// The quest window (quests/questBook.js, .qb) is a book too, so the pause menu keeps one frame and one tab row on every tab.
+const BOOK_WIN = '.px-win:has(> .px-body > .px-journal, > .px-body > .tut-pane > .px-journal, > .px-body > .qb)';
 const BOOK_TABS = `:is(${BOOK_WIN}, `
   + '.sb-shell > .px-win:has(> .px-body > :is(.sb-catalogue, .px-note))) > .px-tabs';
 let _audio = null;
@@ -512,7 +515,7 @@ export function inkCss(css) {
 export const faceCss = (url = grimoireFontUrl()) => `
 @font-face { font-family: '${GRIMOIRE_FAMILY}'; src: url("${url}") format('truetype'); font-display: swap; }
 ${GF} { --display: ${GRIMOIRE_STACK}; --data: ${GRIMOIRE_STACK}; --brand: ${GRIMOIRE_STACK}; -webkit-font-smoothing: none; font-synthesis: none; }
-${GF} body, ${GF} .hud, ${GF} #enhanced-menu, ${GF} .shell, ${GF} .px-win { font-family: ${GRIMOIRE_STACK}; }`;
+${GF} body, ${GF} .hud, ${GF} #enhanced-menu, ${GF} .shell, ${GF} .px-win, ${GF} .farming-hud { font-family: ${GRIMOIRE_STACK}; }`;
 
 const at = (sels, suffix = '') => sels.map((s) => `${G} ${s}${suffix}`).join(',\n');
 const v = (name, fallback = 'none') => `var(${artVar(name)}, ${fallback})`;
@@ -1246,6 +1249,13 @@ ${G} .wb-boss-bar.sea .wb-boss-ghost { background: ${v('vialMagicka')} 0 0 / ${p
 ${G} .wb-boss-bar.brass .wb-boss-fill { filter: sepia(1) saturate(1.8) hue-rotate(-6deg) brightness(1.08); }
 ${G} .wb-boss-bar.star .wb-boss-fill, ${G} .wb-boss-bar.star .wb-boss-ghost { filter: hue-rotate(255deg) saturate(0.85) brightness(1.12); }
 ${G} .wb-boss-mark { top: 0; bottom: 0; width: ${px(1, 'gq')}; background: rgba(20,11,4,0.8) !important; }
+/* SPEAKER PLATE AND TAVERN DESK: a talking person's name plate is a slip of parchment; the tavern's character
+   creation lays the wizard's stages on a dark desk, so the words the dress would ink are lettered cream instead. */
+${G} #speaker-stage .ss-name { color: ${T.ink}; text-shadow: 0 1px 0 rgba(255,240,205,0.4);
+  background: #cca568; border: 2px solid ${T.outline}; box-shadow: 0 0 0 2px #3a2414, 2px 3px 0 rgba(0,0,0,0.45); }
+${G} .tc-root .tc-wiz :is(.detail, .dcard, .choose, .question) :is(h1, h2, h3, h4) { color: #f0e0b4 !important; text-shadow: 0 2px 0 rgba(0,0,0,.6) !important; }
+${G} .tc-root .tc-wiz .detail :is(.acts .act, .act) { color: #f0e0b4 !important; border-color: rgba(240,224,180,.45) !important; }
+${G} body .tc-root .tc-wiz .detail :is(.dcard .acts, .acts, *) .act.primary.primary { color: #e8b030 !important; border-color: #e8b030 !important; }
 ${G} .wb-boss-name { color: ${T.yellow}; letter-spacing: 0.02em; text-transform: none;
   text-shadow: -1px 0 0 #120804, 1px 0 0 #120804, 0 -1px 0 #120804, 0 1px 0 #120804, 1px 2px 0 rgba(0,0,0,0.6); }
 @media (prefers-reduced-motion: no-preference) { ${G} .wb-boss-bar.low .wb-boss-track { animation: grim-vlow 0.9s steps(1, end) infinite; } }
@@ -1861,6 +1871,14 @@ ${G} ${BOOK_WIN} > .px-body { padding: 0 ${px(4)} ${px(4)} !important; overflow:
   display: flex; flex-direction: column; position: relative; z-index: 1; min-height: 0; border: 0 !important; box-shadow: none !important; }
 ${G} .px-journal { gap: 0; position: relative; flex: 1 1 auto; min-height: 0 !important; height: auto; background: none; border: 0; padding: 0;
   filter: drop-shadow(${px(1)} ${px(2)} 0 rgba(0,0,0,0.5)) drop-shadow(0 4px 10px rgba(0,0,0,0.35)); }
+/* QUEST-BOOK: the quest window written on the same open book as the System, Tutorials and spellbook pages: its list is
+   the left page, the quest the right, its own tabs and search on the board above them. */
+${G} ${BOOK_WIN} > .px-body > .qb { flex: 1 1 auto; height: auto; min-height: 0; gap: ${px(1)};
+  filter: drop-shadow(${px(1)} ${px(2)} 0 rgba(0,0,0,0.5)) drop-shadow(0 4px 10px rgba(0,0,0,0.35)); }
+${G} ${BOOK_WIN} > .px-body > .qb > .qb-top { padding: ${px(2)} ${px(3)} ${px(1)}; filter: none; }
+${G} ${BOOK_WIN} > .px-body > .qb > .qb-cols { gap: 0; grid-template-columns: minmax(${px(84)}, 31%) minmax(0, 1fr); }
+${G} ${BOOK_WIN} > .px-body > .qb .qb-list { ${bookPage('left')} box-shadow: none !important; outline: none !important; padding: ${px(1)} 0 ${px(1)} ${px(1)}; }
+${G} ${BOOK_WIN} > .px-body > .qb .qb-page { ${bookPage('right')} box-shadow: none; padding: ${px(2)} calc(${px(2)} + ${px(BG - BO)}) ${px(1)} ${px(2)}; }
 ${G} ${BOOK_WIN} > .px-body > .tut-pane { flex: 1 1 auto; height: auto; min-height: 0; display: flex; flex-direction: column; }
 ${G} .tut-pane .tut-search { background: rgba(255,244,214,0.6) !important; color: ${T.ink} !important; -webkit-text-fill-color: ${T.ink} !important;
   border: 1px solid rgba(92,56,24,0.6) !important; border-radius: 0 !important; caret-color: ${T.red}; text-shadow: none !important; }

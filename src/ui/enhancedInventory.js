@@ -1,4 +1,5 @@
-import { uiButton, uiTabs } from './kit/kit.js';
+import { uiButton, uiTabs, uiInput, uiSelect, uiEmpty } from './kit/kit.js';
+import { PACK_SORTS, PACK_QUERY_MAX, packSort, setPackSort, packSortLabel, packViewRows, packReorderable } from './packView.js';
 import { accountRefusalText } from '../net/accountClient.js';
 import { isRestItem } from '../systems/survival/restItems.js';
 import { getPref, setPref } from './uiPrefs.js';
@@ -357,6 +358,7 @@ let dropped = [];
 let wagonLocal = [];
 let remote = null;
 let storeFilter = freshStoreFilter();
+let packFind = '';   // the pack's name filter (packView.js); not kept between openings
 let packOpen = true;
 let goldEntry = null;
 let qty = { item: null, text: '' };
@@ -531,7 +533,7 @@ function dropIntent(item, over, fromItem, source = 'local') {
   }
   const onRow = over?.closest?.('.itemrow');
   const target = onRow ? rowItems.get(onRow) : null;
-  if (target && target !== fromItem) return { kind: 'reorder', label: t('inventory.act.moveHere', 'Move here'), item: target };
+  if (target && target !== fromItem && packReorderable({ query: packFind, sort: packSort() })) return { kind: 'reorder', label: t('inventory.act.moveHere', 'Move here'), item: target };
   if (over?.closest?.('.loot-win')) return stowIntent(item);
   if (over?.closest?.('.pack-win')) return { kind: 'none', label: '' };
   return stowIntent(item);
@@ -976,7 +978,7 @@ function bulkMove(dir) {
   const taking = dir === 'take';
   const shown = taking
     ? filterStore(remote.items, shownFilter(), storeNameOf)
-    : (model.tabs.find((x) => x.tab === tab)?.items ?? []);
+    : packShown(packPageItems());   // Stash all moves what the list shows: the page, or the search's matches
   const from = taking ? remoteTarget(deps, sessionState()) : (deps.items?.() ?? []);
   const to = taking ? (deps.items?.() ?? []) : remoteTarget(deps, sessionState());
   const cap = !taking && remote?.kind === 'container' ? CONTAINER_LIST_CAP : null;
@@ -1895,8 +1897,9 @@ function catsCol() {
   const col = el('section', 'packcol packcats');
   const tabs = el('div', 'packtabs');
   for (const { tab: t, label, items: rows } of model.tabs) {
-    const n = rows.length;
+    const n = packShown(rows).length;
     const b = el('button', `packtab${t === tab ? ' on' : ''}${n ? '' : ' tabempty'}`, label);
+    b.dataset.tab = t;
     b.append(el('span', 'count', String(n)));
     b.onclick = () => { tab = t; picked = null; render(); };
     tabs.append(b);
@@ -1905,14 +1908,67 @@ function catsCol() {
   return col;
 }
 
+// The pack page's rows as the find bar shows them (packView.js): filtered by name, in the chosen order.
+const packShown = (rows) => packViewRows(rows, { query: packFind, sort: packSort() }, storeNameOf);
+// A search looks through every page at once; otherwise the list is the chosen page.
+const packPageItems = () => (packFind.trim() ? [...new Set(model.tabs.flatMap((x) => x.items))] : (model.tabs.find((x) => x.tab === tab)?.items ?? []));
+
 function listCol() {
   const col = el('section', 'packcol');
-  const rows = model.tabs.find((x) => x.tab === tab)?.items ?? [];
-  if (!rows.length) {
-    col.append(el('p', 'packempty', t('inventory.pack.pageEmpty', 'Nothing in your pack fits this page.')));
-  }
-  keepList(virtualRows(col, rows, (it) => itemRow(it), { onAim: rowsMoved, sizes: sizesOf(`pack:${tab}`) }));
+  fillPackList(col);
   return col;
+}
+
+function fillPackList(col) {
+  dropLists(col);
+  col.innerHTML = '';
+  // The page tabs show how many matches each page holds.
+  const finding = !!packFind.trim();
+  const all = packPageItems();
+  const rows = packShown(all);
+  if (!all.length) {
+    col.append(el('p', 'packempty', t('inventory.pack.pageEmpty', 'Nothing in your pack fits this page.')));
+  } else if (!rows.length) {
+    col.append(uiEmpty(t('inventory.find.none', 'Nothing in your pack is called that.'), t('inventory.find.noneHint', 'Try fewer letters, or clear the search.')));
+  }
+  keepList(virtualRows(col, rows, (it) => itemRow(it), { onAim: rowsMoved, sizes: sizesOf(finding ? 'pack:find' : `pack:${tab}`) }));
+}
+
+// The find bar over the pack's own list: a name filter and the order the page is shown in. Typing refills the list
+// and the page counts in place, so the box keeps its focus.
+function packFindBar(lists) {
+  const bar = el('div', 'packfind');
+  const search = uiInput({
+    value: packFind, type: 'search', maxLength: PACK_QUERY_MAX,
+    placeholder: t('inventory.find.placeholder', 'Search your pack'),
+    label: t('inventory.find.label', 'Search your pack by name'),
+  });
+  search.classList.add('packsearch');
+  search.dataset.focus = 'pack-find';
+  const refill = () => {
+    const col = lists.querySelector(':scope > .packcol');
+    if (col) fillPackList(col);
+    for (const b of host?.querySelectorAll?.('.packtab[data-tab]') ?? []) {
+      const n = packShown(model.tabs.find((x) => x.tab === b.dataset.tab)?.items ?? []).length;
+      const c = b.querySelector('.count');
+      if (c) c.textContent = String(n);
+      b.classList.toggle('tabempty', !n);
+    }
+  };
+  search.addEventListener('input', () => { packFind = search.value; refill(); });
+  search.addEventListener('keydown', (e) => {
+    if (overlayAction(e) !== 'back') return;
+    e.preventDefault(); e.stopPropagation();
+    if (search.value) { search.value = ''; packFind = ''; refill(); } else search.blur?.();
+  });
+  const sort = uiSelect({
+    options: PACK_SORTS.map((id) => ({ value: id, label: packSortLabel(id) })),
+    value: packSort(), label: t('inventory.sort.label', 'Sort your pack'),
+    onChange: (v) => { setPackSort(v); refill(); },
+  });
+  sort.classList.add('packsort');
+  bar.append(search, sort);
+  return bar;
 }
 
 function quickslotActs(item) {
@@ -2686,7 +2742,7 @@ function render() {
     main.append(characterCol());
     const dock = el('div', 'pack-dock');
     const lists = el('div', 'packlists');
-    lists.append(listCol());
+    lists.append(packFindBar(lists), listCol());
     dock.append(catsCol(), lists);
     if (STORE_FILTER_KINDS.has(remote.kind) && !salvageSel) {
       const foot = el('div', 'stashfoot');
@@ -2864,6 +2920,7 @@ export function mountEnhancedInventory(hostEl, d = {}) {
   wellOpen = null; wellAsk = null; gemTargets = null; wellPick = null;
   walletAsked = false;
   storeFilter = freshStoreFilter();
+  packFind = '';
   packOpen = !d.loot || d.loot.storage === true;
   side = d.loot ? 'remote' : 'local';
   fatePick = null;

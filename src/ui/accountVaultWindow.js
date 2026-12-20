@@ -6,6 +6,7 @@ import { injectBrokerSkinStyle } from './brokerWindow.js';
 import { itemLongName } from '../items/itemInfo.js';
 import { vaultWords } from '../net/accountVaultBook.js';
 import { t } from './textManager.js';
+import { uiEmpty, uiError, uiLoading, uiListState } from './kit/kit.js';
 
 /** @param {string} tag @param {string|null} [cls] @param {string|null} [text] */
 const el = (tag, cls = null, text = null) => {
@@ -39,7 +40,7 @@ export function createAccountVaultOverlay(deps) {
   if (typeof document === 'undefined') return null;
   injectEnhancedStyle(); injectEnhancedFonts(); injectBrokerSkinStyle();
   if (!document.getElementById('avault-style')) { const st = document.createElement('style'); st.id = 'avault-style'; st.textContent = VAULT_CSS; document.head.append(st); }
-  let fired = false, note = '', amount = '';
+  let fired = false, reading = false, note = '', amount = '';
   const host = el('div');
   host.style.cssText = 'position:fixed;inset:0;z-index:13;background:transparent;overflow:hidden';
   document.body.append(host);
@@ -84,7 +85,13 @@ export function createAccountVaultOverlay(deps) {
     noteLine.textContent = note;
     if (!note) noteLine.setAttribute('hidden', ''); else noteLine.removeAttribute('hidden');
     for (const c of [...body.children]) c.remove();
-    if (!v) { body.append(el('p', 'broker-sub', deps.book.error ? vaultWords(deps.book.error) : t('avault.reading', 'Loading vault...'))); return; }
+    if (!v) {
+      const shut = ['realm-only', 'auth', 'no-session'].includes(deps.book.error);
+      body.append(deps.book.error && !reading
+        ? uiError(vaultWords(deps.book.error), { onRetry: shut ? null : () => reread() })
+        : uiLoading(t('avault.reading', 'Opening the vault...')));
+      return;
+    }
     body.append(el('div', 'av-head', t('avault.goldHead', 'Gold')));
     const g = el('div', 'av-gold');
     const input = /** @type {HTMLInputElement} */ (el('input')); input.type = 'number'; input.min = '1'; input.placeholder = t('avault.amount', 'Amount'); input.value = amount;
@@ -95,7 +102,7 @@ export function createAccountVaultOverlay(deps) {
     body.append(g);
     body.append(el('div', 'av-head', t('avault.shelfHead', 'In the vault ({n} of {max})', { n: v.items.length, max: v.max })));
     const shelf = el('ul', 'broker-offers');
-    if (!v.items.length) shelf.append(el('li', 'broker-sub', t('avault.empty', 'Nothing here yet.')));
+    if (!v.items.length) shelf.append(uiListState(uiEmpty(t('avault.empty', 'Nothing here yet.'), t('avault.emptyHint', 'Put in an item from your pack below.'))));
     for (const it of v.items) {
       const label = it.rec?.group ? itemLongName(it.rec) : it.name;
       const btns = [button(t('avault.takeOut', 'Take out'), () => run(deps.book.take(it.slot)), busy)];
@@ -137,8 +144,11 @@ export function createAccountVaultOverlay(deps) {
   const offOutside = closeOnOutsideTap(shell, '.broker-win', close);
   const unregister = registerOverlay(close);
   const tick = setInterval(() => { if (document.activeElement?.tagName !== 'INPUT' || !body.contains(document.activeElement)) render(); }, 1000);
-  render();
-  deps.book.read().catch(() => null).then(() => render());
+  const reread = () => {
+    reading = true; render();
+    return deps.book.read().catch(() => null).then(() => { reading = false; render(); });
+  };
+  reread();
   return {
     isChoiceWindow: true,
     get done() { return fired; },

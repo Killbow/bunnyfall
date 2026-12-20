@@ -142,8 +142,9 @@ const GROWTH_CSS = `
   letter-spacing: 0; text-align: center; color: var(--ui-on-accent); text-shadow: none; background: var(--ui-accent); border: 1px solid var(--ui-accent-dark);
   box-shadow: inset 0 -2px 0 var(--ui-accent-dark); font-family: inherit; }
 .px-qrow.on .gr-due { filter: brightness(1.15); }
-/* GROWTH-BOOK: one window for every page of the tab - the size never changes as the rail is pressed */
-.px-win.px-win-growth { width: min(1320px, 96vw); height: min(860px, calc(100dvh - 64px)); }
+/* GROWTH-BOOK: one window for every page of the tab - the size never changes as the rail is pressed, and it is the
+   pause book's own size (px-win-pause-wide), so the book does not grow when the Growth or Crafting tab opens */
+.px-win.px-win-growth { width: min(1320px, 96vw); height: min(860px, calc(100dvh - 136px)); }
 .px-win-growth > .px-body { padding: 10px 14px 12px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 .px-journal.gr-book { flex: 1 1 auto; min-height: 0; height: auto; }
 .gr-book > .px-qrail { flex: 0 0 256px; display: flex; flex-direction: column; gap: 2px; padding: 4px 12px 4px 0; overflow-y: auto; }
@@ -167,7 +168,7 @@ const GROWTH_CSS = `
 }
 /* the Grimoire: the same book - the page list on the left page, the page on the right - in the same window */
 :root[data-plus-dress="grimoire"] .px-win.px-win-growth > .px-body { overflow: hidden !important; }
-:root[data-plus-dress="grimoire"] .px-journal.gr-book > .px-qrail { width: 25%; min-width: min(230px, 40%); max-width: 32%; flex: 0 0 auto; }
+:root[data-plus-dress="grimoire"] .px-journal.gr-book > .px-qrail { width: 31%; min-width: min(230px, 44%); max-width: 44%; flex: 0 0 auto; }   /* the spine where every other tab has it */
 :root[data-plus-dress="grimoire"] .px-journal.gr-book > .px-qdetail.gr-pane { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 :root[data-plus-dress="grimoire"] .px-journal.gr-book > .gr-pane.gr-staged { overflow: hidden; }
 :root[data-plus-dress="grimoire"] .px-journal.gr-book > .gr-pane.gr-scrolls { overflow-y: auto; display: block; }

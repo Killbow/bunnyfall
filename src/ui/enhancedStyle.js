@@ -2013,8 +2013,6 @@ ${badgeCss()}
   .px-spec .px-mtop { flex-wrap: wrap; gap: 2px 10px; }
 }
 .px-master-foot { margin-top: 6px; }
-.px-master-ask { position: fixed; inset: 0; z-index: 35; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); }
-.px-master-ask .yesnobox { position: static; transform: none; }
 .px-skillgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 4px 26px; margin-bottom: 8px; }
 .px-skill { margin: 0 0 8px; }
@@ -5960,6 +5958,16 @@ ${paceControlsCss('tview')}
 /* FILTER-FIT (2026-10-17): the menus keep their whole words. Where they do not fit beside the search - a container
    of a few rows draws one column, a narrow window - they move under it together and share that row; on one row the
    search takes the room left over. */
+/* PACK-FIND (ui/packView.js): the search and sort over the pack's own list stay at the top while the goods scroll under
+   them; the kit's input dresses both, so each theme paints them as its other fields. */
+.pack-shell .packfind { position: sticky; top: 0; z-index: 4; display: flex; gap: 6px; padding: 0 0 8px; background: inherit; }
+.pack-shell .packfind .packsearch { flex: 1 1 auto; min-width: 0; min-height: 32px; font-size: var(--ui-fs-sm, 14px); }
+.pack-shell .packfind .packsort { flex: 0 0 auto; width: auto; min-height: 32px; font-size: var(--ui-fs-sm, 14px); }
+.pack-shell .pack-dock .packcol > .ui-empty { flex: 1 0 100%; }
+/* SHELF-FIND: the shop's shelf has the same bar, a fixed row between the shelf's pages and its list */
+.trade-shell .tradefind { display: flex; gap: 6px; flex: 0 0 auto; padding: 6px 10px; }
+.trade-shell .tradefind .packsearch { flex: 1 1 auto; min-width: 0; min-height: 32px; font-size: var(--ui-fs-sm, 14px); }
+.trade-shell .tradefind .packsort { flex: 0 0 auto; width: auto; min-height: 32px; font-size: var(--ui-fs-sm, 14px); }
 .storemenus { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; }
 .storesearch, .storecat, .storerarity, .storemat { font: inherit; font-size: 13px; min-height: 32px; box-sizing: border-box; color: #d8cfae;
   background: rgba(0,0,0,0.35); border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); border-radius: 0; }
