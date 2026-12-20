@@ -5,6 +5,12 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-20
 
+- New: Holding a movement key while you click picks the cut: forward chops down, left or right sweeps from that side, forward with left or right cuts diagonally, back swings up. A click with no movement key alternates left and right sweeps.
+- New: Heavy swings. Hold the attack button to draw the weapon back, then release for a slower blow that hits harder and briefly holds an ordinary enemy in place. A fuller draw hits harder. Turn it off with "Heavy swings" in Settings, Controls, to keep the old repeat-on-hold.
+- Changed: Dodging (double-tap a direction) now has a short cooldown and still costs nothing. While you dodge, enemy blows miss you for a moment, longer for a longer dodge.
+- New: You can raise a guard with any melee weapon or bare hands, not only a shield. It blocks less than a shield, and timing it just before a blow still parries.
+- New: Fights now have their own music, a slightly tighter view and a full HUD while enemies are close; they fade back a few seconds after the fight ends. Turn all three off with "Fight music" in Settings, Audio.
+- New: Swings now wind up and follow through with the weapon, more for heavy swings.
 - Changed: Walking and running now speed up and slow down over about a tenth of a second instead of starting and stopping instantly ("Gradual start and stop" in Settings, Controls, is now on by default; turn it off there for the old instant stop).
 - New: Landing from a jump or a fall dips your view a little, more for a longer fall, and running widens the view slightly. Both follow the "Head bobbing" setting and are off with reduced motion.
 - Changed: Melee reach is now measured to the edge of the enemy's body instead of its middle, so a swing that visibly touches a large creature reaches it.

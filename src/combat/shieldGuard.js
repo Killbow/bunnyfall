@@ -1,5 +1,5 @@
 // @ts-check
-// F3 (D-3 b): the held shield guard and its timed parry, for the local player. The weapon rig steps the guard each
+// F3 (D-3 b): the held guard and its timed parry, for the local player; a shield's, else (phase 2) the weapon's. The weapon rig steps the guard each
 // frame from the held `Guard` action (stepGuard); the guard then answers a foe's blow in three places: its keep is a
 // guard registrant at the blow-taken door, the struck listener spends poise and fatigue (or takes a parry and holds
 // the attacker), and the parried blow is turned aside at the player door as an evasion.
@@ -10,6 +10,10 @@ import { registerBlowTakenMod } from './blowTaken.js';
 import { registerPlayerStruckListener } from './formulas.js';
 import { registerPlayerBlowEvasion } from '../characters/playerEntity.js';
 import { heldShield } from './meleeRework.js';
+import { equipTableOf, EQUIP_SLOTS, getItemHands } from '../characters/equip.js';
+import { ITEM_HANDS } from '../characters/equipTable.js';
+import { weaponSkillUsed } from '../characters/weapons.js';
+import { SKILLS } from '../characters/skills.js';
 import { foeOf, holdFoe, localPlayer, kitNow } from './kits/kitCore.js';
 import { breakWindup } from '../ai/tactics.js';
 import { tacticsNow } from '../ai/tacticsClock.js';
@@ -32,11 +36,24 @@ let G = fresh();
 export const guardState = () => G;
 export function resetGuard() { G = fresh(); }
 
-/** The share of a blow the raised shield lets through, or null with no shield in hand. @param {any} entity */
+/** The guard a weapon gives without a shield: 'twoHanded', 'oneHanded', 'unarmed', or null for a bow. @param {any} item */
+export function weaponGuardKind(item) {
+  if (!item) return 'unarmed';
+  if (item.currentCondition <= 0) return 'unarmed';
+  if (weaponSkillUsed(item.templateIndex) === SKILLS.Archery) return null;
+  return getItemHands(item) === ITEM_HANDS.Both ? 'twoHanded' : 'oneHanded';
+}
+
+/** The share of a blow the raised guard lets through: the shield's, else the weapon's; null for a bow. @param {any} entity */
 export function guardKeepOf(entity) {
   const s = heldShield(entity);
-  return s ? /** @type {Record<number, number>} */ (P.keep)[s.templateIndex] ?? null : null;
+  if (s) return /** @type {Record<number, number>} */ (P.keep)[s.templateIndex] ?? null;
+  const kind = entity ? weaponGuardKind(equipTableOf(entity)?.[EQUIP_SLOTS.RightHand] ?? equipTableOf(entity)?.[EQUIP_SLOTS.LeftHand] ?? null) : null;
+  return kind ? P.weaponKeep[kind] : null;
 }
+
+/** True while the raised guard is a weapon's or bare hands', not a shield's. @param {any} entity */
+export const weaponGuarding = (entity) => G.up && !heldShield(entity);
 
 /**
  * One frame of the guard. `want`: the Guard action is held; `able`: nothing else holds the hands.

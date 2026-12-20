@@ -1,4 +1,5 @@
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
+import { combatEngaged } from '../combat/combatState.js';
 import { retroScreenRect } from '../render/retroMode.js';
 import { stepGhost, chunkFrame, GHOST_HOLD } from './barLoss.js';
 import { mountHitNumbers, healNumberFor, showNumber } from './hitNumbers.js';
@@ -943,7 +944,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
 
   const shieldOn = drawVitalExtras(vitals, hp, rows, dt);
   const allFull = rows.every(([key, , now, max]) => (key === 'magicka' && !(Number(vitals.maxMagicka) > 0)) || now > max - 1);
-  const calm = getPref(HUD_CALM_PREF) !== false && !hudArranging() && allFull && !shieldOn && !parts.foe?.classList?.contains?.('on');
+  const calm = getPref(HUD_CALM_PREF) !== false && !hudArranging() && allFull && !shieldOn && !parts.foe?.classList?.contains?.('on') && !combatEngaged();
   last.calmFor = calm ? (last.calmFor ?? 0) + (dt > 0 ? dt : 0) : 0;
   const rest = calm && last.calmFor >= VITALS_REST_S;
   if (last.vitalsRest !== rest) { last.vitalsRest = rest; parts.bars?.classList?.toggle?.('rest', rest); }

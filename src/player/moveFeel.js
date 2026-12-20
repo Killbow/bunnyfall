@@ -3,6 +3,7 @@
 // Off with Head bobbing off or Reduced motion on. Numbers: docs/notes/characters.md.
 import { getBool } from '../platform/settings.js';
 import { motionReduced } from '../ui/kit/motion.js';
+import { combatEngaged } from '../combat/combatState.js';
 
 export const MOVE_FEEL = Object.freeze({
   LAND_MIN_AIR_S: 0.3,
@@ -14,6 +15,8 @@ export const MOVE_FEEL = Object.freeze({
   RUN_FOV_DEG: 4,
   RUN_FOV_TAU: 0.25,
   RUN_MIN_SPEED: 1.5,
+  // Phase 2: the view narrows slightly while a fight lasts (combat/combatState.js).
+  FIGHT_FOV_DEG: -2.5,
 });
 
 const DEG = Math.PI / 180;
@@ -58,9 +61,9 @@ export class MoveFeel {
     this.eyeV = (v0 - w * c * dt) * e;
     if (Math.abs(this.eye) < 1e-4 && Math.abs(this.eyeV) < 1e-3) { this.eye = 0; this.eyeV = 0; }
     const running = !!m.isRunning && !!m.grounded && !climbing && (m.moveSpeed ?? 0) >= MOVE_FEEL.RUN_MIN_SPEED;
-    const want = running ? MOVE_FEEL.RUN_FOV_DEG : 0;
+    const want = (running ? MOVE_FEEL.RUN_FOV_DEG : 0) + (combatEngaged() ? MOVE_FEEL.FIGHT_FOV_DEG : 0);
     this.fov += (want - this.fov) * (1 - Math.exp(-dt / MOVE_FEEL.RUN_FOV_TAU));
-    if (!running && Math.abs(this.fov) < 0.01) this.fov = 0;
+    if (want === 0 && Math.abs(this.fov) < 0.01) this.fov = 0;
     this.fx.eye[1] = this.eye;
     this.fx.pitch = this.eye * MOVE_FEEL.LAND_PITCH_DEG_PER_M * DEG;
     this.fx.fov = this.fov;

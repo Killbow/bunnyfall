@@ -134,7 +134,7 @@ export const CATEGORIES = Object.freeze([
     sec("volume", "Volume", [
       "Controls/SoundVolume", "Controls/MusicVolume", "port:monsterVolume", "port:companionVolume", "port:horseVolume", "port:animalVolume"]),
     sec("music", "Music", [
-      "Audio/AlternateMusic", "Audio/SoundFont", "port:midiOut"]),
+      "Audio/AlternateMusic", "Audio/SoundFont", "port:midiOut", "port:combatMusic"]),
     sec("sounds", "Sounds", [
       "feat:enhanced-sounds", "feat:mod-immersive-footsteps", "feat:combat-voices", "Enhancements/CombatVoices", "feat:rp-talk-voices", "card:nightSounds"]),
   ]),
@@ -142,7 +142,7 @@ export const CATEGORIES = Object.freeze([
     sec("look", "Mouse & looking", [
       "Controls/MouseLookSensitivity", "Controls/InvertMouseVertical", "Controls/MouseLookSmoothingFactor"]),
     sec("attack", "Attacking", [
-      "Controls/WeaponSwingMode", "Controls/WeaponSensitivity", "Controls/WeaponAttackThreshold", "Controls/BowDrawback", "Controls/Handedness"]),
+      "Controls/WeaponSwingMode", "Controls/WeaponSensitivity", "Controls/WeaponAttackThreshold", "Controls/BowDrawback", "Controls/Handedness", "port:heavySwings"]),
     sec("move", "Moving", [
       "Controls/ToggleSneak", "Controls/MovementAcceleration", "port:dodgeTap"]),
     sec("controller", "Game controller", [
