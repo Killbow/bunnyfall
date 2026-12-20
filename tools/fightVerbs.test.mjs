@@ -132,24 +132,24 @@ test('the fight music holds the chain while engaged and lets go once', () => {
   assert.equal(calls.filter(([k]) => k === 'fade').length, 1, 'fades once');
 });
 
-test('the weapon pose: a heavy swing moves more than a plain one; charging draws back; the guard raises', () => {
+test('the weapon pose: a heavy swing moves more than a plain one; charging draws back', () => {
   const pw = new PlayerWeapon();
-  assert.equal(basicPose(pw, { strength: 1, weaponGuard: false, now: 0 }), null, 'at rest, nothing');
+  assert.equal(basicPose(pw, { strength: 1, now: 0 }), null, 'at rest, nothing');
   pw.charge = { held: HEAVY.fullS / 2 };
-  const drawn = basicPose(pw, { strength: 1, weaponGuard: false, now: 1 });
+  const drawn = basicPose(pw, { strength: 1, now: 1 });
   assert.ok(drawn.y < 0 && drawn.scale > 1, 'drawn up and closer');
   pw.charge = null;
-  const g0 = basicPose(pw, { strength: 1, weaponGuard: true, now: 2 });
-  const g1 = basicPose(pw, { strength: 1, weaponGuard: true, now: 2.5 });
-  assert.ok(Math.abs(g1.x) > Math.abs(g0.x), 'the guard rises over its first moment');
-  assert.equal(basicPose(pw, { strength: 0, weaponGuard: true, now: 3 }), null, 'Technique motion off: no pose');
+  assert.equal(basicPose(pw, { strength: 1, now: 2 }), null, 'no pose at rest without a charge, guard or not');
+  pw.charge = { held: HEAVY.fullS };
+  assert.equal(basicPose(pw, { strength: 0, now: 3 }), null, 'Technique motion off: no pose');
+  pw.charge = null;
   const swingPeak = (heavy) => {
     const w = new PlayerWeapon();
     w._pendingHeavy = heavy;
     w.basicSwing('StrikeDown');
-    basicPose(w, { strength: 1, weaponGuard: false, now: 0 });
+    basicPose(w, { strength: 1, now: 0 });
     let most = 0;
-    for (let at = 0; at < 0.6; at += 0.02) { const p = basicPose(w, { strength: 1, weaponGuard: false, now: at }); if (p) most = Math.max(most, Math.abs(p.y)); }
+    for (let at = 0; at < 0.6; at += 0.02) { const p = basicPose(w, { strength: 1, now: at }); if (p) most = Math.max(most, Math.abs(p.y)); }
     return most;
   };
   const plain = swingPeak(null), heavy = swingPeak(1);

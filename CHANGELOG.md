@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-20
 
+- Changed: Only a shield can be raised to guard again. Weapons and bare hands no longer guard, so shields keep their place.
 - New: Holding a movement key while you click picks the cut: forward chops down, left or right sweeps from that side, forward with left or right cuts diagonally, back swings up. A click with no movement key alternates left and right sweeps.
 - New: Heavy swings. Hold the attack button to draw the weapon back, then release for a slower blow that hits harder and briefly holds an ordinary enemy in place. A fuller draw hits harder. Turn it off with "Heavy swings" in Settings, Controls, to keep the old repeat-on-hold.
 - Changed: Dodging (double-tap a direction) now has a short cooldown and still costs nothing. While you dodge, enemy blows miss you for a moment, longer for a longer dodge.

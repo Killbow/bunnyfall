@@ -31,9 +31,6 @@ export const DEFENCE = Object.freeze({
     poise: 100, poisePerHealth: 400, ironPoise: 2, regenPerS: 30, regenDelayS: 1, brokenS: 1.5,
     blockFatigue: 24, holdFatiguePerS: 16,
     parryS: 0.2, rearmS: 0.5, holdS: 1,
-    // Phase 2 (2026-12-20): with no shield, a melee weapon or bare hands guard too, letting more through than a shield.
-    // Placeholders for the owner's tuning; bows and crossbows have no guard.
-    weaponKeep: Object.freeze({ twoHanded: 0.5, oneHanded: 0.6, unarmed: 0.75 }),
   }),
   // Phase 2 (owner, 2026-12-20): a dodge costs nothing but waits `cooldownS` from its start, and is untouchable for
   // `iframeSPerM` seconds per metre travelled, at most `iframeMaxS`. A 1.2 m dodge (speed 50) gets 0.16 s, a 2.4 m one
