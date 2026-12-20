@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-20
 
+- Fixed: In the Grimoire themes, the pause menu no longer changes size and tab style when you open the Quests tab. The quest list and the quest are now written on the same open book as the other tabs.
 - New: Your pack has a search box and a sort menu above its items. Type part of a name to find it on every page at once (the page tabs show how many matches each holds); sort by your own order, name, value, weight or rarity. Dragging to rearrange works while the list is in your own order with no search typed. Stash all moves what the list shows.
 - Changed: Only a shield can be raised to guard again. Weapons and bare hands no longer guard, so shields keep their place.
 - New: Holding a movement key while you click picks the cut: forward chops down, left or right sweeps from that side, forward with left or right cuts diagonally, back swings up. A click with no movement key alternates left and right sweeps.
