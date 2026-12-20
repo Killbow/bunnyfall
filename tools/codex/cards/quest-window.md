@@ -8,6 +8,7 @@ files:
   - src/ui/quests/questBook.js
   - src/ui/quests/questBookModel.js
   - src/ui/quests/questTravel.js
+  - src/ui/grimoireDress.js
   - src/quests/giverFaces.js
   - src/quests/partyWire.js
   - src/ui/chronicleDoor.js
@@ -25,6 +26,7 @@ invariants:
   - "The giver's face is the talk portrait open when the quest was accepted, kept under `QuestGivers` and pruned with the quest list. A face older than ten minutes is not used."
   - "Party progress comes from the existing `qo` objective words in `partyWire.js`; no new wire message."
 traps:
+  - "In the grimoire themes the pause window is dressed as a book only through grimoireDress BOOK_WIN, which names `.px-body > .qb`; the list is stamped ink there so it reads as a page."
   - "Hooks are optional: each card (travel, party, giver) hides when its hook is missing or returns nothing."
   - "Inline style blocks go through the kit's `mountSheet`; `uiCheck.mjs` counts hand-made style elements."
 tags:
