@@ -37,7 +37,7 @@ export async function createBench({ preset = 'nord-warrior', fps = 60, ground = 
   const clips = [];
   const stats = motorStats(playerEntity);
   const heard = stats.dodged;
-  stats.dodged = () => { sounds.push({ at: ms / 1000, what: 'dodge' }); heard?.(); };
+  stats.dodged = (...a) => { sounds.push({ at: ms / 1000, what: 'dodge' }); heard?.(...a); };
   const motor = new PlayerMotor(new Collider(ground), stats);
   motor.grounded = true;
   const rig = createWeaponRig({ renderer: null, canvas, fetchBytes, palette: null, audio: { playOneShot: (clip, volume, pitch) => { clips.push({ at: ms / 1000, clip, volume, pitch }); } }, entity: playerEntity,

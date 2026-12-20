@@ -22,6 +22,7 @@ import { kitStruck } from './kits/kits.js';
 const STRIKE = Object.freeze({
   technique: registerModifier('strike.ability-or-technique', 'ability', 'resolveHit / arrow hit: previewDamage (an ability) or scaleBlowDamage (a technique)'),
   edgeRitual: registerModifier('strike.edge-ritual', 'situational', 'resolveHit: applyEdgeRitual'),
+  heavy: registerModifier('strike.heavy', 'situational', 'resolveHit: a charged heavy swing (heavySwing.js heavyMult)'),
 });
 import { retellHit } from '../ui/hitNumbers.js';
 import { isShieldTemplate } from '../items/armorMaterials.js';
@@ -41,6 +42,10 @@ export const MELEE_PRESS_BUFFER_S = 0.2;
 export const SPHERE_CAST_RADIUS = 0.25;
 export const WEAPON_REACH = DEFAULT_WEAPON_REACH + SPHERE_CAST_RADIUS;
 
+/** Phase 2: holding the attack button in the click modes charges a heavy swing; off, mode 2 repeats as in classic. */
+export const HEAVY_SWINGS_PREF = 'heavySwings';
+export const heavySwingsOn = () => getPref(HEAVY_SWINGS_PREF) !== false;
+
 // An ability's strike swings with neutral mods (ABL-09): its multiplier, not the swing direction, sets its damage.
 export const ABILITY_SWING = 'Ability';
 export const SWING_MODS = Object.freeze({
@@ -59,6 +64,10 @@ export const INTERIM_WEAPON = Object.freeze({
 });
 
 import { CLICK_ATTACK_DIRECTIONS } from '../characters/weaponStates.js';
+import { intentStrike, heavyStrike } from './swingIntent.js';
+import { HEAVY, chargeLevel, heavyMult, heavyHoldS } from './heavySwing.js';
+import { holdFoe, bossLike } from './kits/kitCore.js';
+import { getPref } from '../ui/uiPrefs.js';
 export { CLICK_ATTACK_DIRECTIONS };
 
 export function playerMeleeCanHit(dist, inView, losClear) {
@@ -144,6 +153,8 @@ export class PlayerWeapon {
     this.animCtx = null;
     this._gpoints = [];
     this._gx = 0; this._gy = 0; this._gtravel = 0; this._gnow = 0; this._tracking = false; this._meleeBuffer = null; this._bowPressPending = false;
+    /** Phase 2: the charge held for a heavy swing ({ held } seconds), the heavy swing in flight (its level), the last click cut. */
+    this.charge = null; this.heavy = null; this._pendingHeavy = null; this._lastClick = null;
   }
 
   // A shield in the left hand forces the right hand and blanks the left cache, which also blocks toggleHand.
@@ -203,7 +214,11 @@ export class PlayerWeapon {
   }
 
   _swing(state, s) {
-    if (!machineAttack(this.machine, state)) return false;
+    const heavy = this._pendingHeavy;
+    this._pendingHeavy = null;
+    // Set before the machine starts, so the heavy tempo times the swing from its first frame.
+    this.heavy = heavy;
+    if (!machineAttack(this.machine, state)) { this.heavy = null; return false; }
     this.strike = s;
     if (twoHanded(this.handsMode) && !this.weapon?.werecreatureClaws) this.weapon = this.handItem(s.hand);
     if (s.flurry) this.machine.frame = DUAL.FLURRY_FROM_FRAME;
@@ -256,6 +271,8 @@ export class PlayerWeapon {
     cancelHeld = false,
     rolls = Math.random,
     pressed = false,
+    moveKeys = null,
+    chargeOn = heavySwingsOn(),
   } = {}) {
     if (this.machine.isBow) {
       const rise = held && !this._bowHeld;
@@ -294,18 +311,44 @@ export class PlayerWeapon {
     this._bowHeld = false;
     this._bowQueued = false;
     this._bowPressPending = false;
-    const fresh = swingMode !== 0 ? this._clickPress(held, pressed, swingMode, rolls) : this._dragPress(dx, dy, held, dt, longestDim, attackThreshold);
+    if (swingMode === 0) this.charge = null;
+    const fresh = swingMode !== 0 ? this._clickPress(held, pressed, swingMode, { moveKeys, chargeOn, dt }) : this._dragPress(dx, dy, held, dt, longestDim, attackThreshold);
     return this._meleeEvent(fresh, startMelee);
   }
 
-  // A click or a press-and-release shorter than a frame (`pressed`) is a press; mode 2 also repeats while held.
-  _clickPress(held, pressed, swingMode, rolls) {
+  // A click or a press-and-release shorter than a frame (`pressed`) is a press, cut by the movement keys held
+  // (swingIntent.js). With heavy swings on, holding after the swing charges the next and a release past HEAVY.minS
+  // swings it heavy (heavySwing.js); with them off, mode 2 repeats while held as before.
+  _clickPress(held, pressed, swingMode, { moveKeys = null, chargeOn = true, dt = 0 } = {}) {
     const rise = (held && !this._clickHeld) || pressed;
+    const released = !held && this._clickHeld;
     this._clickHeld = held;
     this._tracking = false;
     this._gestureClear();
-    if (!(rise || (held && swingMode === 2))) return null;
-    return { strike: this._rollClickStrike(rolls), event: rise, chosen: false };
+    if (rise) {
+      this.charge = null;
+      const i = intentStrike(moveKeys, this._lastClick);
+      this._lastClick = i.strike;
+      return { strike: i.strike, event: true, chosen: i.chosen };
+    }
+    if (!chargeOn) {
+      this.charge = null;
+      if (!(held && swingMode === 2)) return null;
+      const i = intentStrike(moveKeys, this._lastClick);
+      this._lastClick = i.strike;
+      return { strike: i.strike, event: false, chosen: i.chosen };
+    }
+    if (held) {
+      // The charge fills only once the press's own swing is over, so a tap never charges.
+      if (this.machine.state === 'Idle' && !this._meleeBuffer && dt > 0) (this.charge ??= { held: 0 }).held += dt;
+      return null;
+    }
+    const charged = released ? this.charge : null;
+    this.charge = null;
+    if (!charged || !(charged.held >= HEAVY.minS)) return null;
+    const strike = heavyStrike(moveKeys);
+    this._lastClick = strike;
+    return { strike, event: true, chosen: true, heavy: chargeLevel(charged.held) };
   }
 
   _dragPress(dx, dy, held, dt, longestDim, attackThreshold) {
@@ -330,14 +373,14 @@ export class PlayerWeapon {
     const strike = fresh?.strike ?? this._meleeBuffer?.strike;
     if (!strike) return null;
     const chosen = fresh?.strike ? fresh.chosen !== false : this._meleeBuffer?.chosen !== false;
+    const heavy = fresh?.strike ? fresh.heavy ?? null : this._meleeBuffer?.heavy ?? null;
+    this._pendingHeavy = heavy;
     const took = startMelee(strike);
-    if (took) { this._meleeBuffer = null; if (took === true) this.swingChosen = chosen; return took === true ? strike : null; }
-    if (fresh?.event) this._meleeBuffer = { strike: fresh.strike, at: now, chosen: fresh.chosen !== false };
+    this._pendingHeavy = null;
+    // The rig answers 'started' or 'queued' rather than true, and either way this press is the swing (FEEL-10).
+    if (took) { this._meleeBuffer = null; this.swingChosen = chosen; return took === true ? strike : null; }
+    if (fresh?.event) this._meleeBuffer = { strike: fresh.strike, at: now, chosen: fresh.chosen !== false, heavy };
     return null;
-  }
-
-  _rollClickStrike(rolls) {
-    return DIRECTION_TO_STRIKE[CLICK_ATTACK_DIRECTIONS[Math.floor(rolls() * CLICK_ATTACK_DIRECTIONS.length)]];
   }
 
   // Game time: ticks count only while the machine steps, so a pause mid-draw adds nothing.
@@ -393,15 +436,16 @@ export class PlayerWeapon {
     return true;
   }
 
-  clickAttack(rolls = Math.random) {
+  clickAttack() {
     if (this.machine.isBow) {
       const drawn = drawPriced(this.weapon) ? restedDrawMs(this.machine) : this._bowAnimTimeMs();
       if (!machineAttack(this.machine, 'StrikeDown')) return null;
       this._release(drawn);
       return 'StrikeDown';
     }
-    const strike = this._rollClickStrike(rolls);
+    const strike = intentStrike(null, this._lastClick).strike;
     if (!this.basicSwing(strike)) return null;
+    this._lastClick = strike;
     this.swingChosen = false;
     return strike;
   }
@@ -416,6 +460,8 @@ export class PlayerWeapon {
     Object.assign(this.machine, createWeaponMachine(false), { now, cooldownUntil });
     this.techniqueBlow = null;
     this.strike = null;
+    this.heavy = null;
+    this.charge = null;
     this._lastHand = null;
     this._lastEnd = -Infinity;
   }
@@ -437,7 +483,7 @@ export class PlayerWeapon {
   update(dt) {
     this.syncWeaponMachine();
     const evs = machineStep(this.machine, dt * hitStopScale(), this.liveSpeed, this.animCtx?.() ?? null, this.swingTempo);
-    if (evs.includes('done')) { this._lastHand = this.strike?.hand ?? this.leadHand; this._lastEnd = this.machine.now; this.strike = null; }
+    if (evs.includes('done')) { this._lastHand = this.strike?.hand ?? this.leadHand; this._lastEnd = this.machine.now; this.strike = null; this.heavy = null; }
     return evs;
   }
 
@@ -452,6 +498,7 @@ export class PlayerWeapon {
 
   get swingTempo() {
     if (this.techniqueBlow) return this.techniqueBlow.tempo;
+    if (this.heavy != null) return HEAVY.tempo;
     const pairedFlurry = this.strike?.flurry && this.pairedShortBlade
       && weaponSkillUsed(this.restingWeapon?.templateIndex) === SKILLS.ShortBlade;
     return pairedFlurry ? 1.30 : 1;
@@ -523,7 +570,13 @@ export class PlayerWeapon {
         : techOn(foe) ? scaleBlowDamage(d, techniqueOpening(blowMult(tb, foe), opening)) : d) }));
       // A rider that repeats the blow (Cutthroat, Bloodletter) repeats the plain landed number, not the opening.
       if (!tb?.ability && techOn(foe)) withLanding(opening, () => tellTechniqueLanded(tb, foe, plainOfOpening(dmg, opening)));
-      const damage = resolveDamage(addTerm(makePacket(dmg), { id: STRIKE.edgeRitual, op: 'fn', fn: (d) => applyEdgeRitual(playerCombat, this.strikingWeapon, foe, d, { folded: ritual > 0 }) }));
+      let damage = resolveDamage(addTerm(makePacket(dmg), { id: STRIKE.edgeRitual, op: 'fn', fn: (d) => applyEdgeRitual(playerCombat, this.strikingWeapon, foe, d, { folded: ritual > 0 }) }));
+      // Phase 2: a charged heavy swing (heavySwing.js) hits harder and holds a foe that is not boss-sized.
+      const heavy = !tb && this.heavy != null ? this.heavy : null;
+      if (heavy != null && damage > 0) {
+        damage = resolveDamage(addTerm(makePacket(damage), { id: STRIKE.heavy, op: 'fn', fn: (d) => Math.round(d * heavyMult(heavy)) }));
+        if (!bossLike(foe.entity)) holdFoe(foe, heavyHoldS(heavy));
+      }
       // The hit number shows what lands, after the technique and the ritual (MEL-10).
       if (damage > 0 && damage !== rolled) retellHit(foe.entity, damage);
       if (damage > 0 && !tb && !playerBody(foe)) playBasicImpact(this.strikingWeapon);

@@ -421,13 +421,15 @@ export class PlayerMotor {
     for (const dir of ['forwards', 'backwards', 'left', 'right']) {
       if (!keys[dir] || this._dodgeHeld?.[dir]) continue;
       if (this._dodgeTap?.dir === dir && now - this._dodgeTap.time <= 250) {
+        // Phase 2: a dodge waits out its cooldown (combat/dodgeWindow.js); a tap inside it is dropped, not kept.
+        if (this.stats.dodgeReady?.() === false) { this._dodgeTap = null; continue; }
         const angle = yaw + { forwards: 0, backwards: Math.PI, left: -Math.PI / 2, right: Math.PI / 2 }[dir];
         const distance = (0.6 + Math.min(150, Math.max(0, this.stats.speed ?? 50)) * 0.012) * (grip === 1 ? 2 : 1);
         this._airDodge = !!this._weaponLeap;
         this.interruptWeaponMovement();
         if (grip || this._airDodge) this.stats.movementStarted?.();
         this._dodge = { x: Math.sin(angle) * distance, z: Math.cos(angle) * distance, left: 0.16 };
-        this.stats.dodged?.();
+        this.stats.dodged?.(distance);
         this._dodgeTap = null;
       } else this._dodgeTap = { dir, time: now };
     }
