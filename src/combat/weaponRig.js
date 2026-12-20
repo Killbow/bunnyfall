@@ -37,7 +37,7 @@ import { objectAabb, rayAabb, hasMeshCollider, RAY_DISTANCE } from '../player/ac
 import { SOUND } from '../audio/soundClips.js';
 import { drawPriced, heldDrawMs, createFullDrawCue } from './bowDraw.js';
 import { flashCrosshair, setCrosshairGuard } from '../ui/hudCrosshair.js';
-import { stepGuard, weaponGuarding } from './shieldGuard.js';
+import { stepGuard } from './shieldGuard.js';
 import { basicPose } from './basicPose.js';
 import { equipSoundFor } from '../characters/weapons.js';
 import { setMidScreenText } from '../ui/midScreenText.js'; import { weaponOffsetHeight } from '../ui/hudLarge.js';
@@ -941,7 +941,7 @@ export function createWeaponRig({ renderer, canvas, fetchBytes, palette, audio, 
       const motion = playerWeapon.techniqueBlow;
       const pose = motion?.motion && !motion.cancelled && playerWeapon.machine.state !== 'Idle'
         ? strikePose(motion.motion, playerWeapon.machine.now, techniqueMotion())
-        : motion ? null : basicPose(playerWeapon, { strength: techniqueMotion(), weaponGuard: weaponGuarding(entity) });   // phase 2
+        : motion ? null : basicPose(playerWeapon, { strength: techniqueMotion() });   // phase 2
       fpArm.setScreenTransform(widgetOn() && !armsClimb ? (base) => widget.armsTransform(base) : null);
       if (_climbLower > 0 && !armsClimb) { const armsBase = fpArm.screenTransform(); fpArm.setScreenTransform((base) => climbLowerRect(armsBase ? armsBase(base) : base, _climbLower)); }
       if (pose && fpArm.active()) {
