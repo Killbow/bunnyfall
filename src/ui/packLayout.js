@@ -27,6 +27,12 @@ export function setPackLayout(id, doc = globalThis.document) {
 const L = ':root[data-pack-layout="centered"]';
 // Build only: no tone is written here. Wide screens; a phone keeps the stacked pack in either choice.
 export const PACK_LAYOUT_CSS = `
+/* PACK-FIND (ui/packView.js): the search and sort over the pack's own list stay at the top while the goods scroll under
+   them; the kit's input dresses both, so each theme paints them as its other fields. */
+.pack-shell .packfind { position: sticky; top: 0; z-index: 4; display: flex; gap: 6px; padding: 0 0 8px; background: inherit; }
+.pack-shell .packfind .packsearch { flex: 1 1 auto; min-width: 0; min-height: 32px; font-size: var(--ui-fs-sm, 14px); }
+.pack-shell .packfind .packsort { flex: 0 0 auto; width: auto; min-height: 32px; font-size: var(--ui-fs-sm, 14px); }
+.pack-shell .pack-dock .packcol > .ui-empty { flex: 1 0 100%; }
 /* PACK-LAYOUT (ui/packLayout.js): the centered pack, in every theme. */
 @media (min-width: 1000px) {
   ${L} .pack-shell .pack { display: grid; grid-template-columns: 132px minmax(0, 1fr) minmax(230px, 290px);
