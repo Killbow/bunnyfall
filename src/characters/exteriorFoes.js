@@ -113,7 +113,7 @@ import { CAMP_SIGHT_RADIUS, CAMP_ALERT_RADIUS, PACK_ALERT_RADIUS } from './campE
 import { combatVisualsOn, foeDraw, markConcealedHit } from '../combat/combatVisuals.js';
 import { foeHitFlash, setBatchHitFlash, puppetHurtStep, setBatchGlint, prefersReducedMotion } from '../combat/hitFlash.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
-import { revenantRoutable, revenantRouted, revenantRoutedEvent, revenantFleeStep, revenantUnbrokenEvent, revenantFlinch, revenantSignatureEvent, revenantFleeHealth, revenantDeed, applyRevenant, grantRevenantLoot, revenantById, revenantSay, revenantTauntEvent, revenantFleeEvent, revenantCorneredEvent, revenantEscapeEvent, REVENANT_TAUNT_DISTANCE, revenantStale } from '../revenants/revenant.js';
+import { enemiesFlee, revenantRoutable, revenantRouted, revenantRoutedEvent, revenantFleeStep, revenantUnbrokenEvent, revenantFlinch, revenantSignatureEvent, revenantFleeHealth, revenantDeed, applyRevenant, grantRevenantLoot, revenantById, revenantSay, revenantTauntEvent, revenantFleeEvent, revenantCorneredEvent, revenantEscapeEvent, REVENANT_TAUNT_DISTANCE, revenantStale } from '../revenants/revenant.js';
 import { beginYield, yieldStep, slipEvent, kneelPose, beginExecution, executionStep, finishExecution, beginSpare, spareDone, fateDissolve, fateModel, dropFateHeld, beginTearAway, beginLastStand, roarStep } from '../revenants/revenantFate.js';
 import { setBatchDissolve } from '../render/dissolve.js';
 import { createPortalSet } from '../travel/portalFx.js';
@@ -871,7 +871,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
   }
   function scatterBand(f) {
     const id = f?.entity?.revenant?.id;
-    if (!id) return 0;
+    if (!id || !enemiesFlee()) return 0;   // switched off, its band fights on
     let n = 0;
     for (const g of foes) {
       if (g === f || g.dead || g.puppet || g.retinueOf !== id || g.scattering) continue;

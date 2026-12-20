@@ -24,6 +24,9 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-19
 
 - Fixed: On the 3D world map, clicking a quest's pin (or its row under "Your quests") now offers "Set out" wherever the quest sends you, so you can start the journey from there, on foot across the land or paid travel. Before, a quest in a dungeon, or at a place your map had not marked yet, showed only its name and no way to travel.
+## 2026-12-19
+
+- Changed: Enemies no longer run away from a fight. Before, a lone enemy near death (casters, thieves, animals and the like) would turn and flee, a pack would scatter once most of it had fallen, and a marked foe or revenant could run off at low health to come back later. Now every enemy fights to the end, and a revenant's followers no longer scatter when it kneels or falls. Revenants are still born from their other deeds, such as killing you.
 
 ## 2026-12-18
 

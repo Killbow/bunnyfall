@@ -1,5 +1,6 @@
 // @ts-check
 
+import { contentOn } from '../mods/contentOff.js';
 import { getPref } from '../ui/uiPrefs.js';
 import { ENEMY_BASICS, isClassEnemyId } from '../characters/enemyBasics.js';
 import { MOBILE_TYPES } from '../characters/mobileTypes.js';
@@ -320,8 +321,9 @@ export function tacticsStep(ai, dx, dz) {
     s.hp.push([now, v.health]);
     while (s.hp.length && now - s.hp[0][0] > TACT.HURT_WINDOW) s.hp.shift();
     const share = v.health / v.maxHealth;
-    const broke = !s.fled && !ai.neverFlees && profileBreaks(ai, b, v, now);   // E6: a broken pack or a swarm's last
-    if (ai.predictedTargetPos && (broke || (!s.supported && !s.fled && !ai.neverFlees && share < TACT.FLEE_SHARE && profileCoward(v, isCoward(v.mobileType))))) {
+    const mayFlee = !s.fled && !ai.neverFlees && contentOn('enemiesFlee');   // mods/contentOff.js: off, nobody runs
+    const broke = mayFlee && profileBreaks(ai, b, v, now);   // E6: a broken pack or a swarm's last
+    if (ai.predictedTargetPos && (broke || (!s.supported && mayFlee && share < TACT.FLEE_SHARE && profileCoward(v, isCoward(v.mobileType))))) {
       s.fled = true;
       const from = ai.predictedTargetPos;
       releaseTactics(ai);

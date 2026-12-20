@@ -8,7 +8,7 @@ import { EnemyAI } from '../src/characters/enemyMotor.js';
 import { Collider } from '../src/player/collider.js';
 import { getTargets, PLAYER_TARGET } from '../src/characters/enemyTargets.js';
 import { setPref } from '../src/ui/uiPrefs.js';
-import { revenantFleeHealth, REVENANT_FLEE_CHANCE } from '../src/revenants/revenant.js';
+import { revenantFleeHealth, revenantFleeStep, enemiesFlee, REVENANT_FLEE_CHANCE } from '../src/revenants/revenant.js';
 import { attackSlots } from '../src/ai/encounterPressure.js';
 import { ARCHETYPES } from '../src/bestiary/profiles.js';
 
@@ -122,9 +122,18 @@ test('seven nearby rats use four melee slots and one more as a swarm, and keep a
   const solo = enemy(MOBILE_TYPES.Rat);
   solo.entity.health = 5;
   step(solo);
-  assert.equal(solo.ai.fleeLeft, 3);
+  assert.equal(solo.ai.fleeLeft, undefined, 'enemies fleeing is switched off (mods/contentOff.js), so a lone rat fights on');
   assert.equal(revenantFleeHealth({ health: 25, maxHealth: 100 }), false);
   assert.ok(REVENANT_FLEE_CHANCE < 0.2);
+});
+
+test('with enemies fleeing switched off, a marked foe at low health never starts a run, whatever it rolls', () => {
+  assert.equal(enemiesFlee(), false);
+  let fled = false;
+  const f = { fleeing: false, entity: { health: 1, maxHealth: 100, eliteFoe: true, level: 20 }, ai: { feet: [0, 0, 0], isHostile: true, flee() { fled = true; } } };
+  assert.equal(revenantFleeStep(f, [0, 0, 2], { rolls: () => 0 }), null);
+  assert.equal(f.fleeing, false);
+  assert.equal(fled, false);
 });
 
 test('hostiles focus a visible player while other factions can still fight out of sight', () => {
