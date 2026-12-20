@@ -10,19 +10,19 @@ const STYLE_ID = 'bf-tavern-doll-style';
 const CSS = `
 .td-doll-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 2px solid var(--ui-line-soft); padding-bottom: 8px; }
 .td-doll-head h2 { margin: 0; font-family: var(--ui-font-title); font-weight: 400; font-size: 40px; line-height: 1; color: var(--ui-title); }
-.td-doll-head span { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--ui-text-dim); }
+.td-doll-head span { font-size: var(--ui-fs-sm, 14px); letter-spacing: .12em; text-transform: uppercase; color: var(--ui-text-dim); }
 .td-doll-stage { display: flex; align-items: center; gap: 8px; }
 .td-home .td-arrow { width: 44px; height: 44px; flex: none; padding: 0; font-size: 22px; }
 .td-well { flex: 1; height: 350px; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 18px; overflow: hidden; }
 .td-well img { max-height: 300px; max-width: 100%; width: auto; height: auto; image-rendering: pixelated; }
-.td-well .td-usual { align-self: center; padding: 0 16px; text-align: center; color: var(--ui-text-dim); font-size: 16px; }
+.td-well .td-usual { align-self: center; padding: 0 16px; text-align: center; color: var(--ui-text-dim); font-size: var(--ui-fs-md, 16px); }
 .td-doll-name { text-align: center; display: flex; flex-direction: column; }
 .td-doll-name b { font-family: var(--ui-font-title); font-weight: 400; font-size: 36px; line-height: 1.1; color: var(--ui-text); }
-.td-doll-name span { font-size: 14px; letter-spacing: .06em; color: var(--ui-text-dim); }
-.td-doll-msg { min-height: 20px; margin: 0; text-align: center; font-size: 14px; color: var(--ui-text-dim); }
+.td-doll-name span { font-size: var(--ui-fs-sm, 14px); letter-spacing: .06em; color: var(--ui-text-dim); }
+.td-doll-msg { min-height: 20px; margin: 0; text-align: center; font-size: var(--ui-fs-sm, 14px); color: var(--ui-text-dim); }
 .td-doll-msg.bad { color: var(--ui-danger); }
 .td-doll-acts { display: flex; gap: 14px; margin-top: auto; }
-.td-home .td-doll-acts .td-parch { flex: 1; align-items: center; justify-content: center; padding: 8px 14px; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; min-height: 44px; }
+.td-home .td-doll-acts .td-parch { flex: 1; align-items: center; justify-content: center; padding: 8px 14px; font-size: var(--ui-fs-sm, 14px); letter-spacing: .12em; text-transform: uppercase; min-height: 44px; }
 `;
 
 /**

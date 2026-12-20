@@ -9,12 +9,12 @@ const PENS = Object.freeze({
   [STAFF_LINE.review]: { ink: STAFF_TAG_COLORS.review, w: 3, glow: 10, dot: false },
 });
 const ROOT_CSS = 'position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden;';
-const BOX_CSS = `position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;${PIXEL_FONT_CSS}font-size:12px;line-height:1.2;color:${STAFF_TAG_COLORS.name};background:${STAFF_TAG_COLORS.plate};border:1px solid rgba(127,227,240,0.35);border-radius:3px;padding:2px 5px;text-align:center;white-space:nowrap;text-shadow:${PIXEL_TEXT_SHADOW};will-change:transform;`;
-const ROW_CSS = `display:block;width:100%;pointer-events:auto;cursor:pointer;${PIXEL_FONT_CSS}font-size:12px;color:${STAFF_TAG_COLORS.name};background:none;border:0;padding:1px 0;text-align:left;white-space:nowrap;text-shadow:${PIXEL_TEXT_SHADOW};`;
+const BOX_CSS = `position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;${PIXEL_FONT_CSS}font-size:var(--ui-fs-xs, 12px);line-height:1.2;color:${STAFF_TAG_COLORS.name};background:${STAFF_TAG_COLORS.plate};border:1px solid rgba(127,227,240,0.35);border-radius:3px;padding:2px 5px;text-align:center;white-space:nowrap;text-shadow:${PIXEL_TEXT_SHADOW};will-change:transform;`;
+const ROW_CSS = `display:block;width:100%;pointer-events:auto;cursor:pointer;${PIXEL_FONT_CSS}font-size:var(--ui-fs-xs, 12px);color:${STAFF_TAG_COLORS.name};background:none;border:0;padding:1px 0;text-align:left;white-space:nowrap;text-shadow:${PIXEL_TEXT_SHADOW};`;
 const LIST_CSS = 'max-height:180px;overflow-y:auto;text-align:left;margin-top:2px;';
-const MENU_CSS = `position:fixed;left:0;top:0;z-index:15;pointer-events:auto;min-width:150px;${PIXEL_FONT_CSS}font-size:12px;color:${STAFF_TAG_COLORS.name};background:rgba(16,19,23,0.94);border:1px solid rgba(127,227,240,0.45);border-radius:3px;padding:4px 8px;text-shadow:${PIXEL_TEXT_SHADOW};`;
+const MENU_CSS = `position:fixed;left:0;top:0;z-index:15;pointer-events:auto;min-width:150px;${PIXEL_FONT_CSS}font-size:var(--ui-fs-xs, 12px);color:${STAFF_TAG_COLORS.name};background:rgba(16,19,23,0.94);border:1px solid rgba(127,227,240,0.45);border-radius:3px;padding:4px 8px;text-shadow:${PIXEL_TEXT_SHADOW};`;
 const MENU_HEAD_CSS = 'font-weight:bold;padding-bottom:3px;margin-bottom:3px;border-bottom:1px solid rgba(127,227,240,0.25);white-space:nowrap;';
-const MORE_CSS = `position:absolute;left:50%;top:8px;transform:translateX(-50%);${PIXEL_FONT_CSS}font-size:12px;color:${STAFF_TAG_COLORS.plain};background:${STAFF_TAG_COLORS.plate};padding:2px 6px;border-radius:3px;text-shadow:${PIXEL_TEXT_SHADOW};`;
+const MORE_CSS = `position:absolute;left:50%;top:8px;transform:translateX(-50%);${PIXEL_FONT_CSS}font-size:var(--ui-fs-xs, 12px);color:${STAFF_TAG_COLORS.plain};background:${STAFF_TAG_COLORS.plate};padding:2px 6px;border-radius:3px;text-shadow:${PIXEL_TEXT_SHADOW};`;
 
 /** @param {string} level */
 const inkOf = (level) => STAFF_TAG_COLORS[level] ?? STAFF_TAG_COLORS.plain;

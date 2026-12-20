@@ -39,7 +39,7 @@ export function setCollectionsPart(/** @type {string} */ part) { if (COLLECTION_
 export const COLLECTION_PAGE_CSS = `
 .px-sys .coll-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin: 2px 0 12px; }
 .px-sys .coll-part { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 6px 9px 7px; border-width: 2px; border-style: solid; text-align: left; color: #b8b0a0; cursor: pointer; }
-.px-sys .coll-part .coll-pname { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+.px-sys .coll-part .coll-pname { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.1em; text-transform: uppercase; }
 .px-sys .coll-part .coll-pcount { font-size: 11px; color: #8b8578; }
 .px-sys .coll-part .px-meter { height: 8px; margin-top: 2px; }
 .px-sys .coll-part.on { color: var(--ui-accent-hi); }
@@ -49,9 +49,9 @@ export const COLLECTION_PAGE_CSS = `
 .px-sys .codex-line .nm { font-size: 13px; color: #8b8578; }
 .px-sys .codex-line.found .nm { color: #e07a2e; }
 .px-sys .codex-line .sub { font-size: 11px; color: #8b8578; text-align: right; }
-.px-sys .codex-whole { margin: 2px 0 10px; padding: 8px 12px 10px; border-width: 2px; border-style: solid; list-style: none; font-size: 12px; color: var(--ui-text); }
+.px-sys .codex-whole { margin: 2px 0 10px; padding: 8px 12px 10px; border-width: 2px; border-style: solid; list-style: none; font-size: var(--ui-fs-xs, 12px); color: var(--ui-text); }
 .px-sys .codex-whole li { margin: 2px 0; }
-.px-sys .codex-set { font-size: 12px; color: #bfe8ff; margin: 2px 0 8px; }
+.px-sys .codex-set { font-size: var(--ui-fs-xs, 12px); color: #bfe8ff; margin: 2px 0 8px; }
 .px-sys .codex-set .unfound { color: #8b8578; }
 `;
 function ensureStyle(doc) {

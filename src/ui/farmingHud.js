@@ -16,17 +16,17 @@ export function createFarmingHud({ tool, leave, careful }) {
   injectEnhancedStyle(); injectEnhancedFonts();
   const root = document.createElement('section'); root.className = 'farming-hud';
   root.innerHTML = `<style>
-.farming-hud{position:fixed;inset:0;z-index:12;pointer-events:none;font-family:var(--dfo-text-font,${PIXEL_STACK});font-size:16px}
+.farming-hud{position:fixed;inset:0;z-index:12;pointer-events:none;font-family:var(--dfo-text-font,${PIXEL_STACK});font-size:var(--ui-fs-md, 16px)}
 .farming-hud [hidden]{display:none!important}.farming-hud .wplaque{z-index:auto}
 .farming-hud .farm-info{position:absolute;left:24px;top:65px;transform:none;max-width:min(370px,60vw);box-sizing:border-box}
 .farming-hud h2{font-size:21px;font-weight:normal;margin:0 0 5px}.farming-hud p{margin:4px 0}
 .farming-hud .farm-belt{position:absolute;bottom:24px;top:auto;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:7px;width:max-content;min-width:0;max-width:95vw;box-sizing:border-box;padding:9px}
 .farming-hud button{pointer-events:auto;cursor:pointer;font:inherit;color:inherit;border:2px solid;padding:10px 14px;min-height:42px;border-radius:0}
-.farming-hud .farm-message{font-size:13px}.farming-hud .farm-target{position:absolute;min-width:0;transform:translate(-50%,-110%);text-align:center;max-width:280px;padding:7px 10px;font-size:14px;box-sizing:border-box}
-.farming-hud .farm-seed{align-self:center;padding:0 8px;font-size:14px}
-.farming-hud .farm-help{position:absolute;left:auto;right:20px;top:70px;transform:none;font-size:12px;text-align:right;min-width:0;max-width:40vw}.farming-hud .farm-help button{margin-top:6px}
+.farming-hud .farm-message{font-size:13px}.farming-hud .farm-target{position:absolute;min-width:0;transform:translate(-50%,-110%);text-align:center;max-width:280px;padding:7px 10px;font-size:var(--ui-fs-sm, 14px);box-sizing:border-box}
+.farming-hud .farm-seed{align-self:center;padding:0 8px;font-size:var(--ui-fs-sm, 14px)}
+.farming-hud .farm-help{position:absolute;left:auto;right:20px;top:70px;transform:none;font-size:var(--ui-fs-xs, 12px);text-align:right;min-width:0;max-width:40vw}.farming-hud .farm-help button{margin-top:6px}
 :root[data-plus-dress=grimoire] .farming-hud{font-family:'DFO Alagard',Georgia,serif}
-@media(max-width:600px){.farming-hud .farm-info{left:12px;top:55px;max-width:65vw;min-width:0}.farming-hud h2{font-size:18px}.farming-hud .farm-message{font-size:12px}.farming-hud .farm-help{top:auto;bottom:165px;right:12px;max-width:65vw}.farming-hud .farm-belt{bottom:18px;gap:4px;width:95vw}.farming-hud button{padding:9px 10px;font-size:13px}}
+@media(max-width:600px){.farming-hud .farm-info{left:12px;top:55px;max-width:65vw;min-width:0}.farming-hud h2{font-size:18px}.farming-hud .farm-message{font-size:var(--ui-fs-xs, 12px)}.farming-hud .farm-help{top:auto;bottom:165px;right:12px;max-width:65vw}.farming-hud .farm-belt{bottom:18px;gap:4px;width:95vw}.farming-hud button{padding:9px 10px;font-size:13px}}
 </style>`;
   const head = document.createElement('header'); head.className = 'wplaque on farm-info';
   const title = document.createElement('h2'); title.textContent = t('farm.mode.title', 'Farming Mode');

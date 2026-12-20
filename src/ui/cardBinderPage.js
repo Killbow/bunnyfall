@@ -38,7 +38,7 @@ export const CARD_BINDER_CSS = `
 .px-sys .binder-tile.on { outline: 2px solid var(--ui-accent-hi); }
 .px-sys .binder-count { position: absolute; right: 3px; top: 3px; padding: 0 4px; font-size: 11px; background: rgba(20,16,10,0.85); color: var(--ui-accent-hi); border: 1px solid #8a6a3a; }
 .px-sys .binder-name { font-size: 10px; color: #b8b0a0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.px-sys .binder-said { font-size: 12px; color: var(--ui-text); margin: 2px 0 8px; }
+.px-sys .binder-said { font-size: var(--ui-fs-xs, 12px); color: var(--ui-text); margin: 2px 0 8px; }
 .px-sys .binder-look { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; margin: 4px 0 10px; }
 .px-sys .binder-look canvas { display: block; width: ${Math.round(LARGE_H * ILIAC_CARD_ASPECT)}px; height: ${LARGE_H}px; max-width: 100%; height: auto; }
 .px-sys .binder-look-text { flex: 1 1 180px; min-width: 0; font-size: 13px; color: var(--ui-text); }
@@ -46,8 +46,8 @@ export const CARD_BINDER_CSS = `
 .px-sys .binder-decks { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 10px; }
 .px-sys .binder-deck { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 8px; border-width: 2px; border-style: solid; }
 .px-sys .binder-deck .nm { flex: 1 1 120px; min-width: 0; font-size: 13px; color: var(--ui-accent-hi); }
-.px-sys .binder-deck .why, .px-sys .binder-edit .why { font-size: 12px; color: #d0604f; }
-.px-sys .binder-deck .ok, .px-sys .binder-edit .ok { font-size: 12px; color: #9fc28a; }
+.px-sys .binder-deck .why, .px-sys .binder-edit .why { font-size: var(--ui-fs-xs, 12px); color: #d0604f; }
+.px-sys .binder-deck .ok, .px-sys .binder-edit .ok { font-size: var(--ui-fs-xs, 12px); color: #9fc28a; }
 .px-sys .binder-edit { margin: 4px 0 10px; }
 .px-sys .binder-edit input { font: inherit; padding: 2px 6px; margin-right: 6px; border-width: 2px; border-style: solid; color: var(--ui-text); }
 .px-sys .binder-deckcards { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }

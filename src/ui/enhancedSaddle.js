@@ -171,8 +171,8 @@ export const SADDLE_CSS = `
 .saddlepanel-bar { position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: var(--sp-bottom); display: flex; flex-direction: column;
   align-items: stretch; gap: 8px; padding: 10px 12px; width: 300px; max-width: calc(100vw - 32px); box-sizing: border-box; border: 2px solid; border-radius: 0; }
 .saddlepanel-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
-.saddlepanel-name { font-size: 16px; letter-spacing: 0.04em; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); }
-.saddlepanel-gait { font-size: 14px; letter-spacing: 0.04em; color: #d9c48a; text-shadow: 1px 1px 0 var(--ui-text-edge); font-variant-numeric: lining-nums tabular-nums; }
+.saddlepanel-name { font-size: var(--ui-fs-md, 16px); letter-spacing: 0.04em; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); }
+.saddlepanel-gait { font-size: var(--ui-fs-sm, 14px); letter-spacing: 0.04em; color: #d9c48a; text-shadow: 1px 1px 0 var(--ui-text-edge); font-variant-numeric: lining-nums tabular-nums; }
 .saddlepanel-gait:empty { display: none; }
 .saddlepanel-hint { font-size: 13px; letter-spacing: 0.03em; color: #bdb4a0; text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .saddlepanel-hint:empty { display: none; }
@@ -199,11 +199,11 @@ export const SADDLE_CSS = `
 .saddlepanel-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .saddlepanel-btns:empty { display: none; }
 .saddlepanel-btn { pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 4px 8px;
-  border: 2px solid; border-radius: 0; font: inherit; font-size: 14px; letter-spacing: 0.04em; color: #e6dec6; cursor: pointer;
+  border: 2px solid; border-radius: 0; font: inherit; font-size: var(--ui-fs-sm, 14px); letter-spacing: 0.04em; color: #e6dec6; cursor: pointer;
   text-shadow: 1px 1px 0 var(--ui-text-edge); touch-action: none; user-select: none; -webkit-user-select: none; }
 .saddlepanel-btn { white-space: nowrap; }
 .saddlepanel-btn[disabled] { opacity: 0.45; cursor: default; }
-.saddlepanel-key { font-size: 12px; letter-spacing: 0.04em; color: #bdb4a0; }
+.saddlepanel-key { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.04em; color: #bdb4a0; }
 .saddlepanel-key:empty { display: none; }
 /* UI-CALM: a NOTE is one line - the name, what needs the rider and its own meter, no presses; the HELLO the name and how
    to call the panel; a finger's CHIP the name alone, a tap away from the panel. Each a small plate, quieter than the panel. */

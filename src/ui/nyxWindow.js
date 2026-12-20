@@ -26,7 +26,7 @@ const NYX_CSS = `
 #nyx-vendor .broker-offer { display: grid !important; grid-template-columns: 1fr auto auto !important; align-items: center; gap: 12px; padding: 8px 12px; min-height: 0 !important; width: auto !important; }
 #nyx-vendor .broker-frame { display: none !important; }
 #nyx-vendor .broker-offer-body { display: flex !important; flex-direction: column; gap: 2px; min-width: 0; }
-#nyx-vendor .broker-name { display: block !important; color: #efe3ff; font-size: 16px; white-space: normal; }
+#nyx-vendor .broker-name { display: block !important; color: #efe3ff; font-size: var(--ui-fs-md, 16px); white-space: normal; }
 #nyx-vendor .broker-set { display: block !important; font-size: 13px; white-space: normal; }
 #nyx-vendor .broker-price { white-space: nowrap; }
 #nyx-vendor .broker-buy { min-width: 110px; }

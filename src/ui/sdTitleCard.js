@@ -7,7 +7,7 @@ export const SD_TITLE_CSS = `
 .sd-title-card { position: fixed; left: 50%; top: 34%; transform: translate(-50%, -50%); width: min(720px, 92vw);
   pointer-events: none; z-index: 32; text-align: center; font: 600 15px 'Cormorant', Georgia, serif; color: #f5e7c4;
   text-shadow: 0 0 4px #000, 0 0 14px rgba(0,0,0,0.95); }
-.sd-title-kicker { font-size: 14px; letter-spacing: 0.42em; text-transform: uppercase; color: ${SD_TITLE_BRASS}; min-height: 17px; }
+.sd-title-kicker { font-size: var(--ui-fs-sm, 14px); letter-spacing: 0.42em; text-transform: uppercase; color: ${SD_TITLE_BRASS}; min-height: 17px; }
 .sd-title-main { font-size: 42px; line-height: 1.05; letter-spacing: 0.1em; text-transform: uppercase; color: #fff1cf;
   text-shadow: 0 0 4px #000, 0 0 18px rgba(232,192,96,0.55), 0 0 36px rgba(0,0,0,0.9); }
 .sd-title-rule { height: 1px; width: 62%; margin: 7px auto 6px; background: linear-gradient(90deg, transparent, ${SD_TITLE_BRASS}, transparent);
@@ -16,8 +16,8 @@ export const SD_TITLE_CSS = `
 .sd-title-sub { font-size: 18px; letter-spacing: 0.06em; min-height: 22px; }
 .sd-title-card.in .sd-title-main { animation: sd-title-in 420ms cubic-bezier(.2,.7,.3,1); }
 @keyframes sd-title-in { from { opacity: 0; letter-spacing: 0.32em; } }
-@media (max-width: 640px) { .sd-title-card { top: 40%; } .sd-title-main { font-size: 28px; } .sd-title-sub { font-size: 15px; } .sd-title-kicker { font-size: 12px; letter-spacing: 0.22em; } }
-@media (max-height: 480px) { .sd-title-card { top: 46%; } .sd-title-main { font-size: 26px; } .sd-title-kicker { font-size: 12px; } }
+@media (max-width: 640px) { .sd-title-card { top: 40%; } .sd-title-main { font-size: 28px; } .sd-title-sub { font-size: 15px; } .sd-title-kicker { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.22em; } }
+@media (max-height: 480px) { .sd-title-card { top: 46%; } .sd-title-main { font-size: 26px; } .sd-title-kicker { font-size: var(--ui-fs-xs, 12px); } }
 /* AUDIT SD III (T2): clear of the Remnant's bar - a phone held upright stands the card under the bar's foot (at 30% it
    sat on the foot's chips); one held sideways has no room for both, so while a beat stands the foot's chips step aside */
 @media (max-height: 480px) { body:has(.sd-title-card.on:not([style*="display: none"])) .wb-boss-foot { display: none; } }

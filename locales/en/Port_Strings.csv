@@ -8278,6 +8278,8 @@ menu.settings.tip.frameCap,"Limits how many frames per second the game renders. 
 menu.settings.tip.startSquare,"Where on the world map a new character begins, counted in map squares. 109 and 158 is Privateer’s Hold, the classic start."
 menu.settings.unavailableBlurb,"Locked by the browser or the game. Each row shows what is used instead."
 menu.settings.unavailableTitle,"Not available here"
+menu.settings.windowScaleName,"Interface size"
+menu.settings.windowScaleNote,"Every window, menu and dialog. Auto grows them on screens larger than 1080p."
 menu.sheet.close,"Close"
 menu.skipVideo.name,"Skip start video"
 menu.skipVideo.note,"Go straight to the main menu on startup. Applies on next launch."

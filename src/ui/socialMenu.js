@@ -19,7 +19,7 @@ ${PIXELIFY_FIVE_FACE}
   border-bottom: 1px solid var(--iron, var(--ui-line)); margin-bottom: 2px; }
 .dfpeer-btn { display: flex; align-items: baseline; gap: 6px; width: 100%; text-align: left; min-height: 44px;
   background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); border: 0; border-radius: 3px;
-  font: inherit; font-size: 14px; padding: 6px 8px; cursor: pointer; }
+  font: inherit; font-size: var(--ui-fs-sm, 14px); padding: 6px 8px; cursor: pointer; }
 .dfpeer-btn:hover:not([disabled]) { background: var(--brass, var(--ui-accent)); color: var(--ink, #0e1013); }
 /* AUDIT SOC C12: a refused row must still be READ. At opacity .5 the dim reason measured 1.84:1 at 11px against the
    card - under every threshold there is. The opacity is .75 and the reason is its own lighter bone: 4.9:1 composited

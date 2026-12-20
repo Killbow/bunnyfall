@@ -68,9 +68,9 @@ const RESPEC_CSS = `
 #crespec.broker-shell { z-index: var(--ui-z-window-over); }
 #crespec .broker-win { width: min(980px, 95vw); max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
 #crespec .broker-head { flex: 0 0 auto; }
-#crespec .cr-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.45; }
+#crespec .cr-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 20px 18px; display: flex; flex-direction: column; gap: 12px; font-size: var(--ui-fs-sm, 14px); line-height: 1.45; }
 #crespec .cr-foot { flex: 0 0 auto; position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 20px 14px; flex-wrap: wrap; }
-#crespec .cr-steps { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; }
+#crespec .cr-steps { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.05em; text-transform: uppercase; }
 #crespec .cr-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 14px; align-items: start; }
 #crespec .cr-card { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 #crespec .cr-card h3 { margin: 0; font-size: 15px; letter-spacing: 0.04em; }
@@ -84,20 +84,20 @@ const RESPEC_CSS = `
 #crespec .cr-class-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(128px, 100%), 1fr)); gap: 6px; }
 #crespec .cr-class-btn { text-align: left; padding: 6px 10px; cursor: pointer; font-family: inherit; font-size: 13px; }
 #crespec .cr-stat-row { display: grid; grid-template-columns: minmax(126px, 1fr) auto 40px auto; align-items: center; gap: 8px; padding: 4px 0; }
-#crespec .cr-stat-val { text-align: center; font-weight: 700; font-size: 14px; }
+#crespec .cr-stat-val { text-align: center; font-weight: 700; font-size: var(--ui-fs-sm, 14px); }
 #crespec .cr-stat-btns { display: flex; gap: 4px; }
-#crespec .cr-btn.cr-mini { padding: 3px 8px; min-width: 30px; min-height: 0; font-size: 12px; }
+#crespec .cr-btn.cr-mini { padding: 3px 8px; min-width: 30px; min-height: 0; font-size: var(--ui-fs-xs, 12px); }
 #crespec .cr-tier-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 6px; }
 #crespec .cr-slot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; cursor: pointer; font-family: inherit; font-size: 13px; text-align: left; }
 #crespec .cr-note { font-size: 12.5px; line-height: 1.4; }
-#crespec .cr-chip { font-size: 12px; white-space: nowrap; }
+#crespec .cr-chip { font-size: var(--ui-fs-xs, 12px); white-space: nowrap; }
 #crespec .cr-master { display: inline-block; margin-left: 5px; padding: 1px 5px; font-size: 11px; font-weight: 600; }
 #crespec .cr-gauge { height: 10px; position: relative; overflow: hidden; margin: 4px 0; }
 #crespec .cr-gauge-fill { height: 100%; background: linear-gradient(90deg, var(--ui-ok), var(--ui-warn), var(--ui-danger)); }
 #crespec .cr-kv { display: grid; grid-template-columns: minmax(120px, 152px) minmax(0, 1fr); gap: 5px 12px; font-size: 13px; }
 #crespec .cr-kv b { font-weight: 600; }
 #crespec .cr-taglist { display: flex; flex-wrap: wrap; gap: 6px; }
-#crespec .cr-tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; font-size: 12px; }
+#crespec .cr-tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; font-size: var(--ui-fs-xs, 12px); }
 
 /* Paint comes from the kit roles each piece wears (ROLE below), so every theme dresses this window the same way it
    dresses the others. What is left here reads tokens only. */

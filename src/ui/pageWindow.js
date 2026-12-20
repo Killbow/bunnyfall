@@ -32,14 +32,14 @@ ${PIXELIFY_FIVE_FACE}
 .dfpage-card:focus { outline: none; }
 .dfpage-head { flex: none; text-align: center; }
 .dfpage-title { font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
-.dfpage-when { font-size: 12px; color: var(--dim, var(--ui-text-dim)); line-height: 1.4; overflow-wrap: anywhere; }
+.dfpage-when { font-size: var(--ui-fs-xs, 12px); color: var(--dim, var(--ui-text-dim)); line-height: 1.4; overflow-wrap: anywhere; }
 .dfpage-leaf { flex: 0 1 auto; min-height: 0; overflow-y: auto; background: rgba(233, 228, 217, .06); border: 1px solid var(--iron, var(--ui-line));
   border-radius: 3px; padding: 10px 12px; }
-.dfpage-line { margin: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; min-height: 1.5em; }
-.dfpage-note { flex: none; font-size: 12px; font-style: italic; color: #c8c2b4; text-align: center; }
+.dfpage-line { margin: 0; font-size: var(--ui-fs-sm, 14px); line-height: 1.5; overflow-wrap: anywhere; min-height: 1.5em; }
+.dfpage-note { flex: none; font-size: var(--ui-fs-xs, 12px); font-style: italic; color: #c8c2b4; text-align: center; }
 .dfpage-acts { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .dfpage-btn { flex: 0 1 auto; min-width: 120px; min-height: 44px; background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text));
-  border: 0; border-radius: 3px; font: inherit; font-size: 14px; padding: 6px 12px; cursor: pointer; text-align: center; }
+  border: 0; border-radius: 3px; font: inherit; font-size: var(--ui-fs-sm, 14px); padding: 6px 12px; cursor: pointer; text-align: center; }
 .dfpage-btn:hover:not(:disabled) { background: var(--brass, var(--ui-accent)); color: var(--ink, #0e1013); }
 .dfpage-btn:disabled { opacity: .6; cursor: default; }
 `;

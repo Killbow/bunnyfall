@@ -260,7 +260,7 @@ ${cardPanelChromeCss('.dfiliac')}
 .dfiliac .opt.box::before{content:'';grid-row:1/span 2;width:12px;height:12px;border:2px solid var(--ui-edge-mid);background:rgba(4,5,7,.7);box-shadow:0 0 0 1px var(--ui-outline)}
 .dfiliac .opt.box[aria-pressed="true"]::before{border-color:var(--ui-accent-hi) var(--ui-accent-lo) #5c3f1a var(--ui-accent);background:linear-gradient(180deg,#fff0b8 0 2px,var(--ui-accent) 2px)}
 .dfiliac .opt.box .optword{white-space:normal}
-.dfiliac .season{margin:0 0 8px;padding:6px 8px;border-width:2px;border-style:solid;font-size:12px;color:var(--cp-word)}
+.dfiliac .season{margin:0 0 8px;padding:6px 8px;border-width:2px;border-style:solid;font-size:var(--ui-fs-xs, 12px);color:var(--cp-word)}
 .dfiliac .verdict{margin:0 0 8px;padding:4px 8px;text-align:center;font-size:18px;letter-spacing:.24em;text-transform:uppercase;color:var(--ui-text);text-shadow:2px 2px 0 var(--ui-text-edge)}
 .dfiliac .verdict.won{color:var(--ui-accent-hi);background:linear-gradient(90deg,transparent,color-mix(in srgb, var(--ui-accent-hi) 20%, transparent),transparent)}
 .dfiliac .verdict.lost{color:var(--cp-red);background:linear-gradient(90deg,transparent,rgba(184,58,46,.26),transparent)}
@@ -274,7 +274,7 @@ ${cardPanelChromeCss('.dfiliac')}
 .dfiliac .gem{width:8px;height:12px;clip-path:polygon(50% 0,100% 28%,100% 72%,50% 100%,0 72%,0 28%);background:#26304a}
 .dfiliac .gem.lit{background:linear-gradient(180deg,#b7c8ff 0 3px,#6f8fe6 3px 6px,#3f5fc4 6px)}
 .dfiliac .gem.spent{background:linear-gradient(180deg,#56648f 0 3px,#344068 3px)}
-.dfiliac .foe{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 6px;font-size:12px;color:var(--cp-word)}
+.dfiliac .foe{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 6px;font-size:var(--ui-fs-xs, 12px);color:var(--cp-word)}
 .dfiliac .foename{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--ui-text);text-shadow:1px 1px 0 var(--ui-text-edge)}
 .dfiliac .backs{display:inline-flex;align-items:center}
 .dfiliac .mb{width:9px;height:13px;background:#16384a;box-shadow:0 0 0 1px var(--ui-outline),inset 0 0 0 1px #c9a24a}
@@ -318,7 +318,7 @@ body .dfiliac .pw.ahead{border-color:var(--ui-accent-hi) var(--ui-accent-lo) #5c
 .dfiliac .tray .ic.off{opacity:.45;filter:grayscale(.6);cursor:default}
 .dfiliac .tray .ic.off:hover{transform:none}
 .dfiliac .tray .ic.used{opacity:.3}
-.dfiliac .trayempty{align-self:center;font-size:12px;color:var(--cp-dim)}
+.dfiliac .trayempty{align-self:center;font-size:var(--ui-fs-xs, 12px);color:var(--cp-dim)}
 .dfiliac .msg.won{color:var(--ui-accent-hi);border-left-color:var(--ui-accent-hi);background:linear-gradient(90deg,color-mix(in srgb, var(--ui-accent-hi) 13%, transparent),transparent 85%)}
 .dfiliac .msg.lost{color:#ffc4bb;border-left-color:#b83a2e}
 @media (max-width:540px){.dfiliac .holdart{display:none}.dfiliac .holdhead{min-height:0}.dfiliac .duel{flex-direction:column-reverse;gap:2px}.dfiliac .duelto{display:none}}

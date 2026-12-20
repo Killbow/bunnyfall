@@ -22,7 +22,7 @@ const PTRADE_CSS = `
 .ptrade-shell input { font: inherit; }   /* AUDIT DROPS F1: every form control, the stack-quantity field included - a control falls to the browser's face unless told */
 .ptrade-shell .goldbox input { width: 110px; background: #0e1013; color: var(--bone, var(--ui-text)); border: 1px solid var(--iron, var(--ui-line));
   border-radius: 3px; padding: 4px 6px; font: inherit; }
-.ptrade-shell .lockmark { font-size: 12px; padding: 2px 8px; border-radius: 3px; background: var(--iron, var(--ui-line)); color: var(--dim, var(--ui-text-dim)); }
+.ptrade-shell .lockmark { font-size: var(--ui-fs-xs, 12px); padding: 2px 8px; border-radius: 3px; background: var(--iron, var(--ui-line)); color: var(--dim, var(--ui-text-dim)); }
 .ptrade-shell .lockmark.on { background: var(--brass, var(--ui-accent)); color: var(--ink, #0e1013); }
 .ptrade-shell .ptrade-note { margin: 0; padding: 6px 4px; font-size: 12.5px; color: var(--dim, var(--ui-text-dim)); flex: 1 1 100%; }
 .ptrade-shell .itemrow.staged { outline: 1px solid var(--brass, var(--ui-accent)); }

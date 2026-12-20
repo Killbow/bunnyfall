@@ -24,7 +24,7 @@ export const REVENANT_PAGE_CSS = `
 .px-sys .rvn-face { position: relative; box-sizing: border-box; width: ${FACE_BOX + 8}px; height: ${FACE_BOX + 8}px; border-width: 2px;
   border-style: solid; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; }
 .px-sys .rvn-face img.fit { image-rendering: pixelated; }
-.px-sys .rvn-face .rvn-glyph { margin: auto; font-size: 24px; color: #8b8578; }
+.px-sys .rvn-face .rvn-glyph { margin: auto; font-size: var(--ui-fs-xl, 24px); color: #8b8578; }
 .px-sys .rvn-rank { position: absolute; right: 2px; bottom: 2px; z-index: 1; min-width: 18px; padding: 0 3px; box-sizing: border-box;
   border-width: 1px; border-style: solid; font-size: 10px; line-height: 1.3; text-align: center; color: var(--ui-accent-hi); }
 .px-sys .rvn-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -36,8 +36,8 @@ export const REVENANT_PAGE_CSS = `
 .px-sys .rvn-sub { font-size: 11px; color: #8b8578; }
 .px-sys .rvn-mood { display: inline-block; margin-right: 6px; padding: 0 5px; border-width: 1px; border-style: solid; font-size: 9px; line-height: 1.5; letter-spacing: 0.12em; text-transform: uppercase; color: #e9c46a; vertical-align: 1px; }
 .px-sys .rvn-blurb { font-size: 11px; font-style: italic; color: #b8b0a0; }
-.px-sys .rvn-deeds { font-size: 12px; color: var(--ui-text); }
-.px-sys .rvn-come { font-size: 12px; color: #b8b0a0; }
+.px-sys .rvn-deeds { font-size: var(--ui-fs-xs, 12px); color: var(--ui-text); }
+.px-sys .rvn-come { font-size: var(--ui-fs-xs, 12px); color: #b8b0a0; }
 .px-sys .rvn-scars { font-size: 11px; color: #c9a27a; }
 .px-sys .rvn-learned { font-size: 11px; color: #e0a54a; display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
 .px-sys .rvn-chip { padding: 0 5px; border: 1px solid #8a6a3a; font-size: 10px; letter-spacing: 0.06em; color: #f0c27a; cursor: help; }

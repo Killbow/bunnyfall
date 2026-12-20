@@ -73,7 +73,7 @@ body:has(.hud-foe.on.blade) .arena-hud { top: calc(18px + 28px * var(--hud-scale
 .arena-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: #b53a2e; transition: width 160ms linear; }
 .arena-side.right .arena-fill { left: auto; right: 0; }
 .arena-mid { display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 1px; }
-.arena-timer { font-size: 16px; letter-spacing: 0.08em; padding: 0 6px; border: 1px solid var(--ui-edge-lo); }
+.arena-timer { font-size: var(--ui-fs-md, 16px); letter-spacing: 0.08em; padding: 0 6px; border: 1px solid var(--ui-edge-lo); }
 .arena-vs { font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; opacity: 0.85; }
 .arena-stam { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 6px; margin-top: 4px; font-size: 10px;
   letter-spacing: 0.1em; text-transform: uppercase; }
@@ -87,11 +87,11 @@ body:has(.hud-foe.on.blade) .arena-hud { top: calc(18px + 28px * var(--hud-scale
 .arena-crowd-word { min-width: 74px; text-align: right; }
 .arena-bark { margin-top: 4px; text-align: center; font-size: 13px; letter-spacing: 0.06em; color: var(--ui-text); }
 .arena-bark:empty { display: none; }
-.arena-hint { margin-top: 5px; text-align: center; font-size: 12px; color: var(--ui-accent-hi); }
+.arena-hint { margin-top: 5px; text-align: center; font-size: var(--ui-fs-xs, 12px); color: var(--ui-accent-hi); }
 .arena-hint:empty { display: none; }
 .arena-hud.touch { font-size: 15px; }
 .arena-hud.touch .arena-bark { font-size: 15px; }
-.arena-hud.touch .arena-tag, .arena-hud.touch .arena-out, .arena-hud.touch .arena-crowd, .arena-hud.touch .arena-stam { font-size: 12px; }
+.arena-hud.touch .arena-tag, .arena-hud.touch .arena-out, .arena-hud.touch .arena-crowd, .arena-hud.touch .arena-stam { font-size: var(--ui-fs-xs, 12px); }
 .arena-hud.touch .arena-timer { font-size: 18px; }
 .arena-stands { display: flex; justify-content: center; gap: 10px; margin-top: 6px; }
 .arena-shout { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px;

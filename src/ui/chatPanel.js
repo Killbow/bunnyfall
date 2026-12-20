@@ -63,7 +63,7 @@ ${PIXELIFY_FIVE_FACE}
 /* CHAT-CHAN: an aside out of character - (( )) - is drawn as one: dimmed and leaning, the words kept readable */
 .dfchat-line.ooc .dfchat-text { color: #b3ab9c; font-style: italic; }
 /* EMOTE1: THE PICKER - a button in the form, a grid over it */
-.dfchat-emoji { background: none; border: 0; cursor: pointer; font-size: 16px; line-height: 1; padding: 4px 6px; flex: none; }
+.dfchat-emoji { background: none; border: 0; cursor: pointer; font-size: var(--ui-fs-md, 16px); line-height: 1; padding: 4px 6px; flex: none; }
 .dfchat-emojis { display: none; flex: none; flex-wrap: wrap; gap: 2px; padding: 6px; border-top: 1px solid var(--iron, var(--ui-line));
   max-height: 132px; overflow-y: auto; }
 .dfchat-emojis.on { display: flex; }
@@ -213,11 +213,11 @@ ${Object.entries(CHANNEL_COLOURS).map(([ch, c]) => `.dfchat[data-colours="on"] .
 .dfchat-who .dfchat-find-count { flex-basis: 100%; order: 3; padding-left: 2px; }
 .dfchat-who .dfchat-find-count:empty { display: none; }
 .dfchat-main .dfchat-find { flex: none; }
-.dfchat-send, .dfchat-close, .dfchat-open, .dfchat-hide, .dfchat-show { background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); border: 0; border-radius: 3px; font: inherit; font-size: 14px; padding: 6px 10px; cursor: pointer; }
+.dfchat-send, .dfchat-close, .dfchat-open, .dfchat-hide, .dfchat-show { background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); border: 0; border-radius: 3px; font: inherit; font-size: var(--ui-fs-sm, 14px); padding: 6px 10px; cursor: pointer; }
 /* ONE-SEAT: the way back online for a tab another tab or window took the seat from - a thumb's button under the status
    line, drawn only while the host hands an action in, and NOT taken by Hide: a player who hid the chat is still told
    this tab is out, and can still take it back */
-.dfchat-here { display: none; pointer-events: auto; margin-top: 4px; background: var(--brass, #b08d57); color: var(--ink, #14110d); border: 0; border-radius: 3px; font: inherit; font-size: 14px; padding: 6px 10px; cursor: pointer; }
+.dfchat-here { display: none; pointer-events: auto; margin-top: 4px; background: var(--brass, #b08d57); color: var(--ink, #14110d); border: 0; border-radius: 3px; font: inherit; font-size: var(--ui-fs-sm, 14px); padding: 6px 10px; cursor: pointer; }
 .dfchat-here.on { display: inline-flex; }
 /* The corner the box is dragged from, at the box's own bottom-right. It sets the width and the list height, arrow
    keys on it step the same two, and a double click resets the size. The form keeps its last button clear of it. */
@@ -281,7 +281,7 @@ ${Object.entries(CHANNEL_COLOURS).map(([ch, c]) => `.dfchat[data-colours="on"] .
    own font-size and padding (14px / 6px 10px - .dfchat-open, in the shared rule above) instead of a smaller pair
    that made the two different heights, and the Chat button carries a 6px right margin so they are not flush. */
 .dfchat-social { background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); border: 0; border-radius: 3px; font: inherit;
-  font-size: 14px; padding: 6px 10px; cursor: pointer; align-items: center; }
+  font-size: var(--ui-fs-sm, 14px); padding: 6px 10px; cursor: pointer; align-items: center; }
 .dfchat.touch .dfchat-open { margin-right: 6px; }
 .dfchat-social-out { display: inline-flex; pointer-events: auto; margin-top: 4px; }
 .dfchat[data-state="open"] .dfchat-social-out { display: none; }
@@ -290,7 +290,7 @@ ${Object.entries(CHANNEL_COLOURS).map(([ch, c]) => `.dfchat[data-colours="on"] .
    PICKER - one small + beside the tabs, before Social, so the bar a new player sees gains a single glyph and no tab; it
    opens a short list of the channels joined by choice, each a row with its mark, a click joining or leaving it. */
 .dfchat-tabs { position: relative; }
-.dfchat-chan-add { background: none; border: 0; border-radius: 3px; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 16px; line-height: 1;
+.dfchat-chan-add { background: none; border: 0; border-radius: 3px; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: var(--ui-fs-md, 16px); line-height: 1;
   padding: 4px 8px; margin: 2px 0 4px 2px; cursor: pointer; flex: none; }
 .dfchat-chan-add:hover, .dfchat-chan-add:focus-visible, .dfchat-chan-add[aria-expanded="true"] { color: var(--bone, var(--ui-text)); background: var(--iron, var(--ui-line)); }
 .dfchat-chans { display: none; position: absolute; top: 100%; right: 4px; z-index: 3; flex-direction: column; gap: 1px; padding: 4px;
@@ -362,8 +362,8 @@ ${Object.entries(CHANNEL_COLOURS).map(([ch, c]) => `.dfchat[data-colours="on"] .
 /* CHAT-R2: HIDDEN. Not display:none on the root - the panel must
    keep its listeners and its log - but every VISIBLE part away, with
    one small control left to bring it back. */
-.dfchat-hide { padding: 2px 8px; font-size: 12px; }
-.dfchat-show { display: none; pointer-events: auto; align-self: flex-start; font-size: 12px; padding: 4px 10px; }
+.dfchat-hide { padding: 2px 8px; font-size: var(--ui-fs-xs, 12px); }
+.dfchat-show { display: none; pointer-events: auto; align-self: flex-start; font-size: var(--ui-fs-xs, 12px); padding: 4px 10px; }
 .dfchat[data-hidden="1"] .dfchat-peek,
 .dfchat[data-hidden="1"] .dfchat-hint,
 .dfchat[data-hidden="1"] .dfchat-open,
@@ -374,7 +374,7 @@ ${Object.entries(CHANNEL_COLOURS).map(([ch, c]) => `.dfchat[data-colours="on"] .
 /* STAFF-CHAT-RED: an Admin's voice switch, first in the form's row - Me and Red, the side that is on filled (Red a red
    dark enough for white words on it) */
 .dfchat-voice { display: flex; flex: none; border: 1px solid var(--iron, var(--ui-line)); border-radius: 3px; overflow: hidden; }
-.dfchat-voice button { background: none; color: var(--dim, var(--ui-text-dim)); border: 0; font: inherit; font-size: 12px; padding: 4px 7px; cursor: pointer; }
+.dfchat-voice button { background: none; color: var(--dim, var(--ui-text-dim)); border: 0; font: inherit; font-size: var(--ui-fs-xs, 12px); padding: 4px 7px; cursor: pointer; }
 .dfchat-voice button[aria-pressed="true"] { background: var(--iron, var(--ui-line)); color: var(--bone, var(--ui-text)); }
 .dfchat-voice .dfchat-voice-red[aria-pressed="true"] { background: #b3261e; color: #fff; }
 .dfchat-voice button:focus-visible { outline: 1px solid var(--brass, var(--ui-accent)); outline-offset: -1px; }
@@ -392,7 +392,7 @@ ${Object.entries(CHANNEL_COLOURS).map(([ch, c]) => `.dfchat[data-colours="on"] .
 .dfchat-tab { font-size: 11px; letter-spacing: .06em; padding: 5px 9px; border: 0; border-radius: 4px; color: var(--dim, var(--ui-text-dim)); }
 .dfchat-tab:hover { color: var(--bone, var(--ui-text)); background: rgba(233, 228, 217, .05); }
 .dfchat-tab.active { color: var(--bone, var(--ui-text)); background: color-mix(in srgb, var(--ui-accent) 18%, transparent); box-shadow: inset 0 -2px 0 var(--brass, #c08a3e); }
-.dfchat-chan-add { margin: 0 0 0 2px; padding: 3px 7px; font-size: 14px; }
+.dfchat-chan-add { margin: 0 0 0 2px; padding: 3px 7px; font-size: var(--ui-fs-sm, 14px); }
 .dfchat-social-tab { margin: 0 2px 0 auto; font-size: 11px; letter-spacing: .04em; padding: 4px 9px; border-radius: 4px; }
 .dfchat-hbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0;
   background: none; border: 0; border-radius: 4px; color: var(--dim, var(--ui-text-dim)); font: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
@@ -426,7 +426,7 @@ ${Object.entries(CHANNEL_COLOURS).map(([ch, c]) => `.dfchat[data-colours="on"] .
 .dfchat-input { font-size: calc(13px * var(--dfchat-scale, 1)); padding: 6px 9px; border-radius: 5px; background: rgba(0, 0, 0, .35); border-color: rgba(233, 228, 217, .12); }
 .dfchat-input:focus { outline: none; border-color: var(--brass, var(--ui-accent)); }
 .dfchat.touch .dfchat-input { font-size: max(16px, calc(13px * var(--dfchat-scale, 1))); }
-.dfchat-send { font-size: 12px; padding: 6px 11px; border-radius: 5px; background: color-mix(in srgb, var(--ui-accent) 85%, transparent); color: #16110a; }
+.dfchat-send { font-size: var(--ui-fs-xs, 12px); padding: 6px 11px; border-radius: 5px; background: color-mix(in srgb, var(--ui-accent) 85%, transparent); color: #16110a; }
 .dfchat-send:hover { background: var(--brass, var(--ui-accent)); }
 .dfchat-voice button { font-size: 11px; padding: 4px 6px; }
 .dfchat-who { width: clamp(min(calc(120px * var(--dfchat-scale, 1)), 34%), 30%, calc(168px * var(--dfchat-scale, 1))); border-left-color: rgba(233, 228, 217, .08); background: rgba(0, 0, 0, .12); }
@@ -451,7 +451,7 @@ ${Object.entries(CHANNEL_COLOURS).map(([ch, c]) => `.dfchat[data-colours="on"] .
 /* ...and the game's own window while it does: the chat is not drawn here, one small button brings it back */
 .dfchat[data-popped="1"] :is(.dfchat-peek, .dfchat-hint, .dfchat-open, .dfchat-show, .dfchat-box) { display: none; }
 .dfchat-docked { display: none; pointer-events: auto; margin-top: 4px; margin-left: 6px; align-items: center; gap: 6px; background: rgba(13, 15, 19, .85);
-  color: var(--dim, var(--ui-text-dim)); border: 1px solid rgba(233, 228, 217, .12); border-radius: 5px; font: inherit; font-size: 12px; padding: 5px 10px; cursor: pointer; }
+  color: var(--dim, var(--ui-text-dim)); border: 1px solid rgba(233, 228, 217, .12); border-radius: 5px; font: inherit; font-size: var(--ui-fs-xs, 12px); padding: 5px 10px; cursor: pointer; }
 .dfchat-docked:hover { color: var(--bone, var(--ui-text)); }
 .dfchat[data-popped="1"] .dfchat-docked { display: inline-flex; }
 .dfchat-hbtn.dfchat-size { font-size: 11px; letter-spacing: 0; }

@@ -96,6 +96,6 @@ export const EG_PARTY_CSS = `
   background: conic-gradient(#f0a030 calc(var(--eg-ring, 0) * 360deg), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 80%); mask: radial-gradient(closest-side, transparent 78%, #000 80%); }
 .dfparty-card.eg-absent .dfparty-egring { display: block; }
 .dfparty-card.eg-tap { pointer-events: auto; cursor: pointer; }
-.dfparty-card.eg-spent .dfparty-face::after { content: '\\2726'; position: absolute; right: -3px; bottom: -4px; font-size: 12px; color: #c9a043; text-shadow: 1px 1px 0 #000;
+.dfparty-card.eg-spent .dfparty-face::after { content: '\\2726'; position: absolute; right: -3px; bottom: -4px; font-size: var(--ui-fs-xs, 12px); color: #c9a043; text-shadow: 1px 1px 0 #000;
   -webkit-mask: linear-gradient(115deg, #000 46%, transparent 47%, transparent 53%, #000 54%); mask: linear-gradient(115deg, #000 46%, transparent 47%, transparent 53%, #000 54%); }
 `;

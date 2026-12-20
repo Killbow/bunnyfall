@@ -322,7 +322,7 @@ export const STATS_CARD_CSS = `
    stays put and reads Paperdoll. A button role: raised stone, brass under the pointer, sunk when pressed. */
 .pack-shell .statflip-btn { position: absolute; bottom: 6px; left: 0; right: 0; margin: 0 auto; width: max-content; min-width: 92px;
   z-index: 6; height: 28px; padding: 0 14px; border-width: 2px; border-style: solid; cursor: pointer; text-align: center;
-  font-family: ${PIXEL_STACK}; font-size: 12px; line-height: 1; letter-spacing: 0.1em; text-transform: uppercase;
+  font-family: ${PIXEL_STACK}; font-size: var(--ui-fs-xs, 12px); line-height: 1; letter-spacing: 0.1em; text-transform: uppercase;
   -webkit-font-smoothing: none; font-variant-ligatures: none; color: var(--sf-ink); text-shadow: 1px 1px 0 var(--ui-text-edge); }
 .pack-shell .statflip-btn:hover, .pack-shell .statflip-btn:focus-visible { color: var(--sf-hi); outline: 0; }
 .pack-shell .statflip-btn:focus-visible { outline: 2px solid color-mix(in srgb, var(--ui-accent-hi) 60%, transparent); outline-offset: 2px; }
@@ -333,10 +333,10 @@ export const STATS_CARD_CSS = `
 .statflip .sf-head { margin: 0 0 8px; text-align: center; }
 .statflip .sf-head h3 { margin: 0; font-family: inherit; font-weight: 400; font-size: 20px; line-height: 1.15; letter-spacing: 0.12em;
   text-transform: uppercase; color: var(--sf-hi); text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
-.statflip .sf-head p { margin: 4px 0 0; color: var(--sf-soft); font-size: 12px; }
+.statflip .sf-head p { margin: 4px 0 0; color: var(--sf-soft); font-size: var(--ui-fs-xs, 12px); }
 .statflip .sf-chips { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: 4px 0 10px; }
 .statflip .sf-chips-k { color: var(--sf-dim); font-size: 11px; margin-right: 2px; }
-.statflip .sf-chip { cursor: pointer; padding: 3px 10px; border-width: 2px; border-style: solid; font-family: inherit; font-size: 12px; line-height: 1.2;
+.statflip .sf-chip { cursor: pointer; padding: 3px 10px; border-width: 2px; border-style: solid; font-family: inherit; font-size: var(--ui-fs-xs, 12px); line-height: 1.2;
   color: var(--sf-soft); text-shadow: 1px 1px 0 color-mix(in srgb, var(--ui-text-edge) 80%, transparent); }
 .statflip .sf-chip:hover, .statflip .sf-chip:focus-visible { color: var(--sf-hi); outline: 0; }
 .statflip .sf-chip.on { color: var(--sf-hi); }
@@ -347,7 +347,7 @@ export const STATS_CARD_CSS = `
 .statflip .sf-s { font-size: 11px; color: var(--sf-dim); text-align: center; }
 .statflip .sf-sec { margin: 0 0 10px; padding: 7px 10px 8px; border-width: 2px; border-style: solid; background-color: rgba(0,0,0,0.2); break-inside: avoid; }
 .statflip .sf-sec h4 { margin: 0 0 6px; padding: 0 0 4px; border-bottom-width: 2px; border-bottom-style: solid; font-family: inherit; font-weight: 400;
-  font-size: 12px; line-height: 1.1; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sf-hi); }
+  font-size: var(--ui-fs-xs, 12px); line-height: 1.1; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sf-hi); }
 .statflip .sf-row { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; border-bottom-width: 1px; border-bottom-style: solid; }
 .statflip .sf-rk { color: var(--sf-soft); } .statflip .sf-rv { color: var(--sf-ink); white-space: nowrap; }
 .statflip .sf-tbl { display: flex; flex-direction: column; gap: 1px; }

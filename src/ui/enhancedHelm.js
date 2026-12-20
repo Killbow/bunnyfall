@@ -144,7 +144,7 @@ body:has(.hud-foe.on) .helmpanel { --hp-top: calc(18px + 28px * var(--hud-scale,
   max-width: calc(100vw - 144px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
 .helmpanel.touch .helmpanel-btn { min-height: 44px; min-width: 44px; }
 .helmpanel.touch .helmpanel-key { display: none; }
-@media (max-width: 560px) { .helmpanel-btn { padding: 4px 7px; font-size: 12px; } }
+@media (max-width: 560px) { .helmpanel-btn { padding: 4px 7px; font-size: var(--ui-fs-xs, 12px); } }
 `;
 
 let host = null;

@@ -100,7 +100,7 @@ export const CATEGORIES = Object.freeze([
   tab("interface", "Interface", [
     sec("language", "Language", ["port:language"]),
     sec("hud", "HUD", [
-      "port:hudScale", "port:hudLock", "port:hudBars", "port:hudReset", "feat:calm-hud", "feat:vital-rates", "feat:shield-bar", "port:foeBarStyle", "port:hitText", "port:foeIcons", "feat:quick-slots", "feat:hotbar-modifiers", "feat:hotbar-rows", "GUI/Crosshair",
+      "port:windowScale", "port:hudScale", "port:hudLock", "port:hudBars", "port:hudReset", "feat:calm-hud", "feat:vital-rates", "feat:shield-bar", "port:foeBarStyle", "port:hitText", "port:foeIcons", "feat:quick-slots", "feat:hotbar-modifiers", "feat:hotbar-rows", "GUI/Crosshair",
       "GUI/InteractionModeIcon", "GUI/EnableArrowCounter", "feat:near-death-warning", "Enhancements/NearDeathWarning",
       // Retired with the canvas HUD: listed so the section's "Not available here" group says why.
       "GUI/EnableVitalsIndicators", "GUI/IconsPositioningScheme", "GUI/SwapHealthAndFatigueColors", "GUI/LargeHUD", "GUI/LargeHUDDocked",

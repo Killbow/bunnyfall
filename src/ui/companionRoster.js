@@ -69,7 +69,7 @@ export const COMPANION_PAGE_CSS = `
 .px-sys .cmp-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .px-sys .cmp-acts .act { min-width: 0; padding-left: 10px; padding-right: 10px; }
 .px-sys .cmp-acts .act.warn { color: #ff8a78; }
-.px-sys .cmp-confirm { font-size: 12px; color: var(--ui-text); margin-top: 4px; }
+.px-sys .cmp-confirm { font-size: var(--ui-fs-xs, 12px); color: var(--ui-text); margin-top: 4px; }
 .px-sys .cmp-foot { font-size: 11px; color: #8b8578; margin: 4px 0 0; }
 .px-sys .cmp-state.is-errand { color: #9fc2e8; }
 .px-sys .cmp-art { font-size: 11px; color: #c9b98f; }
@@ -81,16 +81,16 @@ export const COMPANION_PAGE_CSS = `
 .px-sys .cmp-gslot { display: flex; flex-direction: column; gap: 3px; padding: 5px 6px; border-width: 2px; border-style: solid; box-sizing: border-box; min-width: 0; }
 .px-sys .cmp-gslot.is-open { border-style: dashed; }
 .px-sys .cmp-glabel { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: #8b8578; }
-.px-sys .cmp-gname { font-size: 12px; overflow-wrap: anywhere; }
+.px-sys .cmp-gname { font-size: var(--ui-fs-xs, 12px); overflow-wrap: anywhere; }
 .px-sys .cmp-gname.is-none { color: #8b8578; font-style: italic; }
 .px-sys .cmp-gname.is-broken { text-decoration: line-through; }
 .px-sys .cmp-gcond { font-size: 10px; color: #8b8578; }
 .px-sys .cmp-gcond.is-off { color: #ff8a78; }
 .px-sys .cmp-picks, .px-sys .cmp-dests { display: flex; flex-direction: column; gap: 4px; }
 .px-sys .cmp-pick, .px-sys .cmp-dest { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; }
-.px-sys .cmp-pickname, .px-sys .cmp-destname { font-size: 12px; overflow-wrap: anywhere; }
+.px-sys .cmp-pickname, .px-sys .cmp-destname { font-size: var(--ui-fs-xs, 12px); overflow-wrap: anywhere; }
 .px-sys .cmp-vents { display: flex; flex-wrap: wrap; gap: 6px; }
-.px-sys .cmp-vent { padding: 2px 10px; border-width: 2px; border-style: solid; font-size: 12px; }
+.px-sys .cmp-vent { padding: 2px 10px; border-width: 2px; border-style: solid; font-size: var(--ui-fs-xs, 12px); }
 .px-sys .cmp-odds { display: inline-block; margin-left: 6px; padding: 0 5px; border-width: 1px; border-style: solid; font-size: 9px; line-height: 1.5; letter-spacing: 0.08em; text-transform: uppercase; }
 .px-sys .cmp-odds.is-good { color: #8fc7a0; }
 .px-sys .cmp-odds.is-fair { color: #e9c46a; }

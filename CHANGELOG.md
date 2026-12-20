@@ -3,6 +3,18 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-20
+
+- Changed: Walking and running now speed up and slow down over about a tenth of a second instead of starting and stopping instantly ("Gradual start and stop" in Settings, Controls, is now on by default; turn it off there for the old instant stop).
+- New: Landing from a jump or a fall dips your view a little, more for a longer fall, and running widens the view slightly. Both follow the "Head bobbing" setting and are off with reduced motion.
+- Changed: Melee reach is now measured to the edge of the enemy's body instead of its middle, so a swing that visibly touches a large creature reaches it.
+- Changed: The hit frame of a melee swing now shows at the moment the hit lands, and the swing animation pauses with the hit-stop instead of running on through it.
+- Changed: Plain click attacks (not drag swings) no longer roll the random bonus or penalty of a swing direction; only chosen drag swings do.
+- Fixed: A missed swing no longer plays its swing sound twice.
+- New: Interface size setting (Settings, Interface). It scales every window, menu and dialog. Auto, the default, makes them larger on screens bigger than 1080p.
+- Changed: Yes/No questions, decision boxes and keyed choice menus now use the same window and buttons as the rest of the interface, with the key letter on each button and the main answer highlighted.
+- Changed: Text sizes across the interface now come from one shared set of sizes.
+
 ## 2026-12-18
 
 - Fixed: Hunter's Awareness now shows you enemies. While it lasts, every hostile creature within 40 m glows with a red outline you can see through walls, and is marked on your compass. Before, it only marked enemies within 14 m, with a compass mark too small to notice, so it seemed to do nothing. The Detect Enemy spell still reaches 14 m, but its compass marks are now larger and easier to see.

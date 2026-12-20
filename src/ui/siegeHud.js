@@ -12,14 +12,14 @@ export const SIEGE_HUD_CSS = `
 .sg-arm { position: absolute; top: 4px; width: 22px; height: auto; filter: drop-shadow(0 0 2px #000); }
 .sg-arm-defend { left: 6px; }
 .sg-arm-attack { right: 6px; }
-.sg-sides { margin-top: 3px; font-size: 12px; opacity: 0.9; }
-.sg-works { margin-top: 2px; font-size: 12px; color: #e8c890; }
+.sg-sides { margin-top: 3px; font-size: var(--ui-fs-xs, 12px); opacity: 0.9; }
+.sg-works { margin-top: 2px; font-size: var(--ui-fs-xs, 12px); color: #e8c890; }
 .sg-self { position: fixed; right: 24px; bottom: 120px; text-align: right; font-size: 13px; }
 .sg-card { margin: 18px auto 0; width: 520px; max-width: 90vw; border: 1px solid rgba(240,210,140,0.8); background: rgba(14,10,6,0.85);
   padding: 10px 14px; pointer-events: auto; text-align: left; white-space: normal; }
 .sg-card-title { font-size: 15px; letter-spacing: 0.12em; }
 .sg-card button { margin-top: 8px; margin-left: 6px; float: right; font: inherit; cursor: pointer; }
-.sg-leave { pointer-events: auto; margin-top: 3px; font: inherit; font-size: 12px; cursor: pointer; }
+.sg-leave { pointer-events: auto; margin-top: 3px; font: inherit; font-size: var(--ui-fs-xs, 12px); cursor: pointer; }
 `;
 export const SIEGE_HUD_WORDS = Object.freeze({ leave: 'Leave', close: 'Close' });
 

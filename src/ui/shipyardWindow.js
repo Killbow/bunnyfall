@@ -44,17 +44,17 @@ export const SHIPYARD_CSS = `
 .dfyard-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .dfyard-card { display: flex; flex-direction: column; gap: 5px; padding: 10px 11px; border: 2px solid; background: rgba(4,5,7,0.5); white-space: normal; }
 .dfyard-card b { font-weight: normal; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge); }
-.dfyard-card .dfyard-line { font-size: 12px; color: #c9bfa4; }
-.dfyard-card .dfyard-figs { font-size: 12px; color: #b3a684; }   /* MENU-ORDER: a step larger */
-.dfyard-card .dfyard-why { font-size: 12px; color: #e59a8e; }
+.dfyard-card .dfyard-line { font-size: var(--ui-fs-xs, 12px); color: #c9bfa4; }
+.dfyard-card .dfyard-figs { font-size: var(--ui-fs-xs, 12px); color: #b3a684; }   /* MENU-ORDER: a step larger */
+.dfyard-card .dfyard-why { font-size: var(--ui-fs-xs, 12px); color: #e59a8e; }
 .dfyard-card .dfnaval-btn { min-width: 0; margin-top: 4px; font-size: 13px; padding: 5px 10px; }
 .dfyard-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 1.6fr) fit-content(40%); align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--ui-outline) 60%, transparent); white-space: normal; }
 .dfyard-row:last-child { border-bottom-color: transparent; }
 .dfyard-acts .dfnaval-btn[aria-disabled="true"] { cursor: default; color: var(--ui-text-dim); opacity: 0.55; }
 .dfyard-row b { font-weight: normal; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ui-text); font-size: 13px; }
-.dfyard-row span { font-size: 12px; color: #b9ab93; }
+.dfyard-row span { font-size: var(--ui-fs-xs, 12px); color: #b9ab93; }
 .dfyard-row .dfyard-acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.dfyard-row .dfnaval-btn { min-width: 0; font-size: 12px; padding: 4px 9px; }
+.dfyard-row .dfnaval-btn { min-width: 0; font-size: var(--ui-fs-xs, 12px); padding: 4px 9px; }
 /* FIELD BUGS 2026-10-16b YARD-ROWS ("Shipyard formatting is cooked"): an \`auto\` acts track took its every press on one
    line before the fr tracks had a pixel, so a ship's words stood a word a line; the acts' track is held to fit-content,
    and a ship of the fleet carries hers on a line of their own under her words, as the Holdings card does
@@ -62,12 +62,12 @@ export const SHIPYARD_CSS = `
 .dfyard-fleetrow { grid-template-columns: minmax(110px, 1fr) minmax(0, 1.6fr); }
 .dfyard-fleetrow .dfyard-acts { grid-column: 1 / -1; }
 .dfyard-choose { display: flex; flex-wrap: wrap; gap: 6px; }
-.dfyard-choose .dfnaval-btn { min-width: 0; font-size: 12px; padding: 4px 10px; }
+.dfyard-choose .dfnaval-btn { min-width: 0; font-size: var(--ui-fs-xs, 12px); padding: 4px 10px; }
 .dfyard-choose .dfnaval-btn[aria-pressed="true"] { color: #f3d58a; }
 .dfyard-name { display: flex; gap: 6px; }
 .dfyard-name input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 13px; padding: 4px 6px; color: var(--ui-text); background: rgba(4,5,7,0.6); border: 2px solid; }
 .dfyard-quote { font-style: italic; }
-.dfyard-post { font: inherit; font-size: 12px; color: var(--ui-text); background: rgba(4,5,7,0.6); border: 2px solid; }
+.dfyard-post { font: inherit; font-size: var(--ui-fs-xs, 12px); color: var(--ui-text); background: rgba(4,5,7,0.6); border: 2px solid; }
 .dfyard-acts .dfyard-post { min-width: 0; max-width: 12em; text-overflow: ellipsis; }   /* YARD-ROWS' audit: a long hand's name in the swap picker never holds the presses' track past its fit-content cap */
 @media (max-width: 560px) {
   .dfyard-cards { grid-template-columns: 1fr; }

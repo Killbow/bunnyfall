@@ -21,7 +21,7 @@ const VAULT_CSS = `
 #avault .broker-offer { display: grid !important; grid-template-columns: 1fr auto auto !important; align-items: center; gap: 10px; padding: 6px 12px; min-height: 0 !important; width: auto !important; }
 #avault .broker-frame { display: none !important; }
 #avault .broker-name { display: block !important; font-size: 15px; white-space: normal; }
-#avault .broker-set { display: block !important; font-size: 12px; opacity: 0.8; }
+#avault .broker-set { display: block !important; font-size: var(--ui-fs-xs, 12px); opacity: 0.8; }
 #avault .av-head { display: block; margin: 14px 0 4px; font-variant: small-caps; letter-spacing: 0.12em; font-size: 15px; }
 #avault .av-gold { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
 #avault .av-gold input { width: 110px; padding: 4px 6px; }

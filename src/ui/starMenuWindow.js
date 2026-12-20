@@ -63,7 +63,7 @@ const STAR_CSS = `
 #star-menu .broker-offer { display: grid !important; grid-template-columns: 1fr auto auto !important; align-items: center; gap: 12px; padding: 8px 12px; min-height: 0 !important; width: auto !important; }
 #star-menu .broker-frame { display: none !important; }
 #star-menu .broker-offer-body { display: flex !important; flex-direction: column; gap: 2px; min-width: 0; }
-#star-menu .broker-name { display: block !important; color: #fbecc4; font-size: 16px; white-space: normal; }
+#star-menu .broker-name { display: block !important; color: #fbecc4; font-size: var(--ui-fs-md, 16px); white-space: normal; }
 #star-menu .broker-set { display: block !important; font-size: 13px; white-space: normal; opacity: 0.85; }
 #star-menu .broker-buy { min-width: 110px; }
 `;

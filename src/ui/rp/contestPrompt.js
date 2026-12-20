@@ -9,7 +9,7 @@ const CSS = `
 .rpc-card { position: fixed; left: 50%; bottom: 22vh; transform: translateX(-50%); z-index: 12; max-width: min(420px, calc(100vw - 32px));
   padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; animation: rpc-in 200ms ease-out; }
 @keyframes rpc-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translateX(-50%); } }
-.rpc-card p { margin: 0; font-size: 14px; line-height: 1.4; text-align: center; }
+.rpc-card p { margin: 0; font-size: var(--ui-fs-sm, 14px); line-height: 1.4; text-align: center; }
 .rpc-acts { display: flex; justify-content: center; gap: 8px; }
 .rpc-btn { cursor: pointer; padding: 5px 14px; font-size: 13px; border-radius: 2px; }
 .rpc-enh { background: linear-gradient(180deg, var(--slate, var(--ui-rail)), var(--ink, #0e1013)); color: var(--bone, var(--ui-text)); border: 1px solid var(--brass, var(--ui-accent));

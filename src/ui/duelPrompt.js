@@ -8,8 +8,8 @@ export const DUEL_PROMPT_CSS = `
   font-family: inherit; max-width: calc(100vw - 24px); box-sizing: border-box; }
 .dfduel-toast[data-up="1"] { display: flex; }
 .dfduel-who { display: flex; flex-direction: column; min-width: 0; }
-.dfduel-name { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
-.dfduel-sub { font-size: 12px; color: #b9a99a; line-height: 1.3; }
+.dfduel-name { font-size: var(--ui-fs-sm, 14px); line-height: 1.3; overflow-wrap: anywhere; }
+.dfduel-sub { font-size: var(--ui-fs-xs, 12px); color: #b9a99a; line-height: 1.3; }
 .dfduel-btn { pointer-events: auto; min-height: 32px; padding: 4px 12px; border-radius: 3px; border: 1px solid #7a3b3b;
   background: #3a2226; color: var(--ui-text); font: inherit; font-size: 13px; cursor: pointer; }
 .dfduel-btn:hover { background: #b8483f; color: #0e1013; }

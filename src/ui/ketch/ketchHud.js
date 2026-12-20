@@ -139,18 +139,18 @@ export const KT_HUD_CSS = `
 .kt-hud { position: fixed; right: 16px; top: 24%; width: min(320px, 72vw); box-sizing: border-box; pointer-events: none; z-index: 30;
   padding: 9px 12px 10px; border: 2px solid ${FRAME_TONES.brass}; background: rgba(18, 13, 6, 0.72); box-shadow: inset 0 0 0 1px ${FRAME_TONES.brassDark}, 0 0 12px rgba(0,0,0,0.6);
   ${PIXEL_FONT_CSS} font-size: calc(14px * var(--hud-scale, 1)); line-height: 1.35; color: var(--ui-text); text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }
-.kt-hud-kicker { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: ${FRAME_TONES.brassHi}; }
-.kt-hud-title { font-size: 16px; line-height: 1.25; margin-top: 3px; color: #fff2cc; }
+.kt-hud-kicker { font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.14em; text-transform: uppercase; color: ${FRAME_TONES.brassHi}; }
+.kt-hud-title { font-size: var(--ui-fs-md, 16px); line-height: 1.25; margin-top: 3px; color: #fff2cc; }
 .kt-hud-line { font-size: 15px; margin-top: 6px; }
 .kt-hud-sub, .kt-hud-tally { font-size: 13px; margin-top: 3px; color: #c9b993; }
 .kt-hud-carry { font-size: 13px; margin-top: 6px; color: #9ce8ff; }
-.kt-hud-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; font-size: 12px; color: #b9ab93; font-variant-numeric: lining-nums tabular-nums; }
+.kt-hud-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; font-size: var(--ui-fs-xs, 12px); color: #b9ab93; font-variant-numeric: lining-nums tabular-nums; }
 .kt-hud-clock.low { color: #ff8a5a; }
 .kt-hud-clock.pulse { color: #ff5a3a; animation: kt-pulse 1s steps(2, jump-none) infinite; }
 @keyframes kt-pulse { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .kt-hud-clock.pulse { animation: none; } }
 .kt-hud-sub:empty, .kt-hud-tally:empty, .kt-hud-carry:empty { display: none; }
-@media (max-width: 640px) { .kt-hud { top: 16%; right: 8px; padding: 7px 10px 8px; } .kt-hud-title { font-size: 15px; } .kt-hud-line { font-size: 14px; } }
+@media (max-width: 640px) { .kt-hud { top: 16%; right: 8px; padding: 7px 10px 8px; } .kt-hud-title { font-size: 15px; } .kt-hud-line { font-size: var(--ui-fs-sm, 14px); } }
 `;
 let node = null, parts = null;
 const shown = new Map();

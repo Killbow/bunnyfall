@@ -114,12 +114,12 @@ const VK_CSS = `
 .vk-body { overflow-y: auto; padding: 4px 16px 14px; display: flex; flex-direction: column; gap: 12px; }
 .vk-note { min-height: 0; margin: 0 16px; padding: 0; transition: all 200ms; }
 .vk-note.on { padding: 7px 12px; margin: 0 16px 10px; }
-.vk-sect { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; text-transform: uppercase; letter-spacing: 0.18em; font-size: 12px; }
+.vk-sect { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; text-transform: uppercase; letter-spacing: 0.18em; font-size: var(--ui-fs-xs, 12px); }
 .vk-sect::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--accent), transparent); opacity: 0.6; }
 .vk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
 .vk-card { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 10px 12px; align-items: start; }
 .vk-card .vk-art svg { display: block; }
-.vk-card h4 { margin: 0 0 2px; font-size: 16px; }
+.vk-card h4 { margin: 0 0 2px; font-size: var(--ui-fs-md, 16px); }
 .vk-card p { margin: 0; font-size: 13px; opacity: 0.85; }
 .vk-card.lit { outline: 2px solid var(--accent); outline-offset: -2px; animation: vk-pulse 2.4s ease-in-out infinite; }
 .vk-card.dim { opacity: 0.55; }
@@ -128,12 +128,12 @@ const VK_CSS = `
 .vk-btn:hover:not([disabled]) { filter: brightness(1.18); }
 .vk-btn:active:not([disabled]) { transform: translateY(1px); }
 .vk-btn[disabled] { cursor: not-allowed; opacity: 0.45; filter: grayscale(0.6); }
-.vk-btn .vk-cost { margin-left: 6px; opacity: 0.85; font-size: 12px; }
+.vk-btn .vk-cost { margin-left: 6px; opacity: 0.85; font-size: var(--ui-fs-xs, 12px); }
 .vk-meter { position: relative; height: 12px; border-radius: 2px; overflow: hidden; margin: 5px 0 2px; }
 .vk-meter i { position: absolute; inset: 0 auto 0 0; transition: width 400ms ease; }
 .vk-meter span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 10px; letter-spacing: 0.08em; text-shadow: 0 1px 2px #000; }
 .vk-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.vk-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; font-size: 12px; border-radius: 10px; }
+.vk-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; font-size: var(--ui-fs-xs, 12px); border-radius: 10px; }
 .vk-chip svg { width: 16px; height: 16px; }
 .vk-pips { display: inline-flex; gap: 4px; vertical-align: middle; }
 .vk-pips i { width: 12px; height: 12px; transform: rotate(45deg); border: 1px solid var(--accent); }
@@ -153,10 +153,10 @@ const VK_CSS = `
   font-family: var(--data, system-ui, sans-serif); }
 .vk-enh .vk-head { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 24%, var(--slate, var(--ui-rail))), var(--slate, var(--ui-rail))); border-bottom: 1px solid var(--iron, var(--ui-line)); }
 .vk-enh .vk-title { font-family: var(--display, Georgia, serif); font-size: 28px; font-weight: 500; color: var(--bone, var(--ui-text)); }
-.vk-enh .vk-sub { color: var(--brass, var(--ui-accent)); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; }
+.vk-enh .vk-sub { color: var(--brass, var(--ui-accent)); font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.16em; text-transform: uppercase; }
 .vk-enh .vk-sect { color: var(--brass, var(--ui-accent)); }
 .vk-enh .vk-card { background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(0,0,0,0.25)); border: 1px solid var(--iron, var(--ui-line)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.04); }
-.vk-enh .vk-card h4 { font-family: var(--display, Georgia, serif); font-weight: 500; font-size: 19px; }
+.vk-enh .vk-card h4 { font-family: var(--display, Georgia, serif); font-weight: 500; font-size: var(--ui-fs-lg, 19px); }
 .vk-enh .vk-btn { font-family: var(--data, system-ui); color: var(--bone, var(--ui-text)); background: linear-gradient(180deg, #2a3038, #1b1f25); border: 1px solid var(--iron, var(--ui-line)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 2px 0 #000; }
 .vk-enh .vk-btn:hover:not([disabled]) { border-color: var(--brass, var(--ui-accent)); }
 .vk-enh .vk-btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 70%, #fff 8%), color-mix(in srgb, var(--accent) 70%, #000 30%)); border-color: color-mix(in srgb, var(--accent) 80%, #fff 10%); }
