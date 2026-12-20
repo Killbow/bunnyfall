@@ -205,8 +205,10 @@ const KEY_RE = /^[a-z][a-z0-9-]{0,47}$/;
  *  @param {(code: string) => void} no */
 function bossProblems(file, ctx, no) {
   const b = file.boss;
-  if (!isObj(b) || b.kind !== 'hidden') { no('boss'); return; }
+  if (!isObj(b) || (b.kind !== 'hidden' && b.kind !== 'duty')) { no('boss'); return; }
   if (Array.isArray(file.appears) && file.appears.length) no('appears');
+  // A duty boss stands in a Duty Finder run (systems/duty/dutyFoes.js): its phases and show alone, no site or claim.
+  if (b.kind === 'duty') { phaseProblems(b.phases ?? [], ctx, no); if (b.show !== undefined && !showOk(b.show)) no('boss-show'); return; }
   if (!siteOk(b.site)) no('boss-site');
   if (!wakingOk(b.waking)) no('boss-waking');
   const clueOk = (c) => isObj(c) && CLUE_KINDS.includes(c.kind) && typeof c.ref === 'string' && c.ref.length > 0 && c.ref.length <= 64
@@ -214,7 +216,18 @@ function bossProblems(file, ctx, no) {
     && (c.kind !== 'landmark' || (Array.isArray(c.at) && c.at.length === 2 && c.at.every((v) => num(v, 0, 1 << 25))));   // a carving's native spot
   if (!Array.isArray(b.clues) || !b.clues.length || b.clues.length > CLUES_MAX || !b.clues.every(clueOk)) no('boss-clues');
   if (!arenaOk(b.arena)) no('boss-arena');
-  const ph = b.phases ?? [];
+  phaseProblems(b.phases ?? [], ctx, no);
+  const r = b.rewards;
+  const hookOk = (h) => typeof h === 'string' && /^[a-z][a-zA-Z0-9-]{0,47}$/.test(h) && (!ctx.hooks || ctx.hooks.has(h));
+  if (!isObj(r) || !hookOk(r.item) || typeof r.trophy !== 'string' || !KEY_RE.test(r.trophy)
+    || typeof r.title !== 'string' || !r.title.trim() || r.title.length > 40
+    || (r.plaque !== undefined && (typeof r.plaque !== 'string' || r.plaque.length > 120))) no('boss-rewards');
+  if (b.hook !== undefined && !hookOk(b.hook)) no('hook');
+  if (b.show !== undefined && !showOk(b.show)) no('boss-show');
+}
+
+/** A boss's phases: each below the last, with its own combos, stance and adds. @param {any} ph @param {any} ctx @param {(code: string) => void} no */
+function phaseProblems(ph, ctx, no) {
   if (!Array.isArray(ph) || ph.length > PHASES_MAX) no('boss-phases');
   else {
     let last = 1;
@@ -231,13 +244,6 @@ function bossProblems(file, ctx, no) {
         && typeof a.slug === 'string' && SLUG_RE.test(a.slug) && (!ctx.slugs || ctx.slugs.has(a.slug)) && int(a.n, 1, 6)))) no('boss-phases');
     }
   }
-  const r = b.rewards;
-  const hookOk = (h) => typeof h === 'string' && /^[a-z][a-zA-Z0-9-]{0,47}$/.test(h) && (!ctx.hooks || ctx.hooks.has(h));
-  if (!isObj(r) || !hookOk(r.item) || typeof r.trophy !== 'string' || !KEY_RE.test(r.trophy)
-    || typeof r.title !== 'string' || !r.title.trim() || r.title.length > 40
-    || (r.plaque !== undefined && (typeof r.plaque !== 'string' || r.plaque.length > 120))) no('boss-rewards');
-  if (b.hook !== undefined && !hookOk(b.hook)) no('hook');
-  if (b.show !== undefined && !showOk(b.show)) no('boss-show');
 }
 
 /** A boss's show: a theme's name (public/sfx/bestiary/<theme>.mp3, which the check tool finds) and baked sheets by event. @param {any} v */

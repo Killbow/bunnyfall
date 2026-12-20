@@ -20,6 +20,7 @@ the last release (scripts/changelogNotes.mjs).
 - New: Interface size setting (Settings, Interface). It scales every window, menu and dialog. Auto, the default, makes them larger on screens bigger than 1080p.
 - Changed: Yes/No questions, decision boxes and keyed choice menus now use the same window and buttons as the rest of the interface, with the key letter on each button and the main answer highlighted.
 - Changed: Text sizes across the interface now come from one shared set of sizes.
+- New: Duty Finder at the Hunters' Lodge. Ask the clerk (D) to queue for one of three dungeons built for parties of up to four: The Sunken Barrow (level 6), Orcstone Hold (level 12) and The Ember Vault (level 18). Each has three named bosses that change how they fight as they weaken and call in help. Queue to be matched with other players until there are four, or go now with your own party. Every run is your party's alone. You can enter 8 runs a day, and every boss pays each player their own drops on every run.
 
 ## 2026-12-18
 

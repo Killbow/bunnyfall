@@ -142,6 +142,7 @@ import { createSifritDirector } from '../systems/sifrit/sifritDirector.js';
 import { sifritSound, sifritThemeStart, sifritThemeStop, sifritAudioWarm } from '../audio/sifritAudio.js';   // SIFRIT: her start sound, callouts and theme
 import { prepareSifritCourtView } from './sifritCourtView.js';   // SIFRIT-ARENA: her court seen through a hall's crack   // SIFRIT-ARENA: her fight's timeline
 import { createSifritArenaHost } from '../systems/sifrit/sifritArenaHost.js'; import { sifritArenaHit, isSifritArena } from '../world/sifritArena/sifritArenaLocation.js';   // SIFRIT-ARENA: the rift in an elite hall and the flat court beyond it
+import { dutyHit, isDutyRun } from '../world/duty/dutyLocation.js';   // BUNNYFALL (2026-12-20, Duty Finder): a run's made dungeon (systems/duty/dutyWiring.js)
 import { createLegendArenas } from '../systems/legend/legendArenaHosts.js'; import { setLegendSwing } from '../systems/legend/legendBus.js';   // BUNNYFALL (2026-12-10, Legend of the Bay): the chapters' boss arenas, made levels (systems/legend/legendStages.js)
 import { MINE_PRESET_LIGHT_LEVEL, mineHit, isMine } from '../world/mine/mineLocation.js';   // BUNNYFALL (2026-11-25, caverns)   // KETCH: the sky-ketch, a made level as the Hour is
 import { KT_ARRIVE } from '../net/ketch/ketchDeck.js';   // KETCH: where the anchor-lift sets a crew down, and its facing
@@ -4591,7 +4592,7 @@ export function createWorldModes(host) {
     // ARENA-FIX 4: THE FIGHTERS' HALL - the Pit Master offers the training pit, the Keeper of the Hall reads its wall
     if (!info && pn?.bunnyClerk) {   // BUNNY-GUILDS: the hall's clerk, and the guild's services (systems/guild/bunnyServices.js)
       const services = bunnyHallServices({
-        entity: playerEntity, openFavor: () => favorShop.open(), openCompany: host.openCompany ?? null, openBoard: host.openHallBoard ?? null, openBounties: host.openBounties ?? null,
+        entity: playerEntity, openFavor: () => favorShop.open(), openCompany: host.openCompany ?? null, openBoard: host.openHallBoard ?? null, openBounties: host.openBounties ?? null, openDuty: host.openDutyFinder ?? null,
         openClerk: host.counterClerkAct ? () => { const w = createCounterClerkWindow({ clerk: counterClerk, houseName: counterClerk.houseName }); if (w) townTalk?.showOverlay?.(w); } : null,   // COUNTER B
         revealLocation: host.revealLocation ? () => host.revealLocation('readMap') : null,
       });
@@ -9956,6 +9957,13 @@ export function createWorldModes(host) {
     if (ok) { cam.yaw = legendArenas.host(r.stage)?.arriveYaw ?? 0; cam.pitch = 0; }
     return ok;
   }
+  // BUNNYFALL (2026-12-20, Duty Finder): a run is entered from the street, so a building or a dungeon is left first
+  function enterDutyRun(loc) {
+    const go = () => { setTimeout(() => { if (mode === 'exterior' && playerEntity.health > 0) void gatedTransition((live) => dungeonTransition(dutyHit(loc, blocks), [], true, live)); }, 0); };
+    if (mode === 'exterior') go(); else if (mode === 'interior' && interiorCtx) pendingInteriorExit = go; else if (mode === 'dungeon' && dungeonCtx) pendingDungeonExit = go; else return false;
+    return true;
+  }
+  const leaveDutyRun = () => { if (mode !== 'dungeon' || !dungeonCtx || !isDutyRun(dungeonLoc)) return false; pendingDungeonExit = true; return true; };
   const mineHost = createMineHost({ renderer, audio, art: { getTexture, uploadRecordFrame }, link: () => host.mine ?? null, say: (x) => say(x), shake: (k) => host.shakeCamera?.(k), leave: () => { if (mode === 'dungeon' && dungeonCtx && isMine(dungeonLoc)) pendingDungeonExit = true; }, moveTo: (at) => { if (mode !== 'dungeon' || !isMine(dungeonLoc) || !Array.isArray(at)) return false; player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(at[0], at[1], at[2]); cam.pos = [...player.eye]; return true; },
     widow: { hurt: (share, dir, kind) => { if (!(playerEntity.health > 0)) return; const dmg = Math.max(1, Math.round((playerEntity.maxHealth || 50) * share)); hurtPlayer(playerEntity, dmg); flashPlayerDamage(dmg); if (kind === 'charge') queueBlowEffect(blowEffectOf('charge', true), dmg, dir, null); }, pickHeld: () => !!foragingToolIn(playerEntity, FT.PickAxe),
       input: () => ({ attack: pressed(latch.edge, keys, 'SwingWeapon') || pressed(latch.edge, keys, 'ActivateCenterObject'), eye: cam.pos, view: { yaw: (cam.yaw * 180) / Math.PI, pitch: (cam.pitch * 180) / Math.PI } }), dollDeps: { fetchBytes, palette: pipeline.palette, getTexture: pipeline.getTexture, uploadRecordFrame: pipeline.uploadRecordFrame } } });   // BUNNYFALL (2026-12-03, cavern boss): what Vaskarra's fight needs of the world (systems/mine/widowStand.js)   // BUNNYFALL (2026-11-25, caverns) - BUNNYFALL (2026-12-03, deep caverns): moveTo, a rope shortcut's way (the action teleport's settle, as egPlace)
@@ -14493,6 +14501,7 @@ export function createWorldModes(host) {
     get insideOpenShop() { return !!interiorBuilding?.insideOpenShop; },
     get interiorCtx() { return interiorCtx; },
     get dungeonCtx() { return dungeonCtx; },
+    enterDutyRun, leaveDutyRun,   // Duty Finder (systems/duty/dutyWiring.js)
     /** PARTY-PING: the plaque's list and its words, so a coffin, a shelf and a door are named as the plaque names them. */
     pingLook() { return mode === 'dungeon' ? { targets: dungeonCtx?.dungeonActivationTargets?.() ?? [], name: (k) => dungeonCtx?.hoverName?.(k)?.title ?? '' } : mode === 'interior' ? { targets: interiorActivationTargets(), name: (k) => interiorHoverName(k)?.title ?? '' } : mode === 'exterior' ? { targets: exteriorActivationTargets().targets, name: (k) => exteriorHoverName(k)?.title ?? '' } : null; },
     /** OBJECTIVE-LINE (player/objectiveLine.js): in a dungeon, the quest mark its compass shows (the Exact tier's). */

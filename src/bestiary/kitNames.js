@@ -9,6 +9,15 @@ export const KIT_NAME_TEXT = Object.freeze({
   'magebreaker-sentinel': () => t('bestiary.enemy.magebreakerSentinel', 'Magebreaker Sentinel'),
   rattler: () => t('bestiary.enemy.rattler', 'Rattler'),
   'sir-aldric-the-drowned': () => t('bestiary.enemy.sirAldric', 'Sir Aldric the Drowned'),
+  'duty-grave-warden': () => t('bestiary.enemy.dutyGraveWarden', 'Morrow the Grave-Warden'),
+  'duty-weeping-bride': () => t('bestiary.enemy.dutyWeepingBride', 'The Weeping Bride'),
+  'duty-ossric-unburied': () => t('bestiary.enemy.dutyOssricUnburied', 'Ossric the Unburied'),
+  'duty-gutrak-ironjaw': () => t('bestiary.enemy.dutyGutrakIronjaw', 'Gutrak Ironjaw'),
+  'duty-shaman-vrask': () => t('bestiary.enemy.dutyShamanVrask', 'Shaman Vrask'),
+  'duty-warlord-brugash': () => t('bestiary.enemy.dutyWarlordBrugash', 'Warlord Brugash'),
+  'duty-cinder-matron': () => t('bestiary.enemy.dutyCinderMatron', 'The Cinder Matron'),
+  'duty-ashen-seducer': () => t('bestiary.enemy.dutyAshenSeducer', 'The Ashen Seducer'),
+  'duty-kragh-lord-of-embers': () => t('bestiary.enemy.dutyKraghLordOfEmbers', 'Kragh, Lord of Embers'),
 });
 
 /** A kit enemy's name by id, slug or file; null for an id that is no kit file. @param {number|string|any} of */
