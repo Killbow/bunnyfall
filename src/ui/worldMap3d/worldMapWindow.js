@@ -12,7 +12,7 @@ import { resumePrompt } from '../travelMapOptions.js';
 import { calculateTravelTime, travelDays } from '../../travel/travel.js';
 import { landGoodById } from '../../trade/overland/landGoods.js';
 import { REGION_NAMES } from '../../formats/mapsFile.js';
-import { buildWorldModel, surfaceAt, findPlace } from './worldMapData.js';
+import { buildWorldModel, surfaceAt, findPlace, placeOfSummary } from './worldMapData.js';
 import { loadMapArt } from './worldMapArt.js';
 import { paintBase, paintOverlays, surfaceLayerMask, SURFACE_SCALE } from './worldMapTexture.js';
 import { createMapRenderer, mapRenderSize } from './worldMapGl.js';
@@ -144,10 +144,19 @@ export function createWorldMapWindow(deps) {
     const on = session.on ?? new Set(ALL_LAYERS.filter((k) => !QUIET_BY_DEFAULT.includes(k))); session.on = on;
     const size = { width: m.w, height: m.h };
     const ox = m.w / 2, oz = m.h / 2;
-    const placeAt = new Map(), byMapId = new Map();
-    for (const p of m.places) { if (p.kind !== 'dungeon') placeAt.set(p.y * m.w + p.x, p); byMapId.set(p.summary.mapID >>> 0, p); }
+    const placeAt = new Map(), dungeonAt = new Map(), byMapId = new Map();
+    for (const p of m.places) { (p.kind === 'dungeon' ? dungeonAt : placeAt).set(p.y * m.w + p.x, p); byMapId.set(p.summary.mapID >>> 0, p); }
+    // The place a pin stands on, to set out for. Dungeons stay out of placeAt (where you stand, the towns on the way),
+    // but a pin on one is a journey like any other. A quest pin also names a place the map does not show yet: its
+    // quest already told where it is, so the pin can still be travelled to.
+    const pinPlace = (/** @type {{ px: number, py: number, type?: string }} */ row) => {
+      const i = row.py * m.w + row.px, at = placeAt.get(i) ?? dungeonAt.get(i);
+      if (at || row.type !== 'quest') return at ?? null;
+      const s = deps.mapDict?.get?.(row.py * 1000 + row.px);
+      return s ? placeOfSummary(deps.maps, s, -1, { w: m.w, h: m.h }) : null;
+    };
     const me = deps.getPlayerPixel?.() ?? { x: m.w / 2, y: m.h / 2 };
-    const homePlace = placeAt.get(me.y * m.w + me.x) ?? null;
+    const homePlace = placeAt.get(me.y * m.w + me.x) ?? dungeonAt.get(me.y * m.w + me.x) ?? null;
 
     // live data, read once per open (the map is a snapshot of now)
     const marks = collectMarks(deps, size);
@@ -469,12 +478,12 @@ export function createWorldMapWindow(deps) {
       } else if (fly) flyTo(p.x, p.y, Math.min(cam.dist, 200));
     }
     // An event, from the list or its pin: the card heads with it, then the way there as for its place. Away from any
-    // place it reads as a spot in its region, which the travel card cannot set out for.
+    // place (pinPlace) it reads as a spot in its region, which the travel card cannot set out for.
     function openEvent(row, fly) {
       if (!row) return;
       const mk = marks.find((x) => x.key === row.key);
       const ev = { ...row, lines: mk?.lines ?? [row.sub].filter(Boolean) };
-      const p = placeAt.get(row.py * m.w + row.px) ?? { x: row.px, y: row.py, name: regionAt(row.px, row.py) || ev.title, regionName: regionAt(row.px, row.py), kind: 'spot', spot: true };
+      const p = pinPlace(row) ?? { x: row.px, y: row.py, name: regionAt(row.px, row.py) || ev.title, regionName: regionAt(row.px, row.py), kind: 'spot', spot: true };
       selectPlace(p, fly, ev);
     }
 
@@ -482,7 +491,7 @@ export function createWorldMapWindow(deps) {
     const feed = feedRows(marks, trade, hideouts), feedByKey = new Map(feed.map((f) => [f.key, f]));
     const FILTER_COLOUR = { quest: MARK_COLOUR.quest, trouble: MARK_COLOUR.raid, trade: MARK_COLOUR.trade, people: MARK_COLOUR.party };
     const listEl = $('.wm-list');
-    const placeName = (f) => placeAt.get(f.py * m.w + f.px)?.name ?? regionAt(f.px, f.py);
+    const placeName = (f) => pinPlace(f)?.name ?? regionAt(f.px, f.py);
     const markRow = () => root.querySelectorAll('.wm-fi[data-key]').forEach((b) => b.classList.toggle('wm-on', /** @type {HTMLElement} */ (b).dataset.key === selKey));
     const renderChips = () => {
       const n = filterCounts(feed);
