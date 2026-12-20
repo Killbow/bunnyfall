@@ -7,6 +7,7 @@ parent: ui-arc-enhanced-inventory-and-pack
 files:
   - src/ui/packView.js
   - src/ui/enhancedInventory.js
+  - src/ui/enhancedTrade.js
   - src/ui/packLayout.js
   - src/ui/uiPrefs.js
   - tools/packView.test.mjs
@@ -21,6 +22,7 @@ invariants:
   - "Stash all moves what the list shows (packShown(packPageItems()))."
   - "The sort is pref packSort; the search text is not kept between openings."
   - "Typing refills the list and the tab counts in place (fillPackList), so the input keeps focus."
+  - "The shop's shelf in Buy has the same bar (SHELF-FIND, enhancedTrade.js): shop order, price highest ('value'), price lowest ('cheap', shelf only), name; its state is not kept between openings."
 traps:
   - "itemWeight already counts the whole stack; packWorth multiplies the unit value by the stack."
   - "The find bar is sticky inside .packlists with a local z-index over the tiles (salvage marks use z-index 2-3)."

@@ -36,3 +36,8 @@ test('weight sort uses the whole stack once', async () => {
   const stack = it('arrows', 2, 0.1, { stackCount: 30 });
   assert.equal(packWeight(stack), itemWeight(stack));
 });
+
+test('the shelf sort cheap puts the lowest worth first and keeps ties in shop order', () => {
+  const rows = [it('b', 10, 1), it('a', 50, 1), it('c', 10, 2)];
+  assert.deepEqual(packViewRows(rows, { sort: 'cheap' }, nameOf).map(nameOf), ['b', 'c', 'a']);
+});

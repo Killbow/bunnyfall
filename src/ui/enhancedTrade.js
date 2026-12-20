@@ -44,6 +44,8 @@ import { initialTradeTab, stealSuccessText } from './nativeTrade.js';
 import { expandGuildMacros } from '../guilds/guildServiceActions.js';
 import { firstName } from '../talk/talkSession.js';
 import { t } from './textManager.js';
+import { uiInput, uiSelect, uiEmpty } from './kit/kit.js';
+import { PACK_QUERY_MAX, packViewRows } from './packView.js';
 import { playTheftChallenge, theftChallengeActive } from './theftChallenge.js';
 
 const el = (tag, cls, text) => {
@@ -78,6 +80,7 @@ let onExit = () => {};
 let mode = 'Buy';
 let tab = 'weapons';
 let shelfTab = null;   // WHOLE-SHOP: the shop side's own filter in Buy; null shows everything
+let shelfFind = '', shelfSort = 'own';   // SHELF-FIND: the shop side's name filter and order in Buy (packView.js)
 let basket = [];
 let staged = [];
 let usingWagon = false;
@@ -663,6 +666,15 @@ function remoteHeading() {
   return t('trade.counter.stagedSell', 'Staged to sell');
 }
 
+// SHELF-FIND: the sorts a shop's shelf offers; 'own' is the shop's own stocking order (shopOrder.js).
+const SHELF_SORTS = Object.freeze([['own', 'Shop order'], ['value', 'Price, highest'], ['cheap', 'Price, lowest'], ['name', 'Name']]);
+const shelfSortLabel = (id, fallback) => t(`trade.sort.${id}`, fallback);
+const shelfName = (it) => itemLine(it, deps.entity).name;
+function shelfShown(all) {
+  const onPage = shelfTab ? all.filter((it) => tabAccepts(it, shelfTab)) : all;
+  return packViewRows(onPage, { query: shelfFind, sort: shelfSort }, shelfName);
+}
+
 function remoteCol() {
   const col = el('section', 'packcol packremote');
   const head = el('div', 'remotehead');
@@ -671,11 +683,15 @@ function remoteCol() {
   const all = remoteList();
   // WHOLE-SHOP: a shop's whole stock is one long list, so the shop side has the four pages too; the page that is on,
   // clicked again, shows everything
-  const items = inBuy() && shelfTab ? all.filter((it) => tabAccepts(it, shelfTab)) : all;
-  who.append(el('p', 'meta', items.length === all.length ? tradeCountText(all.length)
-    : t('trade.counter.someOf', '{0} of {1}').replace('{0}', String(items.length)).replace('{1}', tradeCountText(all.length))));
+  const items = inBuy() ? shelfShown(all) : all;
+  const meta = el('p', 'meta', '');
+  const sayCount = (n) => { meta.textContent = n === all.length ? tradeCountText(all.length)
+    : t('trade.counter.someOf', '{0} of {1}').replace('{0}', String(n)).replace('{1}', tradeCountText(all.length)); };
+  sayCount(items.length);
+  who.append(meta);
   head.append(who);
   col.append(head);
+  const list = el('div', 'remotelist');
   if (inBuy()) {
     const tabsEl = el('div', 'packtabs');
     for (const p of TABS) {
@@ -685,13 +701,47 @@ function remoteCol() {
       tabsEl.append(b);
     }
     col.append(tabsEl);
+    if (all.length) col.append(shelfFindBar(() => { const shown = shelfShown(all); sayCount(shown.length); fillShelf(list, shown, all); }));
   }
-  const list = el('div', 'remotelist');
   col.append(list);
-  if (!items.length && all.length) list.append(el('p', 'packempty', t('trade.counter.nothingFits', 'Nothing here fits this page.')));
+  fillShelf(list, items, all);
+  return col;
+}
+
+function fillShelf(list, items, all) {
+  for (const v of lists.filter((v) => v.container === list)) v.dispose();
+  lists = lists.filter((v) => v.container !== list);
+  list.innerHTML = '';
+  if (!items.length && all.length && shelfFind.trim()) list.append(uiEmpty(t('trade.find.none', 'Nothing on the shelf is called that.'), t('trade.find.noneHint', 'Try fewer letters, or clear the search.')));
+  else if (!items.length && all.length) list.append(el('p', 'packempty', t('trade.counter.nothingFits', 'Nothing here fits this page.')));
   else if (!items.length) list.append(el('p', 'packempty', t('trade.counter.nothingStaged', 'Nothing staged yet.')));
   else keepList(virtualRows(list, items, (it) => itemRow(it, 'remote'), { onAim: rowsMoved, sizes: sizesOf(`remote:${tradeView}`) }));
-  return col;
+}
+
+// SHELF-FIND: the same search and sort as the pack's own list, over the shop's shelf. Typing refills only the shelf,
+// so the box keeps its focus.
+function shelfFindBar(refill) {
+  const bar = el('div', 'packfind tradefind');
+  const search = uiInput({
+    value: shelfFind, type: 'search', maxLength: PACK_QUERY_MAX,
+    placeholder: t('trade.find.placeholder', 'Search the shelf'), label: t('trade.find.label', 'Search the shelf by name'),
+  });
+  search.classList.add('packsearch');
+  search.dataset.focus = 'shelf-find';
+  search.addEventListener('input', () => { shelfFind = search.value; refill(); });
+  search.addEventListener('keydown', (e) => {
+    if (overlayAction(e) !== 'back') return;
+    e.preventDefault(); e.stopPropagation();
+    if (search.value) { search.value = ''; shelfFind = ''; refill(); } else search.blur?.();
+  });
+  const sort = uiSelect({
+    options: SHELF_SORTS.map(([id, label]) => ({ value: id, label: shelfSortLabel(id, label) })),
+    value: shelfSort, label: t('trade.sort.label', 'Sort the shelf'),
+    onChange: (v) => { shelfSort = v; refill(); },
+  });
+  sort.classList.add('packsort');
+  bar.append(search, sort);
+  return bar;
 }
 
 let lists = [];
@@ -884,6 +934,7 @@ export function mountEnhancedTrade(hostEl, hooks = {}) {
   mode = hooks.mode ?? 'Buy';
   tab = initialTradeTab(mode);
   shelfTab = null;
+  shelfFind = ''; shelfSort = 'own';
   basket = [];
   staged = [];
   usingWagon = false;

@@ -9,7 +9,8 @@ import { getPref, setPref } from './uiPrefs.js';
 import { t } from './textManager.js';
 
 export const PACK_SORTS = Object.freeze(['own', 'name', 'value', 'weight', 'rarity']);
-const SORT_IDS = new Set(PACK_SORTS);
+// 'cheap' (lowest worth first) is offered by the shop's shelf only.
+const SORT_IDS = new Set([...PACK_SORTS, 'cheap']);
 export const PACK_QUERY_MAX = 40;
 
 /** @param {string} id */
@@ -23,9 +24,9 @@ export function packSortLabel(id) {
   }
 }
 
-export const packSort = () => { const s = String(getPref('packSort') ?? 'own'); return SORT_IDS.has(s) ? s : 'own'; };
+export const packSort = () => { const s = String(getPref('packSort') ?? 'own'); return PACK_SORTS.includes(s) ? s : 'own'; };
 /** @param {string} id */
-export const setPackSort = (id) => setPref('packSort', SORT_IDS.has(id) ? id : 'own');
+export const setPackSort = (id) => setPref('packSort', PACK_SORTS.includes(id) ? id : 'own');
 
 export const packQuery = (q) => String(q ?? '').trim().toLowerCase().slice(0, PACK_QUERY_MAX);
 
@@ -51,6 +52,7 @@ export function packViewRows(items, { query = '', sort = 'own' } = {}, nameOf = 
   const at = new Map(kept.map((it, i) => [it, i]));
   const key = sort === 'name' ? (it) => String(nameOf(it) ?? '').toLowerCase()
     : sort === 'value' ? (it) => -packWorth(it)
+      : sort === 'cheap' ? (it) => packWorth(it)
       : sort === 'weight' ? (it) => -packWeight(it)
         : (it) => -rarityRank(it);
   const keys = new Map(kept.map((it) => [it, key(it)]));

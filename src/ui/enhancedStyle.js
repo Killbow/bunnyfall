@@ -5966,6 +5966,10 @@ ${paceControlsCss('tview')}
 .pack-shell .packfind .packsearch { flex: 1 1 auto; min-width: 0; min-height: 32px; font-size: var(--ui-fs-sm, 14px); }
 .pack-shell .packfind .packsort { flex: 0 0 auto; width: auto; min-height: 32px; font-size: var(--ui-fs-sm, 14px); }
 .pack-shell .pack-dock .packcol > .ui-empty { flex: 1 0 100%; }
+/* SHELF-FIND: the shop's shelf has the same bar, a fixed row between the shelf's pages and its list */
+.trade-shell .tradefind { display: flex; gap: 6px; flex: 0 0 auto; padding: 6px 10px; }
+.trade-shell .tradefind .packsearch { flex: 1 1 auto; min-width: 0; min-height: 32px; font-size: var(--ui-fs-sm, 14px); }
+.trade-shell .tradefind .packsort { flex: 0 0 auto; width: auto; min-height: 32px; font-size: var(--ui-fs-sm, 14px); }
 .storemenus { display: flex; gap: 6px; flex: 1 1 auto; min-width: 0; }
 .storesearch, .storecat, .storerarity, .storemat { font: inherit; font-size: 13px; min-height: 32px; box-sizing: border-box; color: #d8cfae;
   background: rgba(0,0,0,0.35); border: 1px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); border-radius: 0; }
