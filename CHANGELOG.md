@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-21
 
+- Changed: Nyx sells Welkynd Shards for up to 25 Dusk Tokens a day for each account, down from 100.
 - Changed: Nyx now sells Welkynd Shards for Dusk Tokens instead of buying them: 1 Dusk Token gets you 5 Welkynd Shards, up to 100 tokens a day for each account. The day turns at midnight UTC. Her window says plainly that you give tokens and get shards.
 
 ## 2026-12-20

@@ -13,7 +13,7 @@ files:
 routes:
   - /v1/nyx/exchange
 invariants:
-  - "One Dusk Token buys `NYX_SHARDS_PER_TOKEN` (5) Welkynd Shards, in lots of `NYX_EXCHANGE_LOTS` (1, 5 or 25) tokens, up to `NYX_EXCHANGE_DAY_MAX` (100) tokens per account per day. `nyxExchangeDay` turns at 00:00 UTC."
+  - "One Dusk Token buys `NYX_SHARDS_PER_TOKEN` (5) Welkynd Shards, in lots of `NYX_EXCHANGE_LOTS` (1, 5 or 25) tokens, up to `NYX_EXCHANGE_DAY_MAX` (25) tokens per account per day. `nyxExchangeDay` turns at 00:00 UTC."
   - "The server moves the ledger first: one batch inserts the `nyx_shard_day` (account, day) row, adds the tokens only while the day stays within the cap (stamping a fresh nonce), and raises `players.nyx_spent` (tokens leave the economy) only where that nonce is stored. It answers `{ given, taken, max }`; `n = 0` only reads the day."
   - "The client then spends `given` Dusk Tokens from the pack and adds `given * 5` Welkynd Shards, the cannon pattern: the server holds the count, the pack holds the items. Until 2026-12-21 the trade ran the other way (shards in, tokens out, `nyx_found` raised, 25 a week in `nyx_exchange`, migration 0260, no longer read)."
 traps:
