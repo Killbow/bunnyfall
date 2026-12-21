@@ -43,11 +43,14 @@ export function readPng(bytes) {
     else if (tag === 'IEND') break;
     p += 12 + len;
   }
-  if (depth !== 8 || (type !== 6 && type !== 2 && type !== 3)) throw new Error(`unsupported PNG: depth ${depth}, colour type ${type}`);
+  // 16-bit RGB and RGBA are read too, keeping each sample's high byte
+  const wide = depth === 16 && (type === 6 || type === 2);
+  if ((depth !== 8 && !wide) || (type !== 6 && type !== 2 && type !== 3)) throw new Error(`unsupported PNG: depth ${depth}, colour type ${type}`);
   if (type === 3 && !plte) throw new Error('indexed PNG without a PLTE');
   const ch = type === 6 ? 4 : type === 2 ? 3 : 1;
   const raw = inflateSync(Buffer.concat(idat));
-  const stride = w * ch;
+  const bpp = wide ? ch * 2 : ch;
+  const stride = w * bpp;
   const out = new Uint8ClampedArray(w * h * 4);
   const prev = new Uint8Array(stride);
   const line = new Uint8Array(stride);
@@ -56,7 +59,7 @@ export function readPng(bytes) {
     const filter = raw[o++];
     raw.copy(line, 0, o, o + stride); o += stride;
     for (let i = 0; i < stride; i++) {
-      const a = i >= ch ? line[i - ch] : 0, up = prev[i], ul = i >= ch ? prev[i - ch] : 0;
+      const a = i >= bpp ? line[i - bpp] : 0, up = prev[i], ul = i >= bpp ? prev[i - bpp] : 0;
       if (filter === 1) line[i] = (line[i] + a) & 0xFF;
       else if (filter === 2) line[i] = (line[i] + up) & 0xFF;
       else if (filter === 3) line[i] = (line[i] + ((a + up) >> 1)) & 0xFF;
@@ -65,7 +68,14 @@ export function readPng(bytes) {
     }
     prev.set(line);
     for (let x = 0; x < w; x++) {
-      const s = x * ch, d = (y * w + x) * 4;
+      const d = (y * w + x) * 4;
+      if (wide) {
+        const s = x * bpp;
+        out[d] = line[s]; out[d + 1] = line[s + 2]; out[d + 2] = line[s + 4];
+        out[d + 3] = ch === 4 ? line[s + 6] : 255;
+        continue;
+      }
+      const s = x * ch;
       if (ch === 1) {
         const i = line[s];
         out[d] = plte[i * 3]; out[d + 1] = plte[i * 3 + 1]; out[d + 2] = plte[i * 3 + 2];

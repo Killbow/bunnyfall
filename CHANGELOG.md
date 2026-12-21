@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-21
 
+- New: The cavern mines have a cart track down their main line, with a bumper and a parked mine cart at each end, and timber frames along their tunnels.
+- New: Spells burst with a new effect where they land: fire spells explode, and frost, poison, shock and magic spells flash in their own colour. Setting "Spell effects" to off in Settings leaves these out.
+- New: A charged heavy swing that lands shows a large impact on the enemy, bigger for a fuller charge.
 - Changed: Nyx now sells Welkynd Shards for Dusk Tokens instead of buying them: 1 Dusk Token gets you 5 Welkynd Shards, up to 100 tokens a day for each account. The day turns at midnight UTC. Her window says plainly that you give tokens and get shards.
 
 ## 2026-12-20
