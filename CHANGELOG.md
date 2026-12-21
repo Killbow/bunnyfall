@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-21
 
+- Changed: The round road map that shows up while travelling (at a junction, or when you press the follow key off a road) now looks like the regular map: parchment and ink, the same road lines, coastline and place symbols, and a red arrow for you that points the way you're going. Before, it was a blocky picture of coloured dots.
 - Changed: Nyx now sells Welkynd Shards for Dusk Tokens instead of buying them: 1 Dusk Token gets you 5 Welkynd Shards, up to 100 tokens a day for each account. The day turns at midnight UTC. Her window says plainly that you give tokens and get shards.
 
 ## 2026-12-20

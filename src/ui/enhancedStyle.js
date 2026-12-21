@@ -3689,13 +3689,12 @@ ${paceControlsCss('tview')}
   font-size: 13px; color: var(--brass); text-shadow: 0 1px 2px rgba(0,0,0,0.9);
   opacity: 0; transition: opacity 180ms ease; }
 .travelpanel-msg.show { opacity: 1; }
-/* The junction map. "image-rendering: pixelated" because it IS a
-   hundred texels a side - the mod's own Point filter mode, which is
-   its shipped default. */
+/* The junction map: a disc of the held map's parchment and ink (junctionInk.js),
+   painted at the screen's own resolution. */
 .travelpanel-junction { position: absolute; right: 22px; top: 96px; width: 160px; height: 160px;
-  display: none; image-rendering: pixelated;
+  display: none;
   border: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); border-radius: 50%;
-  background: rgba(14,16,19,0.72); box-shadow: 0 2px 12px rgba(0,0,0,0.5); }
+  box-shadow: 0 2px 12px rgba(0,0,0,0.5); }
 .travelpanel-junction.show { display: block; }
 @media (max-width: 760px) {
   .travelpanel-bar { min-width: 96vw; }
