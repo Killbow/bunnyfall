@@ -324,7 +324,7 @@ function setupView(st, platform) {
     const sv = st.saved;
     return {
       title: sv.unreadable ? 'Your Daggerfall folder cannot be reached' : 'Your Daggerfall folder is not whole',
-      detail: `Bunnyfall plays from ${sv.dir}, which ${sv.unreadable ? 'cannot be read right now - is its drive connected?'
+      detail: `Embertales plays from ${sv.dir}, which ${sv.unreadable ? 'cannot be read right now - is its drive connected?'
         : sv.missing ? `has no ${sv.missing.join(', ')}.` : 'holds no Daggerfall files any more.'}${st.found.length ? ' Daggerfall is also here:' : ''}`,
       found,
       actions: [{ id: 'retry-saved', label: 'Try again', primary: !st.found.length }, { ...choose, primary: false }, skip],
@@ -333,7 +333,7 @@ function setupView(st, platform) {
   if (st.status === 'found') {
     return {
       title: st.found.length === 1 ? 'Found your Daggerfall files' : 'Found Daggerfall on this computer',
-      detail: 'Bunnyfall plays from the original game\'s ARENA2 folder. Nothing is copied or uploaded - it is read where it is.',
+      detail: 'Embertales plays from the original game\'s ARENA2 folder. Nothing is copied or uploaded - it is read where it is.',
       found,
       actions: [choose, skip],
     };
@@ -344,14 +344,14 @@ function setupView(st, platform) {
     if (platform === 'darwin') {
       return {
         title: 'Where is Daggerfall?',
-        detail: `${still}Bunnyfall plays from the original game's ARENA2 folder. The Elder Scrolls II: Daggerfall has been free since 2009 - on a Mac, get DaggerfallGameFiles.zip, unpack it, and choose the arena2 folder inside.`,
+        detail: `${still}Embertales plays from the original game's ARENA2 folder. The Elder Scrolls II: Daggerfall has been free since 2009 - on a Mac, get DaggerfallGameFiles.zip, unpack it, and choose the arena2 folder inside.`,
         found,
         actions: [choose, zip, skip],
       };
     }
     return {
       title: 'Where is Daggerfall?',
-      detail: `${still}Bunnyfall plays from the original game's ARENA2 folder. The Elder Scrolls II: Daggerfall has been free since 2009 - get it from Steam or GOG, then choose its ARENA2 folder.`,
+      detail: `${still}Embertales plays from the original game's ARENA2 folder. The Elder Scrolls II: Daggerfall has been free since 2009 - get it from Steam or GOG, then choose its ARENA2 folder.`,
       found,
       actions: [choose, { id: 'open', arg: 'steam', label: 'Get it on Steam' }, { id: 'open', arg: 'gog', label: 'Get it on GOG' }, skip],
     };
@@ -386,16 +386,16 @@ function viewOf(s) {
   };
   if (v.panel === 'setup') v.setup = setupView(st, s.platform);
   if (s.launch) {
-    v.status = 'Starting Bunnyfall';
+    v.status = 'Starting Campfire: Embertales';
     v.busy = true;
   } else if (u.status === 'installing') {
     v.progress = { percent: 100, label: 'Downloaded' };
     if (!SETUP_DONE.has(st.status)) {
       v.status = `v${u.version} is ready to install`;
-      v.detail = 'It installs once your game files are set - then Bunnyfall reopens by itself.';
+      v.detail = 'It installs once your game files are set - then Embertales reopens by itself.';
     } else {
       v.status = `Installing v${u.version}`;
-      v.detail = 'Bunnyfall closes and reopens by itself in a few seconds. Your saves, settings and game files stay where they are.';
+      v.detail = 'Embertales closes and reopens by itself in a few seconds. Your saves, settings and game files stay where they are.';
       v.busy = true;
     }
   } else if (u.status === 'downloading') {

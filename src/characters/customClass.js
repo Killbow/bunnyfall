@@ -174,7 +174,7 @@ export function parseCustomClassDoc(input) {
   if (typeof input === 'string') {
     try { doc = JSON.parse(input); } catch { return fail('That is not a class file. It could not be read.'); }
   }
-  if (!doc || typeof doc !== 'object' || doc.format !== CLASS_FILE_FORMAT) return fail('That is not a Bunnyfall class file.');
+  if (!doc || typeof doc !== 'object' || doc.format !== CLASS_FILE_FORMAT) return fail('That is not an Embertales class file.');
   if (!Number.isInteger(doc.version) || doc.version < 1) return fail('That class file has no valid version number.');
   if (doc.version > CLASS_FILE_VERSION) return fail('That class file was made by a newer version of the game.');
   // The name box types printable characters alone; a file could carry a line break or a bidi override.

@@ -1705,7 +1705,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     popDoc = pd;
     lookKey = null; syncLook();
     for (const l of doc.querySelectorAll?.('link[rel="stylesheet"][href*="fonts.googleapis"]') ?? []) pd.head?.append(l.cloneNode(true));
-    pd.title = t('chat.popTitle', 'Bunnyfall chat');
+    pd.title = t('chat.popTitle', 'Embertales chat');
     const gone = pd.getElementById('dfchat-pop-gone');
     if (gone) gone.textContent = t('chat.popGone', 'The game window closed. You can close this window.');
     menu.close(); setEmojiOpen(false); setChanOpen(false); hideChatItemTip(); clearSuggest();

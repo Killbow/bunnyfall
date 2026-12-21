@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-21
 
+- Changed: The game is now called Campfire: Embertales. It has a new logo and app icon, and the new name shows in the menus, the browser tab, the website, the desktop app and its installer, and the Discord bot. The Bunnyfall Grimoire look is now called Embertales Grimoire. Your characters, saves, settings and account stay exactly as they were.
 - Changed: Nyx now sells Welkynd Shards for Dusk Tokens instead of buying them: 1 Dusk Token gets you 5 Welkynd Shards, up to 100 tokens a day for each account. The day turns at midnight UTC. Her window says plainly that you give tokens and get shards.
 
 ## 2026-12-20

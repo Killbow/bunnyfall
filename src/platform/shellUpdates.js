@@ -2,7 +2,7 @@ const versionOf = (info) => (typeof info?.version === 'string' && /^\d+\.\d+\.\d
 
 export function updateReadyText(info) {
   const v = versionOf(info);
-  const name = v ? `Bunnyfall ${v}` : 'A new version of Bunnyfall';
+  const name = v ? `Campfire: Embertales ${v}` : 'A new version of Campfire: Embertales';
   return info?.manual
     ? `${name} is out. Download it from the File menu when you are ready. Your saves stay where they are.`
     : `${name} is ready. It runs the next time you start, or now from File > Restart to Update. Save first.`;

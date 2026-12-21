@@ -80,7 +80,7 @@ export const SPIRE_CHAMPIONS_TOP = 10;
 export const TABLE_CHAMPION_FLOOR = Object.freeze({ iliacchampion: Object.freeze({ games: 10, foes: 5 }), grandmaster: Object.freeze({ games: 10, foes: 5 }) });
 
 const bestowed = () => t('coll.how.bestowed', 'Made for one player and granted to them by name.');
-const patron = (/** @type {string} */ tier) => () => t('coll.how.patron', 'Support Bunnyfall on Patreon at the {tier} tier, then link Patreon from your profile. It can also be granted by name.', { tier: TITLE_TEXT[/** @type {keyof typeof TITLE_TEXT} */ (tier)] });
+const patron = (/** @type {string} */ tier) => () => t('coll.how.patron', 'Support Embertales on Patreon at the {tier} tier, then link Patreon from your profile. It can also be granted by name.', { tier: TITLE_TEXT[/** @type {keyof typeof TITLE_TEXT} */ (tier)] });
 const apostle = () => t('coll.how.apostle', 'A Patreon reward without an active pledge tier yet. For now, it is granted by name.');
 const developer = () => t('coll.how.developer', 'The game’s developers.');
 const dungeonMaster = () => t('coll.how.dungeonmaster', 'The game’s Dungeon Master, who may speak to chat in orange with /dm.');

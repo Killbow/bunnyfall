@@ -111,7 +111,7 @@ export const CREDITS = Object.freeze({
       get title() { return t('credits.mineArt.title', 'Mine entrance and ores'); },
       author: 'Killbow',
       get what() { return t('credits.mineArt.what', 'The low-poly mine entrance placed at every mine mouth in the wilds, along with the ore and crystal models.'); },
-      get terms() { return t('credits.mineArt.terms', 'Made for Bunnyfall by its owner.'); },
+      get terms() { return t('credits.mineArt.terms', 'Made for Embertales by its owner.'); },
     }),
   ]),
   mods: Object.freeze([

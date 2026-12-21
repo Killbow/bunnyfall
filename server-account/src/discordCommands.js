@@ -2,7 +2,7 @@
 
 export const MOD_COMMAND = Object.freeze({
   name: 'mod',
-  description: 'Bunnyfall moderation',
+  description: 'Embertales moderation',
   type: 1,
   // Manage Messages only hides the command; the service still checks moderator rights on every use.
   default_member_permissions: String(1 << 13),

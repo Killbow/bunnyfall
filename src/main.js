@@ -63,8 +63,8 @@ async function boot() {
   const fps = mountFpsCounter({ enabled: () => params.has('fps') || !!getPref('showFps'), stats: () => renderer.stats, info: () => renderer.frameInfo });
   gpuTrail?.start(renderer, fps.last);
   const status = (msg) => {
-    if (msg == null) { document.title = 'Bunnyfall'; return; }
-    document.title = `Bunnyfall - ${msg}`;
+    if (msg == null) { document.title = 'Campfire: Embertales'; return; }
+    document.title = `Campfire: Embertales - ${msg}`;
   };
   let _data = null;
   // Idempotent, because the front door runs before the data gate and needs no game data.

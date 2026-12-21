@@ -3,7 +3,7 @@
   "productName": "Bunnyfall",
   "private": true,
   "version": "0.1.0",
-  "description": "Bunnyfall - the downloadable desktop shell. Loads the same dist/ the website deploys; adds ARENA2-from-disk and file-backed saves.",
+  "description": "Campfire: Embertales - the downloadable desktop shell. Loads the same dist/ the website deploys; adds ARENA2-from-disk and file-backed saves.",
   "author": "Killbunny",
   "homepage": "https://dagg.campfirerp.com/",
   "repository": {
@@ -80,6 +80,8 @@
     },
     "nsis": {
       "artifactName": "Bunnyfall-win-${arch}-setup.${ext}",
+      "shortcutName": "Campfire Embertales",
+      "uninstallDisplayName": "Campfire: Embertales",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false
@@ -93,9 +95,9 @@
       ],
       "category": "public.app-category.games",
       "extendInfo": {
-        "NSDownloadsFolderUsageDescription": "Bunnyfall looks here for the Daggerfall game files you unpacked, only when it found none elsewhere. Nothing is copied or uploaded.",
-        "NSDesktopFolderUsageDescription": "Bunnyfall looks here for the Daggerfall game files you unpacked, only when it found none elsewhere. Nothing is copied or uploaded.",
-        "NSDocumentsFolderUsageDescription": "Bunnyfall looks here for the Daggerfall game files you unpacked, only when it found none elsewhere. Nothing is copied or uploaded."
+        "NSDownloadsFolderUsageDescription": "Embertales looks here for the Daggerfall game files you unpacked, only when it found none elsewhere. Nothing is copied or uploaded.",
+        "NSDesktopFolderUsageDescription": "Embertales looks here for the Daggerfall game files you unpacked, only when it found none elsewhere. Nothing is copied or uploaded.",
+        "NSDocumentsFolderUsageDescription": "Embertales looks here for the Daggerfall game files you unpacked, only when it found none elsewhere. Nothing is copied or uploaded."
       }
     }
   },

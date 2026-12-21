@@ -49,7 +49,7 @@ const hour = (/** @type {number} */ minute) => `${String(Math.floor(minute / 60)
 /** @type {ReadonlyArray<Readonly<Tutorial>>} */
 export const ALL_TUTORIALS = Object.freeze([
   page({
-    id: 'welcome', group: 'basics', title: 'Welcome to Bunnyfall', trigger: TOUR,
+    id: 'welcome', group: 'basics', title: 'Welcome to Campfire: Embertales', trigger: TOUR,
     body: [
       'You awaken in a small cave. Take what you need from your pack, find the way out and make for the nearest town.',
       'When you meet something new, a short note like this one explains it. You can read them all again under Menu > Tutorials.',
@@ -90,7 +90,7 @@ export const ALL_TUTORIALS = Object.freeze([
       '{QuickSave} saves your game at once and {QuickLoad} loads that save. Save often.',
     ],
     points: [
-      'Every feature Bunnyfall adds can be turned off under Settings > Features.',
+      'Every feature Embertales adds can be turned off under Settings > Features.',
       'Online, the world goes on while the menu is open.',
     ],
   }),
@@ -101,7 +101,7 @@ export const ALL_TUTORIALS = Object.freeze([
     get title() { return t('tutorials.interface.title', 'Interface Themes'); },
     get body() {
       return [
-        t('tutorials.interface.body1', 'The game has one interface and four looks for it: Classic, Enhanced Plus, GrimoireUI, and Bunnyfall Grimoire. Open the menu, choose Overhauls, and pick one under Interface Theme.'),
+        t('tutorials.interface.body1', 'The game has one interface and four looks for it: Classic, Enhanced Plus, GrimoireUI, and Embertales Grimoire. Open the menu, choose Overhauls, and pick one under Interface Theme.'),
         t('tutorials.interface.body2', 'The whole game changes at once. Nothing reloads, and any window you have open stays open. A theme changes only how things look, never what they do.'),
       ];
     },

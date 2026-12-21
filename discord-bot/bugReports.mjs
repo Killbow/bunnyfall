@@ -34,14 +34,14 @@ const button = (id, label, style) => new ActionRowBuilder()
 const privately = (i, content) => i.reply({ content, flags: MessageFlags.Ephemeral });
 
 export const bugReportCommand = new SlashCommandBuilder()
-  .setName('bugreport').setDescription('Set up the Bunnyfall bug report panel')
+  .setName('bugreport').setDescription('Set up the Embertales bug report panel')
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
   .addSubcommand((c) => c.setName('setup').setDescription('Post or move the bug report button')
     .addChannelOption((o) => o.setName('channel').setDescription('Where players can open bug reports')
       .addChannelTypes(ChannelType.GuildText).setRequired(true)));
 
 export const issueCommand = new SlashCommandBuilder()
-  .setName('issue').setDescription('Manage Bunnyfall tickets')
+  .setName('issue').setDescription('Manage Embertales tickets')
   .setDefaultMemberPermissions(PermissionFlagsBits.ManageThreads)
   .addSubcommand((c) => c.setName('report').setDescription('List open and archived bug reports and suggestions'))
   .addSubcommand((c) => c.setName('export').setDescription('Download open and archived tickets as a ZIP'))
@@ -78,7 +78,7 @@ export function createBugReports(db, dataDir, { archive = createIssueArchive(joi
   const canClear = (i) => i.memberPermissions?.has(PermissionFlagsBits.ManageGuild);
 
   const panelPayload = () => ({
-    content: '**Bunnyfall reports and suggestions**\nChoose an option to open a public thread with questions to answer.',
+    content: '**Embertales reports and suggestions**\nChoose an option to open a public thread with questions to answer.',
     components: [button(OPEN, 'Report a Bug', ButtonStyle.Primary)
       .addComponents(new ButtonBuilder().setCustomId(SUGGEST).setLabel('Suggest a Feature').setStyle(ButtonStyle.Secondary))],
   });
@@ -168,7 +168,7 @@ export function createBugReports(db, dataDir, { archive = createIssueArchive(joi
     const thread = i.channel;
     const report = thread?.isThread() && threadFor.get(thread.id);
     if (!report || i.message.author.id !== i.client.user.id) {
-      return privately(i, 'This button only works inside a Bunnyfall ticket.');
+      return privately(i, 'This button only works inside an Embertales ticket.');
     }
     if (report.reporter !== i.user.id && !canModerate(i)) {
       return privately(i, 'Only the reporter or a moderator can close this ticket.');

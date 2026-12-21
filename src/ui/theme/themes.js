@@ -187,7 +187,7 @@ export const THEMES = Object.freeze({
     swatches: ['#51514c', '#a8a89c', '#f3ef2c', '#7a1612'],
   }),
   enhanced: theme({
-    id: 'enhanced', name: 'Enhanced Plus', by: 'Bunnyfall',
+    id: 'enhanced', name: 'Enhanced Plus', by: 'Embertales',
     blurb: 'Dark slate framed in stone and brass. Easy on the eyes at night, and it can be recoloured.',
     family: 'stone', textFont: 'book', tokens: SLATE,
     swatches: ['#171b21', '#7a7260', '#c08a3e', '#e9e4d9'],
@@ -200,7 +200,7 @@ export const THEMES = Object.freeze({
     swatches: ['#b57e40', '#53351d', '#8e1a10', '#f4e04c'],
   }),
   'bunnyfall-grimoire': theme({
-    id: 'bunnyfall-grimoire', name: 'Bunnyfall Grimoire', by: 'Bunnyfall, in GrimoireUI’s art',
+    id: 'bunnyfall-grimoire', name: 'Embertales Grimoire', by: 'Embertales, in GrimoireUI’s art',
     blurb: 'An open book on a desk: cream pages, readable ink and red-and-gold buttons. Your vitals show as glass vials.',
     family: 'parchment', textFont: 'book', tokens: PARCHMENT, onControl: ON_WOOD, overWorld: OVER_WORLD,
     swatches: ['#d7b47a', '#3a2414', '#8e1a10', '#f4e04c'],

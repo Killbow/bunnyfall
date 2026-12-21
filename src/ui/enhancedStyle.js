@@ -2296,7 +2296,7 @@ ${badgeCss()}
    BR6: the dragon mark is 1232 x 1034 (1.19:1), painted to its edges too;
    the same heights at its ratio are 540 x 769/2112 x 1232/1034 = 234px
    (36.4vw), and the short landscape screen's 171px (24.3vw). */
-.px-wordmark:has(.brand-logo) { width: min(560px, 72vw); line-height: 0; flex-shrink: 0; }   /* BR7: the wide wordmark, by its width */
+.px-wordmark:has(.brand-logo) { width: min(460px, 59vw); line-height: 0; flex-shrink: 0; }   /* BR7: the wide wordmark, by its width */
 .brand-logo { display: block; width: 100%; height: auto; object-fit: contain;
   image-rendering: auto; transform: translateX(-2%); }   /* LOGO-CENTRE: the letters on the centre line (brandMark.js) */
 /* BR5: the masthead's mark spent 769/2112 of the column's width in height

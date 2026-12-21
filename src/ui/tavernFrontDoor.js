@@ -30,7 +30,7 @@ const CSS = `
 .td-rail::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: rgba(255,214,150,.38); }
 .td-rail::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 11px; background: linear-gradient(rgba(20,10,4,0), rgba(20,10,4,.75) 66%, #1c1108 66%); }
 .td-logo { position: absolute; left: clamp(16px, 4vw, 56px); top: 8px; margin: 0; z-index: 2; }
-.td-logo img { display: block; width: 300px; max-width: 52vw; height: auto; image-rendering: auto; filter: drop-shadow(2px 3px 0 rgba(20,10,4,.6)); }
+.td-logo img { display: block; width: 216px; max-width: 38vw; height: auto; image-rendering: auto; filter: drop-shadow(2px 3px 0 rgba(20,10,4,.6)); }
 .td-sub { position: absolute; left: clamp(20px, 4vw, 60px); top: 82px; margin: 0; z-index: 2; font-size: 15px; letter-spacing: .1em; text-transform: uppercase; color: var(--ui-text); text-shadow: 2px 2px 0 var(--ui-text-edge); max-width: 60vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .td-shelf { position: absolute; left: 50%; top: 0; width: 0; height: 116px; z-index: 1; pointer-events: none; }
 .td-shelf img { position: absolute; filter: drop-shadow(2px 3px 0 rgba(20,10,4,.55)); image-rendering: auto; }
@@ -118,7 +118,7 @@ export function buildTavernHome(doc, o) {
   const rail = el(doc, 'header', 'td-rail');
   const h1 = el(doc, 'h1', 'td-logo');
   const logo = /** @type {HTMLImageElement} */ (el(doc, 'img'));
-  logo.src = BRAND_LOGO_URL; logo.alt = brandLogoAlt(); logo.width = 1600; logo.height = 382; logo.draggable = false;
+  logo.src = BRAND_LOGO_URL; logo.alt = brandLogoAlt(); logo.width = 1600; logo.height = 534; logo.draggable = false;
   h1.append(logo);
   rail.append(h1, el(doc, 'p', 'td-sub', t('menu.tavern.sub', 'A Daggerfall tavern tale of the Iliac Bay')));
   const shelf = el(doc, 'div', 'td-shelf');
