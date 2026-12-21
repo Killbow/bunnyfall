@@ -8,7 +8,6 @@
 // Purely local: nothing goes on the wire. "Spell effects" (Settings) at Off for the current view leaves the spell bursts out.
 import { APP_ROOT } from '../platform/appRoot.js';
 import { BATTLE_FX_SHEETS } from './battleFxSheets.js';
-import { registerSpriteFxLayer } from './meleeHitFx.js';
 import { onSpellBurst } from '../magic/spellBursts.js';
 import { FX_LOOK, IMPACT_FX_KINDS } from '../render/spellImpactFx.js';
 import { spellVisualIntensity } from '../magic/spellVisualSettings.js';
@@ -32,6 +31,8 @@ let flipper = 0;
 
 const url = (/** @type {string} */ name, root = APP_ROOT ?? globalThis.document?.baseURI ?? 'http://localhost/') => new URL(`art/bunnyfall-battle-fx/${name}.png`, root).href;
 
+let layerAsked = false;
+
 /**
  * Play a sheet at a world point (its origin pixel there). `tint` recolours a white sheet; a sheet that keeps its own
  * colours ignores it.
@@ -40,9 +41,9 @@ const url = (/** @type {string} */ name, root = APP_ROOT ?? globalThis.document?
 export function battleFxSpawn(sheet, at, { scale = 1, tint = null } = {}) {
   const d = BATTLE_FX_SHEETS[sheet];
   if (!d || !at) return;
-  // registered on the first spawn, not at load: combat/playerWeapon.js loads this module inside meleeHitFx.js's own
-  // import chain, before meleeHitFx.js has its layer list
-  registerSpriteFxLayer(drawBattleFx);
+  // meleeHitFx.js is loaded on the first spawn, not imported: its chain (combatFeel, betterAmbience, weatherSim) leads
+  // back to combat/playerWeapon.js, which imports this module, and a static import left weatherSim half-loaded
+  if (!layerAsked) { layerAsked = true; void import('./meleeHitFx.js').then((m) => m.registerSpriteFxLayer(drawBattleFx)).catch(() => {}); }
   if (live.length >= BATTLE_FX.maxLive) live.shift();
   live.push({ sheet, at: [at[0], at[1], at[2]], t0: performance.now() / 1000, flip: (flipper++ & 1) === 1, scale, tint: d.keep || !tint ? null : [tint[0], tint[1], tint[2]] });
 }

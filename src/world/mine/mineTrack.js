@@ -2,11 +2,9 @@
 // BUNNYFALL (2026-12-21, mine track): THE CAVERN MINES' TRACK AND TIMBER - a cart track down the mine's main line (the
 // plan's tunnels that `rails` runs through, src/net/mine/cavernLayout.js), a timber frame every few metres in every
 // tunnel, and a cart parked at each end of the line. The pieces are Loafbrr's "Mines and Caves Set" (CC0), baked by
-// tools/mineTrackBake.mjs into public/art/bunnyfall-mine/mine-track.{json,bin}.
-//
-// Everything is laid from the plan alone, so every visitor sees the same track, and nothing goes on the wire. The
-// pieces are merged into one model (two textures), so a mine adds one draw however long its line is. Like the drill
-// rigs and the lamps, the track has no collider: the rails stand 12 cm off the floor, the posts keep to the walls.
+// tools/mineTrackBake.mjs into public/art/bunnyfall-mine/mine-track.{json,bin}. Laid from the plan alone (every visitor
+// sees the same track, nothing on the wire) and merged into one draw. No collider, like the drill rigs and lamps: the
+// rails stand 12 cm off the floor and the posts keep to the walls.
 import { APP_ROOT } from '../../platform/appRoot.js';
 import { MINE_ART_ARCHIVE } from './mineArt.js';
 
