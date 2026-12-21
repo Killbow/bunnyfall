@@ -2099,7 +2099,7 @@ function portRowsControls() {
   out.push(prefRow('dodgeTap', t('menu.settings.dodgeTap', 'Double-tap to dodge'),
     t('menu.settings.dodgeTapNote', 'Tapping a direction twice quickly makes a short dodge. Off stops dodges.')));
   out.push(prefRow('heavySwings', t('menu.settings.heavySwings', 'Heavy swings'),
-    t('menu.settings.heavySwingsNote', 'Hold the attack button to draw back, then release for a slower, harder blow. Off repeats swings while held.')));
+    t('menu.settings.heavySwingsNote', 'In the Click swing style, hold the attack button to draw back, then release for a slower, harder blow. Click or Hold always repeats swings while held.')));
   if (!isTouchDevice()) return out;
   const times = (v) => `${v.toFixed(2)}\u00d7`;
   out.push(stepRow('touchLookSensitivity', t('menu.touch.look', 'Look sensitivity'),

@@ -68,13 +68,16 @@ export function followWindowScale(doc = globalThis.document) {
 }
 
 // The roots of the windows that stand over the game: each is zoomed once, so nothing inside is zoomed twice.
-// Tips, menus and toasts are left out: they are placed by the pointer in page coordinates.
+// Tips, menus and toasts are left out: they are placed by the pointer in page coordinates. The held map
+// (#enhanced-travelmap, heldMap.js) is left out too: it sizes its canvases to device pixels and maps pointer
+// positions onto the sheet itself, and has its own size setting (mapScale). Zoomed, its ink was stretched (blurry
+// text) and clicks landed on the wrong place.
 export const WINDOW_ROOTS = Object.freeze([
   '.ui-layer', '.dlg-shell',
   '#enhanced-book', '#enhanced-chronicle', '#enhanced-inventory', '#enhanced-levelup', '#enhanced-menu',
   '#enhanced-merchant-repair', '#enhanced-merchant-service', '#enhanced-pause', '#enhanced-player-trade',
   '#enhanced-rest', '#enhanced-sheetpage', '#enhanced-spellbook', '#enhanced-talk', '#enhanced-tavern',
-  '#enhanced-trade', '#enhanced-travelmap', '#enhanced-yesno', '#enhanced-inputbox', '#enhanced-padbinds',
+  '#enhanced-trade', '#enhanced-yesno', '#enhanced-inputbox', '#enhanced-padbinds',
 ]);
 
 export const WINDOW_SCALE_CSS = `

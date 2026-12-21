@@ -21,6 +21,7 @@ related:
   - interface-themes-and-kit
 invariants:
   - "Pref windowScale ('auto' by default) sets --ui-window-scale on the root; WINDOW_SCALE_CSS zooms each root in WINDOW_ROOTS once and a nested root resets to 1. Auto is min(w/1920, h/1080) in steps of 0.05, never below 1, at most 2."
+  - "The held map (#enhanced-travelmap) is not a WINDOW_ROOTS entry: it sizes its canvases in device pixels and maps pointer positions itself (heldMap.js _paperPoint), so a zoom blurred its ink and moved its clicks. It scales with its own pref mapScale."
   - "The HUD is not scaled by it; it keeps hudScale."
   - "Decision boxes, keyed choice menus and the Yes/No box draw through buildDialogFace: a kit window and kit buttons, the way out first, one primary, the key letter in a ui-key chip. Their shells (dlg-shell) and key handling stay their own."
   - "An untitled box removes its header; a hidden header still left the themes' rule and padding."

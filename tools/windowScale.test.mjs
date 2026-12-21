@@ -34,6 +34,7 @@ test('auto is the default, and the sheet zooms window roots once and never the H
   assert.ok(WINDOW_SCALE_CHOICES.includes('auto'));
   assert.ok(WINDOW_ROOTS.includes('.ui-layer') && WINDOW_ROOTS.includes('#enhanced-inventory'));
   assert.ok(!WINDOW_ROOTS.some((r) => /hud|html|body|canvas/i.test(r)), 'no HUD, page or canvas root');
+  assert.ok(!WINDOW_ROOTS.includes('#enhanced-travelmap'), 'the held map maps clicks onto its own canvases and has its own size');
   assert.match(WINDOW_SCALE_CSS, /zoom: var\(--ui-window-scale, 1\)/);
   assert.match(WINDOW_SCALE_CSS, /zoom: 1;/, 'a root inside a root is not zoomed twice');
 });

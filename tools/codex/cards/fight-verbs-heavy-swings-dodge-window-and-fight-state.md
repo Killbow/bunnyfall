@@ -28,7 +28,7 @@ related:
 invariants:
   - "In the click swing modes (WeaponSwingMode 1 and 2) a press cuts by the movement keys held (`intentStrike`): forward StrikeDown, back StrikeUp, a side key that side, forward plus a side the diagonal. With no key the side cuts alternate and the swing is not chosen, so it takes neutral mods. Gesture mode is unchanged."
   - "`_meleeEvent` sets `swingChosen` whenever the rig takes the press ('started' or 'queued'), not only on `true`."
-  - "With pref `heavySwings` on (default), holding after a swing fills `charge.held` only while the machine is Idle; a release at `HEAVY.minS` or more swings `heavyStrike` with `heavy` = `chargeLevel`. Off, mode 2 repeats while held."
+  - "Charging needs pref `heavySwings` on (default) and `WeaponSwingMode` 1 (Click): holding after a swing fills `charge.held` only while the machine is Idle; a release at `HEAVY.minS` or more swings `heavyStrike` with `heavy` = `chargeLevel`. Mode 2 (Click or Hold, the Bunnyfall default) always repeats while held, pref on or off."
   - "`heavy` is set in `_swing` before `machineAttack`, so `swingTempo` returns `HEAVY.tempo` from the first frame; it clears on 'done' and in `endLoadoutAttack`. In `resolveHit` the term `strike.heavy` scales a plain landed blow by `heavyMult` and holds a non-`bossLike` foe `heavyHoldS`."
   - "A dodge waits `DEFENCE.DODGE.cooldownS` from its start, costs nothing, and evades marked foe blows for `iframeSPerM` x distance seconds, at most `iframeMaxS` (registered evasion `dodge-window`)."
   - "`combatEngaged` is true for `calmS` after a blow landed or taken, a parry or a dodged blow; after a kill it ends `calmAfterKillS` later once no live hostile foe is within `nearM`. Pref `combatMusic` off turns it off."

@@ -51,10 +51,10 @@ test('a click press swings the chosen cut and marks it chosen through a rig that
 function chargeAndRelease(pw, seconds, moveKeys = null) {
   const started = [];
   const rig = (s) => { started.push({ s, heavy: pw._pendingHeavy }); return pw.basicSwing(s) && 'started'; };
-  pw.gesture(0, 0, true, 0.016, 1, { swingMode: 2, pressed: true, startMelee: rig });
+  pw.gesture(0, 0, true, 0.016, 1, { swingMode: 1, pressed: true, startMelee: rig });
   finishSwing(pw);
-  for (let t = 0; t < seconds; t += 0.05) pw.gesture(0, 0, true, 0.05, 1, { swingMode: 2, startMelee: rig });
-  pw.gesture(0, 0, false, 0.016, 1, { swingMode: 2, moveKeys, startMelee: rig });
+  for (let t = 0; t < seconds; t += 0.05) pw.gesture(0, 0, true, 0.05, 1, { swingMode: 1, startMelee: rig });
+  pw.gesture(0, 0, false, 0.016, 1, { swingMode: 1, moveKeys, startMelee: rig });
   return started;
 }
 
@@ -71,6 +71,21 @@ test('holding after a swing charges; a release past the minimum swings heavy, an
   assert.equal(chargeLevel(HEAVY.minS - 0.01), 0);
   assert.ok(heavyMult(1) > heavyMult(0) && heavyMult(0) > 1);
   assert.ok(heavyHoldS(1) > heavyHoldS(0));
+});
+
+test('Click or Hold (mode 2) repeats while held even with heavy swings on, and never charges', () => {
+  const pw = new PlayerWeapon();
+  const started = [];
+  const rig = (s) => { started.push(s); return pw.basicSwing(s) && 'started'; };
+  pw.gesture(0, 0, true, 0.016, 1, { swingMode: 2, pressed: true, chargeOn: true, startMelee: rig });
+  for (let i = 0; i < 3; i++) {
+    finishSwing(pw);
+    pw.gesture(0, 0, true, 0.05, 1, { swingMode: 2, chargeOn: true, startMelee: rig });
+  }
+  assert.equal(started.length, 4, 'the press and three repeats');
+  assert.equal(pw.charge, null);
+  pw.gesture(0, 0, false, 0.016, 1, { swingMode: 2, chargeOn: true, startMelee: rig });
+  assert.equal(started.length, 4, 'a release swings nothing');
 });
 
 test('with heavy swings off, mode 2 repeats while held as in classic', () => {

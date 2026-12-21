@@ -42,7 +42,8 @@ export const MELEE_PRESS_BUFFER_S = 0.2;
 export const SPHERE_CAST_RADIUS = 0.25;
 export const WEAPON_REACH = DEFAULT_WEAPON_REACH + SPHERE_CAST_RADIUS;
 
-/** Phase 2: holding the attack button in the click modes charges a heavy swing; off, mode 2 repeats as in classic. */
+/** Phase 2: holding the attack button in Click mode (1) charges a heavy swing. Click or Hold (2) always repeats
+ * while held, as in classic: that mode is the hold-to-attack players picked, and charging took it away. */
 export const HEAVY_SWINGS_PREF = 'heavySwings';
 export const heavySwingsOn = () => getPref(HEAVY_SWINGS_PREF) !== false;
 
@@ -317,9 +318,10 @@ export class PlayerWeapon {
   }
 
   // A click or a press-and-release shorter than a frame (`pressed`) is a press, cut by the movement keys held
-  // (swingIntent.js). With heavy swings on, holding after the swing charges the next and a release past HEAVY.minS
-  // swings it heavy (heavySwing.js); with them off, mode 2 repeats while held as before.
+  // (swingIntent.js). In Click mode with heavy swings on, holding after the swing charges the next and a release past
+  // HEAVY.minS swings it heavy (heavySwing.js). Click or Hold (mode 2) repeats while held, heavy swings on or off.
   _clickPress(held, pressed, swingMode, { moveKeys = null, chargeOn = true, dt = 0 } = {}) {
+    chargeOn = chargeOn && swingMode === 1;
     const rise = (held && !this._clickHeld) || pressed;
     const released = !held && this._clickHeld;
     this._clickHeld = held;
