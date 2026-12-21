@@ -33,7 +33,7 @@ const NYX_CSS = `
 #nyx-vendor .nyx-head { display: block; font-size: 15px; }
 `;
 
-/** @param {{ shards?: () => { held: number, per: number, lots: readonly number[], taken: number | null, max: number, online: boolean }, trade?: (n: number) => Promise<{ ok: boolean, text: string }>, purse: () => number, gear: () => Array<{ id: string, name: string, brief: string, price: number }>, garments: () => Array<{ id: string, name: string, price: number }>, titles: () => Array<{ id: string, key: string, kind?: string, name: string, price: number, owned: boolean, worn: boolean, locked?: string | null }>, buy: (id: string) => { ok: boolean, text?: string | null }, buyTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, wearTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, load?: (() => Promise<void>) | null, busy?: (() => boolean) | null, onClose?: (() => void) | null, }} deps */
+/** @param {{ shards?: () => { held: number, tokens: number, per: number, lots: readonly number[], taken: number | null, max: number, online: boolean }, trade?: (n: number) => Promise<{ ok: boolean, text: string }>, purse: () => number, gear: () => Array<{ id: string, name: string, brief: string, price: number }>, garments: () => Array<{ id: string, name: string, price: number }>, titles: () => Array<{ id: string, key: string, kind?: string, name: string, price: number, owned: boolean, worn: boolean, locked?: string | null }>, buy: (id: string) => { ok: boolean, text?: string | null }, buyTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, wearTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, load?: (() => Promise<void>) | null, busy?: (() => boolean) | null, onClose?: (() => void) | null, }} deps */
 export function createNyxOverlay(deps) {
   if (typeof document === 'undefined') return null;
   injectEnhancedStyle(); injectEnhancedFonts(); injectBrokerSkinStyle();
@@ -108,18 +108,17 @@ export function createNyxOverlay(deps) {
     const sh = deps.shards?.();
     if (sh && deps.trade) {
       const left = sh.taken == null ? null : Math.max(0, sh.max - sh.taken);
-      body.append(el('div', 'nyx-head', t('nyx.shardHead', 'Welkynd Shards')));
+      body.append(el('div', 'nyx-head', t('nyx.shardBuyHead', 'Welkynd Shards for Dusk Tokens')));
       const sl = el('ul', 'broker-offers');
       const shardsOf = (n) => t('nyx.shards', '{n, plural, one {# Welkynd Shard} other {# Welkynd Shards}}', { n });
       const sub = !sh.online ? t('nyx.tradeOffline', 'Sign in to trade shards with Nyx.')
-        : left == null ? t('nyx.shardSub', 'Up to {max} Dusk Tokens a week. You hold {held}.', { max: sh.max, held: shardsOf(sh.held) })
-          : t('nyx.shardLeft', '{left} of {max} Dusk Tokens left this week. You hold {held}.', { left, max: sh.max, held: shardsOf(sh.held) });
+        : left == null ? t('nyx.shardBuyDaySub', 'You give Dusk Tokens and get Welkynd Shards, up to {max} Dusk Tokens a day. You hold {held}.', { max: sh.max, held: shardsOf(sh.held) })
+          : t('nyx.shardBuyDayLeft', 'You give Dusk Tokens and get Welkynd Shards. {left} of {max} Dusk Tokens left today. You hold {held}.', { left, max: sh.max, held: shardsOf(sh.held) });
       for (const n of sh.lots) {
-        const cost = n * sh.per;
-        const can = sh.online && sh.held >= cost && (left == null || left >= n);
-        const label = pending === `shards-${n}` ? t('nyx.trading', 'Trading...') : t('nyx.trade', 'Trade');
+        const can = sh.online && sh.tokens >= n && (left == null || left >= n);
+        const label = pending === `shards-${n}` ? t('nyx.trading', 'Trading...') : sh.tokens >= n ? t('nyx.buy', 'Buy') : t('nyx.need', 'Need {n} more', { n: n - sh.tokens });
         const act = () => { pending = `shards-${n}`; render(); deps.trade(n).then((r) => { pending = null; say(r); }, () => { pending = null; render(); }); };
-        sl.append(row(coins(n), sub, shardsOf(cost), label, act, busy || !can));
+        sl.append(row(shardsOf(n * sh.per), sub, coins(n), label, act, busy || !can));
       }
       body.append(sl);
     }
