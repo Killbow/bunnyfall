@@ -28,10 +28,11 @@ invariants:
   - "A px font size equal to a --ui-fs-* token is written var(--ui-fs-*, Npx); uiCheck counts the remaining px sizes (pxFontSizes) against its baseline."
 traps:
   - "grimoireDress writes old .dlg-btn answers as text with no plank; kit buttons (.ui-btn) are excluded so they keep the kit's dress."
+  - "Inside a zoomed root, getBoundingClientRect is in page pixels but offsetWidth, clientWidth and style lengths are not. Divide by zoomOf(el), or use pointInside(el, e) for a canvas's pointer (Firmament, Captain's stars, pause marks' placeBeside)."
   - "Enter still answers No on the Yes/No box (DFU parity)."
   - "The staff message box (shell .dlg-shell.staffmsg) neither dims play nor takes the pointer from the world, and takes no key or focus; only OK closes it."
   - "The pause menu's askCard (Master Skills, Growth swaps) puts its first line in the title, drops blank lines, and keeps No as the primary: Y yes; N, Enter or Escape no."
 ---
 
-Interface size is in Settings, Interface. CSS zoom keeps hit-testing right in Chromium; pointer-placed tips inside a
-zoomed root were not checked at every size.
+Interface size is in Settings, Interface. DOM hit-testing stays right under CSS zoom; code that measures rects itself
+must convert them (see traps).
