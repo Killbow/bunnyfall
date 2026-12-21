@@ -23,6 +23,9 @@ import { readPng } from './pngIO.mjs';
 import { MINE_TRACK_PIECES, MINE_TRACK_RECORD_FROM } from '../src/world/mine/mineTrack.js';
 
 const MINE_TRACK_TEXELS = 128;
+// The pack's pictures are PBR albedo, dark (90th percentile ~85 of 255) for engines with strong lights. The mine's own
+// art (mine-art.json, rock and timber) sits at ~170 under the same lamps, so each picture is lifted to that.
+const MINE_TRACK_LEVEL = 170;
 const OUT = fileURLToPath(new URL('../public/art/bunnyfall-mine/', import.meta.url));
 /** The set's materials and the diffuse picture each one wears. */
 const PICTURES = Object.freeze({
@@ -112,9 +115,20 @@ function textureOf(model, mat) {
   if (had) return had.record;
   const p = readPng(raw.bytes);
   const albedo = bakeAlbedo(shrink({ width: p.width, height: p.height, data: p.data }, MINE_TRACK_TEXELS), mat);
+  levelPicture(albedo.colors, MINE_TRACK_LEVEL);
   const record = MINE_TRACK_RECORD_FROM + textures.length;
   textures.push({ record, name, width: albedo.width, height: albedo.height, ...put(albedo.colors) });
   return record;
+}
+
+/** Scales a picture so the 90th percentile of its lit texels' brightness lands on `level` (atlas gaps left out). @param {Uint8Array} c @param {number} level */
+function levelPicture(c, level) {
+  const lum = [];
+  for (let i = 0; i < c.length; i += 4) { const l = (c[i] + c[i + 1] + c[i + 2]) / 3; if (l > 8) lum.push(l); }
+  if (!lum.length) return;
+  lum.sort((a, b) => a - b);
+  const gain = level / Math.max(1, lum[Math.floor(lum.length * 0.9)]);
+  for (let i = 0; i < c.length; i += 4) for (let k = 0; k < 3; k++) c[i + k] = Math.min(255, Math.round(c[i + k] * gain));
 }
 
 function quantize(p, box) {
