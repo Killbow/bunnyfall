@@ -163,7 +163,7 @@ export function createVendorTab(v, ui) {
         bar.append(el('span', 'market-ask', t('vendor.buy.howMany', 'How many? ({n} on offer)', { n: count })), qty, max);
       }
       const what = want > 1 ? `${want} × ${nameOf(row.item)}` : nameOf(row.item);
-      bar.append(el('span', 'market-ask', purse == null ? VENDOR_TEXT.noGold : `Buy ${what} for ${goldText(total)}?${short ? t('vendor.buy.short', ' You cannot pay that.') : ''}`));
+      bar.append(el('span', 'market-ask', purse == null ? VENDOR_TEXT.noGold : `Buy ${what} for ${goldText(total)}?${short ? t('vendor.buy.short', ' You cannot afford that.') : ''}`));
       const go = button('primary market-buy', ui.busy() ? t('vendor.buy.busy', 'Buying...') : t('vendor.buy.go', 'Buy'), () => act(() => v.buy(row, want)));
       go.disabled = ui.busy() || purse == null || short;
       bar.append(go);

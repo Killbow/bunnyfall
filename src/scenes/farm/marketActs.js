@@ -16,18 +16,18 @@ export const marketRefusal = (error) => ({
   'farm-market-bad': t('farm.market.bad', 'That cannot be done at the market.'),
   'farm-market-rate': t('farm.market.rate', 'Slow down a little: the market is busy.'),
   'farm-market-stores': t('farm.market.noStores', 'The Company Stores do not hold that much to put out.'),
-  'farm-market-full': t('farm.market.full', 'That stall holds as much as it can, or sells something else.'),
+  'farm-market-full': t('farm.market.full', 'That stall is full, or it sells something else.'),
   'farm-market-sold': t('farm.market.sold', 'Someone was quicker: that is sold.'),
-  'farm-market-stores-full': t('farm.market.storesFull', 'Your Stores are full of that.'),
+  'farm-market-stores-full': t('farm.market.storesFull', 'Your Stores cannot hold any more of that.'),
   'farm-market-contest': t('farm.market.noContest', 'The market holds no such contest today.'),
   'farm-market-late': t('farm.market.late', 'The judge is already walking the tables. Too late to enter.'),
   'farm-market-entry': t('farm.market.noEntry', 'You have nothing to enter: a ripe crop, an animal, or a crop in your Stores.'),
   'farm-market-entered': t('farm.market.entered', 'That is already entered.'),
   'farm-market-members': t('farm.market.membersOnly', 'Only the Company\'s own may lead its animals into the ring.'),
-  'farm-market-nothing': t('farm.market.nothing', 'The pot owes you nothing.'),
+  'farm-market-nothing': t('farm.market.nothing', 'You have no prize money to collect.'),
   'homes-need-account': t('farm.market.account', 'Only a linked account can trade at a market.'),
-  'realm-needed': t('farm.market.realm', 'Buying needs a character on the realm\'s record.'),
-  'realm-only': t('farm.market.realm', 'Buying needs a character on the realm\'s record.'),
+  'realm-needed': t('farm.market.realm', 'You need a realm character to buy here.'),
+  'realm-only': t('farm.market.realm', 'You need a realm character to buy here.'),
   'realm-gold': t('farm.market.gold', 'You do not have the gold.'),
   gold: t('farm.market.gold', 'You do not have the gold.'),
   offline: t('farm.market.offline', 'The market could not be reached.'),
@@ -135,7 +135,7 @@ export function createMarketActs(d) {
     const options = stores.map((m, i) => ({ code: `Digit${i + 1}`, label: t('farm.market.stockOption', '{k}: {n} {name} ({have} in the Stores, {gold} gold each)', { k: i + 1, n: Math.min(STALL_LOT, m.qty), name: materialName(m.material), have: fmt(m.qty), gold: stallPrice(m.material) }),
       action: () => act({ op: 'stock', slot, material: m.material, qty: Math.min(STALL_LOT, m.qty) }, () => d.say(t('farm.market.stocked', 'You set {name} out on the stall.', { name: materialName(m.material) }))) }));
     options.push({ code: 'KeyN', label: t('farm.stead.no', 'N: no'), action: () => {} });
-    d.ask([t('farm.market.stockAsk', 'Put a lot out on this stall from the Company Stores?')], options);
+    d.ask([t('farm.market.stockAsk', 'Stock this stall from the Company Stores?')], options);
   }
   function buy(slot, material, qty) {
     act({ op: 'buy', slot, material, qty }, (r) => d.say(t('farm.market.bought', 'You buy {n} {name} for {gold} gold. They wait in your Stores.', { n: qty, name: materialName(material), gold: fmt(r.bought?.cost ?? saleOf(material, qty).cost) })));
