@@ -93,6 +93,9 @@ export const CONTENT = Object.freeze({
   // Off: the Legend of the Bay's chapters (src/quests/files/LG*.js) do not load, so the Legend host starts none and no
   // Legend rank can be earned. On since 2026-12-10, with chapter 1.
   'quests.legend': true,
+  // Off: a new character starts in Privateer's Hold as before, not at Daggerfall's Nowhere Tavern with "A Name in the
+  // Ledger" (src/quests/files/OPEN01.js, src/quests/openingLaw.js).
+  'quests.opening': true,
   // Off: Embertales Chapter III (src/quests/files/ET*.js) does not load: no courier at Sentinel's post, no Last Watch.
   'quests.embertales': true,
   // Off: the regional quests of the Daggerfall region (src/quests/files/RQDF*.js), ten givers in ten of its towns, are

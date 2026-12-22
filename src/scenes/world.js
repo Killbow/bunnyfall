@@ -445,7 +445,7 @@ import { horseCareRules, wagonUpkeepRules } from '../systems/upkeep/upkeepSwitch
 import { setGallopGate, setRideWalk } from '../travel/transport.js';
 import { wagonKgFor, wagonTeamShort } from '../travel/wagonKinds.js';
 import { InputMessageBoxWindow } from '../ui/inputMessageBox.js';
-import { getBool, getInt, getFloat } from '../platform/settings.js';
+import { getInt, getFloat } from '../platform/settings.js';
 import { STREAMING_TERRAIN_SCALE, MAX_TERRAIN_HEIGHT, TERRAIN_SIZE } from '../world/terrainSampler.js';
 import { restrideGrid, gridBed } from '../world/terrainGen.js';
 import { getLocationTerrainTileOrigin } from '../world/terrainTiles.js';
@@ -496,6 +496,7 @@ import { setFirmamentOnline } from '../characters/firmamentLive.js';
 import { accountTokenMinter, storedSession, accountRefusalText, accountDuels, accountWild, accountRenown, accountRoll, accountHomes, accountDecor, accountGates, accountMarks, accountBoard, accountProf, accountRaids, accountSeats, accountSerpents, accountSds, accountLamp, nameWhyText } from '../net/accountClient.js';
 import { renownAnswer, renownStruckAt } from '../net/renownTracker.js';
 import { legendAdopt } from '../systems/legend/legendHost.js';
+import { arriveAtNowhereTavern, startOpening } from '../world/openingArrival.js'; import { OPENING_PARAM } from '../quests/openingLaw.js';
 import { createHallBook } from '../net/npcHallBook.js';
 import { createChapterSheet } from '../net/chapterSheet.js';
 import { rollPaceOf } from '../net/npcRollTracker.js';
@@ -2796,6 +2797,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     if (!questBridge) { _questStartPending = true; return; }
     _questStarted = true;
     questBridge.initAtGameStart();
+    if (params.has(OPENING_PARAM)) startOpening(questBridge);   // the new-player opening (world/openingArrival.js)
     startTutorialTour();
     betterAmbience.onStartGame();
     reportModCompatibilityIssues({ showText: (lines) => messageBox(lines) });
@@ -8574,7 +8576,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       dwTeleported(performance.now() / 1000);
       csaOnTeleport();
     }
-  } else if (params.has('classic') && getBool('Startup', 'StartInDungeon') && startLoc.hasDungeon) {
+  } else if (params.has(OPENING_PARAM) && arriveAtNowhereTavern({ buildingDoors, startPixel, shiftedDoor, player, collider, cam, mapId: startLoc.mapTableData?.mapId })) {
+    playerSpawned = true; dwTeleported(performance.now() / 1000); csaOnTeleport();
+  } else if (params.has('classic') && startLoc.hasDungeon) {   // Startup/StartInDungeon is read by the front door (quests/openingLaw.js)
     status('entering the dungeon');
     const entered = await modes.startInDungeon({ holdOpen: true });
     if (!entered) console.warn('[world] no dungeon entrance at the start cell; starting outside');

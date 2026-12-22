@@ -11,6 +11,7 @@ import { momentKnown, setMoment } from './moments.js';
 import { qsOf } from './questState.js';
 import { noteObjectiveDone } from './partyCredit.js';
 import { t } from '../ui/textManager.js';
+import './fixedPlaces.js';
 
 export { freshQs, qsOf, readQs, writeQs } from './questState.js';
 
