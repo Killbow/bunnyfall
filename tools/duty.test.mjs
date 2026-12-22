@@ -201,3 +201,15 @@ test('a copy handed over mid-fight keeps its health and does not replay the adds
   assert.notEqual(before, dutyBossHealth(top, 3));
   assert.deepEqual(spawned, [], 'phase one\'s adds were the old runner\'s');
 });
+
+test('a duty boss takes blows whole: its health already follows the players in the run, so party toughness does not divide them', async () => {
+  const { applyFoeDamage, FOE_DOOR_DUNGEON } = await import('../src/combat/core/foeDoor.js');
+  const door = { mode: FOE_DOOR_DUNGEON, now: () => 1000, between: () => false, tough: () => true, fightN: () => 4 };
+  const stand = (extra) => ({ mobileType: 0, entity: { level: 10, health: 1e5, maxHealth: 1e5, ...extra }, ai: { feet: [0, 0, 0] } });
+  const plain = stand({}), boss = stand({ dutyBoss: 'duty-grave-warden' });
+  const blow = { fromPlayer: false, bypassShield: false, kind: 'melee', peer: true, peerId: 'p2' };
+  applyFoeDamage(plain, 100, blow, door);
+  applyFoeDamage(boss, 100, blow, door);
+  assert.equal(1e5 - plain.entity.health, 40, 'a shared foe fought by four takes 100 / 2.5');
+  assert.equal(1e5 - boss.entity.health, 100, 'a duty boss takes the blow whole');
+});

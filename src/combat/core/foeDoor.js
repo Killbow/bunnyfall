@@ -44,7 +44,8 @@ function budgetedWrite(e, loss) {
  * @param {any} f @param {number} healthDamage @param {boolean} blow @param {FoeDoorDeps} deps
  */
 function toughLoss(f, healthDamage, blow, deps) {
-  if (!blow || f.entity?.team === 'PlayerAlly') return healthDamage;
+  // A duty boss's health is already set by the players in the run (dutyBossHealth), so toughness does not divide it again.
+  if (!blow || f.entity?.team === 'PlayerAlly' || f.entity?.dutyBoss) return healthDamage;
   const allies = foeAllyWeight(f, deps.now?.() ?? 0, FOES.ALLY.weight), shared = deps.tough?.(f);
   if (!shared && !(allies > 0)) return healthDamage;
   return partyFoeLoses(f, healthDamage, (shared ? deps.fightN?.(f) ?? 1 : 1) + allies);
