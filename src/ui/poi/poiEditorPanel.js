@@ -556,7 +556,7 @@ export function createPoiEditorPanel({ doc = document, edit, editor, feed, io, m
         if (sha) name.title = sha;
         return field(label, name,
           btn(t('poi.editor.choosePicture', 'Choose...'), () => choosePicture((got) => change('material', mat((x) => { x[field2] = got; })))),
-          ...(sha ? [btn(t('poi.editor.clearPicture', 'Take off'), () => change('material', mat((x) => { x[field2] = null; })))] : []));
+          ...(sha ? [btn(t('poi.editor.clearPicture', 'Remove'), () => change('material', mat((x) => { x[field2] = null; })))] : []));
       };
       out.push(pictureRow(t('poi.editor.picture', 'Its picture'), 'texture'));
       out.push(pictureRow(t('poi.editor.glowPicture', 'Glow picture'), 'emissive'));
