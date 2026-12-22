@@ -9,6 +9,24 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: In normal dungeons, human enemies such as Knights, Archers and Dark Slayers are no longer elite below encounter level 5. From level 5, and in Elite dungeons, they can be elite as before. Elite monsters are unchanged.
 - Changed: The Crystal Hulk's ground slam now shows its warning 1.6 seconds before it lands instead of about 1 second, long enough to walk out of it. Its attacks come a little less often as a result.
 - Changed: The desktop app no longer gives up when it cannot check for an update or a download stops. It keeps trying by itself, sooner at first and then every five minutes, until the update comes down, and the launcher has a Try now button. You can play while it tries.
+- Changed: The quest log groups story quests by the story they belong to. The Legend of the Bay now has its own group, in chapter order, instead of sitting with the side quests, and a quest's page says which chapter it is. The later parts of "Lord K'avar" and "Former Student", which carry on a noble's quest and a Mages Guild quest, now sit with the side quests instead of the main story.
+- New: Notices of the Realm can show a featured notice at the top, with a button that takes you to it. When a new one appears, the board opens on its own the next time you play.
+- Fixed: Tutorials opened from the main menu in the Grimoire looks no longer run off the bottom of the screen with an empty right page. Each page now scrolls inside the book, the title and text are dark ink on the page instead of pale, and on a phone the list sits above the page.
+- Fixed: The round "?" tips button and the Notices of the Realm button no longer sit on top of open windows such as the spellbook or character sheet.
+- Fixed: The numbers on window tabs, like the quest count on the Quests tabs, are easy to read again.
+- Fixed: The "Join guild" button in guild halls is readable again in the default look. Its words were red on a red button.
+- Fixed: With a larger Interface size, an item's card in the pack opens beside the item you clicked instead of far off to one side, and the shop's buy and sell window fits on the screen.
+- Fixed: Opening the tavern, a shop counter or a conversation while another one was still open no longer leaves an old window stuck on screen.
+- Fixed: A gamepad no longer moves your character while a window is open on top of the game.
+- Fixed: Arrows and other ammunition no longer show a condition they do not have.
+- Fixed: The repair counter shows the shop's own name instead of always "Repair Shop".
+- Fixed: Switching settings categories starts the new list at the top instead of halfway down.
+- Changed: The main menu explains plainly why online play needs an account (a username and a password, no email), and its button reads "Sign in or create an account".
+- Changed: Nyx's terms are shown once above her goods instead of under every item, and the account vault no longer shows an empty "by" line.
+- Fixed: "You cannot save now" and other empty-page notes sit in the middle of the page.
+- Fixed: With a large Interface size on a smaller screen, the pause menu, the Growth page, the account box and other windows fit on the screen again. Before, they ran off the edges and some tabs could not be reached.
+- Fixed: A message box at the side of the screen no longer covers "You Died" on the death screen.
+- Changed: The skill respec, looks, gamepad buttons and spellmaker windows now highlight only one button each, so the main action stands out.
 - Changed: Once Sentinel's garrison has made its choice, the Notices of the Realm, the envoy and the map say what it means for the road at the edge of Cromwark: a shield line if they stayed, an empty camp with a guide if they went home, or a rear guard and a scout if they split. The envoy still trades your Garrison Tokens.
 - Changed: The Great Cannon's notice now says how many times the realm has fired on Cromwark.
 - Fixed: Warden of the Heart can be earned again. Stay in the Heart of the Cromwark reach for ten minutes without leaving, then buy the title from Nyx. It had needed the purple haze counter, which hasn't run since the haze was switched off. If you already unlocked it, it stays unlocked.

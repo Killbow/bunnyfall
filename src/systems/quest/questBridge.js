@@ -137,8 +137,8 @@ export function dropDoubledMainQuest(machine) {
   const copies = new Map();
   for (const q of [...machine.quests.values(), ...scheduled]) {
     const n = String(q?.questName ?? '').toUpperCase();
-    // S00005xx quests carry the main-quest prefix but belong to the guilds.
-    if (q.questComplete || q.questTombstoned || !isMainQuestName(n) || /^S00005/.test(n)) continue;
+    // isMainQuestName leaves out the S00005xx guild series, which carries the main-quest prefix (storyArcs.js).
+    if (q.questComplete || q.questTombstoned || !isMainQuestName(n)) continue;
     copies.set(n, [...(copies.get(n) ?? []), q]);
   }
   const set = (q) => [...q.tasks.values()].filter((t) => t.triggered).length;

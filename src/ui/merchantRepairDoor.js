@@ -53,7 +53,7 @@ function enhancedMerchantRepairOverlay(hooks) {
     load: () => import('./enhancedMerchantPanel.js'),
     mount: ({ mountEnhancedMerchantPanel }) => {
       view = mountEnhancedMerchantPanel(host, {
-        title: t('repair.door.title', 'Repair Shop'),
+        title: hooks.title || t('repair.door.title', 'Repair Shop'),
         buttons: [
           { label: t('repair.door.repairItem', 'Repair item'), onClick: () => { close(); hooks.onRepair?.(); } },
           { label: 'Talk', onClick: () => { close(); hooks.onTalk?.(); } },

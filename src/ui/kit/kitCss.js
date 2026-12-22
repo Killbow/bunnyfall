@@ -76,7 +76,7 @@ a.ui-btn { text-decoration: none; }
   border: 0; border-bottom: 2px solid transparent; background: none; font-family: var(--ui-font-title); font-size: var(--ui-fs-sm);
   color: var(--ui-text-dim); text-transform: var(--ui-title-case); letter-spacing: var(--ui-title-track); cursor: pointer; }
 .ui-tab.on, .ui-tab[aria-selected="true"] { color: var(--ui-mark); border-bottom-color: var(--ui-accent); }
-.ui-tab .ui-count { font-family: var(--ui-font-data); font-size: var(--ui-fs-xs); color: var(--ui-text-mute); }
+.ui-tab .ui-count { font-family: var(--ui-font-data); font-size: var(--ui-fs-xs); color: inherit; opacity: 0.85; }
 
 .ui-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ui-label { font-size: var(--ui-fs-sm); color: var(--ui-text-dim); }

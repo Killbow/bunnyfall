@@ -29,6 +29,7 @@ invariants:
 traps:
   - "grimoireDress writes old .dlg-btn answers as text with no plank; kit buttons (.ui-btn) are excluded so they keep the kit's dress."
   - "Inside a zoomed root, getBoundingClientRect is in page pixels but offsetWidth, clientWidth and style lengths are not. Divide by zoomOf(el), or use pointInside(el, e) for a canvas's pointer (Firmament, Captain's stars, pause marks' placeBeside)."
+  - "A vw or dvh length inside a zoomed root is zoomed too, so a window's size cap (min(920px, 94vw)) ran off a small screen at 150%. Caps divide viewport units by --ui-wz, the zoom a window sits under (1 outside the roots). Media queries still read the unzoomed viewport."
   - "Enter still answers No on the Yes/No box (DFU parity)."
   - "The staff message box (shell .dlg-shell.staffmsg) neither dims play nor takes the pointer from the world, and takes no key or focus; only OK closes it."
   - "The pause menu's askCard (Master Skills, Growth swaps) puts its first line in the title, drops blank lines, and keeps No as the primary: Y yes; N, Enter or Escape no."

@@ -1255,7 +1255,7 @@ export function createCharacterRespecWindow(deps) {
     if (completedResult) {
       foot.append(
         el('span', 'cr-note', t('respec.savedNote', 'Your new build is active.')),
-        makeBtn(t('respec.doneClose', 'Done'), () => closeNow(), { extraClass: 'primary' }),
+        makeBtn(t('respec.doneClose', 'Done'), () => closeNow()),
       );
       return;
     }

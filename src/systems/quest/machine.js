@@ -3,6 +3,7 @@
 // year needs the epoch added back (questMacros nowDate).
 
 import { Parser } from './parser.js';
+import { PROTECTED_QUESTS, questNameIn, isMainStoryQuest } from './storyArcs.js';
 import { globalVarsTable } from './tables.js';
 import { spineOwed, spineRecord, openersOwed, SPINE, SPINE_OPENER, SPINE_CURSE, SPINE_CHECK_TICKS } from './mainSpine.js';
 import { defaultActionTemplates, heldPromptPlaces } from './actions.js';
@@ -39,11 +40,9 @@ export function mintShareId() {
   const r = globalThis.crypto?.randomUUID?.();
   return r ?? `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
-export const PROTECTED_QUESTS = Object.freeze(['S0000999', 'S0000977', '_BRISIEN']);
-export const questNameIn = (list, name) => { const n = (name ?? '').toLowerCase(); return list.some((x) => x.toLowerCase() === n); };
+// The story classifier lives in storyArcs.js, shared with the quest book, sharing and the load guard.
+export { PROTECTED_QUESTS, questNameIn, isMainStoryQuest };
 const isProtectedQuest = (quest) => questNameIn(PROTECTED_QUESTS, quest.questName);
-// S group main story quests, without the protected quests, the S00001xx aftermath, or the S00005xx guild series.
-export const isMainStoryQuest = (name) => /^S\d{7}$/i.test(name ?? '') && !/^S0000[15]\d\d$/i.test(name) && !questNameIn(PROTECTED_QUESTS, name);
 // Only a trainer lesson or an item handed over for good counts as paid; quest items, gold, and standing do not.
 export function questPaidOut(quest) {
   for (const task of quest?.tasks?.values?.() ?? []) {
