@@ -18,6 +18,7 @@ import { traitWireKey, attuneField, traitsAuthority, hitDefenseFields, hitDefens
 import { readAttuneWire } from '../combat/balance/spellArmor.js';
 import { applyFoeDamage, FOE_DOOR_EXTERIOR, BLOW_TO_OWNER } from '../combat/core/foeDoor.js';
 import { ownerParryHold } from '../combat/parryRelay.js';
+import { ownerGust } from '../systems/gadgets/gadgetOwner.js';
 import { foeDeathArm } from '../combat/core/foeDeath.js';
 import { answerPeerBlow, landBlowAnswer } from '../net/blowAnswer.js';
 import { bossStrikeAt, traitShareOf, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';
@@ -1991,6 +1992,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       return !!f && f._struckAt != null && _now() - f._struckAt <= SLAIN_WINDOW_MS && landBlowAnswer(f, data.an);
     }
     if (data.hd !== undefined) return ownerParryHold(foes.find((x) => !x.puppet && x.seq === (data.i | 0)), from, data, { peerFeet: peerCandidate(from)?.feet ?? null });
+    if (data.gu !== undefined) return ownerGust(foes.find((x) => !x.puppet && x.seq === (data.i | 0)), data, { peerFeet: peerCandidate(from)?.feet ?? null });   // a peer's gust bomb
     const f = foes.find((x) => !x.puppet && x.seq === (data.i | 0)) ?? watchOf(data.i | 0);
     if (_questLike(f) && !_peerMayHit(from, f)) return false;
     const dmg = Number(data.dmg);

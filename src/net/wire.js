@@ -1,4 +1,5 @@
 // @ts-check
+import { validGadgetPose } from '../systems/gadgets/gadgetWire.js';
 import { honorRewardOf, honorUnlocksOf } from '../homes/honorShopLaw.js';
 import { HONOR_SKILL_MULT_MAX } from '../party/honorLaw.js';
 import { validMineIn } from './mine/mineWire.js';
@@ -962,7 +963,7 @@ export const poseHandsOf = (usingRightHand, strikeHand) => ({ ...(usingRightHand
 
 export function validPose(p) {
   if (!p || typeof p !== 'object') return null;
-  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew, rs, gd, gp } = p;
+  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew, rs, gd, gp, gz } = p;
   if (![x, y, z, yaw, pitch].every(finite)) return null;
   if (Math.abs(x) > POSE_BOUND || Math.abs(z) > POSE_BOUND || Math.abs(y) > POSE_Y_BOUND) return null;
   // The yaw is wrapped into (-PI, PI], not refused, and a wrapped yaw is unchanged. Pitch is not wrapped.
@@ -997,9 +998,11 @@ export function validPose(p) {
     ...talkPoseOf(p),   // BUNNYFALL RP-TALK: typing dots
     ...rpStatusPose(rs),
     ...groundPoseWire(gp),   // RP5: sitting on the ground or kneeling (net/groundPoseLaw.js)
+    ...gadgetPoseOf(gz),   // the traversal toys peers see (systems/gadgets/gadgetWire.js)
     ...(Number.isInteger(ts) && ts >= 0 && ts < POSE_TS_MOD ? { ts } : {}),
   };
 }
+const gadgetPoseOf = (gz) => { const v = validGadgetPose(gz, POSE_BOUND, POSE_Y_BOUND); return v ? { gz: v } : {}; };
 export const POSE_TIP_MAX = 100;
 function tavernOf(tq, bp, tt, tn, tg) {
   const out = {};

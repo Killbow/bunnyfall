@@ -5,6 +5,7 @@
 import { CART_BRACE_TEMPLATE } from '../net/recipeLaw.js';
 import { setItemFields, mintCondition } from '../items/itemTemplates.js';
 import { mintHoodedLantern } from '../items/hoodedLantern.js';
+import { mintGadgetPiece } from '../systems/gadgets/gadgetItems.js';
 
 export const CART_BRACE_NAME = 'Cart Brace';
 /** Whether an item is a Cart Brace. @param {any} item */
@@ -13,6 +14,8 @@ export const isCartBrace = (item) => item?.templateIndex === CART_BRACE_TEMPLATE
 /** An expedition piece for recipe `r`, or null for a recipe of another kind. @param {any} r @param {string} provenance @param {string|null} mark */
 export function mintExpeditionPiece(r, provenance, mark = null) {
   if (r?.kind !== 'expedition') return null;
+  const gadget = mintGadgetPiece(r, provenance, mark);
+  if (gadget) return gadget;
   /** @type {any} */
   const item = r.product === 'hoodedlantern' ? mintHoodedLantern()
     : mintCondition(setItemFields({ group: 'UselessItems2', templateIndex: CART_BRACE_TEMPLATE, material: 0, flags: 0, variant: 0, message: 0, stackCount: 1 }));

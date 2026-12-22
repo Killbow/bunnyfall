@@ -12,6 +12,7 @@ import { GEM_GRADE_PRICE } from '../items/gemGrades.js';
 import { POTION_RECIPES } from '../items/potionRecipes.js';
 import { GROUP_TEMPLATE_INDICES } from '../items/itemTemplatesData.js';
 import { CLOTHING_DYES } from '../characters/dyes.js';
+import { GADGET } from '../systems/gadgets/gadgetIds.js';
 import { textCaught } from './nameFilter.js';
 
 export const INGOT_MATERIAL = Object.freeze({
@@ -169,6 +170,11 @@ export const CARPENTRY_RECIPES = Object.freeze([
   // braces the broken supply cart in The Last Watch; the Hooded Lantern is the shadow hunts' lantern (items/hoodedLantern.js).
   carpentry({ id: 'cartbrace:pine', name: 'Cart Brace', kind: 'expedition', family: 'tools', templateIndex: CART_BRACE_TEMPLATE, wood: 'pine', inputs: [[PINE_PLANK.key, 2], [LINEN.key, 1]] }),
   carpentry({ id: 'hoodedlantern:pine', name: 'Hooded Lantern', kind: 'expedition', family: 'tools', templateIndex: HOODED_LANTERN_TEMPLATE, wood: 'pine', inputs: [[PINE_PLANK.key, 1], ['ingot:iron', 1], [LINEN.key, 1]], madeOf: 'Iron and Linen' }),
+  // BUNNYFALL (2026-12-22): the traversal toys (systems/gadgets/), minted as batches by gadgetItems.js mintGadgetPiece.
+  carpentry({ id: 'slopeboard:pine', name: 'Slope Board', kind: 'expedition', family: 'tools', templateIndex: GADGET.SlopeBoard, wood: 'pine', inputs: [[PINE_PLANK.key, 3], [RESIN.key, 1]] }),
+  carpentry({ id: 'rollingbarrel:oak', name: 'Rolling Barrel', kind: 'expedition', family: 'tools', templateIndex: GADGET.RollingBarrel, wood: 'oak', inputs: [[plank('oak'), 4], ['ingot:iron', 1]] }),
+  carpentry({ id: 'fireworks:pine', name: 'Fireworks', kind: 'expedition', family: 'tools', templateIndex: GADGET.Fireworks, wood: 'pine', inputs: [[PINE_PLANK.key, 1], [LINEN.key, 1], [COPPER, 1]], madeOf: 'Pine, Linen and Copper' }),
+  carpentry({ id: 'blinkstone:jade', name: 'Blink Stone', kind: 'expedition', family: 'tools', templateIndex: GADGET.BlinkStone, tier: 2, inputs: [['gem:jade', 1], [RESIN.key, 1]], madeOf: 'Jade and Resin' }),
   carpentry({ id: 'ramkit:oak', name: 'Ram Kit', kind: 'siege', family: 'siege', templateIndex: RAM_KIT_TEMPLATE, wood: 'oak', tier: 5, rank: RAM_KIT_RANK, inputs: [[plank('oak'), 40], ['ingot:iron', 20], [BEAR_HIDE.key, 4]] }),
 ]);
 
@@ -232,6 +238,12 @@ export const OUTFITTING_RECIPES = Object.freeze([
     templateIndex: /** @type {number} */ (t), tier: tierOfKey(p), inputs: [[p, /** @type {number} */ (n)]],
     pattern: /** @type {string} */ (name), madeOf: HIDES.find((h) => h.key === p)?.name ?? p,
   }))),
+  // BUNNYFALL (2026-12-22): the traversal toys (systems/gadgets/), minted as batches by gadgetItems.js mintGadgetPiece.
+  outfitting({ id: 'glidercloak:linen', name: 'Glider Cloak', kind: 'expedition', family: 'tools', templateIndex: GADGET.GliderCloak, tier: CURED_LEATHER.tier, inputs: [[LINEN.key, 4], [CURED_LEATHER.key, 1], [PINE_PLANK.key, 1]], madeOf: 'Linen and Leather' }),
+  outfitting({ id: 'springboots:leather', name: 'Spring Boots', kind: 'expedition', family: 'tools', templateIndex: GADGET.SpringBoots, tier: CURED_LEATHER.tier, inputs: [[CURED_LEATHER.key, 2], ['ingot:iron', 2]], madeOf: 'Leather and Iron' }),
+  outfitting({ id: 'ziplinekit:linen', name: 'Zipline Kit', kind: 'expedition', family: 'tools', templateIndex: GADGET.ZiplineKit, tier: LINEN.tier, inputs: [[LINEN.key, 2], ['ingot:iron', 1]], madeOf: 'Linen and Iron' }),
+  outfitting({ id: 'gustbomb:linen', name: 'Gust Bomb', kind: 'expedition', family: 'tools', templateIndex: GADGET.GustBomb, tier: LINEN.tier, inputs: [[LINEN.key, 1], [RESIN.key, 1], [TIN, 1]], madeOf: 'Linen, Resin and Tin' }),
+  outfitting({ id: 'decoydoll:wool', name: 'Decoy Doll', kind: 'expedition', family: 'tools', templateIndex: GADGET.DecoyDoll, tier: WOOL.tier, inputs: [[WOOL.key, 1], [LINEN.key, 1]], madeOf: 'Wool and Linen' }),
   outfitting({ id: 'fishingnet:linen', name: 'Fishing-Net', kind: 'tool', family: 'tools', templateIndex: FISHING_NET_TEMPLATE, tier: LINEN.tier, inputs: [[LINEN.key, 2]], madeOf: 'Linen' }),
 ]);
 export const GARMENT_DYES = CLOTHING_DYES;

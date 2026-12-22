@@ -604,15 +604,17 @@ export class PlayerMotor {
     if (this.riding) return RIDE_EYE_HEIGHT;
     if (this.heightAction === 'crouch') return EYE_HEIGHT + (CROUCH_EYE_HEIGHT - EYE_HEIGHT) * t;
     if (this.heightAction === 'stand' && !this.crouching) return CROUCH_EYE_HEIGHT + (EYE_HEIGHT - CROUCH_EYE_HEIGHT) * t;
-    if (this.crouching) return CROUCH_EYE_HEIGHT;
-    return EYE_HEIGHT + this.standingHeightAdjustment / 2;
+    if (this.crouching) return CROUCH_EYE_HEIGHT * this._bodyScaleNow();
+    return (EYE_HEIGHT + this.standingHeightAdjustment / 2) * this._bodyScaleNow();
   }
 
   get height() {
     if (this.sunk) return SWIM_HEIGHT + (this.riding ? SWIM_HORSE_DISPLACEMENT : 0);
     if (this.riding) return RIDE_HEIGHT;
-    return this.crouching ? CROUCH_HEIGHT : CAPSULE_HEIGHT + this.standingHeightAdjustment;
+    return (this.crouching ? CROUCH_HEIGHT : CAPSULE_HEIGHT + this.standingHeightAdjustment) * this._bodyScaleNow();
   }
+  // A shrink potion or a rolling barrel (systems/gadgets/) scales the standing body and its eye; 1 everywhere else.
+  _bodyScaleNow() { const k = this.bodyScale; return Number.isFinite(k) && k > 0 && k < 1 ? k : 1; }
 
   setTransportMode(mode) {
     const was = this.riding;
