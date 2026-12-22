@@ -9,7 +9,7 @@ import { SOUND } from '../audio/soundClips.js';
 import { t } from '../ui/textManager.js';
 import { isBallistaItem, BALLISTA_FOOT_MULT, BALLISTA_KICK } from '../characters/heavyGearIds.js';
 import { predictArc, bindBallistaFx } from './ballista/ballistaFlight.js';
-import { grappleClick, grappleFrame, grappleView, grappleThrowing, bindGrappleSay, stopGrappleWindup, cancelGrapple } from './grapple/grapple.js';
+import { grappleClick, grappleFrame, grappleView, grappleThrowing, bindGrappleSay, stopGrappleWindup, cancelGrapple, grappleHold } from './grapple/grapple.js';
 import { setDeathListener } from '../characters/playerEntity.js';
 import { drawHeavyGearOverlay } from '../ui/heavyGearOverlay.js';
 
@@ -42,6 +42,7 @@ export function stepHeavyGear(rig, { dt, weapon, sheathed, held, canAttack, para
   if (edge && !hasHook) say?.(t('grapple.noHook', 'You do not have a grappling hook.'));
   else grappleClick(edge);
   _hookWas = !!hookDown;
+  grappleHold(!!hookDown && !paralyzed);
   if (paralyzed) stopGrappleWindup();
   const hookFrame = grappleFrame(dt);
   const grappling = grappleThrowing();
