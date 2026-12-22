@@ -27,6 +27,8 @@ const FREE = new Set(['wait', 'engage', 'backoff', 'recover']);   // brain state
 const WALL_GAP_M = 0.7, SHORTEST_M = 1.5, STOP_SHORT_M = 0.8, LIGHT_SEEN_M = 40;
 const LIGHT_TINT = Object.freeze([0.7, 0.85, 1]), DIM_TINT = Object.freeze([0.36, 0.42, 0.62]);
 const DARK_TINT = Object.freeze([0.42, 0.26, 0.82]);
+// The cold light as a real point light, so the room reads around it: its reach and colour, full and dimmed (below 25%).
+export const SHADOW_LIGHT = Object.freeze({ up: 2.2, range: 15, dimRange: 9, color: Object.freeze([0.62, 0.8, 1]), dim: Object.freeze([0.34, 0.4, 0.75]) });
 
 /** The cold light: where the boss's layout spot stands (every client reads the same list), else where it was first seen.
  *  @param {any} ctx @param {any} f */
@@ -64,6 +66,7 @@ export function longShadowDirector(deps) {
   const wall = deps.wall ?? (() => (globalThis.performance?.now?.() ?? Date.now()) / 1000);
   /** @type {WeakMap<any, any>} */ const fights = new WeakMap();
   /** @type {WeakMap<any, any>} */ const looks = new WeakMap();
+  /** @type {Map<any, any>} */ const shown = new Map();   // the looks drawn lately, for the light channel
 
   /** Players the boss can mark: me, the peers (when the host passes them), and the boss's own target, near the light.
    *  @param {number[]} light @param {number[]|null} me @param {any} ai */
@@ -154,6 +157,20 @@ export function longShadowDirector(deps) {
       if (me) deps.say(inBlow(b, me[0], me[2]) ? SHADOW_TEXT.marked() : SHADOW_TEXT.sinks());
     }
     lk.feet[0] = f.ai.feet[0]; lk.feet[1] = f.ai.feet[1]; lk.feet[2] = f.ai.feet[2];
+    lk.seen = now;
+    shown.set(f, lk);
+  }
+
+  /** The cold light of every Long Shadow drawn in the last few seconds (a slow frame must not blink it), standing and
+   *  alive; it pulses slowly. */
+  function lights() {
+    const now = wall(), out = [];
+    for (const [f, lk] of shown) {
+      if (f.dead || !(f.entity?.health > 0) || now - lk.seen > 3) { shown.delete(f); continue; }
+      const dim = (f.entity.kitPhase ?? 0) >= 2, pulse = 1 + Math.sin(now * 1.7) * 0.06;
+      out.push({ x: lk.light[0], y: lk.light[1] + SHADOW_LIGHT.up, z: lk.light[2], range: (dim ? SHADOW_LIGHT.dimRange : SHADOW_LIGHT.range) * pulse, color: dim ? SHADOW_LIGHT.dim : SHADOW_LIGHT.color });
+    }
+    return out;
   }
 
   return {
@@ -165,6 +182,7 @@ export function longShadowDirector(deps) {
       else run(f, ctx, me);
       look(f, ctx, me);
     },
+    lights,
     /** Tests: the fight this client runs for a boss. @param {any} f */
     fight: (f) => fights.get(f) ?? null,
   };

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { breachMouthPlace, createBreachMouth, BREACH_KEY, WAYREST_PX } from '../src/systems/breach/breachMouth.js';
-import { breachWall, MOUTH } from '../src/systems/breach/breachMouthMeshes.js';
+import { breachWall, breachFloor, breachFloorLift, BREACH_FLOOR_SAMPLES, MOUTH } from '../src/systems/breach/breachMouthMeshes.js';
 import { cromwarkSeal, sealCrossed, BARRIER_MARGIN, CROMWARK_CITY } from '../src/world/wild/cromwarkBarrier.js';
 import { trs } from '../src/world/mat4.js';
 import { dutyStartPick } from '../src/ui/dutyFinderWindow.js';
@@ -45,20 +45,21 @@ test('the mouth faces Wayrest, where the shots came from (south, a little east)'
 });
 
 test('the wall model builds, with stone, dark passage and cold crystals', () => {
-  const m = breachWall();
+  const m = breachWall(), fl = breachFloor();
   assert.ok(m.positions.length > 0 && m.positions.every(Number.isFinite));
-  assert.ok(m.subMeshes.length >= 3);
+  assert.ok(new Set([...m.subMeshes, ...fl.subMeshes].map((x) => x.textureRecord)).size >= 3, 'stone, the passage and the crystals');
+  assert.ok(breachWall({ rubble: false }).positions.length < m.positions.length, 'the solid wall leaves the thrown blocks out');
   const b = breachWall();
   assert.deepEqual([...b.positions.slice(0, 30)], [...m.positions.slice(0, 30)], 'seeded: the same wall every time');
 });
 
 /** A mouth with fake deps: the world at the origin, flat ground at 100 m, the player in front of the hole. */
-function fakeMouth({ online = true, duty = true } = {}) {
+function fakeMouth({ online = true, duty = true, heightAt = () => 100, collider = null } = {}) {
   const said = [], opened = [];
   const p = breachMouthPlace(seal, WAYREST_PX);
   const deps = {
     maps: { getLocation: (r, l) => (r === CROMWARK_CITY.region && l === CROMWARK_CITY.location ? { exterior: { exteriorData: CROMWARK_EXTERIOR } } : null) },
-    mode: () => 'exterior', pixelTranslation: () => [0, 0, 0], heightAt: () => 100,
+    mode: () => 'exterior', pixelTranslation: () => [0, 0, 0], heightAt, collider: collider ? () => collider : undefined,
     feet: () => [p.x + p.out[0] * 5, 100, p.z + p.out[1] * 5],
     io: () => (online ? { secret: 's' } : null), say: (/** @type {string} */ s) => said.push(s),
     openDuty: duty ? (/** @type {string} */ pick) => { opened.push(pick); return true; } : null,
@@ -107,4 +108,25 @@ test('real map files: Cromwark is 6 by 7 blocks and Wayrest sits where the mouth
   assert.deepEqual([ed?.width, ed?.height], [CROMWARK_EXTERIOR.width, CROMWARK_EXTERIOR.height]);
   const w = maps.getLocationByName('Wayrest', 'Wayrest').mapTableData;
   assert.deepEqual([Math.trunc(w.longitude / 128), 499 - Math.trunc(w.latitude / 128)], [WAYREST_PX.px, WAYREST_PX.py]);
+});
+
+test('the passage floor lifts clear of ground that rises behind the wall, never sinks', () => {
+  assert.equal(breachFloorLift([0, 0.2, -1]), 0, 'ground below the floor: it stays');
+  assert.ok(Math.abs(breachFloorLift([0.3, 1.1, 0.9]) - 0.58) < 1e-9, 'the highest point plus a little, over the floor top at 0.6 m');
+  assert.equal(breachFloorLift([NaN]), 0);
+  assert.ok(BREACH_FLOOR_SAMPLES.every(([x, z]) => Math.abs(x) < MOUTH.holeHalf && z < -MOUTH.halfDepth && z >= -MOUTH.halfDepth - MOUTH.passage));
+});
+
+test('the wall stands in the collider once, in the pixel frame, floor lifted with the ground', () => {
+  const added = [];
+  const collider = { addMesh: (key, pos, idx, m, tr) => added.push({ key, n: pos.length, y: m[13], tr }), removeBucket: () => {} };
+  const p = breachMouthPlace(seal, WAYREST_PX);
+  // Ground 100 m in front of the wall, rising to 101.5 m behind it (toward the city).
+  const heightAt = (x, z) => ((x - p.x) * p.out[0] + (z - p.z) * p.out[1] > 0 ? 100 : 101.5);
+  const { mouth } = fakeMouth({ heightAt, collider });
+  mouth.frame(); mouth.frame();
+  assert.equal(added.length, 2, 'the wall and the floor, once');
+  assert.ok(added.every((a) => a.key === BREACH_KEY && typeof a.tr === 'function' && a.n > 0));
+  assert.ok(Math.abs(added[0].y - 99.85) < 1e-3, `the wall at the ground in front (${added.map((a) => a.y)})`);
+  assert.ok(Math.abs(added[1].y - (99.85 + (101.5 - 99.85) + 0.08 - 0.6)) < 1e-3, 'the floor lifted over the ground behind');
 });

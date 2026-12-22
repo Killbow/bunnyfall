@@ -10,7 +10,8 @@ import { PROP_ART_ARCHIVE, propEmitter } from '../../world/city/propArt.js';
 import { trs } from '../../world/mat4.js';
 import { RAY_DISTANCE, STATIC_NPC_ACTIVATION_DISTANCE } from '../../player/activate.js';
 import { t } from '../../ui/textManager.js';
-import { breachWall, MOUTH } from './breachMouthMeshes.js';
+import { onFloatingFrame } from '../../player/collider.js';
+import { breachWall, breachFloor, breachFloorLift, BREACH_FLOOR_SAMPLES, MOUTH } from './breachMouthMeshes.js';
 
 export const BREACH_KEY = 'breach:mouth';
 /** Wayrest's map pixel, when the map files cannot be read. */
@@ -55,8 +56,9 @@ export function createBreachMouth(deps) {
     return place;
   }
 
-  /** @type {any} */ let gpu = null;
-  /** @type {{ at: number[], mat: Float32Array, box: any } | null} */ let shown = null;
+  /** @type {any} */ let gpu = null, floorGpu = null, solidTo = null;
+  let lift = 0;
+  /** @type {{ at: number[], mat: Float32Array, floorMat: Float32Array, box: any } | null} */ let shown = null;
   /** @type {number[] | null} */ let lastTr = null;
   /** @type {number | null} */ let ground = null;
   /** @type {number[]} */ let records = [];
@@ -88,16 +90,42 @@ export function createBreachMouth(deps) {
       const fx = x + p.out[0] * 1.5, fz = z + p.out[1] * 1.5, y = deps.heightAt?.(fx, fz);
       ground = Number.isFinite(y) ? y - 0.15 : null;
       lastTr = [tr[0], tr[1], tr[2]];
+      // The ground can rise inside the passage (toward the city): lift the floor clear of it, or the snow shows through.
+      if (ground != null) {
+        const m = trs(x, 0, z, 0, p.yaw, 0);
+        lift = breachFloorLift(BREACH_FLOOR_SAMPLES.map(([lx, lz]) => (deps.heightAt?.(m[0] * lx + m[8] * lz + m[12], m[2] * lx + m[10] * lz + m[14]) ?? NaN) - /** @type {number} */ (ground)));
+        solidTo = null;
+      }
     }
     if (ground == null) return;
-    if (!gpu && renderer?.createMesh) { addPropTextures(); const m = breachWall(); records = [...new Set(m.subMeshes.map((sm) => sm.textureRecord))]; gpu = renderer.createMesh(m); }
+    if (!gpu && renderer?.createMesh) {
+      addPropTextures();
+      const m = breachWall(), fl = breachFloor();
+      records = [...new Set([...m.subMeshes, ...fl.subMeshes].map((sm) => sm.textureRecord))];
+      gpu = renderer.createMesh(m); floorGpu = renderer.createMesh(fl);
+    }
     pictures();
+    solid(p, tr);
     const at = [x, ground, z], r = MOUTH.holeHalf, front = [x + p.out[0] * MOUTH.halfDepth, z + p.out[1] * MOUTH.halfDepth];
     const box = contentOn('dutyFinder') ? {
       key: BREACH_KEY, aabb: { min: [front[0] - r, ground, front[1] - r], max: [front[0] + r, ground + MOUTH.holeTop, front[1] + r] },
       distance: RAY_DISTANCE, reach: STATIC_NPC_ACTIVATION_DISTANCE + 2, noSurface: false,
     } : null;
-    shown = { at, mat: trs(x, ground, z, 0, p.yaw, 0), box };
+    shown = { at, mat: trs(x, ground, z, 0, p.yaw, 0), floorMat: trs(x, ground + lift, z, 0, p.yaw, 0), box };
+  }
+
+  /** The wall and the passage floor in the collider, once per collider and placement, in Cromwark's pixel frame so a
+   *  shift of the world's origin moves them with it. The thrown blocks are left out, so nobody snags on them. */
+  function solid(/** @type {any} */ p, /** @type {number[]} */ tr) {
+    const col = deps.collider?.();
+    if (!col?.addMesh || solidTo === col || ground == null) return;
+    solidTo = col;
+    const y = ground - tr[1], tr0 = () => deps.pixelTranslation(CROMWARK_CITY.px, CROMWARK_CITY.py);
+    const frame = deps.floatingFrame ? onFloatingFrame(deps.floatingFrame(), tr0) : tr0;
+    col.removeBucket?.(BREACH_KEY);
+    const wall = breachWall({ rubble: false }), fl = breachFloor();
+    col.addMesh(BREACH_KEY, wall.positions, wall.indices, trs(p.x, y, p.z, 0, p.yaw, 0), frame);
+    col.addMesh(BREACH_KEY, fl.positions, fl.indices, trs(p.x, y + lift, p.z, 0, p.yaw, 0), frame);
   }
 
   function activate(/** @type {string} */ key, mode = 'grab') {
@@ -110,7 +138,7 @@ export function createBreachMouth(deps) {
   }
 
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('shot')) {
-    globalThis.__breachMouth = { place: () => placeOf(), at: () => shown?.at ?? null, press: () => activate(BREACH_KEY) };
+    globalThis.__breachMouth = { place: () => placeOf(), at: () => shown?.at ?? null, lift: () => lift, press: () => activate(BREACH_KEY) };
   }
   const ours = (/** @type {string} */ key) => key === BREACH_KEY;
   return {
@@ -118,7 +146,8 @@ export function createBreachMouth(deps) {
     draw(r = renderer) {
       if (!shown || !gpu || !r?.drawMesh) return 0;
       r.drawMesh(gpu, shown.mat, null);
-      return 1;
+      if (floorGpu) r.drawMesh(floorGpu, shown.floorMat, null);
+      return floorGpu ? 2 : 1;
     },
     targets: () => (shown?.box ? [shown.box] : []),
     hoverName(/** @type {string} */ key) {

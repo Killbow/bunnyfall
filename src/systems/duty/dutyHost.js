@@ -22,7 +22,7 @@ export const DUTY_SPOILS_KEEP = 64;      // runs whose rewarded bosses are remem
  *   enter: (run: DutyRun) => boolean, leave: () => boolean, inRun: () => any, ctx: () => any,
  *   feet: () => number[]|null, present?: () => number, spoils: (duty: any, last: boolean) => number, store: { get: (k: string) => string|null, set: (k: string, v: string) => void },
  *   nameOf: (slug: string) => string, now?: () => number, on?: () => boolean, peers?: () => any[] | null,
- *   director?: { frame: (f: any, slug: string, ctx: any, me: number[]|null, puppet: boolean) => void } }} DutyDeps
+ *   director?: { frame: (f: any, slug: string, ctx: any, me: number[]|null, puppet: boolean) => void, lights?: () => any[] } }} DutyDeps
  */
 
 /** @param {DutyDeps} deps */
@@ -207,6 +207,8 @@ export function createDutyHost(deps) {
     members,
     inRun: () => !!deps.inRun(),
     watch: (/** @type {() => void} */ fn) => { watchers.add(fn); return () => { watchers.delete(fn); }; },
+    /** Lights a boss's fight adds to the run's dungeon (the Long Shadow's cold light). */
+    lights: () => (deps.inRun() ? director.lights?.() ?? [] : []),
     /** Tests: the bosses seen this run. */
     seen: () => new Map(seen),
     exteriorSim() { tick(); },

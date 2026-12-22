@@ -86,6 +86,8 @@ export function createDutyWiring(w) {
     },
     exteriorSim() { host.tick(); },
     indoorFrame() { host.tick(); },
+    /** The run's own lights, for the dungeon's light channel (scenes/world.js modeLights). */
+    lights: () => host.lights(),
     dispose() { host.dispose(); },
   };
 }

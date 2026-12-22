@@ -17,6 +17,7 @@ related:
 invariants:
   - "The Breach is the duty `breach` (net/duty/dutyLaw.js); its three bosses are duty kit files 3250-3252, placed and scaled like every duty boss."
   - "The cold light is the Long Shadow's layout spot (the run's enemy list), so every client knows it without the wire. A shadow points from it through a player's feet, SHADOW_LEN long by phase."
+  - "The cold light is also a real point light (SHADOW_LIGHT), handed to the dungeon pass through dutyHost lights() -> dutyWiring lights() -> world.js modeLights, on every client that draws the boss."
   - "Only the client that runs the boss (not ctx.isPuppetFoe) marks players: it moves the boss to a shadow's far end and sets a lunge into the brain's `_tac` as its wind-up. The foe stream carries the move and the lunge (`wk` lunge, `wp` its length)."
   - "ai/blowShapes.js bossifyBlow turns a lunge of mobile type 3252 into the lane (shadowLaneBlow: dims from `ahead`, `every`); puppetBlows sets `ahead` before it, so a peer builds the same lane and draws it."
   - "Everyone in the lane is judged on their own client: the boss's target through the blow's verdict, others through bestiary/kitShots.js (`dim.every`). The blow's `key` is a getter for the boss's current target, so a change of target does not break the wind-up."

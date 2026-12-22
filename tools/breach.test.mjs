@@ -6,7 +6,7 @@ import {
   SHADOW_BOSS_ID, SHADOW_BOSS_SLUG, SHADOW_LEN, SHADOW_FIRST_S, SHADOW_OVERSHOOT_M, SHADOW_LANE_HALF_W, SHADOW_SHADE_ID,
   shadowOf, shadowLane, shadowInLane, shadowPhase, shadowGap, shadowWindup, shadowMarks, shadowPick, shadowPlan, shadowFightStart,
 } from '../src/systems/breach/shadowLaw.js';
-import { longShadowDirector } from '../src/systems/breach/longShadow.js';
+import { longShadowDirector, SHADOW_LIGHT } from '../src/systems/breach/longShadow.js';
 import { registry } from '../src/bestiary/registry.js';
 import { phaseAt } from '../src/bestiary/arena.js';
 import { makeBlow, bossifyBlow, inBlow, liveBlows, resetBlows } from '../src/ai/foeBlows.js';
@@ -235,4 +235,24 @@ test('a boss not yet pulled, a puppet, or another boss throws no strike', () => 
   boss.ai._tac.puppet = true;
   dir.frame(boss, SHADOW_BOSS_SLUG, ctx, [6, 0, 0], false);
   assert.equal(boss.ai._tac.blow, null);
+});
+
+test('the cold light is a real light while the boss stands, dimmer below 25%, gone when it falls', () => {
+  const { T, boss, ctx, dir } = rig();
+  const me = [6, 0, 0];
+  assert.deepEqual(dir.lights(), [], 'no light before the boss is drawn');
+  dir.frame(boss, SHADOW_BOSS_SLUG, ctx, me, false);
+  const [l] = dir.lights();
+  assert.ok(l && l.x === 0 && l.z === 0 && l.y === SHADOW_LIGHT.up && l.range > 10 && l.color === SHADOW_LIGHT.color);
+  boss.entity.kitPhase = 2;
+  T.now += 0.1;
+  dir.frame(boss, SHADOW_BOSS_SLUG, ctx, me, true);
+  assert.ok(dir.lights()[0].range < l.range && dir.lights()[0].color === SHADOW_LIGHT.dim, 'a peer sees the same light, dimmed');
+  T.now += 2;
+  assert.equal(dir.lights().length, 1, 'a slow frame or two does not blink it');
+  T.now += 2;
+  assert.deepEqual(dir.lights(), [], 'out once the boss is no longer drawn');
+  dir.frame(boss, SHADOW_BOSS_SLUG, ctx, me, true);
+  boss.entity.health = 0;
+  assert.deepEqual(dir.lights(), [], 'it goes out when the boss falls');
 });

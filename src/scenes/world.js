@@ -7312,7 +7312,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     io: insigniaIo, wardrobe: () => _insignia, adopt: insigniaAdopt, self: insigniaSelf, loadWardrobe: insigniaLoad,
     boardReady: () => walkMode && playerSpawned && !gamePaused(),
     audio, shake: (k) => betterAmbience.weaponKick(k),
-    openDuty: dutyWiring ? (pick) => dutyWiring.open({ pick }) : null,   // The Breach's mouth (systems/breach/breachMouth.js)
+    openDuty: dutyWiring ? (pick) => dutyWiring.open({ pick }) : null, collider: () => collider, floatingFrame: () => state,   // The Breach's mouth (systems/breach/breachMouth.js)
   });
   const hoverPicks = createWorldHoverTargets({
     cityGuards, exteriorFoes, dwLootTargets, droppedTorches, hcc, camps, reachEvents, yards, springTargets, gatePool, riteHost,
@@ -7934,7 +7934,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     extraBillboards: () => [...(remotePlayers?.batches() ?? []), ...(peerRiders?.batches() ?? []), ...(peerWalkers?.batches() ?? []), ...(gateCourt?.batches() ?? []), ...(sdSpoilsPool?.batches() ?? []), ...(csaOn() && !modes?.sailingCabin ? csa.batches() : []), ...((modes?.mode ?? 'exterior') === 'dungeon' ? arenaBouts.batches() : [])],
     drawModeMeshes: () => { if (csaOn() && !modes?.sailingCabin) { csa.draw(renderer); csaDrawParticlesOpaque(); } },
     csaDrawParticlesBlended: () => { if (csaOn() && !modes?.sailingCabin) csaDrawParticlesBlended(); },
-    modeLights: () => (csaOn() && !modes?.sailingCabin ? csa.lights(cam.pos) : []),
+    modeLights: () => [...(csaOn() && !modes?.sailingCabin ? csa.lights(cam.pos) : []), ...(dutyWiring?.lights() ?? [])],   // and a duty run's own (the Breach's cold light)
     csaActivationPick: (eye, dir) => csaActivationPick(eye, dir),
     csaActivate: (pick) => csaActivate(pick),
     livingBillboards: () => (livingIndoors?.batches() ?? []),
