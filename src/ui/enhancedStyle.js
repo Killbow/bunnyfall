@@ -4876,6 +4876,8 @@ ${paceControlsCss('tview')}
 .shell .val, .px-setwrap .val { color: #c5bda2; text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }
 
 .shell .empty, .px-sys .empty { border: 0; text-align: center; padding: 20px 22px; }
+/* a centred empty state centres its capped paragraph too, under its title (UI audit: "You cannot save now") */
+.shell .empty p, .px-sys .empty p { margin-left: auto; margin-right: auto; }
 .shell .empty::before, .px-sys .empty::before { content: '\\25c7'; display: block;
   color: rgba(125,116,96,0.7); font-size: 15px; margin-bottom: 8px;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.7); }

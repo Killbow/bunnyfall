@@ -82,6 +82,12 @@ for (const { f, text } of SRC) {
 const KNOBS = ['--ui-grid-min'];
 const defined = new Set([...TOKEN_NAMES, ...KNOBS, ...Object.keys(Z).map((k) => `--ui-z-${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`)]);
 for (const { text } of [...SRC, ...PAGES]) for (const m of text.matchAll(/(--ui-[a-z0-9-]+)\s*:|setProperty(?:\?\.)?\(\s*['"](--ui-[a-z0-9-]+)['"]/g)) defined.add(m[1] ?? m[2]);
+// A property set through a named constant, like setProperty(WINDOW_SCALE_VAR, v) in windowScale.js.
+for (const { text } of [...SRC, ...PAGES]) {
+  for (const m of text.matchAll(/const\s+([A-Z_][A-Z0-9_]*)\s*=\s*['"](--ui-[a-z0-9-]+)['"]/g)) {
+    if (new RegExp(`setProperty(?:\\?\\.)?\\(\\s*${m[1]}\\b`).test(text)) defined.add(m[2]);
+  }
+}
 for (const { f, text } of [...SRC, ...PAGES]) {
   const unknown = new Set();
   for (const m of text.matchAll(/var\(\s*(--ui-[a-z0-9-]+)/g)) if (!defined.has(m[1])) unknown.add(m[1]);

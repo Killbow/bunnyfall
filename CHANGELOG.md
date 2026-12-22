@@ -10,6 +10,17 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: Tutorials opened from the main menu in the Grimoire looks no longer run off the bottom of the screen with an empty right page. Each page now scrolls inside the book, the title and text are dark ink on the page instead of pale, and on a phone the list sits above the page.
 - Fixed: The round "?" tips button and the Notices of the Realm button no longer sit on top of open windows such as the spellbook or character sheet.
 - Fixed: The numbers on window tabs, like the quest count on the Quests tabs, are easy to read again.
+- Fixed: The "Join guild" button in guild halls is readable again in the default look. Its words were red on a red button.
+- Fixed: With a larger Interface size, an item's card in the pack opens beside the item you clicked instead of far off to one side, and the shop's buy and sell window fits on the screen.
+- Fixed: Opening the tavern, a shop counter or a conversation while another one was still open no longer leaves an old window stuck on screen.
+- Fixed: A gamepad no longer moves your character while a window is open on top of the game.
+- Fixed: Arrows and other ammunition no longer show a condition they do not have.
+- Fixed: The repair counter shows the shop's own name instead of always "Repair Shop".
+- Fixed: Switching settings categories starts the new list at the top instead of halfway down.
+- Changed: The main menu explains plainly why online play needs an account (a username and a password, no email), and its button reads "Sign in or create an account".
+- Changed: Nyx's terms are shown once above her goods instead of under every item, and the account vault no longer shows an empty "by" line.
+- Fixed: "You cannot save now" and other empty-page notes sit in the middle of the page.
+- Changed: The skill respec, looks, gamepad buttons and spellmaker windows now highlight only one button each, so the main action stands out.
 
 ## 2026-12-21
 

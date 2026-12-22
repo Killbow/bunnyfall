@@ -24,7 +24,7 @@ const CSS = () => `
 #${ID} .featured .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 #${ID} .discord { flex-direction: row; flex-wrap: wrap; align-items: center; }
 #${ID} .discord .t { flex: 1 1 280px; display: flex; flex-direction: column; gap: 4px; }
-#${TAB_ID} { position: fixed; right: 14px; top: calc(38% - 56px); z-index: var(--ui-z-hud-over); width: 44px; height: 44px; padding: 0;
+#${TAB_ID} { position: fixed; right: 14px; top: calc(38% - 56px); z-index: calc(var(--ui-z-hud) - 2); width: 44px; height: 44px; padding: 0;
   font-size: 22px; }
 `;
 
