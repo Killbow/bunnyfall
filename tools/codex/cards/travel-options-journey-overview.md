@@ -31,6 +31,7 @@ related:
   - held-map-travel-options-and-filter-key
   - roads-network-overview
 invariants:
+  - "A route to a place may carry a door (`plan.door`, from `questDoorOf` in `src/systems/quest/questsWorld.js`: the building a quest in that place named, the followed quest first). At the place's edge `doorWalk` asks `townWay` for the streets to it, walking into the place first when the edge lies outside the town grid, and the trip ends at the door with `TRAVEL_NAV_TEXT.arrivedAt`. No door or no way ends it at the edge as before."
   - "`isPlayerControlledTravel(settings, { speedCautious, sleepModeInn, travelShip })` in `src/ui/travelPopUp.js` is (`cautiousTravel` or `speedCautious` false) and (`stopAtInnsTravel` or not `sleepModeInn`) while `travelShip` is false. A ship trip is never walked."
   - "`createTravelOptions().update` runs in this order: close the stopping window once it is on top; `H` shows help; town-key, sea-leg, and gates-shut checks; `TravelAutopilot.update` (returns early when `gamePaused`); HUD or other windows interrupt; the follow key; ring path crossing; cautious health then fatigue; `LOC_PAUSE_NEAR` location stop; ocean stop; enemies stop; new disease interrupts and shows health; steering stop; `applyRate`; idle follow key; junction map upkeep."
   - "`interruptTravel` calls `setTimeScale(1)`, restores mouse look and weather/sound, and keeps a named destination for resume. A spot route (no summary) is dropped."

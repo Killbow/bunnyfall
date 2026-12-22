@@ -73,6 +73,7 @@ import { spoilsLock } from '../../worldEvents/spoilsPool.js';
 import { standLooseFoe } from '../../magic/hostEnchant.js';
 import { TERRAIN_SIZE } from '../../world/terrainSampler.js';
 import { townBuildingLocal, townTierOn } from './questGuidance.js';
+import { makeBuildingKey } from '../../talk/talkTopics.js';
 import { vendorWaypoint } from '../../maps/vendorWaypoint.js';
 
 /** @param {any} shared */
@@ -473,14 +474,27 @@ export function createQuestsWorld(shared) {
     return [t[0] + TERRAIN_SIZE / 2, t[2] + TERRAIN_SIZE / 2];
   };
   let _townQuestAt = { key: '', at: null };
-  const townQuestCompassMark = () => {
-    if (!townTierOn() || (shared.modes?.mode ?? 'exterior') !== 'exterior') return null;
-    const bld = questTracker.tracked()?.target?.building;
-    if (!bld) return null;
-    const px = playerTravelPixel();
-    const key = `${px.x},${px.y}`;
+  /** The building's built door in scene coordinates (as travel/townGo.js doorLocal reads it), or null. */
+  const doorScene = (key, px, py, buildingKey) => {
+    for (const e of shared.buildingDoors ?? []) {
+      if (e.pixelKey !== key || makeBuildingKey(e.blockX, e.blockY, e.recordIndex) !== buildingKey) continue;
+      const m = e.door?.matrix, c = e.door?.centre ?? { x: 0, y: 0, z: 0 };
+      if (!m) continue;
+      const t = state.pixelTranslation(px, py);
+      return [m[0] * c.x + m[4] * c.y + m[8] * c.z + m[12] + t[0], m[2] * c.x + m[6] * c.y + m[10] * c.z + m[14] + t[2]];
+    }
+    return null;
+  };
+  /**
+   * A quest building's spot in scene coordinates, when its town at pixel (px, py) is built: its front door once the
+   * door is built, else the building's place on the town plan. Null otherwise.
+   */
+  const questBuildingScene = (px, py, bld) => {
+    const key = `${px},${py}`;
     const dfLoc = locationIndex.get(key), b = built.get(key);
     if (!dfLoc || !b?.locBlocks || !b.locOrigin || ((dfLoc.mapTableData?.mapId ?? -1) >>> 0) !== (Number(bld.mapId) >>> 0)) return null;
+    const door = doorScene(key, px, py, bld.buildingKey);
+    if (door) return door;
     const ck = `${key}|${bld.buildingKey}`;
     if (_townQuestAt.key !== ck) {
       const s = buildingSummaries(dfLoc.exterior?.buildings ?? [], b.locBlocks, { locationName: dfLoc.name, regionName: maps.getRegionName(dfLoc.regionIndex), locationIndex: dfLoc.locationIndex ?? 0 })
@@ -488,11 +502,40 @@ export function createQuestsWorld(shared) {
       _townQuestAt = { key: ck, at: s ? townBuildingLocal(s, RMB_SIDE) : null };
     }
     if (!_townQuestAt.at) return null;
-    const t = state.pixelTranslation(px.x, px.y);
+    const t = state.pixelTranslation(px, py);
     return [_townQuestAt.at[0] + t[0] + b.locOrigin[0], _townQuestAt.at[1] + t[2] + b.locOrigin[2]];
+  };
+  const townQuestCompassMark = () => {
+    if (!townTierOn() || (shared.modes?.mode ?? 'exterior') !== 'exterior') return null;
+    const bld = questTracker.tracked()?.target?.building;
+    if (!bld) return null;
+    const px = playerTravelPixel();
+    return questBuildingScene(px.x, px.y, bld);
+  };
+  /**
+   * The door a journey to this place goes on to: the building of a quest in it that the quest named (the followed
+   * quest first). `door()` gives native world coordinates once the town is built, else null.
+   * @param {{ pixel: { x: number, y: number }, mapId: number }} summary
+   * @returns {{ name: string, door: () => ({ x: number, z: number } | null) } | null}
+   */
+  const questDoorOf = (summary) => {
+    const mapId = Number(summary?.mapId) >>> 0, tracked = questTracker.tracked()?.id ?? null;
+    const views = (questTracker.views ?? []).filter((v) => v?.target?.building && (Number(v.target.building.mapId) >>> 0) === mapId);
+    const v = views.find((x) => x.id === tracked) ?? views[0];
+    if (!v) return null;
+    const bld = v.target.building;
+    return {
+      name: String(v.target.buildingName || v.title || ''),
+      door: () => {
+        const at = questBuildingScene(summary.pixel.x, summary.pixel.y, bld);
+        if (!at) return null;
+        const w = state.worldCoords([at[0], 0, at[1]]);
+        return { x: w.x, z: w.z };
+      },
+    };
   };
   return {
     _questBoxHoldsFoes, _questLoc, _questStore, _regionFaction, giveReward, questCompassMark, questPixel,
-    questShareSeam, raidAshore, showQuestBox, talkFullName, townQuestCompassMark, vendorCompassMark,
+    questDoorOf, questShareSeam, raidAshore, showQuestBox, talkFullName, townQuestCompassMark, vendorCompassMark,
   };
 }
