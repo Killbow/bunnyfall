@@ -76,6 +76,13 @@ export const CREDITS = Object.freeze({
       link: 'https://bun3d.com',
     }),
     Object.freeze({
+      title: 'Binbun Loot VFX',
+      author: 'Binbun3D',
+      get what() { return t('credits.binbunLoot.what', 'The glow on the ground under Rare and better loot, rendered from the Godot effects into sprite sheets and recoloured to each rarity.'); },
+      get terms() { return t('credits.binbunLoot.terms', 'CC0 1.0 (public domain). The sheets are in public/art/bunnyfall-loot-fx.'); },
+      link: 'https://binbun3d.itch.io/loot-vfx',
+    }),
+    Object.freeze({
       title: 'Mines and Caves Set',
       author: 'Loafbrr',
       get what() { return t('credits.loafbrrMines.what', 'The cavern mines’ cart track, timber frames and mine carts.'); },

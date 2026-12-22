@@ -8998,8 +8998,8 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     // LOOT11 (the Loot arc): the finds a line of light may stand over - a searchable body (the room's on every client: its
     // list is the room's record) and a treasure pile, each its crown and its list read live (scenes/lootLines.js picks)
     lootFinds: () => [
-      ...foes.filter((f) => lootableBody(f) && f.corpsePos && f.entity?.items?.length).map((f) => ({ root: lootCrown(f.corpsePos, f.corpseBatch?.size), items: f.entity.items })),
-      ...lootPiles.filter((p) => p.items?.length).map((p) => ({ root: lootCrown(p.pos, p.batch?.size), items: p.items })),
+      ...foes.filter((f) => lootableBody(f) && f.corpsePos && f.entity?.items?.length).map((f) => ({ root: lootCrown(f.corpsePos, f.corpseBatch?.size), foot: f.corpsePos, items: f.entity.items })),
+      ...lootPiles.filter((p) => p.items?.length).map((p) => ({ root: lootCrown(p.pos, p.batch?.size), foot: p.pos, items: p.items })),
       ...droppedLoot.lootFinds(),   // and what was put down here
     ],
     spellToOwner,   // STRIKE-SHARED: a strike spell of mine on a foe another player runs, to that player

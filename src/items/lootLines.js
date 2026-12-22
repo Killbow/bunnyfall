@@ -3,6 +3,7 @@
 import { SpoilsGlowRenderer } from '../render/spoilsGlow.js';
 import { bestRarity, RARITIES, lootRarityOn } from './lootRarity.js';
 import { isPresented } from './physicalItems.js';
+import { noteLootGlow } from './lootGlow.js';
 
 export const LOOT_LINES_MAX = 8;
 export const LOOT_LINES_REACH = 40;
@@ -30,10 +31,12 @@ export function pickLootLines(finds, eye, { max = LOOT_LINES_MAX, reach = LOOT_L
     if (!tier || (RARITIES[tier]?.rank ?? 0) < RARITIES.rare.rank) continue;
     const d = Math.hypot(root[0] - eye[0], root[1] - eye[1], root[2] - eye[2]);
     if (!(d <= reach)) continue;
-    out.push({ root, tier, alpha: 1, d });
+    // `foot` is the find's ground point, where its glow sits (lootGlow.js); a find without one draws only its line.
+    const foot = Array.isArray(f.foot) && f.foot.length >= 3 ? [f.foot[0], f.foot[1], f.foot[2]] : null;
+    out.push({ root, foot, tier, alpha: 1, d });
   }
   out.sort((a, b) => a.d - b.d);
-  return out.slice(0, max).map(({ root, tier, alpha, colour, h, pulse }) => (colour ? { root, tier, alpha, colour, h, pulse } : { root, tier, alpha }));
+  return out.slice(0, max).map(({ root, foot, tier, alpha, colour, h, pulse }) => (colour ? { root, tier, alpha, colour, h, pulse } : { root, foot, tier, alpha }));
 }
 
 const _marksLive = new Set();
@@ -44,9 +47,10 @@ export function createLootLines(gl) {
   try { glow = gl ? new SpoilsGlowRenderer(gl) : null; } catch (e) { console.warn('[loot] the lines would not build', /** @type {any} */ (e)?.message ?? e); glow = null; }
   return {
     draw(finds, proj, view, eye, seconds, fog = null) {
-      if (!glow || (!lootRarityOn() && !_marksLive.size)) return false;
+      if (!lootRarityOn() && !_marksLive.size) return false;
       const lines = pickLootLines(typeof finds === 'function' ? finds() : finds, eye);
-      if (!lines.length) return false;
+      noteLootGlow(lines);
+      if (!glow || !lines.length) return false;
       glow.draw(lines, proj, view, eye, seconds, fog);
       return glow.drawn > 0;
     },

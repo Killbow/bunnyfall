@@ -3173,6 +3173,8 @@ credits.betterAmbience.terms,"Used with the author’s permission under the MIT 
 credits.betterAmbience.what,"Shakes the camera when you take damage, adds per-dungeon fog, lighting, and sound echoes, and muffles rain indoors and at dungeon entrances. Its armor-clank footsteps stay off while Immersive Footsteps is enabled, as that mod's author asks."
 credits.binbunFx.terms,"CC0 1.0 (public domain). The sheets are in public/art/bunnyfall-battle-fx."
 credits.binbunFx.what,"The spell bursts by element and the charged heavy swing’s impact, rendered from the Godot effects into sprite sheets."
+credits.binbunLoot.terms,"CC0 1.0 (public domain). The sheets are in public/art/bunnyfall-loot-fx."
+credits.binbunLoot.what,"The glow on the ground under Rare and better loot, rendered from the Godot effects into sprite sheets and recoloured to each rarity."
 credits.cavernBossTheme.terms,"Pixabay Content License (track 411016), supplied by the owner. Included as public/sfx/caverns/boss-theme.mp3."
 credits.cavernBossTheme.what,"Vaskarra, the Ore-Widow’s fight music at the bottom of the deep caverns."
 credits.chebsNecromancy.terms,"Released under the Unlicense (public domain). Its C# is ported by hand."
