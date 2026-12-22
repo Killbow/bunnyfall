@@ -146,7 +146,12 @@ export const writDishTemplate = (/** @type {string} */ product) => {
   const p = craftProductOf(product);
   return p?.kind === 'dish' ? DISHES.find((d) => d.id === p.id)?.templateIndex ?? null : null;
 };
-const potDishOf = (/** @type {any} */ rec, /** @type {number} */ tpl) => rec?.prov?.k === 'd' && rec.templateIndex === tpl && mayGo(rec);
+// Pot dishes share the classic dish templates (provisionLaw.js dishTemplateOf), so a writ also reads the dish's kind
+// from its name: a herb Pottage or a Tea is not a Hunter's Stew or an Orchard Tart.
+const POT_WRIT_NOUN = Object.freeze({ 685: 'Stew', 686: 'Supper', 687: 'Tart' });
+const potDishKindOk = (/** @type {any} */ rec, /** @type {number} */ tpl) => (tpl === 688 ? rec.prov.party === true
+  : rec.prov.party !== true && typeof rec.name === 'string' && rec.name.split(' ').at(-1) === POT_WRIT_NOUN[/** @type {685|686|687} */ (tpl)]);
+const potDishOf = (/** @type {any} */ rec, /** @type {number} */ tpl) => rec?.prov?.k === 'd' && rec.templateIndex === tpl && potDishKindOk(rec, tpl) && mayGo(rec);
 function countOut(/** @type {any[]} */ list, /** @type {(rec: any) => boolean} */ ok, /** @type {number} */ qty, /** @type {(rec: any) => number} */ rankOf = () => 0) {
   const order = list.map((rec, at) => ({ rec, at })).filter((x) => ok(x.rec)).sort((a, b) => rankOf(a.rec) - rankOf(b.rec) || a.at - b.at);
   const out = [];

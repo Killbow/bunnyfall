@@ -23,7 +23,7 @@ export const workshopErrors = () => ({
 });
 
 /**
- * @param {{ garden: () => any, now: () => number, mapId: () => number, mayManage: () => boolean, busy: () => boolean, say: (s: string) => void,
+ * @param {{ garden: () => any, now: () => number, mapId: () => number, climate?: () => number|null, mayManage: () => boolean, busy: () => boolean, say: (s: string) => void,
  *   ask: (lines: string[], yes: () => void) => void, act: (action: any) => any, wantFunds: () => void }} d
  */
 export function createWorkshopActs(d) {
@@ -38,7 +38,7 @@ export function createWorkshopActs(d) {
   };
 
   function orderLine() {
-    const o = productOrder(d.mapId(), farmWeek(d.now())), name = goodName(o.key);
+    const o = productOrder(d.mapId(), farmWeek(d.now()), d.climate?.() ?? null), name = goodName(o.key);
     if (!productOpen(d.garden(), d.now())) { d.say(t('farm.shop.orderDone', 'The {name} order is filled this week. A new one goes up on Morndas.', { name })); return; }
     const line = t('farm.shop.orderLine', 'Wanted: {qty} {name}, for {gold} gold. Take it from the Company Stores.', { qty: o.qty, name, gold: fmt(o.gold) });
     d.wantFunds();

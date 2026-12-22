@@ -41,7 +41,7 @@ export async function farmGarden({ db, nowS, env }, player, body = {}) {
     : op === 'burn' ? stepFarmBurn(garden, body.strain)
     : op === 'prowl' ? stepFarmProwl(garden, { mapId }, nowS)
     : op === 'herd' ? stepFarmHerdAction(settleGarden(garden, mapId, nowS), { ...body, mapId, who: player.id }, nowS, farmWeek)
-    : op === 'workshop' ? stepFarmWorkshop(garden, { act: body.act, workshop: body.workshop, recipe: body.recipe, mapId }, nowS)
+    : op === 'workshop' ? stepFarmWorkshop(garden, { act: body.act, workshop: body.workshop, recipe: body.recipe, mapId, climate: Number(farm.climate) }, nowS)
     : op === 'plough' ? stepFarmPlough(garden, { beds: body.beds, game: body.game, who: player.id }, nowS)
     : op === 'station' || op === 'recall' ? stepFarmStation(garden, { act: op, who: player.id, character, revenantId: body.revenantId, kind: body.kind, name: body.name, rank: body.rank, art: body.art, post: body.post, elsewhere: op === 'station' ? await stationedElsewhere(db, actor.me.guild_id, mapId, character) : 0 }, nowS)
     // `climate` and `who` come after the body spread, so the farm's climate and the account id override client values.

@@ -28,6 +28,8 @@ invariants:
   - "Only own mends (Repair Kit, Repairs Objects, Varla Stone) call `creditOwnMend`. A smith's `repairWhole` calls `spendOwnMends` first and credits nothing."
   - "RPT1026-LEDGERLAW: `spendOwnMends` caps `selfMended` at `max(0, condition - foundCondition)` at every rise, so wear-spent credit never returns."
   - "`patronWorth` and the counter exclude `craftedRarityWorth`: a crafted piece's rolled quality is power, never price."
+  - "A temper that makes a found piece Magic adds the rolled worth to `imbueWorth` (`temperItem`), and `craftedRarityWorth` reads `imbueWorth` without the `imbued` mark, so the counter takes it off."
+  - "`upgradeMaterialItem` shifts `value` by the new metal's base minus the old (`value + fresh.value - old.value`), never by their ratio, so rolled lines, gems and enchantment worth do not grow with the metal."
 traps:
   - "Found books stack only with an identical mark (`sameFoundMark`), and `carryFoundMark` keeps the mark on a split."
   - "`dropFoundMark` clears both fields when an item is re-minted whole."

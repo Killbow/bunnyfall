@@ -59,8 +59,8 @@ export function potionMakerHooks({ player, surface = () => {}, icons, onClose, d
       return [...seen];
     },
     addPotion: (/** @type {any} */ recipe, /** @type {number} */ key) => {
+      // Named from its recipe key as a found potion is (itemInfo.js potionMacroName); recipe.name is the lowercase key.
       const bottle = createPotion(key);
-      bottle.name = recipe.name;
       bottle.value = recipe.price;
       addItem(player.items, bottle);
       surface();
