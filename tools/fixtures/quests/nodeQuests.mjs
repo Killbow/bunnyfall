@@ -36,6 +36,7 @@ import { questlineActionTemplates } from '../../../src/systems/questlines/qlActi
 import { vampireActionTemplates } from '../../../src/systems/vampire/vampireActions.js';
 import { legendActionTemplates } from '../../../src/systems/legend/legendActions.js';
 import { legendWatchTemplates } from '../../../src/systems/legend/legendWatchActions.js';
+import '../../../src/systems/embertales/embertalesFoes.js';
 import { LeaveShip } from '../../../src/systems/naval/warmAshesShips.js';
 import { questActionsExtensionTemplates } from '../../../src/systems/quest/questActionsExtension.js';
 import { fortQuestActionTemplates } from '../../../src/mods/forts/quests/fortQuestActions.js';

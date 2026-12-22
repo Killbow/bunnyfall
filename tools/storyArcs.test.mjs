@@ -56,9 +56,11 @@ test('which quests land in which story', () => {
   assert.deepEqual(storyArcs().map((a) => a.id), ['main', 'legend', 'embertales']);
 });
 
-test('an arc whose content is switched off claims no quest', () => {
-  // quests.embertales is not in contentOff.js until Chapter III ships, so ET quests read as side quests until then.
-  assert.equal(storyArcOf('ET01'), null);
+test('an arc claims its quests only while its content is switched on', async () => {
+  // ET quests read as side quests while quests.embertales is off (contentOff.js), and as Chapter III once it is on.
+  const { CONTENT } = await import('../src/mods/contentOff.js');
+  if (CONTENT['quests.embertales'] === true) assert.notEqual(storyArcOf('ET01'), null);
+  else assert.equal(storyArcOf('ET01'), null);
 });
 
 test('the book groups the Active tab by story, in story order, then by chapter', () => {
