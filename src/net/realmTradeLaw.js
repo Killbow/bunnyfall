@@ -18,7 +18,7 @@ export const RECEIVER_MARKS = Object.freeze(['equipSlot', 'questItem', 'acquired
 export const TRADE_VOLATILE_FIELDS = Object.freeze(['stackCount', 'value', ...RECEIVER_MARKS]);
 export const REALM_TRADE_RECORD_MAX = 4096;
 // Every template row registered with `bound` (isBound in src/items/itemBound.js reads it; this Worker cannot).
-export const BOUND_TEMPLATES = Object.freeze([570, 571, 572, 575, 580, 582, 2000, 2001, 2100]);
+export const BOUND_TEMPLATES = Object.freeze([570, 571, 572, 575, 580, 582, 633, 2000, 2001, 2100]);
 export const boundRecord = (/** @type {any} */ rec) => rec?.bound === true || BOUND_TEMPLATES.includes(rec?.templateIndex);
 // Equal to BOAT_PARTS_TEMPLATE and BOAT_DEED_TEMPLATE in src/systems/naval/comeSailAwayItems.js.
 // Neither leaves in a trade.

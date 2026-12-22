@@ -1,5 +1,5 @@
 // @ts-check
-import { RECIPES, recipeById, ARMOR_PLATE, craftXp } from './recipeLaw.js';
+import { RECIPES, recipeById, ARMOR_PLATE, craftXp, OWN_METALS } from './recipeLaw.js';
 import { temperRecipeOf, TEMPER_SHUT } from './temperLaw.js';
 
 export const UPGRADE_KINDS = Object.freeze(['weapon', 'plate', 'shield']);
@@ -12,11 +12,11 @@ const metalOf = (r) => (r.kind === 'weapon' ? r.material : r.material - ARMOR_PL
 /** @param {any} item */
 export function upgradeRecipeOf(item) {
   const r = temperRecipeOf(item);
-  if (!r || !UPGRADE_KINDS.includes(r.kind) || r.metal === 'ingot:warforged') return null;
+  if (!r || !UPGRADE_KINDS.includes(r.kind) || OWN_METALS.includes(r.metal)) return null;
   const next = metalOf(r) + 1;
   if (next > DAEDRIC) return null;
   const want = r.kind === 'weapon' ? next : ARMOR_PLATE + next;
-  return RECIPES.find((x) => x.kind === r.kind && x.templateIndex === r.templateIndex && x.material === want && x.metal !== 'ingot:warforged') ?? null;
+  return RECIPES.find((x) => x.kind === r.kind && x.templateIndex === r.templateIndex && x.material === want && !OWN_METALS.includes(x.metal)) ?? null;
 }
 
 /** @param {any} item */
@@ -41,5 +41,5 @@ export const upgradeGold = (next) => UPGRADE_GOLD_PER_TIER * Math.max(1, next?.t
 export const upgradeXp = (next, rank) => craftXp(next.tier, rank);
 export function upgradeTarget(id) {
   const r = recipeById(id);
-  return !!r && UPGRADE_KINDS.includes(r.kind) && r.metal !== 'ingot:warforged' && metalOf(r) > 0 ? r : null;
+  return !!r && UPGRADE_KINDS.includes(r.kind) && !OWN_METALS.includes(r.metal) && metalOf(r) > 0 ? r : null;
 }

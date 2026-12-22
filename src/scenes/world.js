@@ -194,6 +194,7 @@ import { findGateSite } from '../worldEvents/gateSite.js';
 import { createGatePool, GATE_TEXT } from '../worldEvents/gatePool.js';
 import { createEngineFallHost, engineStarClears, engineBoardRows, engineBossMark, engineBossSpell, engineMapMarksNow } from '../systems/engineFall/engineFallHost.js';
 import { createBossWiring } from '../bestiary/bossWiring.js';
+import { createDuskWiring } from '../systems/dusk/duskWiring.js';   // Dusk Dungeons: the amulet, the burn, the party's way in
 import { createDutyWiring, dutyProbe } from '../systems/duty/dutyWiring.js'; import { dutyTemplates } from '../world/duty/dutyLocation.js';   // BUNNYFALL (2026-12-20): the Duty Finder
 import { withBossMarks } from '../bestiary/bossFound.js';
 import { createRiteHost } from '../worldEvents/riteHost.js';
@@ -7233,6 +7234,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   if (params.has('online')) worldAddons.register(createBossWiring({ renderer, state, exteriorFoes, surfaceAt, townTalk, playerEntity, modes: () => modes, online: () => online, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), toWire: (q) => sceneToOnline(q), getTexture, uploadRecord, region: _questRegionIndex, inTown: () => tvInTown(), saved: () => saveSoon.changed() }));   // BUNNYFALL: the bestiary kit's hidden bosses
   const dutyWiring = params.has('online') || shotMode ? createDutyWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, templates: _dutyTemplates, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), present: () => 1 + (peersNear({ presenceOnly: true })?.length ?? 0), saved: () => saveSoon.changed() }) : null;   // BUNNYFALL: the Duty Finder (systems/duty/dutyWiring.js)
   if (dutyWiring) worldAddons.register(dutyWiring);
+  const duskWiring = params.has('online') || shotMode ? createDuskWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, online: () => params.has('online'), feet: () => (walkMode && playerSpawned ? player.feetAt() : null), saved: () => saveSoon.changed() }) : null;
+  if (duskWiring) worldAddons.register(duskWiring);
   const reachEvents = createCromwarkReachHost({
     blight: reachBlight, mask: wildMaskOf(maps), now: () => performance.now(), utc: () => Date.now(),
     ready: () => CROMWARK_ON && !params.has('nofoes') && walkMode && playerSpawned && _bootLoaded && !_loading && !_teleporting && !modes?.transitioning && _mode() === 'exterior' && !gamePaused() && wildZoneKind() === 'wroth',
@@ -8155,7 +8158,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       if (!gatherHost) return;
       const id = ctx?.profIdentity?.();
       gatherHost.enterDungeon({
-        id: id?.id ?? null, climate: id?.climate ?? null, region: id?.region ?? null, wall: (m, b) => ctx.veinWall(m, b),
+        id: id?.id ?? null, climate: id?.climate ?? null, region: id?.region ?? null, dusk: id?.dusk ?? null, wall: (m, b) => ctx.veinWall(m, b),
         stand: (a, r, s, c, o) => ctx.standProfFlats(a, r, s, c, o), drop: (b) => ctx.dropProfFlats(b),
       });
     },
@@ -8364,7 +8367,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       tryOpen();
       return true;
     },
-    openDutyFinder: () => dutyWiring?.open() ?? false,   // the Hunters' Lodge clerk's D (guilds/bunnyServices.js)
+    openDutyFinder: () => dutyWiring?.open() ?? false,
+    duskAmuletRow: () => duskWiring?.row() ?? null,   // the Mages Guild's Dusk Amulet row (systems/dusk/duskWiring.js)   // the Hunters' Lodge clerk's D (guilds/bunnyServices.js)
     openHallBoard: (focus) => { const p = playerTravelPixel(); return openNoticeBoard(noticeTownOf(p.x, p.y), [], focus); },
     openBounties: () => { const p = playerTravelPixel(); return bountyHost?.openBoard({ px: p.x, py: p.y, name: noticeTownOf(p.x, p.y)?.name ?? '' }) ?? false; },
     scryWhere,

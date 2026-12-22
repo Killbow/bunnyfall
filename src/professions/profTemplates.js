@@ -4,7 +4,7 @@
 // their indices.
 import { registerCustomTemplates, registerKitDye, registerCustomItemsForGroup, templateByIndex } from '../items/itemTemplates.js';
 import { DYE_COLORS } from '../characters/dyes.js';
-import { ORES, INGOTS, STONES, TIER_VALUES, WOOD_TEMPLATES, HIDE_TEMPLATES, SKINNING_KNIFE, SIEGE_GEM, MASONRY_TEMPLATES, ICON_LODESTONE, ESSENCE_TEMPLATES, PANTRY } from '../net/professionLaw.js';
+import { ORES, INGOTS, STONES, DUSK_CORE, TIER_VALUES, WOOD_TEMPLATES, HIDE_TEMPLATES, SKINNING_KNIFE, SIEGE_GEM, MASONRY_TEMPLATES, ICON_LODESTONE, ESSENCE_TEMPLATES, PANTRY } from '../net/professionLaw.js';
 import { REPAIR_KIT_TEMPLATE, CART_BRACE_TEMPLATE, STONE_DECOR, DISHES } from '../net/recipeLaw.js';
 import { SURVIVAL_TEMPLATES } from '../systems/survival/items.js';
 import { TEMPLATE as CC, FOOD, registerFoods } from '../systems/survival/food.js';
@@ -18,7 +18,7 @@ const priceOf = (m) => (m.key === 'stone:rough' ? 2 : m.key === 'stone:cut' ? 5
   : Math.round(8 * TIER_VALUES[m.tier - 1] * (m.key.startsWith('ingot:') ? 2.5 : 1)));
 const weightOf = (m) => WEIGHT[m.key] ?? (m.key.startsWith('ingot:') ? WEIGHT.ingot : WEIGHT.ore);
 
-export const MINING_TEMPLATE_ROWS = Object.freeze([...ORES, ...INGOTS, ...STONES].map((m) => Object.freeze({
+export const MINING_TEMPLATE_ROWS = Object.freeze([...ORES, ...INGOTS, ...STONES, DUSK_CORE].map((m) => Object.freeze({
   index: m.templateIndex,
   name: m.name,
   baseWeight: weightOf(m),

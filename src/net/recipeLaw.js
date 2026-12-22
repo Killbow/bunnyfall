@@ -17,9 +17,15 @@ import { textCaught } from './nameFilter.js';
 export const INGOT_MATERIAL = Object.freeze({
   'ingot:iron': 0, 'ingot:steel': 1, 'ingot:silver': 2, 'ingot:moonstone': 3, 'ingot:dwarven': 4, 'ingot:mithril': 5,
   'ingot:adamantium': 6, 'ingot:ebony': 7, 'ingot:orichalcum': 8, 'ingot:daedric': 9, 'ingot:warforged': 7,
+  'ingot:duskglass': 9,
 });
 const METAL_WORDS = Object.freeze(['Iron', 'Steel', 'Silver', 'Elven', 'Dwarven', 'Mithril', 'Adamantium', 'Ebony', 'Orcish', 'Daedric']);
 export const WARFORGED = 'ingot:warforged';
+// BUNNYFALL (Dusk Dungeons): Duskglass pieces stand on Daedric's material with one step more (items/duskglassGear.js).
+export const DUSKGLASS = 'ingot:duskglass';
+// Metals of our own, sitting on a classic material: never a repair kit's metal or a material upgrade's.
+export const OWN_METALS = Object.freeze([WARFORGED, DUSKGLASS]);
+const OWN_METAL_WORDS = Object.freeze({ [WARFORGED]: 'Warforged', [DUSKGLASS]: 'Duskglass' });
 export const ARMOR_LEATHER = 0x0000;
 export const ARMOR_CHAIN = 0x0100;
 export const ARMOR_PLATE = 0x0200;
@@ -90,7 +96,7 @@ export const KIT_HIGH_QUALITY = 3;
 export const kitReach = (kit) => (Number.isInteger(kit?.quality) && kit.quality >= KIT_HIGH_QUALITY ? KIT_CEILING_HIGH : KIT_CEILING);
 
 const SMITH_INGOTS = Object.freeze(INGOTS.map((i) => i.key));
-const KIT_INGOTS = Object.freeze(SMITH_INGOTS.filter((k) => k !== WARFORGED));
+const KIT_INGOTS = Object.freeze(SMITH_INGOTS.filter((k) => !OWN_METALS.includes(k)));
 
 /**
  * @typedef {{ id: string, product: string, name: string, kind: string, family: string,
@@ -105,7 +111,7 @@ function recipeOf(p, metal) {
   const m = INGOT_MATERIAL[metal];
   const tier = p.kind === 'tool' ? (TOOL_TIER[p.id] ?? 1) : minedMaterial(metal).tier;
   const material = p.kind === 'plate' || p.kind === 'shield' ? ARMOR_PLATE + m : p.kind === 'chain' ? ARMOR_CHAIN : p.kind === 'weapon' ? m : 0;
-  const word = metal === WARFORGED ? 'Warforged' : METAL_WORDS[m];
+  const word = OWN_METAL_WORDS[metal] ?? METAL_WORDS[m];
   const name = p.kind === 'chain' ? `Chain ${p.name}` : p.kind === 'tool' ? p.name : `${word} ${p.name}`;
   return Object.freeze({
     id: `${p.id}:${metal.slice('ingot:'.length)}`, product: p.id, name, kind: p.kind, family: FAMILY[p.kind], profession: 'smithing',
