@@ -142,7 +142,8 @@ import { createSifritDirector } from '../systems/sifrit/sifritDirector.js';
 import { sifritSound, sifritThemeStart, sifritThemeStop, sifritAudioWarm } from '../audio/sifritAudio.js';   // SIFRIT: her start sound, callouts and theme
 import { prepareSifritCourtView } from './sifritCourtView.js';   // SIFRIT-ARENA: her court seen through a hall's crack   // SIFRIT-ARENA: her fight's timeline
 import { createSifritArenaHost } from '../systems/sifrit/sifritArenaHost.js'; import { sifritArenaHit, isSifritArena } from '../world/sifritArena/sifritArenaLocation.js';   // SIFRIT-ARENA: the rift in an elite hall and the flat court beyond it
-import { dutyHit, isDutyRun } from '../world/duty/dutyLocation.js';   // BUNNYFALL (2026-12-20, Duty Finder): a run's made dungeon (systems/duty/dutyWiring.js)
+import { dutyHit, isDutyRun } from '../world/duty/dutyLocation.js';
+import { duskLocation, duskHit, isDuskRun } from '../world/dusk/duskLocation.js';   // Dusk Dungeons: a burned amulet's private copy   // BUNNYFALL (2026-12-20, Duty Finder): a run's made dungeon (systems/duty/dutyWiring.js)
 import { createLegendArenas } from '../systems/legend/legendArenaHosts.js'; import { setLegendSwing } from '../systems/legend/legendBus.js';   // BUNNYFALL (2026-12-10, Legend of the Bay): the chapters' boss arenas, made levels (systems/legend/legendStages.js)
 import { MINE_PRESET_LIGHT_LEVEL, mineHit, isMine } from '../world/mine/mineLocation.js';   // BUNNYFALL (2026-11-25, caverns)   // KETCH: the sky-ketch, a made level as the Hour is
 import { KT_ARRIVE } from '../net/ketch/ketchDeck.js';   // KETCH: where the anchor-lift sets a crew down, and its facing
@@ -6473,6 +6474,7 @@ export function createWorldModes(host) {
       // HEAL-CURSE (the owner: "Add a button to the temple services under heal disease named heal curse"): the Cure
       // Disease priest's second row - the curse's offer as a Yes/No box, its rite paid and done on the Yes
       healCurse: service === 'CureDisease' ? () => shutBox() ?? healCurseBox() : null,
+      dusk: route.guildGroup === GUILD_GROUPS.MagesGuild ? host.duskAmuletRow?.() ?? null : null,   // BUNNYFALL Dusk Dungeons: any Mages Guild sells the amulet (systems/dusk/duskWiring.js)
       fortune: route.guildGroup === GUILD_GROUPS.HolyOrder ? fortuneTempleHook({ entity: playerEntity }) : null,   // BUNNYFALL RP-ROLLS: any temple priest reads the cards
       leave: () => leaveGuildBox(memberships, guild, orderName ?? t('guild.leave.this', 'this guild')),   // BUNNYFALL GUILD-LEAVE: a member's way out
     });  win = enhancedWindow(win, 'guild');   // PORT4: the enhanced skin's face; the classic window unchanged
@@ -9964,6 +9966,14 @@ export function createWorldModes(host) {
     if (mode === 'exterior') go(); else if (mode === 'interior' && interiorCtx) pendingInteriorExit = go; else if (mode === 'dungeon' && dungeonCtx) pendingDungeonExit = go; else return false;
     return true;
   }
+  // Dusk Dungeons (systems/dusk/duskWiring.js): the run copies the dungeon the player stands in; out to its door, then in
+  function enterDuskRun(run, n = 1) {
+    const loc = mode === 'dungeon' && dungeonCtx ? duskLocation(dungeonLoc, run, n) : null;
+    if (!loc) return false;
+    pendingDungeonExit = () => { setTimeout(() => { if (mode === 'exterior' && playerEntity.health > 0) void gatedTransition((live) => dungeonTransition(duskHit(loc, blocks), [], true, live)); }, 0); };
+    return true;
+  }
+  const leaveDuskRun = () => { if (mode !== 'dungeon' || !dungeonCtx || !isDuskRun(dungeonLoc)) return false; pendingDungeonExit = true; return true; };
   const leaveDutyRun = () => { if (mode !== 'dungeon' || !dungeonCtx || !isDutyRun(dungeonLoc)) return false; pendingDungeonExit = true; return true; };
   const mineHost = createMineHost({ renderer, audio, art: { getTexture, uploadRecordFrame }, link: () => host.mine ?? null, say: (x) => say(x), shake: (k) => host.shakeCamera?.(k), leave: () => { if (mode === 'dungeon' && dungeonCtx && isMine(dungeonLoc)) pendingDungeonExit = true; }, moveTo: (at) => { if (mode !== 'dungeon' || !isMine(dungeonLoc) || !Array.isArray(at)) return false; player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(at[0], at[1], at[2]); cam.pos = [...player.eye]; return true; },
     widow: { hurt: (share, dir, kind) => { if (!(playerEntity.health > 0)) return; const dmg = Math.max(1, Math.round((playerEntity.maxHealth || 50) * share)); hurtPlayer(playerEntity, dmg); flashPlayerDamage(dmg); if (kind === 'charge') queueBlowEffect(blowEffectOf('charge', true), dmg, dir, null); }, pickHeld: () => !!foragingToolIn(playerEntity, FT.PickAxe),
@@ -14502,7 +14512,8 @@ export function createWorldModes(host) {
     get insideOpenShop() { return !!interiorBuilding?.insideOpenShop; },
     get interiorCtx() { return interiorCtx; },
     get dungeonCtx() { return dungeonCtx; },
-    enterDutyRun, leaveDutyRun,   // Duty Finder (systems/duty/dutyWiring.js)
+    enterDutyRun, leaveDutyRun,
+    enterDuskRun, leaveDuskRun,   // Dusk Dungeons (systems/dusk/duskWiring.js)   // Duty Finder (systems/duty/dutyWiring.js)
     /** PARTY-PING: the plaque's list and its words, so a coffin, a shelf and a door are named as the plaque names them. */
     pingLook() { return mode === 'dungeon' ? { targets: dungeonCtx?.dungeonActivationTargets?.() ?? [], name: (k) => dungeonCtx?.hoverName?.(k)?.title ?? '' } : mode === 'interior' ? { targets: interiorActivationTargets(), name: (k) => interiorHoverName(k)?.title ?? '' } : mode === 'exterior' ? { targets: exteriorActivationTargets().targets, name: (k) => exteriorHoverName(k)?.title ?? '' } : null; },
     /** OBJECTIVE-LINE (player/objectiveLine.js): in a dungeon, the quest mark its compass shows (the Exact tier's). */

@@ -4,7 +4,7 @@ import { liveStat } from '../characters/statMods.js';
 import { skillValue, SKILLS } from '../characters/skills.js';
 import {
   formulaOverride, damageModifier, handToHandMinDamage, handToHandMaxDamage, baseDamageMin, baseDamageMax,
-  WEAPON_MATERIAL_MODIFIER, STRUCK_BODY_PARTS, proficiencyModifiers, racialModifiers, adjustWeaponHitChanceMod,
+  STRUCK_BODY_PARTS, proficiencyModifiers, racialModifiers, adjustWeaponHitChanceMod,
   adjustWeaponAttackDamage, adrenalineRushToHit, statsToHit, adjustmentsToHit, bonusOrPenaltyByEnemyType,
   toHitModifier, hitPointsModifier, healingRateModifier, magicResist, entityMaxEncumbrance,
 } from './formulas.js';
@@ -16,7 +16,7 @@ import {
 import { SWING_MODS } from './playerWeapon.js';
 import { enchantChanceToHitMod } from '../magic/enchantments.js';
 import { weaponDamageMods, weaponBlowMods } from '../characters/entityMods.js';
-import { weaponSkillUsed, WEAPONS } from '../characters/weapons.js';
+import { weaponSkillUsed, WEAPONS, weaponItemModifier } from '../characters/weapons.js';
 import { skillsLevel } from '../characters/enemyEntity.js';
 import { equipTableOf, EQUIP_SLOTS } from '../characters/equip.js';
 import { getItemHands, ITEM_HANDS } from '../characters/equipTable.js';
@@ -102,7 +102,7 @@ function hitModel(ctx, swing, foe) {
   } else {
     base = skill + swing.toHit + prof.toHitMod + racial.toHitMod + (entity?.isPlayer ? lowSkillToHit(skill) : 0);
     if (weapon) {
-      base += formulaOverride('calculateWeaponToHit')?.(weapon) ?? (WEAPON_MATERIAL_MODIFIER[weapon.material] ?? 0) * 10;
+      base += formulaOverride('calculateWeaponToHit')?.(weapon) ?? weaponItemModifier(weapon) * 10;
       base = adjustWeaponHitChanceMod(entity, foe, base, 0, weapon);
     }
     other = adrenalineRushToHit(entity, foe) + enchantChanceToHitMod(entity) + statsToHit(entity, foe)
@@ -135,7 +135,7 @@ function damageModel(ctx, swing, foe) {
     matMod = clawMetalDamage(entity);
   } else {
     for (let r = baseDamageMin(weapon); r <= baseDamageMax(weapon); r++) rolls.push(weaponDamageMods(weapon, r));
-    matMod = WEAPON_MATERIAL_MODIFIER[weapon.material] ?? 0;
+    matMod = weaponItemModifier(weapon);
     strMod = core.overhaul ? pcaaoDamageModifier(str) * (twoHanded ? 2 : 1) : damageModifier(str);
   }
   // Each core's own enemy-type term (MEL-15): the overhaul draws its bonus and adds it only to a blow that landed

@@ -1397,6 +1397,18 @@ export function accountDuty({ fetch, storage }) {
   };
 }
 
+// BUNNYFALL: Dusk Dungeons (server-account/src/dusk.js): the open run, a burn, an entry.
+export function accountDusk({ fetch, storage }) {
+  const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
+  const go = (path, body = {}) => { const i = io(); return i ? call(i, path, body) : Promise.resolve({ ok: false, error: 'no-session' }); };
+  return {
+    state: () => go('/v1/dusk/state'),
+    burn: (site, members) => go('/v1/dusk/burn', { site, members }),
+    enter: (run) => go('/v1/dusk/enter', { run }),
+    me: () => storedSession(storage)?.id ?? null,
+  };
+}
+
 export const claimSdReceipt = (io, receipt) => call(io, '/v1/sd/claim', { receipt });
 
 export function accountSds({ fetch, storage }) {

@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-22
 
+- New: Dusk Dungeons. Any Mages Guild sells a Dusk Amulet for 50 Dusk Tokens. Use it from your pack inside a dungeon, online, and it burns: the dungeon turns into a Dusk Dungeon for you and your party, with twice the enemies, harder foes, better loot, Dusk Cores from the elites, and three veins of Star Glass Ore that need Mining 90. Party members inside the same dungeon are asked to follow. You can burn four amulets a day.
+- New: Star Glass, a blue metal one step past Daedric. Smelt 2 Star Glass Ore with a Dusk Core into an ingot, and forge weapons and plate that hit and protect a little better than Daedric and last longer.
 - New: The death screen lists the last three blows you took, such as "Elite Knight hits you for 22.", so you can see what killed you. The Combat tab now names elite enemies as Elite too.
 - Changed: In normal dungeons, human enemies such as Knights, Archers and Dark Slayers are no longer elite below encounter level 5. From level 5, and in Elite dungeons, they can be elite as before. Elite monsters are unchanged.
 - Changed: The Crystal Hulk's ground slam now shows its warning 1.6 seconds before it lands instead of about 1 second, long enough to walk out of it. Its attacks come a little less often as a result.

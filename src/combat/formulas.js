@@ -13,7 +13,7 @@ import { RACES } from '../characters/races.js';
 import { previewRacialModifiers, racialGuardDamage, racialGuardKeep } from './abilities/racialIdentity.js';
 // specialAdvantages.js, not rest.js: rest.js imports this file, and the cycle would leave the binding undefined.
 import { SPECIAL_ABILITY_BITS, PROFICIENCY_BITS } from '../characters/specialAdvantages.js';
-import { weaponMinDamage, weaponMaxDamage, weaponSkillUsed, itemMinDamage, itemMaxDamage, WEAPON_MATERIAL_MODIFIER } from '../characters/weapons.js';
+import { weaponMinDamage, weaponMaxDamage, weaponSkillUsed, itemMinDamage, itemMaxDamage, WEAPON_MATERIAL_MODIFIER, weaponItemModifier } from '../characters/weapons.js';
 import { equipTableOf, lowerCondition, dfuBlowWear, slotForBodyPart, EQUIP_SLOTS, weaponProficiencyFlag } from '../characters/equip.js';
 import { SHIELD_PARTS } from '../items/armorMaterials.js';
 import { clawMetalDamage } from './clawMetal.js';
@@ -239,7 +239,7 @@ export function weaponAttackDamage(attacker, target, damageMod, weapon, rolls = 
     if (weapon.material === 2 && silverDoubles(target)) damage *= 2;
   }
   damage += damageModifier(liveStat(attacker, 'strength'));
-  damage += WEAPON_MATERIAL_MODIFIER[weapon.material] ?? 0;
+  damage += weaponItemModifier(weapon);
   if (damage < 1) damage = 0;
   damage += bonusOrPenaltyByEnemyType(attacker, target);
   // Before the mod hook, so a bow's draw scales the blow modifiers too.
@@ -344,7 +344,7 @@ export function calculateAttackDamage(attacker, target, { weapon = null, damageM
     chanceToHitMod += racial.toHitMod;
   }
   chanceToHitMod += backstabChance;
-  if (weapon) chanceToHitMod += _overrides.get('calculateWeaponToHit')?.(weapon) ?? (WEAPON_MATERIAL_MODIFIER[weapon.material] ?? 0) * 10;
+  if (weapon) chanceToHitMod += _overrides.get('calculateWeaponToHit')?.(weapon) ?? weaponItemModifier(weapon) * 10;
   if (weapon) chanceToHitMod = adjustWeaponHitChanceMod(attacker, target, chanceToHitMod, weaponAnimTime, weapon);
   const struck = calculateStruckBodyPart(rolls());
   struckPart = struck;

@@ -1,5 +1,6 @@
 // Daggerfall armor material constants and the armor values, shield parts, and variant clamps derived from them.
 // This is the only copy; other modules import these rather than porting their own.
+import { starGlassArmourStep } from './starGlassGear.js';
 
 // Values match the classic ArmorMaterialTypes enum, including Chain2 at 0x0103.
 export const ARMOR_MATERIAL = Object.freeze({
@@ -48,10 +49,11 @@ export function itemArmorValue(item) {
   const custom = _customArmorValue?.(item);
   if (custom != null) return hardArmour(item, custom);
   if (item?.group === 'Armor' && isShieldTemplate(item?.templateIndex)) {
-    return hardArmour(item, SHIELD_VALUES.get(item.templateIndex) ?? 0);
+    return hardArmour(item, (SHIELD_VALUES.get(item.templateIndex) ?? 0) + starGlassArmourStep(item, true));
   }
   let result = materialArmorValue(item?.material ?? ARMOR_MATERIAL.Leather);
   if (item?.artifact && item?.group === 'Armor') result = Math.trunc(result / 2);
+  else if (isPlate(item?.material)) result += starGlassArmourStep(item, false);
   return hardArmour(item, result);
 }
 

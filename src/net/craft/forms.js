@@ -171,7 +171,7 @@ export function buildSuitability(/** @type {Form} */ form, /** @type {Record<str
   const lift = main && TOP_METALS.has(picks[main.id]) ? TOP_METAL_LIFT : 0;
   return Math.min(1, sum / share + lift);
 }
-export const TOP_METALS = Object.freeze(new Set(['ingot:adamantium', 'ingot:daedric', 'ingot:orichalcum', 'ingot:dwarven']));
+export const TOP_METALS = Object.freeze(new Set(['ingot:adamantium', 'ingot:daedric', 'ingot:orichalcum', 'ingot:dwarven', 'ingot:starglass']));
 export const TOP_METAL_LIFT = 0.09;
 
 export const POTENTIAL_BANDS = Object.freeze([

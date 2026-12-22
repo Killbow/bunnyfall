@@ -296,6 +296,8 @@ export const ORES = Object.freeze([
   made('ore:adamantium', 'metals', 6, 613, 'Adamantium Ore', ICON_LODESTONE, 'Adamantium'),
   made('ore:ebony', 'metals', 6, 614, 'Ebony Ore', ICON_LODESTONE, 'Ebony'),
   made('ore:orichalcum', 'metals', 6, 615, 'Orichalcum Ore', ICON_LODESTONE, 'Orcish'),
+  // BUNNYFALL (Dusk Dungeons): mined only in a Dusk Dungeon (net/dusk/duskLaw.js), at the top mining tier.
+  made('ore:starglass', 'metals', 7, 616, 'Star Glass Ore', ICON_LODESTONE, 'StarGlass'),
 ]);
 export const INGOTS = Object.freeze([
   made('ingot:iron', 'metals', 1, 620, 'Iron Ingot', ICON_IRON, 'Iron'),
@@ -309,6 +311,7 @@ export const INGOTS = Object.freeze([
   made('ingot:orichalcum', 'metals', 6, 628, 'Orichalcum Ingot', ICON_IRON, 'Orcish'),
   made('ingot:daedric', 'metals', 7, 629, 'Daedric Ingot', ICON_IRON, 'Daedric'),
   made('ingot:warforged', 'metals', 6, 630, 'Warforged Steel Ingot', ICON_IRON, 'Steel'),
+  made('ingot:starglass', 'metals', 7, 631, 'Star Glass Ingot', ICON_IRON, 'StarGlass'),
 ]);
 export const STONES = Object.freeze([
   made('stone:rough', 'stone', 1, 673, 'Rough Stone', ICON_LODESTONE, null),
@@ -327,7 +330,10 @@ export const GRADED_GEMS = Object.freeze(GEM_ROW_GRADES.flatMap((grade) => GEM_I
   name: GEM_NAMES[gemId(kind, grade)],
 }))));
 export const DAEDRA_HEART = dfu('part:daedra-heart', 'hides', gemTierOfPrice(500), 'CreatureIngredients1', 53);
-export const LOOSE_ONLY_KEYS = Object.freeze([...GRADED_GEMS, DAEDRA_HEART].map((g) => g.key));
+// BUNNYFALL (Dusk Dungeons): the Dusk Core, dropped in a Dusk Dungeon, the catalyst of a Star Glass ingot. Its
+// template registers in professions/profTemplates.js.
+export const DUSK_CORE = made('part:dusk-core', 'metals', 7, 632, 'Dusk Core', ICON_LODESTONE, 'StarGlass');
+export const LOOSE_ONLY_KEYS = Object.freeze([...GRADED_GEMS, DAEDRA_HEART, DUSK_CORE].map((g) => g.key));
 export const looseOnly = (key) => LOOSE_ONLY_KEYS.includes(key);
 export const gemGradeOfKey = (key) => (typeof key !== 'string' || !key.startsWith('gem:') ? null : gemGrade(key.slice('gem:'.length)) ?? 'plain');
 export const ICON_DIAMOND = Object.freeze([254, 3]);
@@ -499,7 +505,7 @@ export const STOCK_MAX = 100;
 export const NO_PACK_FORM = Object.freeze(['work:ram', 'essence:arcane']);
 export const withdrawable = (key) => !NO_PACK_FORM.includes(key);
 const MINED = new Map([...METALS, ...ORES, ...INGOTS, ...STONES, ...GEMS, SIEGE_GEM, PEARL, ...WOOD_TEMPLATES, ...HIDE_TEMPLATES, ...PARTS, ...MASONRY_TEMPLATES, RAM_KIT, ...REAGENTS, ARCANE_ESSENCE].map((m) => [m.key, m]));
-const LOOSE = new Map([...GRADED_GEMS, DAEDRA_HEART].map((m) => [m.key, m]));
+const LOOSE = new Map([...GRADED_GEMS, DAEDRA_HEART, DUSK_CORE].map((m) => [m.key, m]));
 export const minedMaterial = (key) => MINED.get(key) ?? LOOSE.get(key) ?? null;
 export const MINED_KEYS = Object.freeze([...MINED.keys()]);
 
@@ -578,6 +584,7 @@ export const SMELT_RECIPES = Object.freeze([
   ingot('ingot:ebony', [['ore:ebony', 2]]),
   ingot('ingot:orichalcum', [['ore:orichalcum', 2]]),
   ingot('ingot:daedric', [['ingot:ebony', 1], [DAEDRA_HEART.key, 1, true]]),
+  ingot('ingot:starglass', [['ore:starglass', 2], [DUSK_CORE.key, 1, true]]),
 ]);
 export const BURN_RECIPES = Object.freeze(LOGS.map((l) => recipe(`burn:${woodOf(l.key)}`, CHARCOAL.key, [[l.key, 1]],
   { more: Object.freeze({ profession: 'logging', spec: 'charcoal-burner', per: 2 }), xp: null })));
