@@ -18,10 +18,10 @@ export const BOSS_CLAIM_MENDABLE = Object.freeze(['signature', 'verify-threw', '
 export const BOSS_CLAIM_TEXT = Object.freeze({
   exclusive: (/** @type {string} */ name) => t('bestiary.claim.exclusive', 'Your first kill of {name}. Its rewards are yours.', { name }),
   ordinary: (/** @type {string} */ name) => t('bestiary.claim.ordinary', 'You killed {name} again. Its ordinary spoils are yours.', { name }),
-  none: (/** @type {string} */ name) => t('bestiary.claim.none', '{name} gives you no spoils again until a week after your last.', { name }),
+  none: (/** @type {string} */ name) => t('bestiary.claim.none', '{name} drops no more spoils for you until a week after your last claim.', { name }),
   // a boss with its own repeat lock (its file's `rewards.againS`), in whole hours
-  noneHours: (/** @type {string} */ name, /** @type {number} */ hours) => t('bestiary.claim.noneHours', '{name} gives you no spoils again until {hours} hours after your last.', { name, hours }),
-  guest: () => t('bestiary.claim.guest', 'Kill not kept. Add a username within a week to keep it.'),
+  noneHours: (/** @type {string} */ name, /** @type {number} */ hours) => t('bestiary.claim.noneHours', '{name} drops no more spoils for you until {hours} hours after your last claim.', { name, hours }),
+  guest: () => t('bestiary.claim.guest', 'This kill is not saved yet. Add a username within a week to keep it.'),
 });
 
 /** @param {any} answer @returns {'done'|'keep'} */

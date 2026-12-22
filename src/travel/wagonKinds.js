@@ -48,7 +48,7 @@ export const WAGON_TEAM_TEXT = Object.freeze({
     const name = WAGON_KINDS[validWagonKind(kind) ?? 'cart'].name, n = wagonHorsesOf(kind);
     if (n >= 4) return t('wagon.team.short4', "Your {name} needs four horses to pull it. Buy more at a town's Stable.", { name });
     if (n === 2) return t('wagon.team.short2', "Your {name} needs two horses to pull it. Buy another at a town's Stable.", { name });
-    return t('wagon.team.short1', "Your {name} needs a horse to pull it. Buy another at a town's Stable.", { name });
+    return t('wagon.team.short1', "Your {name} needs a horse to pull it. Buy one at a town's Stable.", { name });
   },
 });
 export function wagonTeamShort(items) {

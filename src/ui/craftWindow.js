@@ -681,7 +681,7 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   }
   const asked = Object.fromEntries(Object.entries(chosen).filter(([, v]) => v != null));
   const plan = planOf(form.id, asked);
-  if (!plan.ok) { mats.append(h('p', 'cw-note', plan.error === 'craft-recipe' ? t('craftWindow.noOneMakes', 'No one makes it of that.') : t('craftWindow.pickMaterials', 'Pick the materials.'))); return; }
+  if (!plan.ok) { mats.append(h('p', 'cw-note', plan.error === 'craft-recipe' ? t('craftWindow.noOneMakes', 'It cannot be made from that.') : t('craftWindow.pickMaterials', 'Pick the materials.'))); return; }
   const r = plan.legacy;
   const st = planStanding(plan, book, rank, specs);
   const focus = typeof book.isFocus === 'function' ? book.isFocus(S.prof) : true;
@@ -870,7 +870,7 @@ function drawRefine(root, rerender, p, station, run) {
   const S = CW_STATIONS[station];
   const book = p.book;
   const works = S.refine();
-  root.append(h('p', 'cw-note', t('craftWindow.refineNote', 'Turn raw goods into what recipes ask for. Pick how many, then press.')));
+  root.append(h('p', 'cw-note', t('craftWindow.refineNote', 'Turn raw goods into what recipes ask for. Pick how many, then press Make.')));
   const counts = h('div', 'cw-chips');
   for (const n of [1, 5, 10, 25]) counts.append(button(`cw-chip${_cw.count === n ? ' cw-on' : ''}`, `x${n}`, () => { _cw.count = n; rerender(); }));
   root.append(counts);

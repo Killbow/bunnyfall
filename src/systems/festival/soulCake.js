@@ -62,7 +62,7 @@ export function foldStrayFaces(lists, records = []) {
 
 let _placer = null;
 export function setOfferingPlacer(/** @type {((item: any) => string)|null} */ fn) { _placer = typeof fn === 'function' ? fn : null; }
-export const offeringCold = () => t('festival.offering.cold', 'Set it out at your own door, while online.');
+export const offeringCold = () => t('festival.offering.cold', 'You must be online to set it out at your own door.');
 registerItemUseHandler(HEARTH_OFFERING_TEMPLATE, (/** @type {any} */ item) => {
   const text = _placer ? _placer(item) : offeringCold();
   return { kind: 'text', text, closesWindow: text === '' };

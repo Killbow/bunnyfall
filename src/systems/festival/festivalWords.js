@@ -8,7 +8,7 @@ export const cakesText = (/** @type {number} */ n) => t('festival.cakes', '{n, p
 const REFUSALS = Object.freeze({
   closed: () => t('festival.refusal.closed', 'The festival is not open.'),
   guest: () => t('festival.refusal.guest', 'Link an account to keep Soul Cakes.'),
-  offline: () => t('festival.refusal.offline', 'The Wyrd cannot hear you right now.'),
+  offline: () => t('festival.refusal.offline', 'The Wyrd cannot hear you right now. Try again in a moment.'),
   cakes: () => t('festival.refusal.cakes', 'You need more Soul Cakes.'),
   owned: () => t('festival.refusal.owned', 'You already own that.'),
   ware: () => t('festival.refusal.ware', 'The Wyrd Sister has no such thing.'),

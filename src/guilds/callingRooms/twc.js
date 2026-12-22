@@ -82,7 +82,7 @@ function bellDialog(api) {
   const lines = [
     t('calling.twc.bell', 'The bell holds {n, plural, one {# unstudied jar} other {# unstudied jars}}{breached, select, yes {. It is cracked: violet haze curls along the floor.} other {.}}', { n: work.jars, breached: work.breached ? 'yes' : 'no' }),
     (next ? t('calling.twc.studiedNext', '{n} jars studied. Finding: {tier}. Next, {name}, at {at}.', { n: work.studied, tier: tierName(work.tier), name: next.name, at: next.at }) : t('calling.twc.studied', '{n} jars studied. Finding: {tier}.', { n: work.studied, tier: tierName(work.tier) })),
-    work.waiting ? t('calling.twc.waiting', '{n, plural, one {# more jar} other {# more jars}} of residue came back from the Wrothgarian Mountains.', { n: work.waiting }) : t('calling.twc.none', 'Every {xp} Renown members earn in the Wrothgarian Mountains brings back a jar.', { xp: XP_PER_SAMPLE }),
+    work.waiting ? t('calling.twc.waiting', '{n, plural, one {# more jar} other {# more jars}} of residue came back from the Wrothgarian Mountains.', { n: work.waiting }) : t('calling.twc.none', 'Members bring back a jar for every {xp} Renown they earn in the Wrothgarian Mountains.', { xp: XP_PER_SAMPLE }),
     t('calling.twc.breach', 'Past {n} unstudied jars, the glass breaks.', { n: BREACH_AT }),
   ];
   api.dialog(lines, work.waiting ? [{ code: 'KeyS', label: t('calling.twc.bank', 'S: seal the jars into the bell'), action: () => api.act({ act: 'bank' }).then((d) => d && bellDialog(api)) }] : []);

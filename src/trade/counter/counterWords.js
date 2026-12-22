@@ -126,9 +126,9 @@ export const stallUseRow = (mine) => (mine ? t('counter.stall.tend', 'Tend') : t
 /** How long a stall still stands. @param {number} seconds */
 export function stallLeftLine(seconds) {
   const m = Math.max(1, Math.ceil(Number(seconds) / 60) || 1);
-  if (m < 60) return m === 1 ? t('counter.stall.leftOne', 'Stands 1 more minute') : t('counter.stall.leftMin', 'Stands {n} more minutes', { n: m });
+  if (m < 60) return m === 1 ? t('counter.stall.leftOne', '1 minute left') : t('counter.stall.leftMin', '{n} minutes left', { n: m });
   const h = Math.floor(m / 60), r = m % 60;
-  return r ? t('counter.stall.leftHourMin', 'Stands {h} h {m} min more', { h, m: r }) : t('counter.stall.leftHour', 'Stands {h} h more', { h });
+  return r ? t('counter.stall.leftHourMin', '{h} h {m} min left', { h, m: r }) : t('counter.stall.leftHour', '{h} h left', { h });
 }
 // The owner's stall window (ui/counterStallWindow.js) and the shift at a stall.
 /** Renew's button: three more hours at the band's fee today. @param {number} gold */
@@ -193,7 +193,7 @@ const AT_STALL = Object.freeze({
  */
 export function counterRefusalText(error, { left, stall = false, have } = {}) {
   if (error === 'counter-cooldown' && Number(left) > 0) return counterWaitLine(Number(left));
-  if (error === 'stall-have' && have === 'hold') return t('counter.stall.refusal.haveHold', 'Your stall from another yard goes back in a few minutes.');
+  if (error === 'stall-have' && have === 'hold') return t('counter.stall.refusal.haveHold', 'The stall you rented at another yard goes back there in a few minutes. Wait until then.');
   if (error === 'stall-have' && have === 'other') return t('counter.stall.refusal.haveOther', 'Your other character already keeps a market stall. Pack it up from there.');
   if (stall && Object.hasOwn(AT_STALL, error)) return AT_STALL[/** @type {keyof typeof AT_STALL} */ (error)]();
   if (Object.hasOwn(STALL_WORDS, error)) return STALL_WORDS[/** @type {keyof typeof STALL_WORDS} */ (error)]();
@@ -211,7 +211,7 @@ export function counterRefusalText(error, { left, stall = false, have } = {}) {
     'counter-bad': () => t('counter.refusal.bad', 'The counter could not take that. Try again.'),
     'counter-cap': () => t('counter.refusal.cap', "The League's ledger is full for today. Open the shop again tomorrow."),
     'counter-empty': () => t('counter.refusal.empty', 'Your trader has nothing on its shelf a customer could buy.'),
-    'counter-expired': () => t('counter.refusal.expired', 'The shift has run its hour. Open the shop again.'),
+    'counter-expired': () => t('counter.refusal.expired', 'Your hour-long shift is over. Open the shop again.'),
     'counter-not-yours': () => t('counter.refusal.notYours', "Only this home's owner can keep shop at its trader."),
     'counter-off': () => t('counter.refusal.off', "The Merchant's Counter is closed for now."),
     'counter-other-shift': () => t('counter.refusal.otherShift', 'You are still keeping shop at another trader. Close that shop first.'),

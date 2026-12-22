@@ -369,7 +369,7 @@ export const FEATURES = Object.freeze([
     id: 'combat-impact',
     group: 'sight',
     get title() { return t('features.combatImpact.title', 'Combat impact'); },
-    get note() { return t('features.combatImpact.note', 'Blows have weight. A hit you land holds the fight for a split second and nods the view. A hit you take jolts the view and lights the edge it came from. Low on health, the edges pulse.'); },
+    get note() { return t('features.combatImpact.note', 'Blows have weight. A hit you land freezes the fight for a split second and nudges the view. A hit you take jolts the view and lights the edge it came from. Low on health, the edges pulse.'); },
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'combatImpact', initial: true, online: 'player' }),
@@ -423,7 +423,7 @@ export const FEATURES = Object.freeze([
     id: 'quick-loot',
     group: 'loot',
     get title() { return t('features.quickLoot.title', 'Quick loot'); },
-    get note() { return t('features.quickLoot.note', 'Loot without opening a window: scroll with the mouse wheel, press Activate to take one item, or use Take everything. Take everything skips junk (filtered by Take gear), and turning this off uses the inventory window.'); },   // LOOT18: the take-all's tier and the junk, in the FT15 budget
+    get note() { return t('features.quickLoot.note', 'Loot without opening a window: scroll with the mouse wheel, press Activate to take one item, or use Take everything. Take everything skips junk (filtered by Take gear). Off uses the inventory window.'); },   // LOOT18: the take-all's tier and the junk, in the FT15 budget
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({
@@ -1029,7 +1029,7 @@ export const FEATURES = Object.freeze([
     group: 'interface',
     get title() { return t('features.nearDeathWarning.title', 'Near Death Warning'); },
     get note() { return t('features.nearDeathWarning.note2', 'The screen flickers red when you are hit below 40% health, and below 20% it keeps pulsing slowly '
-      + 'after the flicker. On by default in Daggerfall Unity. Accessibility, Screen flashes softens or stops it.'); },
+      + 'after the flicker. On by default in Daggerfall Unity. The Screen flashes setting under Accessibility softens or stops it.'); },
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['classic']),
     control: Object.freeze({ store: 'settings', key: 'Enhancements/NearDeathWarning' }),

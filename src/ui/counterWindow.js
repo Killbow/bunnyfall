@@ -82,7 +82,7 @@ export function createCounterWindow(props) {
     who.textContent = name;
     want.textContent = t('counter.wants', 'Wants: {item} (worth {gold} gold)', { item: p.wantName ?? '', gold: p.worthGold });
     offer.textContent = t('counter.offer', 'Their offer: {gold} gold ({pct}%)', { gold: gold(c.offer), pct: c.offer });
-    read.textContent = c.read ? t('counter.read', 'You read them at {lo}% to {hi}%.', { lo: c.read.lo, hi: c.read.hi }) : t('counter.noRead', "You can't read them.");
+    read.textContent = c.read ? t('counter.read', 'Their limit, as you read it: {lo}% to {hi}%.', { lo: c.read.lo, hi: c.read.hi }) : t('counter.noRead', "You can't read their limit.");
     band.hidden = !c.read;
     if (c.read) { band.style.left = at(c.read.lo); band.style.width = `calc(${at(c.read.hi)} - ${at(c.read.lo)})`; }
     theirs.style.left = at(clampPct(c.offer));
