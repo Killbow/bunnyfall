@@ -1,4 +1,5 @@
 import { upgradeArgents } from '../../src/net/gearUpgradeLaw.js';
+import { rankOfXp, PROF_RANK_MAX } from '../../src/net/professionLaw.js';
 // @ts-check
 // Every movement is one INSERT ... SELECT ... WHERE into the ledger, whose triggers move the balances, so racing
 // requests never overdraw a balance or pass a cap. Service line ids hold a `:`, which client ids never can.
@@ -362,7 +363,7 @@ export async function marksReport({ db, nowS }, player, env) {
   };
 }
 
-export async function payGearUpgrade(ctx, player, env, { service, tier, rid } = {}) {
+export async function payGearUpgrade(ctx, player, env, { service, tier, rid, character = null } = {}) {
   const { db, nowS } = ctx;
   const refused = whoAsks(player, rid);
   if (refused) return refused;
@@ -378,6 +379,13 @@ export async function payGearUpgrade(ctx, player, env, { service, tier, rid } = 
   const closed = shut(player, env);
   if (closed) return closed;
   if (await overRate(ctx, `marks:${player.id}`, MARKS_OPS_MAX, MARKS_OPS_WINDOW_S)) return { error: 'marks-rate' };
+  // The Master Enchanter's lower price for removing an enchantment holds only for a character of this account whose
+  // Enchanting is at its top rank (magic/enchantRemoval.js).
+  if (service === 'unenchant' && tier === 'master') {
+    if (typeof character !== 'string' || !character) return { error: 'prof-rank' };
+    const track = await db.prepare("SELECT xp FROM prof_tracks WHERE player = ?1 AND char_id = ?2 AND profession = 'enchanting'").bind(player.id, character).first();
+    if (!track || rankOfXp(Number(track.xp)) < PROF_RANK_MAX) return { error: 'prof-rank' };
+  }
   const made = await decide(db.prepare(`${INSERT_LINE}
     SELECT 'account', ?1, 'burn', NULL, ?2, ?3, ?4, ?5, ?1, ?6, ?7
     WHERE COALESCE((SELECT balance FROM marks WHERE account = ?1), 0) >= ?3`)

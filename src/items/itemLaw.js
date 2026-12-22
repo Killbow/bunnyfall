@@ -232,9 +232,12 @@ function tierFindings(/** @type {any} */ item) {
     if (has(item, 'legendary') || item.exalted === true) out.push('rarity');
     if (has(item, 'reforged') && !(item.reforged < own.length)) out.push('reforged');
     if (tier === 'rare') {
+      // The flavour may be gone, removed at the Item Maker (enchantRemoval.js); then only a curse row may stay. The rule
+      // was relaxed, not tightened, so no version step was needed.
       const flavour = firstOwnRow(item);
       const flavours = RARE_FLAVOURS[item.group] ?? RARE_FLAVOURS.Jewellery;
-      if (!flavour || !flavours.some((f) => f.type === flavour.type && f.param === flavour.param)) out.push('enchantments');
+      const curseOnly = flavour && (Array.isArray(item.enchantments) ? item.enchantments : []).filter((e) => !isMakerRow(e)).length === 1 && isCursed(item) && flavour.type === item.cursed.type && flavour.param === item.cursed.param;
+      if (flavour && !curseOnly && !flavours.some((f) => f.type === flavour.type && f.param === flavour.param)) out.push('enchantments');
     }
     return out;
   }

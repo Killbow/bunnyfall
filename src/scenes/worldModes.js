@@ -440,7 +440,7 @@ import { openHomeTransfer, answerHomeTransfer } from '../ui/homeTransferWindow.j
 import { openHomeOwners } from '../ui/homeOwnersWindow.js';
 import { homeMayTransfer } from '../homes/homeOwnerLaw.js';
 import { VENDOR_STATION, VENDOR_COLD_LINE } from '../net/vendorLaw.js';   // HOME-VENDOR: a trader, and its word where none can trade
-import { forgeOffered, PROF_STATIONS, stationColdLine, enchantGoldPct, STORES_ACT_STATIONS, stationDoorAt, stationActLabel } from '../ui/profPages.js';   // AUDIT 29 B2: a Forge worked only where the Stores page is; PROF4: a Workbench
+import { forgeOffered, PROF_STATIONS, stationColdLine, enchantGoldPct, enchantMaster, enchantCharacter, STORES_ACT_STATIONS, stationDoorAt, stationActLabel } from '../ui/profPages.js';   // AUDIT 29 B2: a Forge worked only where the Stores page is; PROF4: a Workbench
 import { FORGE_FEE, WORKBENCH_FEE, LOOM_FEE, MASON_FEE, COOK_FIRE, JEWEL_FEE, ALCHEMY_FEE, ENCHANT_FEE } from '../net/professionLaw.js';   // PROF2: a smith's forge's use fee; PROF4: a furnisher's workbench's; PROF7: a tailor's loom's; PROF11: a General Store's mason's bench's; PROF10: a Pawn Shop's or a Gem Store's jeweller's bench's
 /** HOME-STATIONS: a station pressed whose maker's art has not landed yet. */
 const DECOR_STATION_NOT_READY = 'The station is not ready yet. Try again in a moment.';
@@ -6485,12 +6485,12 @@ export function createWorldModes(host) {
   const gearPayments = new WeakMap();
   let payingGear = false;
 
-  async function buyGearUpgrade(service, item, selection, apply) {
+  async function buyGearUpgrade(service, item, selection, apply, { tier: priced = null, character = null } = {}) {
     if (!host.marks) return apply(item, playerEntity);
     if (payingGear) return { ok: false, text: 'An upgrade payment is in progress.' };
     const pack = playerEntity.items;
     if (!pack?.includes(item)) return { ok: false, reason: 'gone' };
-    const tier = service === 'imbue' ? imbueTarget(item) : item.exalted ? 'exalted' : item.rarity;
+    const tier = priced ?? (service === 'imbue' ? imbueTarget(item) : item.exalted ? 'exalted' : item.rarity);
     if (!upgradeArgents(service, tier)) return { ok: false, reason: 'not' };
     const copy = structuredClone(item);
     const preview = apply(copy, { ...playerEntity, items: pack.map((it) => it === item ? copy : { ...it }) }, true);
@@ -6502,9 +6502,9 @@ export function createWorldModes(host) {
     gearPayments.set(item, { key, rid });
     payingGear = true;
     try {
-      const result = await host.marks.gearUpgrade(service, tier, rid);
+      const result = await host.marks.gearUpgrade(service, tier, rid, character);
       if (!result?.ok) {
-        if (['marks-short', 'marks-closed', 'marks-need-account', 'marks-rid', 'bad-piece'].includes(result?.error)) gearPayments.delete(item);
+        if (['marks-short', 'marks-closed', 'marks-need-account', 'marks-rid', 'bad-piece', 'prof-rank'].includes(result?.error)) gearPayments.delete(item);
         return { ok: false, text: accountRefusalText(result?.error) };
       }
       host.gearBalance?.(result.data?.balance);
@@ -7034,6 +7034,9 @@ export function createWorldModes(host) {
       itemWin = new ItemMakerWindow({
         packItems: () => (playerEntity.items ??= []),
         goldDiscountPct: () => enchantGoldPct(),   // PROF12: Enchanting's layer - online, the share off by the rank (net/alchemyLaw.js)
+        masterEnchanter: () => enchantMaster(),
+        // Online, removing an enchantment burns Imperial Argents first (magic/enchantRemoval.js); offline it is gold.
+        removal: host.marks ? { balance: () => host.marks.state.balance, pay: (item, tier, at, apply) => buyGearUpgrade('unenchant', item, at, apply, { tier, character: enchantCharacter() }) } : null,
         player: playerEntity,
         icons: { getTexture, uploadRecord, textures: renderer.textures },
         entity: playerEntity,
