@@ -32,6 +32,7 @@ import { questTracker, followOn } from '../../ui/questTracker.js';
 import { createQuestlines } from '../questlines/qlLayer.js';
 import { vampireActionTemplates } from '../vampire/vampireActions.js';
 import { legendActionTemplates } from '../legend/legendActions.js';
+import '../embertales/embertalesFoes.js';   // Embertales Chapter III: the Judge as a quest foe
 import { fortQuestActionTemplates } from '../../mods/forts/quests/fortQuestActions.js';
 import { fortMainQuestActionTemplates } from '../../mods/forts/quests/fortMainQuestActions.js';
 import { installFortQuests } from '../../mods/forts/quests/fortQuestOffers.js';

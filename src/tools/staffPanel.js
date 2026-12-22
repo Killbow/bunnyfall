@@ -95,7 +95,7 @@ state.onSignedOut = signedOut;
 
 /** Pages a staff member may open. @param {import('./staff/nav.js').Page} p */
 const allowed = (p) => (!p.owner || isOwner()) && (!p.admin || isAdmin());
-const NAV = ['home', 'chars', 'skins', 'events', 'reports', 'inbox', 'sanctions', 'watch', 'notices', 'audit', 'bestiary', 'tool'];
+const NAV = ['home', 'chars', 'skins', 'events', 'realm-events', 'reports', 'inbox', 'sanctions', 'watch', 'notices', 'audit', 'bestiary', 'tool'];
 const navBadge = /** @type {Record<string, any>} */ ({});
 function drawNav(/** @type {string} */ at) {
   put($('nav'), NAV.map((k) => PAGES.get(k)).filter((p) => p && allowed(p)).map((p) => h('a', {
