@@ -24,6 +24,7 @@ import { starRecordOf } from '../stars.js';
 import { claimEngine, engineCindersOf } from '../engineFall.js';
 import { claimBoss, bossPlaques } from '../bestiary.js';   // BUNNYFALL (2026-12-06, bestiary kit)
 import { dutyState, dutyQueue, dutyLeave, dutyGo, dutyEnter, DUTY_STATUS } from '../duty.js';   // BUNNYFALL (2026-12-20, Duty Finder)
+import { dailyState, dailyClaim, dailyReroll, DAILY_STATUS } from '../dailyRoad.js';   // BUNNYFALL (2026-12-22, Daily Road)
 import { royalOf, buyRoyalTier, useHoming } from '../royalWagon.js';
 import { claimSd, sdRecordOf } from '../sds.js';
 import { claimKetch, ketchRecordOf } from '../ketch.js';
@@ -162,6 +163,16 @@ export async function playRoutes({ request, env, subtle, nowS, origin, path, db,
     if (act) {
       const r = /** @type {any} */ (await act());
       return 'error' in r ? json({ error: r.error }, DUTY_STATUS[r.error] ?? 400, origin) : json(r, 200, origin);
+    }
+  }
+
+  // BUNNYFALL (2026-12-22, Daily Road): the day's three errands, their pay and the day's swap (dailyRoad.js)
+  if (path.startsWith('/v1/daily/') && request.method === 'POST') {
+    const act = { '/v1/daily/state': () => dailyState(ctx, who.player, env), '/v1/daily/claim': () => dailyClaim(ctx, who.player, env, body),
+      '/v1/daily/reroll': () => dailyReroll(ctx, who.player, env, body) }[path];
+    if (act) {
+      const r = /** @type {any} */ (await act());
+      return 'error' in r ? json({ error: r.error }, DAILY_STATUS[r.error] ?? 400, origin) : json(r, 200, origin);
     }
   }
 

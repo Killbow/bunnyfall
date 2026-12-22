@@ -343,6 +343,11 @@ const REFUSAL_WORDS = {
   'escrow-wait': () => t('account.refusal.escrowWait', 'That piece is still reserved for your killer. It will return to you shortly.'),
   'marks-need-account': () => t('account.refusal.marksNeedAccount', 'Only registered accounts can hold Imperial Argents. Set a username to hold them.'),
   'marks-closed': () => t('account.refusal.marksClosed', 'Imperial Argents are not available yet.'),
+  'daily-slot': () => t('account.refusal.dailySlot', 'That errand is not one of today\'s.'),
+  'daily-not-done': () => t('account.refusal.dailyNotDone', 'That errand is not done yet.'),
+  'daily-paid': () => t('account.refusal.dailyPaid', 'You have already been paid for that errand today.'),
+  'daily-rerolled': () => t('account.refusal.dailyRerolled', 'You have already swapped an errand today.'),
+  'daily-one': () => t('account.refusal.dailyOne', 'There is no other errand of that kind to swap to.'),
   'marks-rid': () => t('account.refusal.marksRid', 'That request could not be read. Try again.'),
   'bad-marks': () => t('account.refusal.badMarks', 'Enter a valid amount of Imperial Argents.', {}),
   'marks-short': () => t('account.refusal.marksShort', 'You do not hold that many Imperial Argents.'),
@@ -1394,6 +1399,17 @@ export function accountDuty({ fetch, storage }) {
     goNow: () => go('/v1/duty/go'),
     enter: (run) => go('/v1/duty/enter', { run }),
     me: () => storedSession(storage)?.id ?? null,
+  };
+}
+
+// BUNNYFALL (2026-12-22, Daily Road): the day's three errands, their pay and the day's swap (server-account/src/dailyRoad.js)
+export function accountDailyRoad({ fetch, storage }) {
+  const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
+  const go = (path, body = {}) => { const i = io(); return i ? call(i, path, body) : Promise.resolve({ ok: false, error: 'no-session' }); };
+  return {
+    state: () => go('/v1/daily/state'),
+    claim: (slot) => go('/v1/daily/claim', { slot }),
+    reroll: (slot) => go('/v1/daily/reroll', { slot }),
   };
 }
 

@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-22
 
+- New: Notices of the Realm now has "Today's errands": three things to do each day, one fight, one craft or gather job and one town job, picked from what the game already offers, such as a Duty Finder run, five harvests or a Hunters' Lodge bounty. Each says where to go, pays 25 Imperial Argents when done, and all three pay 50 more. You can swap one errand a day. The panel also shows your next Legend chapter step. Only registered accounts are paid. New errands come every day at midnight UTC.
 - New: The death screen lists the last three blows you took, such as "Elite Knight hits you for 22.", so you can see what killed you. The Combat tab now names elite enemies as Elite too.
 - Changed: In normal dungeons, human enemies such as Knights, Archers and Dark Slayers are no longer elite below encounter level 5. From level 5, and in Elite dungeons, they can be elite as before. Elite monsters are unchanged.
 - Changed: The Crystal Hulk's ground slam now shows its warning 1.6 seconds before it lands instead of about 1 second, long enough to walk out of it. Its attacks come a little less often as a result.

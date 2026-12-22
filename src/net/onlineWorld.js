@@ -4,7 +4,7 @@
 // trade and duel managers stay in the world.
 import { wireQuestParty } from '../quests/partyWire.js';
 import {
-  accountGuilds, accountLegend, accountRefusalText, accountRoll, accountVaultDoor, serviceBase, storedSession,
+  accountGuilds, accountLegend, accountDailyRoad, accountRefusalText, accountRoll, accountVaultDoor, serviceBase, storedSession,
 } from './accountClient.js';
 import { mountOnlinePsijicSeals } from './psijicSealsClient.js';
 import {
@@ -17,7 +17,8 @@ import { addItem, carriedWeight, addGoldPieces } from '../items/inventory.js';
 import { allyCastable, allyCastPlaqueLine, allyReachFor, strangerCastable } from '../magic/allyCast.js';
 import { announceRenownRise } from '../ui/levelNotice.js';
 import { appStorage } from '../platform/appStorage.js';
-import { installLegendHost } from '../systems/legend/legendHost.js';
+import { installLegendHost, legendHeld } from '../systems/legend/legendHost.js';
+import { installDailyRoad } from '../systems/dailyRoad/dailyRoadHost.js';   // BUNNYFALL (2026-12-22, Daily Road)
 import { arenaFloorRoomOf } from './arenaLaw.js';
 import { audio } from '../audio/audio.js';
 import {
@@ -513,6 +514,10 @@ export function createOnlineWorld(shared) {
     for (const line of drank.lines) townTalk.say(line);
     if (drank.rose) computeEntityMods(playerEntity);
   };
+  // BUNNYFALL (2026-12-22): the Daily Road's three errands, on Notices of the Realm (systems/dailyRoad)
+  installDailyRoad({ api: accountDailyRoad({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }), online: () => !!shared.online, legend: legendHeld,
+    xp: () => (Number.isSafeInteger(shared.renownXp) ? shared.renownXp : null), say: (text) => chatNotice(text),
+    running: () => [...(shared.questBridge?.machine?.quests?.values?.() ?? [])].filter((q) => !q.questComplete && !q.questTombstoned).map((q) => String(q.questName ?? '').toUpperCase()) });
   if (renownTracker) {
     // BUNNYFALL: Legend ranks - starts chapters once their gate is reached and claims finished ones (systems/legend)
     installLegendHost({ chapter: accountLegend({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }).chapter, character: () => characterIdOf(playerEntity), xp: () => shared.renownXp, machine: () => shared.questBridge?.machine, questLists: () => shared.questBridge?.questLists, say: (text) => chatNotice(text), online: () => !!shared.online && !seatOut(), room: () => shared.social?.party?.leader ?? shared.social?.acct ?? null });
