@@ -216,6 +216,10 @@ export const ONLINE_DEADLINES = Object.freeze({
   RQSE07: Object.freeze(['tide']),
   RQWR08: Object.freeze(['feast']),
   RQAK08: Object.freeze(['moon']),
+  RQGP05: Object.freeze(['vows']),
+  RQDW08: Object.freeze(['burial']),
+  RQSK04: Object.freeze(['rain']),
+  RQIH05: Object.freeze(['factor']),
 });
 
 export const questWaitsShort = (quest) => !!quest?.hooks?.sharedClock?.();

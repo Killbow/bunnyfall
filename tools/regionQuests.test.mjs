@@ -16,7 +16,8 @@ const regional = await Promise.all(readdirSync(FILES).filter((f) => /^RQ[A-Z]{2}
   .map(async (f) => ({ f, file: (await import(new URL(f, FILES).href)).default })));
 const ACT = /^(?:act|go|talk|find|defeat|use|choose|survive|protect)$/;
 
-const REGIONS = Object.freeze({ RQDF: 'quests.daggerfall', RQSE: 'quests.sentinel', RQWR: 'quests.wayrest', RQAK: 'quests.alikr' });
+const REGIONS = Object.freeze({ RQDF: 'quests.daggerfall', RQSE: 'quests.sentinel', RQWR: 'quests.wayrest', RQAK: 'quests.alikr',
+  RQGP: 'quests.glenpoint', RQDW: 'quests.dwynnen', RQSK: 'quests.satakalaam', RQIH: 'quests.ilessan' });
 
 test('each region has ten regional quests, switched on, each offered by a named giver in its own town', () => {
   const towns = new Set();
