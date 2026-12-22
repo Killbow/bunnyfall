@@ -117,7 +117,7 @@ export function createCoopThrow(deps) {
       const p = pending; pending = null;
       const move = moveOf();
       if (move[0] !== p.move[0] || move[1] !== p.move[1]) {
-        deps.say(t('coop.kept', 'You keep your feet.'));
+        deps.say(t('coop.kept', 'You stay on your feet.'));
         answer(p.from, 'nothrow');
         return 'cancelled';
       }

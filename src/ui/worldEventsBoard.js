@@ -112,7 +112,7 @@ export function createWorldEventsBoard(deps = {}) {
       const c = deps.cannon?.() ?? null;
       const n = uiPanel({ heading: t('events.notice.cannonTitle', 'The Great Cannon of Wayrest') }, icons([p.ingot, p.plank]),
         el('p', null, t('events.notice.cannonBody1', 'The realm is building a cannon to fire on Cromwark, and every pair of hands counts. Bring ingots and planks, from iron and pine up to ebony and ironwood.')),
-        el('p', null, t('events.notice.cannonBody2', 'Every gift pays Dusk Tokens, the rarer the material the more. When the cannon is whole it fires, and a new one is begun.')));
+        el('p', null, t('events.notice.cannonBody2', 'Every gift pays Dusk Tokens, and rarer materials pay more. When the cannon is whole it fires, and a new one is begun.')));
       if (c) n.append(bar(c.share), where(`Cannon ${c.round}: ${Math.floor(c.share * 100)}% built.`));
       if (c && c.round > 1) n.append(where(c.round === 2 ? t('events.notice.cannonFiredOnce', 'The realm has fired on Cromwark once.') : t('events.notice.cannonFired', 'The realm has fired on Cromwark {n} times.', { n: c.round - 1 })));
       n.append(where(t('events.notice.cannonWhere', 'Where: the open ground beside Wayrest, marked on your map. Any level.')));
@@ -127,7 +127,7 @@ export function createWorldEventsBoard(deps = {}) {
     const d = uiPanel({ className: 'discord' },
       h('div', { class: 't' }, h('b', null, t('events.notice.discordTitle', 'Join us on Discord')),
         uiNote(t('events.notice.discordBody', 'Event news first, groups for the Cromwark reach, trades, help, and the people you play with. Come say hello.'))), a);
-    board.replaceChildren(uiNote(t('events.notice.sub', 'What stirs in the Iliac Bay. Read, then go and make your mark.')), ...(featured ? [featured] : []), notes, d);
+    board.replaceChildren(uiNote(t('events.notice.sub', 'News from around the Iliac Bay. Read on, then go and make your mark.')), ...(featured ? [featured] : []), notes, d);
   }
   function openBoard() {
     if (win) return;

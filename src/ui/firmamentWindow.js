@@ -418,8 +418,8 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
       else {
         const c = firmCostOf(pathTo(pending, key));
         foot = !c.life ? t('firmament.tip.learnStars', 'Click to learn. Cost: {n} {n, plural, one {Star} other {Stars}}.', { n: c.combat })
-          : !c.combat ? t('firmament.tip.learnCraft', 'Click to learn. Cost: {n} {n, plural, one {point} other {points}}, Craft points first.', { n: c.life })
-            : t('firmament.tip.learnBoth', 'Click to learn. Cost: {stars} {stars, plural, one {Star} other {Stars}}, plus {craft} {craft, plural, one {point} other {points}} for craft stars, Craft points first.', { stars: c.combat, craft: c.life });
+          : !c.combat ? t('firmament.tip.learnCraft', 'Click to learn. Cost: {n} {n, plural, one {point} other {points}}. Craft points are spent first.', { n: c.life })
+            : t('firmament.tip.learnBoth', 'Click to learn. Cost: {stars} {stars, plural, one {Star} other {Stars}}, plus {craft} {craft, plural, one {point} other {points}} for craft stars. Craft points are spent first.', { stars: c.combat, craft: c.life });
       }
     }
     if (foot) parts.push(el('p', `ft${no ? ' no' : ''}`, foot));

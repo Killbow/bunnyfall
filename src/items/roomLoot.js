@@ -96,7 +96,7 @@ export const isRoomWord = (/** @type {any} */ rec) => !!rec && typeof rec === 'o
 
 export const ROOM_TAKEN_TEXT = WILD_TEXT.taken;
 export const LOOT_SKEW_TEXT = () => t('loot.room.skew', 'Another player here is on a different version of the game, so this can\'t be opened until you are both on the same one.');
-export const ROOM_LAPSED_TEXT = () => t('loot.room.lapsed', 'That take was not confirmed in time, so the item is back where it was.');
+export const ROOM_LAPSED_TEXT = () => t('loot.room.lapsed', 'Taking that item was not confirmed in time, so it is back where it was.');
 export const ROOM_CLAIM_TIMEOUT_MS = 4000;
 export const ROOM_PUT_RESAY_MS = 1500;
 export const ROOM_CLAIMS_MAX = 32;
