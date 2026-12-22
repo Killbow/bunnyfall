@@ -88,3 +88,37 @@ test('the dispatch gives the vote\'s real deadline, names no winner while it run
   assert.match(dispatchLine({ over: true, outcome: 'stay' }), /envoy/);
   assert.equal(featuredNotice()?.id === DISPATCH_ID, CONTENT['quests.embertales'] === true);
 });
+
+import '../src/professions/profTemplates.js';
+import { recipeById, takesQuality, dishOf } from '../src/net/recipeLaw.js';
+import { mintPiece } from '../src/professions/smithItems.js';
+import { isCartBrace } from '../src/professions/expeditionItems.js';
+import { isHoodedLantern } from '../src/items/hoodedLantern.js';
+import { formById } from '../src/net/craft/forms.js';
+import { dishUse, mintDish } from '../src/professions/cookItems.js';
+
+test('the expedition pieces craft at the carpenter\'s bench and mint the right items, with no quality roll', () => {
+  const brace = mintPiece({ recipe: 'cartbrace:pine', quality: -1, seed: 1 }, '0123456789abcdef');
+  const lantern = mintPiece({ recipe: 'hoodedlantern:pine', quality: -1, seed: 1 }, '0123456789abcdef');
+  assert.ok(isCartBrace(brace));
+  assert.ok(isHoodedLantern(lantern), 'one lantern: the hunts\' own, bound');
+  assert.equal(lantern.bound, true);
+  for (const id of ['cartbrace:pine', 'hoodedlantern:pine']) {
+    const r = recipeById(id);
+    assert.equal(r.profession, 'carpentry');
+    assert.equal(takesQuality(r), false);
+    assert.ok(formById(r.product), `${id} has a bench form`);
+  }
+});
+
+test('the Watch Fire Stew drinks a plain Resist Frost when eaten', () => {
+  const stew = mintDish({ recipe: 'watchstew:hearth' }, '0123456789abcdef');
+  assert.equal(stew.name, 'Watch Fire Stew');
+  assert.equal(dishOf('watchstew').effect.resist, 'resistFrost');
+  const drunk = [];
+  const bag = [stew];
+  const out = dishUse(stew, bag, { entity: null, drinkPotion: (k, p) => drunk.push([k, p]) });
+  assert.equal(out?.kind, 'ate');
+  assert.deepEqual(drunk, [['resistFrost', 0]]);
+  assert.equal(bag.length, 0);
+});

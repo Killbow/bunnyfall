@@ -1,6 +1,7 @@
 // @ts-check
 // A crafted piece is minted as the classic game mints it, then its quality is laid on.
 // Rolls come from the record seed, so every client mints the same piece.
+import { mintExpeditionPiece } from './expeditionItems.js';
 import {
   recipeById, QUALITY_EFFECTS, TOOL_LIFE, MASTERWORK, REPAIR_KIT_TEMPLATE, KIT_REPAIR, FIELD_KIT_REPAIR, KIT_CEILING, kitReach, INGOT_MATERIAL, ARMOR_PLATE,
   ARMOR_CHAIN, PROVENANCE_RE, makerMark, QUALITY_NAMES,
@@ -90,6 +91,7 @@ export function mintPiece({ recipe, quality, seed, maker = null, marked = false,
   const mark = makerMark(maker);
   if (r.kind === 'siege') return null;
   if (r.kind === 'dish') return mintDish({ recipe, maker, hand }, provenance);
+  if (r.kind === 'expedition') return mintExpeditionPiece(r, provenance, mark);
   if (r.kind === 'arrows') {
     const arrows = createWeapon(r.templateIndex, 0, () => 0);
     arrows.stackCount = r.stack ?? 1;

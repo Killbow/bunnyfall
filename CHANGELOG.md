@@ -6,6 +6,8 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-22
 
 - New: Chapter III, The Night We Looked Up, opens on the Notices of the Realm with a dispatch from Sentinel's post. It also gives the day Sentinel's garrison makes its choice.
+- New: Expedition crafting for Chapter III. Carpenters can make a Cart Brace (pine planks and linen), which braces the broken cart in The Last Watch, and a Hooded Lantern (pine, iron and linen). Cooks can make a Watch Fire Stew (meat, mushroom and egg), which resists frost for two hours, for the cold road at Sentinel's post.
+- New: Finishing The Last Watch gives you the courier's Hooded Lantern if you don't carry one.
 - New: The Last Watch, the opening of Embertales Chapter III. A wounded courier is back from Cromwark at Sentinel's post. Ring the road bell down the road, then step out of the dark lanes before the strikes land. Then pull the hurt archer from the ditch, brace the broken supply cart, or fell the Judge on the road. The post remembers which you did.
 - Changed: Once Sentinel's garrison has made its choice, the Notices of the Realm, the envoy and the map say what it means for the road at the edge of Cromwark: a shield line if they stayed, an empty camp with a guide if they went home, or a rear guard and a scout if they split. The envoy still trades your Garrison Tokens.
 - Changed: The Great Cannon's notice now says how many times the realm has fired on Cromwark.

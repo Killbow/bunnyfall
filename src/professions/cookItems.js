@@ -156,6 +156,9 @@ export function dishUse(item, collection, { entity = null, nowMinute = 0, rolls 
       if (s && Number.isFinite(s.thirst)) s.thirst = Math.max(0, s.thirst - DRINK_RELIEF * (item.prov.drink ? 3 : 2));
     }
   }
+  // A dish with a resistance of its own (recipeLaw.js DISHES, the Watch Fire Stew) drinks that potion's plain effect.
+  const resist = prov ? null : /** @type {any} */ (d.effect).resist;
+  if (resist) drinkPotion?.(resist, 0);
   const lines = [out.text];
   if (entity && !laid.length && !prov) lines.push(dishStandsLine(d));
   if (d.effect.party === true) {
