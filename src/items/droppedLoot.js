@@ -235,6 +235,6 @@ export function createDroppedLoot({ renderer, getTexture, uploadRecordFrame, pic
   const contents = (key) => (physical.owns(key) ? physical.contents(key) : piles.find((p) => `droppedLoot:${p.id}` === key && !p.dead)?.items ?? null);
   const labelFor = (key) => piles.find((p) => `droppedLoot:${p.id}` === key && !p.dead)?.label ?? null;
   const undrawnPiles = () => piles.filter((p) => p.drawn === false && alive(p));
-  const lootFinds = () => [...piles.filter((p) => alive(p) && p.items?.length && !presented(p)).map((p) => (p.wild?.mine ? { root: lootCrown(p.pos, p.size), items: p.items, mark: WILD_MINE_MARK } : p.mark ? { root: lootCrown(p.pos, p.size), items: p.items, mark: p.mark } : { root: lootCrown(p.pos, p.size), items: p.items })), ...physical.finds()];
+  const lootFinds = () => [...piles.filter((p) => alive(p) && p.items?.length && !presented(p)).map((p) => (p.wild?.mine ? { root: lootCrown(p.pos, p.size), items: p.items, mark: WILD_MINE_MARK } : p.mark ? { root: lootCrown(p.pos, p.size), items: p.items, mark: p.mark } : { root: lootCrown(p.pos, p.size), foot: p.pos, items: p.items })), ...physical.finds()];
   return { contents, labelFor, dropPile, dropPhysical, physical, seedPile, removePile, restorePiles, collectPixel, takePixel, snapshotWorld, restoreWorld, batches, tickFlats, lootTargets, pileFor, activePiles, undrawnPiles, containerSeeded, snapshotScene, releaseEmptied, offsetAll, groundMoved, lootFinds, _piles: piles };
 }

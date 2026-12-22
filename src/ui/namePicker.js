@@ -38,7 +38,7 @@ export function showNamePicker(entity = playerEntity, done = () => {}) {
     const left = nameRoomLeft(firstIn.value, lastIn.value);
     button.disabled = !firstIn.value.trim() || !nameFits(firstIn.value, lastIn.value);
     room.textContent = left < 0
-      ? t('names.pick.tooLong', 'Too long by {n, plural, one {# letter} other {# letters}}: a whole name holds {max} with the space.', { n: -left, max: NAME_FULL_MAX })
+      ? t('names.pick.tooLong', 'Too long by {n, plural, one {# letter} other {# letters}}. A full name can be {max} letters long, counting the space.', { n: -left, max: NAME_FULL_MAX })
       : t('names.pick.room', '{n, plural, one {# letter} other {# letters}} left.', { n: left });
   };
   for (const input of [firstIn, lastIn]) {

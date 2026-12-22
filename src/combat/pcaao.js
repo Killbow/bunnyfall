@@ -8,7 +8,7 @@ import { skillValue, SKILLS } from '../characters/skills.js';
 import { RACES } from '../characters/races.js';
 import { previewRacialModifiers } from './abilities/racialIdentity.js';
 import { SPECIAL_ABILITY_BITS } from '../characters/specialAdvantages.js';
-import { WEAPONS, weaponMinDamage, weaponMaxDamage, weaponSkillUsed, itemMinDamage, itemMaxDamage } from '../characters/weapons.js';
+import { WEAPONS, weaponMinDamage, weaponMaxDamage, weaponSkillUsed, itemMinDamage, itemMaxDamage, weaponItemModifier } from '../characters/weapons.js';
 import { equipTableOf, lowerCondition, blowWear, slotForBodyPart, EQUIP_SLOTS, weaponProficiencyFlag } from '../characters/equip.js';
 import { SHIELD_PARTS, isShieldTemplate, itemArmorValue } from '../items/armorMaterials.js';
 import { conditionPercentage, itemLongName, shownItemName } from '../items/itemInfo.js';
@@ -23,7 +23,7 @@ import { createWeapon } from './enemyEquipment.js';
 import { clawMetalDamage } from './clawMetal.js';
 import {
   registerFormulaOverride, handToHandMinDamage, handToHandMaxDamage,
-  WEAPON_MATERIAL_MODIFIER, enemyEntityGroup, careerAttackModifier, ENEMY_GROUPS, dice100,
+  enemyEntityGroup, careerAttackModifier, ENEMY_GROUPS, dice100,
   materialIneffectiveText, successfulBackstabText, OPENING_TEXTS,
   damageEquipment,
   silverDoubles, isSkeletalTarget,
@@ -90,7 +90,7 @@ const leftHandShield = (e) => { const it = equipTableOf(e)[EQUIP_SLOTS.LeftHand]
 const isArmorGroup = (item) => item?.group === 'Armor';
 const nativeMaterial = (item) => item?.material ?? 0;
 const weaponSkillOf = (weapon) => weaponSkillUsed(weapon?.templateIndex) ?? SKILLS.HandToHand;
-const materialModifier = (weapon) => WEAPON_MATERIAL_MODIFIER[weapon?.material] ?? 0;
+const materialModifier = (weapon) => (weapon ? weaponItemModifier(weapon) : 0);
 const shortName = (item) => shownItemName(item) ?? templateByIndex(item?.templateIndex)?.name ?? 'Item';
 
 // Module state: the overhaul's CalculateAttackDamage (or DamageEquipment with the overhaul off) writes it, and the

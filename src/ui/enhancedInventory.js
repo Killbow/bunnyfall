@@ -2367,7 +2367,7 @@ function askSalvage(item) {
       notice = t('inventory.salvage.working', 'Salvaging...'); render();
       salvageForMaterials([item], { items: deps.items?.() ?? [] }, deps.entity?.name).then((m) => {
         if (picked === item && m.ok) picked = null;
-        notice = m.ok ? SALVAGED_MATS_LINE(name, yieldsText(m.data), m.shards) : SALVAGE_FAILED(name, m.error === 'offline' ? t('inventory.salvage.needsServer', 'Salvage into materials needs the server.') : accountRefusalText(m.error));
+        notice = m.ok ? SALVAGED_MATS_LINE(name, yieldsText(m.data), m.shards) : SALVAGE_FAILED(name, m.error === 'offline' ? t('inventory.salvage.needsServer', 'Salvaging into materials needs a connection to the server.') : accountRefusalText(m.error));
         refresh(); render();
       });
       return;

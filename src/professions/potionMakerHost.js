@@ -14,7 +14,7 @@ export const POTION_DOOR_WORDS = Object.freeze({
   away: () => t('prof.maker.away', 'Mixing potions here earns no {profession} experience. To earn it, brew at an alchemy station (an Alchemist\'s, a Mages Guild hall, or your home), using your Stores and what you carry.', { profession: professionName('alchemy') }),
   rank: (/** @type {string} */ name, /** @type {number} */ rank) => t('prof.maker.rank', 'Mixed the classic way, so it earns no {profession} experience. Brewing {potion} at this station requires {profession} rank {rank}.', { profession: professionName('alchemy'), potion: name, rank }),
   fee: (/** @type {number} */ fee) => t('prof.maker.fee', 'Mixed the classic way, so it earns no {profession} experience. Brewing it at this station costs {fee} gold, more than you have.', { profession: professionName('alchemy'), fee }),
-  stored: (/** @type {string} */ name, /** @type {number} */ rank) => t('prof.maker.storedRank', 'Brewing {potion} requires {profession} rank {rank}. Take the ingredients from your Stores out of the cauldron to mix it from what you carry.', { profession: professionName('alchemy'), potion: name, rank }),
+  stored: (/** @type {string} */ name, /** @type {number} */ rank) => t('prof.maker.storedRank', 'Brewing {potion} requires {profession} rank {rank}. To mix it from what you carry instead, remove the Stores ingredients from the cauldron.', { profession: professionName('alchemy'), potion: name, rank }),
   brewing: () => t('prof.page.alchemy.brewing', 'Brewing...'),
 });
 

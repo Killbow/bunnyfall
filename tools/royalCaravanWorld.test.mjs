@@ -103,7 +103,7 @@ const near = (a, b, eps, what) => assert.ok(Math.abs(a - b) <= eps, `${what}: ${
 
 // Recorded before the royal caravan took four horses.
 const SHORT_BEFORE = {
-  cart: "Your Small Cart needs a horse to pull it. Buy another at a town's Stable.",
+  cart: "Your Small Cart needs a horse to pull it. Buy one at a town's Stable.",
   openWagon: "Your Open Wagon needs two horses to pull it. Buy another at a town's Stable.",
   caravan: "Your Caravan needs two horses to pull it. Buy another at a town's Stable.",
 };

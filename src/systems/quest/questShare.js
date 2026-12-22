@@ -240,13 +240,13 @@ export const SHARE_REFUSAL_TEXT = Object.freeze({
   get gone() { return t('quest.share.gone', 'That quest is no longer active.'); },
   get tooLarge() { return t('quest.share.tooLarge', 'This quest is too complex to share.'); },
   get mainQuest() { return t('quest.share.mainQuest', 'The main quest cannot be shared.'); },
-  get questline() { return t('quest.share.questline', 'A questline is your own road. Its steps cannot be shared.'); },
+  get questline() { return t('quest.share.questline', 'Questline steps cannot be shared. Each player does their own.'); },
   get active() { return t('quest.share.active', 'already have this quest.'); },
   get done() { return t('quest.share.done', 'have already done this quest.'); },
   get mismatch() { return t('quest.share.mismatch', 'received a quest that did not match your own copy.'); },
   get unknown() { return t('quest.share.unknown', 'do not know this quest.'); },
   get guild() { return t('quest.share.guild', 'are not a member of the guild this quest requires.'); },
-  get repute() { return t('quest.share.repute', 'do not yet have the standing with its guild this quest asks for.'); },
+  get repute() { return t('quest.share.repute', 'do not yet have the guild standing this quest requires.'); },
 });
 
 export const SHARE_GUILD_NAMES = Object.freeze({
@@ -282,7 +282,7 @@ export const RECEIVER_REFUSAL_TEXT = Object.freeze({
   get gone() { return t('quest.share.receiver.gone', 'no longer have a copy of it to bring up to date.'); },
   get tooLarge() { return t('quest.share.receiver.tooLarge', 'were sent a quest too large to read.'); },
   get mainQuest() { return t('quest.share.receiver.mainQuest', 'cannot be given the main quest.'); },
-  get questline() { return t('quest.share.questline.receiver', 'cannot be given a step of a questline. Each player walks their own.'); },
+  get questline() { return t('quest.share.questline.receiver', 'cannot be given a questline step. Each player does their own.'); },
   get restore() { return t('quest.share.receiver.restore', 'could not rebuild it in your world.'); },
   get shelved() { return t('quest.share.receiver.shelved', 'have abandoned it. Reclaim it from the Quests tab of the pause menu to take it up again.'); },
 });

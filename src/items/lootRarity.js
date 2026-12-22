@@ -750,14 +750,14 @@ export const WARDROBE_LEGENDARIES = Object.freeze([
     enchantment: Object.freeze({ type: T.ImprovesTalents, param: 1 }),
     found: 'beast',
     power: Object.freeze({ name: 'Desert-Born', kind: 'climate', heat: 20, survival: true,
-      brief: 'Feel the heat 20 degrees less', text: 'You feel the heat 20 degrees less' }),
+      brief: 'Heat feels 20 degrees cooler', text: 'Heat feels 20 degrees cooler to you' }),
     lore: "Worn across the Alik'r by a caravan-master who crossed it forty times and drank at every well on the way twice." }),
   Object.freeze({ id: 'wrothgar-mantle', name: 'The Wrothgar Pass Mantle', group: GARMENT_RECORD_GROUP, templates: Object.freeze([155, 192]),
     affixes: Object.freeze([{ id: 'warmth', value: 10 }, { id: 'dry', value: 40 }, { id: 'skill', param: 18, value: 25 }]),
     enchantment: Object.freeze({ type: T.ExtraSpellPts, param: 0 }),
     found: 'brute',
     power: Object.freeze({ name: 'Mountain-Born', kind: 'climate', cold: 20, survival: true,
-      brief: 'Feel the cold 20 degrees less', text: 'You feel the cold 20 degrees less' }),
+      brief: 'Cold feels 20 degrees warmer', text: 'Cold feels 20 degrees warmer to you' }),
     lore: "Orsinium's sentries hold the Wrothgar passes in these. The one that came down without its sentry has never said where he went." }),
   Object.freeze({ id: 'stendarr-vestments', name: 'The Vestments of Stendarr', group: GARMENT_RECORD_GROUP, templates: Object.freeze([164, 201]),
     affixes: Object.freeze([{ id: 'skill', param: 23, value: 25 }, { id: 'standing', param: 'scholars', value: 6 }, { id: 'stat', param: 'personality', value: 12 }]),
@@ -1028,7 +1028,7 @@ export function repairUpgradeWorth(items) {
     const base = itemBaseValue(it);
     const gems = socketsOf(it).reduce((sum, g) => sum + gemWorthOf(g), 0);
     const rolled = affixesWorth(Array.isArray(it.affixes) ? it.affixes : [], it)
-      + (it.rarity === 'rare' && it.enchantments?.length ? rareEnchantWorth(it) : 0) + (it.exalted ? exaltedWorth(it) : 0) + gems;
+      + (holdsRareFlavour(it) ? rareEnchantWorth(it) : 0) + (it.exalted ? exaltedWorth(it) : 0) + gems;
     if (it.value - base < 2 * Math.max(1, rolled)) continue;
     it.value = base + rolled;
     n++;
@@ -1078,12 +1078,16 @@ function rareFlavour(list, rolls, fits = null) {
 }
 export const RARE_ENCHANT_WORTH = 600;
 export const rareEnchantWorth = (item) => Math.round(RARE_ENCHANT_WORTH * (isGarment(item) ? GARMENT_WORTH_SHARE : 1));
+// A Rare whose flavour row was removed at the Item Maker (enchantRemoval.js) no longer carries its worth. Item Maker
+// rows carry enchantCost and a curse row matches item.cursed, so neither counts as the flavour.
+export const holdsRareFlavour = (item) => item?.rarity === 'rare' && (Array.isArray(item.enchantments) ? item.enchantments : [])
+  .some((e) => e && e.enchantCost === undefined && !(isCursed(item) && e.type === item.cursed.type && e.param === item.cursed.param));
 // Rolled worth on a crafted, imbued or tempered piece is power, not price; counters take it off, so crafting makes no gold.
 // A tempered found piece carries its rolled worth in imbueWorth without the imbued mark.
 export function craftedRarityWorth(item) {
   const raised = item?.imbued === true || Number.isInteger(item?.imbueWorth);
   if ((typeof item?.provenance !== 'string' && !raised) || !ROLLED_TIERS.includes(item.rarity)) return 0;
-  const rolled = affixesWorth(Array.isArray(item.affixes) ? item.affixes : [], item) + (item.rarity === 'rare' ? rareEnchantWorth(item) : 0);
+  const rolled = affixesWorth(Array.isArray(item.affixes) ? item.affixes : [], item) + (holdsRareFlavour(item) ? rareEnchantWorth(item) : 0);
   return typeof item.provenance !== 'string' && Number.isInteger(item.imbueWorth) ? Math.min(rolled, Math.max(0, item.imbueWorth)) : rolled;
 }
 

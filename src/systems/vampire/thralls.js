@@ -56,7 +56,7 @@ export function slotsOf(entity) { return bloodSlots(entity?.level ?? 1) + clanEx
 const clanOf = (entity) => awakenedVampirism(entity)?.clan ?? null;
 /** @param {any} entity */
 export function slotRefusal(entity) {
-  if (!awakenedVampirism(entity)) return t('thrall.no.awake', 'Only an awakened vampire binds thralls.');
+  if (!awakenedVampirism(entity)) return t('thrall.no.awake', 'Only an awakened vampire can bind thralls.');
   if (slotsUsed() >= slotsOf(entity)) return t('thrall.no.slots', 'Your Blood Slots are full ({n}). Release a thrall first.', { n: slotsOf(entity) });
   return null;
 }

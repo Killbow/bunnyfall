@@ -15,7 +15,7 @@ export const MINE_STOP_CONFIRM_MS = 5000;
 const RICH = Object.freeze(['a thin seam', 'a good seam', 'a rich seam']);
 
 export const MINE_CLIENT_TEXT = Object.freeze({
-  hole: (/** @type {string} */ ore, /** @type {number} */ rich, /** @type {number} */ stab, /** @type {number} */ cap = 100, /** @type {number} */ left = 0) => t('mine.hole', '{ore} below: {seam}, about {left} ore for a drill. The rock here holds at {stab} of {cap}.', { ore, seam: RICH[Math.max(0, Math.min(2, rich - 1))], left, stab: Math.round(stab), cap: Math.round(cap) }),
+  hole: (/** @type {string} */ ore, /** @type {number} */ rich, /** @type {number} */ stab, /** @type {number} */ cap = 100, /** @type {number} */ left = 0) => t('mine.hole', '{ore} below: {seam}, about {left} ore for a drill. Rock stability here: {stab} of {cap}.', { ore, seam: RICH[Math.max(0, Math.min(2, rich - 1))], left, stab: Math.round(stab), cap: Math.round(cap) }),
   sound: () => t('mine.wallSound', 'Sound rock'),
   weak: () => t('mine.wallWeak', 'Weak rock'),
   shored: () => t('mine.wallShored', 'Shored'),
@@ -59,7 +59,7 @@ export const MINE_CLIENT_TEXT = Object.freeze({
   haulSlip: (/** @type {string} */ why) => t('mine.haulSlip', 'The haul slip could not be checked ({why}), so its ore was not banked.', { why }),
   haulRefused: (/** @type {string} */ words) => t('mine.haulRefused', 'The haul was not banked. {words}', { words }),
   // BUNNYFALL (2026-12-03, cavern boss): Vaskarra's hoard, paid at her kill
-  widowHoard: (/** @type {number} */ n, /** @type {string} */ ore, /** @type {number} */ xp) => t('mine.widowHoard', "Vaskarra's hoard: you haul {n} {ore} into your Stores and learn {xp} Mining XP.", { n, ore, xp }),
+  widowHoard: (/** @type {number} */ n, /** @type {string} */ ore, /** @type {number} */ xp) => t('mine.widowHoard', "Vaskarra's hoard: you haul {n} {ore} into your Stores and gain {xp} Mining XP.", { n, ore, xp }),
   widowMech: () => t('mine.widowMech', 'Under the ore of her core you find a strange mechanism, and keep it.'),
   // BUNNYFALL (2026-12-03, deep caverns): a rock wall broken through
   rockBroke: () => t('mine.rockBroke', 'The rock gives way. The tunnel is open.'),
@@ -75,12 +75,12 @@ export const MINE_CLIENT_TEXT = Object.freeze({
     // BUNNYFALL (2026-12-03, cavern shapes; review I5): this page builds an older plan of the cavern than the relay's
     update: t('mine.update', 'This mine has changed since the game was loaded. Reload the page to work it.'),
     // BUNNYFALL (2026-12-12, depth tiers): a Society seal swung at without its tier's upgrade
-    seal: t('mine.sealRefused', 'The seal will not give for you. A miner with the Society upgrade named on it can open it for everyone.'),
+    seal: t('mine.sealRefused', 'The seal will not open for you. A miner with the Society upgrade named on it can open it for everyone.'),
   })[e] ?? null,
   // BUNNYFALL (2026-12-12, depth tiers): a Society seal opened, into tier 1 (Deep) or 2 (the Abyss or the den)
   sealOpened: (/** @type {number} */ tier) => tier >= 2
     ? t('mine.sealAbyss', 'The Society seal swings open. The Abyss lies below.')
-    : t('mine.sealDeep', 'The Society seal swings open. The Deep workings lie open.'),
+    : t('mine.sealDeep', 'The Society seal swings open. The Deep workings lie below.'),
 });
 
 const WARN_WORDS = Object.freeze({ 'warn:dust': MINE_CLIENT_TEXT.dust, 'warn:creak': MINE_CLIENT_TEXT.creak, 'warn:rumble': MINE_CLIENT_TEXT.rumble });

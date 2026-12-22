@@ -26,10 +26,10 @@ export function tavernOrderLine(recipe, n = 0) {
 export function tavernThanksLine(n = 0) {
   return pick([
     t('tavern.service.thanks.1', 'Ahh. That hits the spot.'),
-    t('tavern.service.thanks.2', 'Now that is a proper pour.'),
+    t('tavern.service.thanks.2', "Now that's a proper pour."),
     t('tavern.service.thanks.3', 'The College trains you well, bard.'),
     t('tavern.service.thanks.4', 'Gods, I needed that.'),
-    t('tavern.service.thanks.5', 'Better than my mother used to make. Do not tell her.'),
+    t('tavern.service.thanks.5', "Better than my mother used to make. Don't tell her."),
     t('tavern.service.thanks.6', 'To your health, and to mine.'),
   ], n);
 }
@@ -50,7 +50,7 @@ export function tavernRecipeNote(id) {
     dibella: t('tavern.service.note.dibella', 'Soft, sweet, and a little sinful.'),
     duchess: t('tavern.service.note.duchess', 'Smooth as silk and twice as dangerous.'),
     pilgrim: t('tavern.service.note.pilgrim', 'Something warm at the end of a long road.'),
-    secret: t('tavern.service.note.secret', 'One of everything. Do not tell the other inns.'),
+    secret: t('tavern.service.note.secret', "One of everything. Don't tell the other inns."),
   })[id] ?? '';
 }
 export function tavernIngredientName(id) {

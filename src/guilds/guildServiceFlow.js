@@ -168,12 +168,12 @@ const daysOf = (days) => (Number.isSafeInteger(days) && days > 0 ? days : 0);
 export function probationWords(days, kind = 'expel', online = false) {
   if (kind === 'ends') return t('guild.probation.ends', 'On probation: it ends at your next review, at the guild\'s hall.');
   if (kind === 'skills') {
-    return t('guild.probation.skills', 'On probation: your guild skills are below a member’s. Your review is {days, plural, =0 {at your next visit to the guild\'s hall} one {at the guild\'s hall in # day or later} other {at the guild\'s hall in # days or later}}. Below {expel} you’re expelled, and it only ends once one skill reaches {high}, a second reaches {low}, and your standing is 0 or more.',
+    return t('guild.probation.skills', 'On probation: your guild skills are below a member’s. Your review is {days, plural, =0 {at your next visit to the guild\'s hall} one {at the guild\'s hall in # day or later} other {at the guild\'s hall in # days or later}}. Standing below {expel} means expulsion. It ends once one skill reaches {high}, a second reaches {low}, and your standing is 0 or more.',
       { days: daysOf(days), high: RANK_REQ_SKILL_HIGH[0], low: RANK_REQ_SKILL_LOW[0], expel: GUILD_EXPEL_BELOW });
   }
   return daysOf(days) > 0
-    ? t('guild.probation.in', 'On probation. Your review is at the guild’s hall in {days, plural, one {# day} other {# days}} or later{online, select, yes {, or sooner if you earn the next rank} other {}}. Below {expel} you’re expelled there, below 0 it lasts {renew} more days, and at 0 or more it ends.', { days, online: online ? 'yes' : 'no', expel: GUILD_EXPEL_BELOW, renew: DAYS_BETWEEN_RANK_CHANGES })
-    : t('guild.probation.due', 'On probation. Your review is at your next visit to the guild’s hall. Below {expel} you’re expelled there, below 0 it lasts {renew} more days, and at 0 or more it ends.', { expel: GUILD_EXPEL_BELOW, renew: DAYS_BETWEEN_RANK_CHANGES });
+    ? t('guild.probation.in', 'On probation. Your review is at the guild’s hall in {days, plural, one {# day} other {# days}} or later{online, select, yes {, or sooner if you earn the next rank} other {}}. Then, standing below {expel} gets you expelled, below 0 adds {renew} more days, and 0 or more ends it.', { days, online: online ? 'yes' : 'no', expel: GUILD_EXPEL_BELOW, renew: DAYS_BETWEEN_RANK_CHANGES })
+    : t('guild.probation.due', 'On probation. Your review is at your next visit to the guild’s hall. Then, standing below {expel} gets you expelled, below 0 adds {renew} more days, and 0 or more ends it.', { expel: GUILD_EXPEL_BELOW, renew: DAYS_BETWEEN_RANK_CHANGES });
 }
 
 export function reviewWarnings(entity, guild, book, store, ctx = null) {
@@ -219,7 +219,7 @@ export function rankNeedsLines(entity, guild, memberships, store, ctx = null) {
       t('guild.rankNeeds.seat', "Ranks {officer} and {master} are each chapter's council and Master, won only by Merit",
         { officer: SEAT_RANK.officer, master: SEAT_RANK.master }),
       ...(n.reputation < n.reputationNeed ? [reputationLine(n, owed)] : []),
-      t('guild.rankNeeds.seatMerit', 'At each Sunday\'s Turning the chairs go to the members with the most Merit over the last {weeks} weeks, with {days} real days in the guild and accounts {age} real days old',
+      t('guild.rankNeeds.seatMerit', 'At each Sunday\'s Turning, the chairs go to the members with the most Merit over the last {weeks} weeks. A member needs {days} real days in the guild and an account {age} real days old',
         { weeks: SEAT_MERIT_WEEKS, days: SEAT_TENURE_S / 86_400, age: SEAT_ACCOUNT_AGE_S / 86_400 }),
     ];
   }
@@ -258,8 +258,8 @@ export function wayBackLines(guild, entity, memberships, store, ctx = null) {
   if (!w) return null;
   const { high, low } = numHighLowSkills(entity, guild, 0);
   return [
-    t('guild.wayBack.standing', 'Your standing here is {rep}. It takes members at {need} or more.', { rep: w.rep, need: w.need }),
-    ...(high < 1 || high + low < 2 ? [t('guild.wayBack.skills', 'It also asks one of its guild skills at {high} and a second at {low}: {skills}.',
+    t('guild.wayBack.standing', 'Your standing here is {rep}. Members need {need} or more.', { rep: w.rep, need: w.need }),
+    ...(high < 1 || high + low < 2 ? [t('guild.wayBack.skills', 'It also requires one of its guild skills at {high} and a second at {low}: {skills}.',
       { high: RANK_REQ_SKILL_HIGH[0], low: RANK_REQ_SKILL_LOW[0], skills: guild.skills.map((s) => SKILL_NAMES[s]).join(', ') })] : []),
     questsLine(w),
     ...(ctx?.shut ? [t('guild.wayBack.shut', 'This hall is shut this Season. The guild\'s halls in other regions still give work.')] : []),

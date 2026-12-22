@@ -40,6 +40,7 @@ import { DEEP_WATERS_FISH_TEMPLATES } from '../underwater/deepWatersFishRows.js'
 import { WEIR_KEY_LAW_ROW } from '../systems/eliteGates/weirKeyRow.js';
 import { SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW } from '../systems/festival/festivalRows.js';
 import { STARGLASS_LAW_ROW } from './starglassRow.js';
+import { DUSK_AMULET_LAW_ROW } from './duskAmuletRow.js';
 import { LOCKPICK_LAW_ROW } from '../systems/lockpick/lockpickRow.js';
 // Shop and reward templates, and the shop Legendary and imprint records, whose homes need the UI (EQP-12).
 import { SHOP_LAW_ROWS } from './lawShopRows.js';
@@ -48,6 +49,7 @@ import '../professions/profTemplates.js';
 import '../systems/survival/items.js';
 import './crossbow.js';
 import '../systems/heavyGear.js';
+import '../systems/gadgets/gadgetItems.js';
 import '../systems/scrolls/spellScrolls.js';
 import '../worldEvents/gateSpoils.js';
 import './ayleidStones.js';
@@ -72,7 +74,7 @@ export const ITEM_LAW_VERSION = 18;
 
 const T = ENCHANTMENT_TYPES;
 const TYPE_KEY = Object.freeze(Object.fromEntries(Object.entries(T).map(([k, v]) => [v, k])));
-const LAW_ONLY = new Map(/** @type {any[]} */ ([...RRI_TEMPLATES, ...FORAGING_TEMPLATES, ...REST_ITEM_ROWS, ...DEEP_WATERS_FISH_TEMPLATES, WEIR_KEY_LAW_ROW, SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW, STARGLASS_LAW_ROW, LOCKPICK_LAW_ROW, ...SHOP_LAW_ROWS]).map((t) => [t.index, t]));
+const LAW_ONLY = new Map(/** @type {any[]} */ ([...RRI_TEMPLATES, ...FORAGING_TEMPLATES, ...REST_ITEM_ROWS, ...DEEP_WATERS_FISH_TEMPLATES, WEIR_KEY_LAW_ROW, SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW, STARGLASS_LAW_ROW, DUSK_AMULET_LAW_ROW, LOCKPICK_LAW_ROW, ...SHOP_LAW_ROWS]).map((t) => [t.index, t]));
 export const lawTemplate = (/** @type {unknown} */ i) => (Number.isInteger(i) ? templateByIndex(i) ?? LAW_ONLY.get(/** @type {number} */ (i)) ?? null : null);
 
 const CLASSIC_GROUPS = (() => {
@@ -231,9 +233,12 @@ function tierFindings(/** @type {any} */ item) {
     if (has(item, 'legendary') || item.exalted === true) out.push('rarity');
     if (has(item, 'reforged') && !(item.reforged < own.length)) out.push('reforged');
     if (tier === 'rare') {
+      // The flavour may be gone, removed at the Item Maker (enchantRemoval.js); then only a curse row may stay. The rule
+      // was relaxed, not tightened, so no version step was needed.
       const flavour = firstOwnRow(item);
       const flavours = RARE_FLAVOURS[item.group] ?? RARE_FLAVOURS.Jewellery;
-      if (!flavour || !flavours.some((f) => f.type === flavour.type && f.param === flavour.param)) out.push('enchantments');
+      const curseOnly = flavour && (Array.isArray(item.enchantments) ? item.enchantments : []).filter((e) => !isMakerRow(e)).length === 1 && isCursed(item) && flavour.type === item.cursed.type && flavour.param === item.cursed.param;
+      if (flavour && !curseOnly && !flavours.some((f) => f.type === flavour.type && f.param === flavour.param)) out.push('enchantments');
     }
     return out;
   }

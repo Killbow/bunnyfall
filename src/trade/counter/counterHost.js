@@ -256,7 +256,7 @@ export function createCounterHost(deps) {
   }
 
   async function open() {
-    if (!deps.act) { deps.say(t('counter.cold', 'The trader only deals with travelers online.')); return; }
+    if (!deps.act) { deps.say(t('counter.cold', 'You can only keep shop while online.')); return; }
     if (!runs()) { deps.say(refusal('counter-off')); return; }
     if (!deps.vendor()) { deps.say(refusal('counter-place')); return; }
     if (busy) return;

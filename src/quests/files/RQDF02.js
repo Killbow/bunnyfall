@@ -20,7 +20,7 @@ export default {
   pickup: { by: 'giver', who: '_edric_' },
   rumours: [
     'Young Wyndham bet his father\'s orchard on a pair of knights. Sallow Pike had three. Ask at Wyndham House if you want the rest.',
-    'Sallow Pike has never lost a hand in Charing. Some say that is skill. Edric Wyndham says otherwise.',
+    'Sallow Pike has never lost a hand in Charing. Some say that\'s skill. Edric Wyndham says otherwise.',
     'The Wyndham orchard has fed Charing since King Camaron\'s day. Now a card player owns it.',
   ],
   messages: {
@@ -58,12 +58,12 @@ export default {
             { text: 'Were you cheated?', gate: { skill: 'Streetwise', at: 30 }, to: 'cheat', else: 'cannot' },
             { text: 'A gambler\'s debt is a gambler\'s debt.' },
           ] },
-          { id: 'cannot', by: '_edric_', say: 'I cannot play him again. I have nothing left to stake, and he only sits down with people who win. Pike likes a winner. He likes taking their money most of all.', replies: [
-            { text: 'Then I will become a winner he wants to play.', do: [{ choose: ['help', 'yes'] }] },
+          { id: 'cannot', by: '_edric_', say: 'I can\'t play him again. I have nothing left to stake, and he only sits down with people who win. Pike likes a winner. He likes taking their money most of all.', replies: [
+            { text: 'Then I\'ll become a winner he wants to play.', do: [{ choose: ['help', 'yes'] }] },
             { text: 'Good luck to you.' },
           ] },
           { id: 'cheat', by: '_edric_', say: 'I think so. He never shuffles. He lets you shuffle, and smiles. But I could never see how.', replies: [
-            { text: 'I will see how.', do: [{ choose: ['help', 'yes'] }] },
+            { text: 'I\'ll see how.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
       },
@@ -76,10 +76,10 @@ export default {
       objectives: [{ id: 'meet', kind: 'talk', ref: '_pike_', text: 'Talk to _pike_ at _tav_' }],
       talk: {
         _pike_: [
-          { id: 'hello', by: '_pike_', say: 'The Wyndham boy sent you. I can smell apples on you. No, I will not hand you the deed. I might play you for it, if you were anybody.', replies: [
+          { id: 'hello', by: '_pike_', say: 'The Wyndham boy sent you. I can smell apples on you. No, I won\'t hand you the deed. I might play you for it, if you were anybody.', replies: [
             { text: 'What would make me anybody?', to: 'terms' },
           ] },
-          { id: 'terms', by: '_pike_', say: 'Win three hands. Anywhere in the Bay, any table, any game. Do that and come back with your purse, and we will see.', replies: [
+          { id: 'terms', by: '_pike_', say: 'Win three hands. Anywhere in the Bay, any table, any game. Do that and come back with your purse, and we\'ll see.', replies: [
             { text: 'Three hands. Then you play me.', do: [{ choose: ['terms', 'set'] }] },
           ] },
         ],
@@ -107,8 +107,8 @@ export default {
           { id: 'caught', by: '_pike_', say: 'Keep your voice down. Half this room has lost to me. Take the paper and go, and we never met.', replies: [
             { text: 'Gladly.', do: [{ give: '_deed_' }, { choose: ['hand', 'caught'] }] },
           ] },
-          { id: 'lose', by: '_pike_', say: 'Three knights. Again. Oh, do not look at me like that. Rennick, see our friend out.', replies: [
-            { text: 'I am not leaving without that deed.', do: [{ choose: ['hand', 'fight'] }] },
+          { id: 'lose', by: '_pike_', say: 'Three knights. Again. Oh, don\'t look at me like that. Rennick, see our friend out.', replies: [
+            { text: 'I\'m not leaving without that deed.', do: [{ choose: ['hand', 'fight'] }] },
           ] },
         ],
       },
@@ -133,9 +133,9 @@ export default {
         _edric_: [
           { id: 'back', by: '_edric_', say: 'Is that it? Is that my grandfather\'s hand on it?', replies: [
             { text: 'It is. Keep it out of card games.', do: [{ take: '_deed_' }, { choose: ['deed', 'returned'] }, { gold: 300 }, { stage: 'success' }] },
-            { text: 'It is, and I won it fairly. I am keeping it.', do: [{ choose: ['deed', 'kept'] }], to: 'kept' },
+            { text: 'It is, and I won it fairly. I\'m keeping it.', do: [{ choose: ['deed', 'kept'] }], to: 'kept' },
           ] },
-          { id: 'kept', by: '_edric_', say: 'Then you are no better than him. Go on. Get out of my house while it is still mine.', replies: [
+          { id: 'kept', by: '_edric_', say: 'Then you\'re no better than him. Go on. Get out of my house while it\'s still mine.', replies: [
             { text: 'Good day.', do: [{ stage: 'failure' }] },
           ] },
         ],

@@ -1,7 +1,8 @@
 // @ts-check
 // The kit's runtime for what lands beyond the one target: a blow's bullet pattern (bestiary/patterns.js), fired at
 // its landing on the owner and on every puppet from the same seed, and a move that strikes every target (a cleave)
-// landing on the local player when it was aimed at someone else. Each machine judges only its own player.
+// landing on the local player when it was aimed at someone else (or a blow whose dims say `every`, as the Long
+// Shadow's lane, systems/breach/shadowLaw.js). Each machine judges only its own player.
 // Hosts reach it through the Cromwark runtime's lifecycle (world/wild/cromwarkCombat.js) or `createKitShots`.
 // Card: tools/codex/cards/bestiary-moves-and-combos.md.
 import { patternShots, shotPosition, shotHits, patternDuration, PATTERN_ORB_RADIUS } from './patterns.js';
@@ -53,7 +54,7 @@ export function createKitShots({ collider, hurt, renderer = null, getTexture = n
     if (b && f._kitLanded !== b && !f.dead) {
       f._kitLanded = b;
       const mine = t.puppet ? !!l.mine : b.key === LOCAL_TARGET;
-      if (alive && feet && !mine && strikesEvery(b.kind) && inBlow(b, feet[0], feet[2])) hurt(KIT_BYSTANDER_SHARE * (b.mult ?? 1), f);
+      if (alive && feet && !mine && (strikesEvery(b.kind) || b.dim?.every === true) && inBlow(b, feet[0], feet[2])) hurt(KIT_BYSTANDER_SHARE * (b.mult ?? 1), f);
       if (b.pattern && live.size < MAX_LIVE) {
         const shots = patternShots(b.pattern, { origin: b.origin, yaw: b.yaw, seed: b.seed, colour: b.color ?? undefined });
         for (const shot of shots) {

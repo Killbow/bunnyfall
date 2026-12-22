@@ -37,7 +37,7 @@ export const EG_STAKE_POST = Object.freeze({
   batch: 'spire-stake-',
   subject: 'A Weir Key spent',
   body: [
-    'The Weir Key you staked on {day} opened a breach that never sent word back: no Redoubt, no end and no void reached the Spire\'s ledger in the time a key waits for one.',
+    'The Weir Key you staked on {day} opened a breach that never reported back. No Redoubt, end or void reached the Spire\'s ledger before the key\'s waiting time ran out.',
     '',
     'That key is spent. It does not return.',
     '',
@@ -46,7 +46,7 @@ export const EG_STAKE_POST = Object.freeze({
 });
 export const EG_STAKE_POST_HELD = Object.freeze({
   body: [
-    'The Weir Key you staked on {day} was held for the first breach\'s mercy, which gives a key back when a first breach ends with no Redoubt taken. Your own end reached the Spire\'s ledger, but no word that the breach ended with no Redoubt taken came in the time a key waits for one.',
+    'The Weir Key you staked on {day} was held under the first-breach mercy, which gives a key back when a first breach ends with no Redoubt taken. Your own end reached the Spire\'s ledger, but word of how the breach ended did not arrive before the key\'s waiting time ran out.',
     '',
     'That key is spent. It does not return.',
     '',

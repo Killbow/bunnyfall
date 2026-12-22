@@ -48,8 +48,8 @@ export const LEGACY_TEXT = Object.freeze({
   noHeir: 'You died without a descendant.',
   heir: 'You died. Your descendant will take your place.',
   kin: 'You died. One of your house will take your place.',
-  deadLoad: (name) => `${name} is dead. Their story is the past.`,
-  retiredLoad: (name) => `${name} has passed the mantle on. Their story is the past.`,
+  deadLoad: (name) => `${name} is dead. Their story is over.`,
+  retiredLoad: (name) => `${name} has passed the mantle on. Their story is over.`,
   fight: 'Not while you are in a fight.',
   unTombed: 'The realm has not recorded this death yet. It will try again before anyone carries on.',
   pending: 'The house waits on its Succession.',
@@ -79,7 +79,7 @@ export const LEGACY_TEXT = Object.freeze({
   wedElsewhere: (name) => `${name} is wed into the house already. Your betrothal is over.`,
   lineRefused: (why) => `The realm refused your family's record. ${why} It is kept on this device instead.`,
   raiseRefused: () => t('legacy.rez.refused', 'The realm will not let you rise. Your death stands.'),
-  raiseUnheard: () => t('legacy.rez.unheard', 'The realm did not hear the call that would raise you. Another may yet reach you.'),
+  raiseUnheard: () => t('legacy.rez.unheard', 'The realm did not answer the call to raise you. Someone can still try again.'),
 });
 
 export const REZ_HOLD_MS = REZ_HOLD_S * 1000;

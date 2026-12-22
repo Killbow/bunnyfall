@@ -24,7 +24,7 @@ export const TRADE_REFUSAL = Object.freeze({
   get notCity() { return t('trade.refuse.notCity', "Only a city's Trade Administrator buys trade goods."); },
   get missing() { return t('trade.refuse.missing', 'Those crates are no longer in your wagon.'); },
   get held() { return t('trade.refuse.held', 'You already hold that region.'); },
-  get points() { return t('trade.refuse.points', 'You have not enough points for that region.'); },
+  get points() { return t('trade.refuse.points', 'You do not have enough points for that region.'); },
   get region() { return t('trade.refuse.region', 'That region cannot be invested in.'); },
 });
 /** @param {string|null|undefined} reason */
@@ -249,7 +249,7 @@ export function createTradeWindow(deps) {
   /** @param {TradeViewModel} v */
   function drawRegions(v) {
     const { earned, spent, rows } = v.regions;
-    body.append(el('p', 'trade-why', t('trade.regions.points', 'Points: {spent} of {earned} invested. A sale is linked when your regions join where it was bought to where it is sold.', { spent, earned })));
+    body.append(el('p', 'trade-why', t('trade.regions.points', 'Points: {spent} of {earned} invested. A sale counts as linked when your regions form a chain from where the goods were bought to where they are sold.', { spent, earned })));
     const list = el('ul', 'broker-offers');
     for (const r of [...rows].sort((a, b) => Number(b.held) - Number(a.held))) {
       const sub = t('trade.regions.sub', 'Costs {cost} · Neighbours: {list}', { cost: r.cost, list: r.neighbours.length ? r.neighbours.join(', ') : t('trade.regions.island', 'none') });

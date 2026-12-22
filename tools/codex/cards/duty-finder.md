@@ -15,6 +15,8 @@ files:
   - src/ui/duty/dutyCss.js
   - src/ui/duty/dutyReady.js
   - src/systems/duty/dutyWords.js
+  - src/systems/breach/breachMouth.js
+  - src/systems/breach/breachMouthMeshes.js
   - src/combat/core/foeDoor.js
   - src/bestiary/enemies/duty-ashen-seducer.js
   - src/bestiary/enemies/duty-cinder-matron.js
@@ -55,4 +57,4 @@ tags:
   - boss
 ---
 
-The Hunters' Lodge clerk's D opens the window: duties on the left with their banner art, the chosen duty's banner, encounters and party seats on the right. A matched run opens the Duty ready call with a countdown. The art is SVG painted from theme tokens, one tone per duty. Balance numbers and the trust model are in docs/notes/duty-finder.md.
+The Hunters' Lodge clerk's D opens the window: duties on the left with their banner art, the chosen duty's banner, encounters and party seats on the right. A matched run opens the Duty ready call with a countdown. The Breach's mouth outside Cromwark's seal (breachMouth.js, carried by cromwarkHost.js) opens the same window with `open({ pick: 'breach' })`; offline it only says so. The art is SVG painted from theme tokens, one tone per duty. Balance numbers and the trust model are in docs/notes/duty-finder.md.

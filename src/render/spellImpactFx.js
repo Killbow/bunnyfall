@@ -1,6 +1,7 @@
 // @ts-check
 import { drawAbilityArt } from './abilityParticles.js';
 import { drawWayfarerLantern } from './wayfarerLanternFx.js';
+import { drawGadgetFx } from './gadgetFx.js';
 // Spell landing effects drawn over the classic impact flash, added onto the frame (ONE, ONE) and depth-tested
 // without depth writes. The simulation is plain JS, and the pass only draws the instances it is handed.
 import { FOG_GLSL } from './fogGlsl.js';
@@ -43,7 +44,7 @@ const abilityMaterials = {
   ember: FX_LOOK.fire, leaf: FX_LOOK.heal, wind: FX_LOOK.magic, tide: FX_LOOK.frost,
 };
 const vec3 = (v) => v != null && v.length >= 3 && Number.isFinite(v[0]) && Number.isFinite(v[1]) && Number.isFinite(v[2]);
-export const TECH_FX_RECIPES = Object.freeze(['shock', 'land', 'sweep', 'arc', 'star', 'chop', 'punch', 'vanish', 'trail', 'tracer', 'flare', 'shaft', 'close', 'capstone-bloom', 'ability-art', 'strike-sweep', 'strike-thrust', 'strike-jab', 'strike-lash', 'strike-chop', 'frost-rush', 'ash-rush', 'wayfarer-lantern', 'smoke', 'seal-burst', 'edge-line', 'ground-crack', 'blood-fountain', 'daze-stars', 'dragon-rise']);
+export const TECH_FX_RECIPES = Object.freeze(['shock', 'land', 'sweep', 'arc', 'star', 'chop', 'punch', 'vanish', 'trail', 'tracer', 'flare', 'shaft', 'close', 'capstone-bloom', 'ability-art', 'strike-sweep', 'strike-thrust', 'strike-jab', 'strike-lash', 'strike-chop', 'frost-rush', 'ash-rush', 'wayfarer-lantern', 'gadget', 'smoke', 'seal-burst', 'edge-line', 'ground-crack', 'blood-fountain', 'daze-stars', 'dragon-rise']);
 
 
 export function artLook(rgb, base) {
@@ -432,6 +433,7 @@ export class SpellImpactFx {
         return true;
       }
       case 'wayfarer-lantern': return drawWayfarerLantern(this, at, gy);
+      case 'gadget': return drawGadgetFx(this, at, arguments[2] ?? {});
       case 'ability-art': return drawAbilityArt(this, abilityMaterials[material], at, { phase, form, yaw, len, spin, dir });
       case 'strike-thrust':
       case 'strike-jab':

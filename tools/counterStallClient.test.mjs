@@ -368,7 +368,7 @@ test('a second rent is refused in words that fit why', async () => {
   const hold = rig((b) => (b.op === 'rent' ? (b.map === MAP ? { held: { map: b.map, until: 0 } } : { error: 'stall-have' }) : {}));
   await hold.host.rent(MAP, REGION);
   assert.equal((await hold.host.rent(OTHER, REGION)).error, 'stall-have');
-  assert.match(hold.said.at(-1), /another yard goes back in a few minutes/);
+  assert.match(hold.said.at(-1), /another yard goes back there in a few minutes/);
   // Another character's stall on the account.
   const sibling = rig((b) => (b.op === 'rent' ? { error: 'stall-have' } : { stall: null, held: null }));
   await sibling.host.rent(MAP, REGION);

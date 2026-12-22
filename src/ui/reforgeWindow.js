@@ -94,8 +94,8 @@ export function reforgeLabel(why, price, have, verb = t('reforge.label.reforge',
   if (why === 'worn') return t('reforge.label.worn', 'Worn');
   if (why === 'imprinted') return t('reforge.label.imprinted', 'Imprinted');
   if (why === 'enchanted') return t('reforge.label.enchanted', 'Enchanted');
-  if (why === 'spent') return t('reforge.label.spent', 'Reforged out');
-  if (why === 'none') return t('reforge.label.none', 'None hidden');
+  if (why === 'spent') return t('reforge.label.spent', 'Max reforges');
+  if (why === 'none') return t('reforge.label.none', 'None nearby');
   if (why === 'nowhere') return t('reforge.label.nowhere', 'No map here');
   if (why === 'damned') return t('reforge.label.damned', 'Damned');
   return t('reforge.label.cannot', 'Cannot');

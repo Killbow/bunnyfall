@@ -48,7 +48,7 @@ export function stableProviderFor({ runtime, on, hasHorse, hasCart, wagonKind = 
       if (!on()) return { ok: false, text: `Turn on Horse Cart and Cargo (${optionPath('feat:mod-horse-cart-and-cargo')}) to call your horse and wagon.` };
       if (verb === 'summon') return runtime.summonTransport();
       if (verb === 'away') return runtime.sendTransportAway();
-      if (verb === 'rename') { const n = runtime.renameHorse(arg); return n == null ? { ok: false, text: t('holdings.stable.noHorse', 'You do not own a horse.') } : n ? { ok: true, text: `Your horse is called ${n}.` } : { ok: false, text: t('holdings.stable.noName', 'Your horse has no name. Give him one.') }; }
+      if (verb === 'rename') { const n = runtime.renameHorse(arg); return n == null ? { ok: false, text: t('holdings.stable.noHorse', 'You do not own a horse.') } : n ? { ok: true, text: `Your horse is called ${n}.` } : { ok: false, text: t('holdings.stable.noName', 'Your horse has no name. Give it one.') }; }
       return { ok: false, text: t('holdings.stable.notHere', 'Not here.') };
     },
   };

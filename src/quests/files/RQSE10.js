@@ -14,8 +14,8 @@ export default {
   },
   pickup: { by: 'giver', who: '_imani_' },
   rumours: [
-    'Old Imani Sedah wants the old burning, with the herb smoke and the words. Her family are town people; they do not know the words. The Grandmother\'s House.',
-    'Imani Sedah has been dying for a year and says she will keep at it until somebody does her funeral properly.',
+    'Old Imani Sedah wants the old burning, with the herb smoke and the words. Her family are town people; they don\'t know the words. The Grandmother\'s House.',
+    'Imani Sedah has been dying for a year and says she\'ll keep at it until somebody does her funeral properly.',
     'The old Redguard burnings used wild herbs from the hills. Nobody gathers them any more.',
   ],
   messages: {
@@ -45,14 +45,14 @@ export default {
       talk: {
         _imani_: [
           { id: 'hello', by: '_imani_', say: 'My grandson wants to put me in a box. A box! Like a Breton. I want the fire, with the hill herbs, so the smoke takes me to the Far Shores. And somebody to say the words.', replies: [
-            { text: 'I will gather the herbs.', to: 'yes' },
+            { text: 'I\'ll gather the herbs.', to: 'yes' },
             { text: 'The words of Tava? I know some of them.', gate: { skill: 'Etiquette', at: 30 }, to: 'tava', else: 'yes' },
-            { text: 'You are not dead yet.' },
+            { text: 'You aren\'t dead yet.' },
           ] },
           { id: 'tava', by: '_imani_', say: 'Tava, who carries us home. Yes. You know them. Good. Then you can say them over me when the herbs are ready, and I can stop worrying.', replies: [
             { text: 'First the herbs.', to: 'yes' },
           ] },
-          { id: 'yes', by: '_imani_', say: 'Six handfuls. Wild, picked, not bought. Any kind that smokes. Go, go, I am not getting younger.', replies: [
+          { id: 'yes', by: '_imani_', say: 'Six handfuls. Wild, picked, not bought. Any kind that smokes. Go, go, I\'m not getting younger.', replies: [
             { text: 'Six handfuls.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
@@ -73,15 +73,15 @@ export default {
       objectives: [{ id: 'rite', kind: 'choose', ref: 'rite', text: 'Bring the herbs to _imani_' }],
       talk: {
         _imani_: [
-          { id: 'back', by: '_imani_', say: 'Hill sage. Thornroot. Oh, that smell. That is my mother\'s funeral, that smell. Now the words. Can you say them?', replies: [
+          { id: 'back', by: '_imani_', say: 'Hill sage. Thornroot. Oh, that smell. That\'s my mother\'s funeral, that smell. Now the words. Can you say them?', replies: [
             { text: 'Tava, carry her home across the water, and let the smoke show you the way.', gate: { skill: 'Etiquette', at: 40 }, else: 'teach', to: 'words' },
-            { text: 'Teach them to me, and I will teach your grandson.', to: 'teach' },
+            { text: 'Teach them to me, and I\'ll teach your grandson.', to: 'teach' },
           ] },
-          { id: 'words', by: '_imani_', say: 'Yes. Yes, like that. Now I can go whenever I like. I think I will wait until the figs are ripe. Take this, from my box of things I was saving.', replies: [
+          { id: 'words', by: '_imani_', say: 'Yes. Yes, like that. Now I can go whenever I like. I think I\'ll wait until the figs are ripe. Take this, from my box of things I was saving.', replies: [
             { text: 'Wait for the figs, grandmother.', do: [{ choose: ['rite', 'said'] }, { gold: 300 }, { stage: 'success' }] },
           ] },
           { id: 'teach', by: '_imani_', say: 'Tava, carry her home. Say it. Again. Good. Now go and say it to that boy until he can say it back. Here, for your trouble.', replies: [
-            { text: 'He will know it.', do: [{ choose: ['rite', 'taught'] }, { gold: 200 }, { stage: 'success' }] },
+            { text: 'He\'ll know it.', do: [{ choose: ['rite', 'taught'] }, { gold: 200 }, { stage: 'success' }] },
           ] },
         ],
       },

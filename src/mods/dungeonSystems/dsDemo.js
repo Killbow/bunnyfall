@@ -70,7 +70,7 @@ export function buildDemo(systems, env, host) {
   block('Altar', 0, 0.6, 15.8, 2.6, 1.2, 1.1, 'alt'); block('Altar top', 0, 1.3, 15.8, 2.8, 0.2, 1.3, 'main');
   const exitDoor = (z, rid) => { const d = portal('Return to the outside world', [0, 1.4, z], [2.4, 2.8, 0.2]); S.addTrigger(d, rid, { action: host.exit, name: t('dsdemo.exit', 'Return to the dungeon') }); light(0, 2, z < 5 ? z + 1 : z - 1, [0.25, 0.6, 1], 5); };
   exitDoor(0.3, 'entry-return');
-  plaque(t('dsdemo.chapel.t', 'THE CLOCKWORK CHAPEL'), t('dsdemo.chapel', "The last keeper's note:\n\nThe bell opens the crypt. Its brass handle answers a hand, a blade or an arrow. Let the bell finish its count.") + '\n\n' + t('dsdemo.chapel.2', 'Below, the ash vents guard the hoist. Keep to the sides until you can close them. Ride the hoist to the reliquary, and give its door time to rise.') + '\n\n' + t('dsdemo.chapel.3', 'Blue doors return you to the place you entered. Nothing here requires a spell or a key.'), [-5.85, 1.6, 2.7], 270);
+  plaque(t('dsdemo.chapel.t', 'THE CLOCKWORK CHAPEL'), t('dsdemo.chapel', "The last keeper's note:\n\nThe bell opens the crypt. Pull its brass handle, or hit it with a blade or an arrow. Let the bell finish its count.") + '\n\n' + t('dsdemo.chapel.2', 'Below, the ash vents guard the hoist. Keep to the sides until you can close them. Ride the hoist to the reliquary, and give its door time to rise.') + '\n\n' + t('dsdemo.chapel.3', 'Blue doors return you to the place you entered. Nothing here requires a spell or a key.'), [-5.85, 1.6, 2.7], 270);
 
   // The vestry window (DungeonWindow) and the keeper's offering behind it.
   const vestry = S.addWindow('vestry-window', root, 1);
@@ -124,7 +124,7 @@ export function buildDemo(systems, env, host) {
     return Math.abs(p[0]) < 1.5 && p[2] > 32.5 && p[2] < 35.5 && p[1] > -4.1 && p[1] < -1;
   };
   S.addHazard(1, inVents, () => env.hurtPlayer(dsDamage('vent', env.level(), env.rng)));
-  plaque(t('dsdemo.vents.t', 'ASH BELOW - KEEP TO THE SIDES'), t('dsdemo.vents', 'The orange grates scorch anyone standing on them, every second. The brass lower hoist control seals the vents permanently. There is a safe path along either side.'), [-5.85, -2.3, 33], 270);
+  plaque(t('dsdemo.vents.t', 'ASH BELOW - KEEP TO THE SIDES'), t('dsdemo.vents', 'The orange grates burn anyone standing on them, once a second. The lower brass hoist control seals the vents for good. A safe path runs along either side.'), [-5.85, -2.3, 33], 270);
 
   // ── the hoist ──────────────────────────────────────────────────────────────────────────────────────────────────
   for (const x of [-2.25, 2.25]) block('Hoist shaft wall', x, 0.5, 40, 0.5, 10, 4, 'alt');
@@ -157,7 +157,7 @@ export function buildDemo(systems, env, host) {
   S.addAttackTrigger(handle('Reliquary outer handle', [-2.7, 1.5, 51.6]), 'reliquary-outer', { action: release, condition: () => !cooldown.state.running, name: t('dsdemo.reliquaryHandle', 'Reliquary handle') });
   S.addAttackTrigger(handle('Reliquary inner handle', [-2.7, 1.5, 52.5], root, 180), 'reliquary-inner', { action: release, condition: () => !cooldown.state.running, name: t('dsdemo.reliquaryHandle', 'Reliquary handle') });
   lamp([-2.7, 2.1, 51.6], () => (cooldown.state.running ? 'lampRed' : 'lampGreen'));
-  plaque(t('dsdemo.seal.t', 'THE EIGHT-SECOND SEAL'), t('dsdemo.seal', 'Use or strike the brass handle. The door rises, waits eight seconds, then closes. A two-second cooldown prevents repeated strikes from restarting it immediately. The inside handle opens it too; the doorway reopens safely if occupied.'), [-5.85, 1.6, 47], 270);
+  plaque(t('dsdemo.seal.t', 'THE EIGHT-SECOND SEAL'), t('dsdemo.seal', 'Use or strike the brass handle. The door rises, waits eight seconds, then closes. The handle then rests two seconds. The inside handle opens it too, and the door won\'t close on anyone in the doorway.'), [-5.85, 1.6, 47], 270);
   for (const x of [-4, 4]) { block('Guardian plinth', x, 0.25, 58, 1.6, 0.5, 1.6, 'alt'); block('Guardian', x, 1.9, 58, 0.9, 2.8, 0.7, 'alt'); block('Guardian head', x, 3.5, 58, 0.55, 0.5, 0.55, 'main'); }
   block('Reliquary altar', 0, 0.65, 58, 2.8, 1.3, 1.1, 'alt'); block('Reliquary altar top', 0, 1.4, 58, 3, 0.2, 1.3, 'main');
   const chest = part('Reliquary reward', [0, 1.75, 58], [1.1, 0.5, 0.7], 'crate');
@@ -240,7 +240,7 @@ export function buildDemo(systems, env, host) {
   light(WX - 7.6, 2.5, 24, BLUE, 4);
   S.addSecret(part('Niche mosaic', [WX - 7.6, 0.03, 24], [1.6, 0.06, 1.6], 'mosaic'), 'workshop-secret-niche', t('dungeonsystems.secret', 'You found a secret place! ({0} of {1})'));
   S.addStatuePuzzle('workshop-wardens', wardens, 4, [3, 3, 3], () => { niche.openPermanently(); say(t('dsdemo.wardensOpen', 'All three wardens face the wall. A stone slab sinks away.')); }, [0, 1, 2]);
-  plaque(t('dsdemo.wardens.t', 'THE THREE WARDENS'), t('dsdemo.wardens', 'Use a warden to turn it a quarter. When all three wardens look at the west wall, the wall opens.'), [WX - 5.85, 3.2, 20], 270);
+  plaque(t('dsdemo.wardens.t', 'THE THREE WARDENS'), t('dsdemo.wardens', 'Use a warden to turn it a quarter. When all three wardens face the west wall, the wall opens.'), [WX - 5.85, 3.2, 20], 270);
 
   // 4. The dart gallery.
   W('Gallery wall west', -3.75, 2.5, 30, 4.5, 5, 0.5); W('Gallery wall east', 3.75, 2.5, 30, 4.5, 5, 0.5);
@@ -259,7 +259,7 @@ export function buildDemo(systems, env, host) {
   for (let i = 0; i < 10; i++) { const start = 45 + 0.85 * i, top = -4 + 0.4 * (i + 1); W('Pit stair', 4.75, (top - 4) / 2, (start + 54) / 2, 2.5, top + 4, 54 - start, 'floor'); }
   light(WX - 2, -2, 49, BLUE, 8);
   S.addSecret(part('Pit mosaic', [WX - 3.5, -3.97, 46], [2, 0.06, 2], 'mosaic'), 'workshop-secret-pit', t('dungeonsystems.secret', 'You found a secret place! ({0} of {1})'));
-  plaque(t('dsdemo.bridge.t', 'THE ROTTEN BRIDGE'), t('dsdemo.bridge', 'The planks hold for a moment only once you stand on them. Cross quickly. If you fall, the stair on the east side climbs out, and the bottom of the pit hides something.'), [WX - 5.85, 2, 42.5], 270);
+  plaque(t('dsdemo.bridge.t', 'THE ROTTEN BRIDGE'), t('dsdemo.bridge', 'Once you step on the planks, they hold for only a moment. Cross quickly. If you fall, the stair on the east side climbs out, and the bottom of the pit hides something.'), [WX - 5.85, 2, 42.5], 270);
 
   // 6. The trembling hall and the fountain.
   const quake = S.addQuake(S.node('Workshop quake', root).at(WX, 4.4, 64), { area: [10, 0.6, 12], damage: 'debris', rate: 5 });
@@ -340,7 +340,7 @@ function buildYard(S, env, { root, Y, part, plaque, handle, warp, say, P, light 
   S.addLadder(root, [YX + 2.9, 0, 15], 4.3, 270, { id: 'yard-ladder' });
   const old = S.addLadder(root, [YX + 2.9, 0, 19], 4.3, 270, { id: 'yard-old-ladder', snappable: true });
   old.on('snapped', () => say(t('dsdemo.snapped', 'The old ladder snaps!'), 3));
-  plaque(t('dsdemo.ladders.t', 'LADDERS'), t('dsdemo.ladders', 'Walk into a ladder or use it to climb. Forward climbs, looking down climbs down, Jump lets go. The left ladder is old and may snap under you.'), [YX + 6.95, 2.4, 13], 90);
+  plaque(t('dsdemo.ladders.t', 'LADDERS'), t('dsdemo.ladders', 'Walk into a ladder or use it to climb. Move forward to climb up, look down and move forward to climb down, and Jump to let go. The left ladder is old and may snap under you.'), [YX + 6.95, 2.4, 13], 90);
 
   // The ballista on the gallery, facing down the hall at the straw targets.
   S.addBallista('yard-ballista', root, [YX + 5, 4, 33], 0, { manned: false, arc: 120 });
@@ -354,7 +354,7 @@ function buildYard(S, env, { root, Y, part, plaque, handle, warp, say, P, light 
   // Powder kegs by the targets: strike one and stand clear.
   S.addPowderKeg('yard-keg-1', root, [YX - 4.5, 0, 36.5], { radius: 4 });
   S.addPowderKeg('yard-keg-2', root, [YX - 5.5, 0, 38.5], { radius: 4 });
-  plaque(t('dsdemo.kegs.t', 'POWDER KEGS'), t('dsdemo.kegs', 'The kegs marked in red burst when struck, by a blade, an arrow or a ballista bolt. The blast hurts everyone near it, less the further away, and walls shelter you.'), [YX - 6.95, 2.4, 34], 270);
+  plaque(t('dsdemo.kegs.t', 'POWDER KEGS'), t('dsdemo.kegs', 'The kegs marked in red burst when struck, by a blade, an arrow or a ballista bolt. The blast hurts everyone nearby, less the farther away they are, and walls give cover.'), [YX - 6.95, 2.4, 34], 270);
 
   // The turntable: a plank bridge over the pit that a lever turns a quarter.
   const table = S.node('Turntable', root).at(YX, 0, 28);
@@ -363,7 +363,7 @@ function buildYard(S, env, { root, Y, part, plaque, handle, warp, say, P, light 
   const turnIt = () => { turn.toggle(); env.play('grind', P(YX, 0, 28)); };
   S.addAttackTrigger(handle('Turntable lever', [YX - 5, 1.5, 24.7]), 'yard-turntable-lever', { action: turnIt, name: t('dsdemo.turnLever', 'Turntable lever') });
   S.addAttackTrigger(handle('Turntable post lever', [0, 1.0, 0.38], table), 'yard-turntable-post', { action: turnIt, name: t('dsdemo.turnLever', 'Turntable lever') });
-  plaque(t('dsdemo.turntable.t', 'THE TURNTABLE'), t('dsdemo.turntable', 'The levers, one by the pit and one on the post, turn the bridge a quarter, carrying whoever stands on it. The pit is shallow.'), [YX - 4.6, 3, 24.7]);
+  plaque(t('dsdemo.turntable.t', 'THE TURNTABLE'), t('dsdemo.turntable', 'Two levers, one by the pit and one on the post, give the bridge a quarter turn, along with whoever stands on it. The pit is shallow.'), [YX - 4.6, 3, 24.7]);
 
   // A throne and a bell at the far end.
   S.addProp(root, 'throne', [YX, 0, 42], 0, { seed: 1 });

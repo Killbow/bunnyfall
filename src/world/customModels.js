@@ -1,11 +1,13 @@
 const _models = new Map();
 
-export function registerCustomModel(id, build, isOn = () => true, { climateFree = false, needs = [], buildSliced = null } = {}) {
-  _models.set(Number(id), { build, isOn: typeof isOn === 'function' ? isOn : () => true, cached: null, climateFree: !!climateFree, needs: Object.freeze([...needs].map(Number)), buildSliced: typeof buildSliced === 'function' ? buildSliced : null });
+export function registerCustomModel(id, build, isOn = () => true, { climateFree = false, needs = [], buildSliced = null, ready = null } = {}) {
+  _models.set(Number(id), { build, ready: ready && typeof ready.then === 'function' ? ready : null, isOn: typeof isOn === 'function' ? isOn : () => true, cached: null, climateFree: !!climateFree, needs: Object.freeze([...needs].map(Number)), buildSliced: typeof buildSliced === 'function' ? buildSliced : null });
 }
 export async function customModelBuilt(id, ctx = null, breathe = null) {
   const m = _models.get(Number(id));
   if (!m || !m.isOn()) return null;
+  // A model whose data loads (a baked file) is awaited here, so the draw path never caches it as missing.
+  if (!m.cached && m.ready) await m.ready.catch(() => null);
   if (m.cached || !breathe || !m.buildSliced) return customModelFor(id, ctx);
   const built = await m.buildSliced(ctx, breathe);
   return (m.cached ??= built);

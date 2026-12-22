@@ -128,7 +128,7 @@ export function openCourtWindow({ entity, clan, seat, now, seats = () => new Map
           r.append(el('span', null, regionName(h.region)), meter(h.heat, 100, TIER_COLOUR[h.tier], ''), el('span', null, tierName(h.tier)));
           body.append(r);
         }
-        if (heat.length) body.append(el('p', null, t('court.masqHint', 'Witch hunters walk at night where the bar passes {n}.', { n: TIER_FLOOR[1] })));
+        if (heat.length) body.append(el('p', null, t('court.masqHint', 'Witch hunters come out at night in regions where this bar passes {n}.', { n: TIER_FLOOR[1] })));
       }
       if (repick) {
         body.append(section(t('court.swearHead', 'Your one change of blood')));

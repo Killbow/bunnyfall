@@ -14,9 +14,9 @@ export default {
   },
   pickup: { by: 'giver', who: '_gerold_' },
   rumours: [
-    'Gerold Brisk\'s boy is going for a squire with the Knights of the Rose. The old smith says the boy\'s blade must be made new first, and his own hands will not do it.',
+    'Gerold Brisk\'s boy is going for a squire with the Knights of the Rose. The old smith says the boy\'s blade must be made new first, and his own hands won\'t do it.',
     'The Old Smithy in Aldbeth has been cold for three winters. Gerold Brisk still sweeps it every morning.',
-    'There is an old Breton custom: a blade is remade when it changes hands, so it does not remember the last owner\'s mistakes.',
+    'There\'s an old Breton custom: a blade is remade when it changes hands, so it doesn\'t remember the last owner\'s mistakes.',
   ],
   messages: {
     1001: [
@@ -45,15 +45,15 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_gerold_', text: 'Talk to _gerold_' }],
       talk: {
         _gerold_: [
-          { id: 'hello', by: '_gerold_', say: 'My boy goes to the Knights of the Rose this spring. A blade that changes hands must be made new, or it remembers. I cannot make it new. Look at these hands.', replies: [
-            { text: 'I will do it.', to: 'yes' },
+          { id: 'hello', by: '_gerold_', say: 'My boy goes to the Knights of the Rose this spring. A blade that changes hands must be made new, or it remembers. I can\'t make it new. Look at these hands.', replies: [
+            { text: 'I\'ll do it.', to: 'yes' },
             { text: 'Remembers what?', gate: { skill: 'Mysticism', at: 25 }, to: 'memory', else: 'yes' },
             { text: 'Superstition.' },
           ] },
-          { id: 'memory', by: '_gerold_', say: 'Every man it ever failed. I carried that blade at the Wrothgarian pass. It remembers that. The boy does not need to.', replies: [
-            { text: 'Then it will forget.', to: 'yes' },
+          { id: 'memory', by: '_gerold_', say: 'Every man it ever failed. I carried that blade at the Wrothgarian pass. It remembers that. The boy doesn\'t need to.', replies: [
+            { text: 'Then it\'ll forget.', to: 'yes' },
           ] },
-          { id: 'yes', by: '_gerold_', say: 'The custom is a stranger\'s hand. It does not need to be this blade; the custom says the hand must have made something old new, that is all. Do it, and tell me.', replies: [
+          { id: 'yes', by: '_gerold_', say: 'The custom asks for a stranger\'s hand. It doesn\'t have to be this blade; the hand only has to have made something old into something new. Do it, and tell me.', replies: [
             { text: 'Something old, made new.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
@@ -74,14 +74,14 @@ export default {
       objectives: [{ id: 'verdict', kind: 'choose', ref: 'why', text: 'Tell _gerold_ why you did it' }],
       talk: {
         _gerold_: [
-          { id: 'back', by: '_gerold_', say: 'It is done? Then the custom is kept. One more thing. Why did you do it? The custom asks that too.', replies: [
+          { id: 'back', by: '_gerold_', say: 'It\'s done? Then the custom is kept. One more thing. Why did you do it? The custom asks that too.', replies: [
             { text: 'So your son carries his own mistakes, not yours.', do: [{ choose: ['why', 'son'] }], to: 'son' },
-            { text: 'Because you asked, and you could not.', do: [{ choose: ['why', 'you'] }], to: 'you' },
+            { text: 'Because you asked, and you couldn\'t.', do: [{ choose: ['why', 'you'] }], to: 'you' },
           ] },
-          { id: 'son', by: '_gerold_', say: 'His own mistakes. Yes. That is the right answer; I did not know it until you said it. Here. I was keeping it for a new anvil I will never need.', replies: [
+          { id: 'son', by: '_gerold_', say: 'His own mistakes. Yes. That\'s the right answer; I didn\'t know it until you said it. Here. I was keeping it for a new anvil I\'ll never need.', replies: [
             { text: 'Light the forge for him.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
-          { id: 'you', by: '_gerold_', say: 'Because I asked. That is a kindness, not a custom. It will do. It will do. Here, take this.', replies: [
+          { id: 'you', by: '_gerold_', say: 'Because I asked. That\'s a kindness, not a custom. It\'ll do. It\'ll do. Here, take this.', replies: [
             { text: 'Light the forge for him.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
         ],

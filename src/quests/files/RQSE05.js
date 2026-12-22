@@ -14,8 +14,8 @@ export default {
   },
   pickup: { by: 'giver', who: '_ayesha_' },
   rumours: [
-    'Ayesha Tal-Zeno\'s husband went out after mackerel and the reavers came back with his boat on fire. She is still building boats at the Boatwright\'s House.',
-    'The widow at the Boatwright\'s House does not want revenge. She wants the reavers shamed. That is worse, in Zenoguus.',
+    'Ayesha Tal-Zeno\'s husband went out after mackerel and the reavers came back with his boat on fire. She\'s still building boats at the Boatwright\'s House.',
+    'The widow at the Boatwright\'s House doesn\'t want revenge. She wants the reavers shamed. That\'s worse, in Zenoguus.',
     'A reaver crew that strikes its colours is finished on this coast. Nobody will sail with them again.',
   ],
   messages: {
@@ -46,10 +46,10 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_ayesha_', text: 'Talk to _ayesha_' }],
       talk: {
         _ayesha_: [
-          { id: 'hello', by: '_ayesha_', say: 'Kill them? Then they are martyrs in every reaver\'s den on the coast. No. I want them to haul down their colours where everybody can see. A beaten crew never sails again.', replies: [
-            { text: 'I will make a crew strike.', to: 'yes' },
+          { id: 'hello', by: '_ayesha_', say: 'Kill them? Then they\'re martyrs in every reaver\'s den on the coast. No. I want them to haul down their colours where everybody can see. A beaten crew never sails again.', replies: [
+            { text: 'I\'ll make a crew strike.', to: 'yes' },
             { text: 'You know these reavers by name.', gate: { skill: 'Streetwise', at: 30 }, to: 'names', else: 'yes' },
-            { text: 'I am no sailor.' },
+            { text: 'I\'m no sailor.' },
           ] },
           { id: 'names', by: '_ayesha_', say: 'All of them. They bought their tar from my husband. Any crew on this coast will do; they all drank to his boat burning.', replies: [
             { text: 'Then any crew will do.', to: 'yes' },
@@ -77,12 +77,12 @@ export default {
         _ayesha_: [
           { id: 'back', by: '_ayesha_', say: 'I heard. The whole harbour heard. What did you do with them, after?', replies: [
             { text: 'Let them row home, beaten, to tell it.', do: [{ choose: ['crew', 'spared'] }], to: 'spared' },
-            { text: 'Nothing they will ever row away from.', do: [{ choose: ['crew', 'none'] }], to: 'none' },
+            { text: 'Nothing they\'ll ever row away from.', do: [{ choose: ['crew', 'none'] }], to: 'none' },
           ] },
-          { id: 'spared', by: '_ayesha_', say: 'Good. Let them tell it in every den on the coast. That is better than a grave. Here; it is what the boat would have sold for.', replies: [
+          { id: 'spared', by: '_ayesha_', say: 'Good. Let them tell it in every den on the coast. That\'s better than a grave. Here; it\'s what the boat would have sold for.', replies: [
             { text: 'Build a good one, Ayesha.', do: [{ gold: 300 }, { stage: 'success' }] },
           ] },
-          { id: 'none', by: '_ayesha_', say: 'Then they are martyrs after all. I asked for one thing. Take your money and go; I hope it was worth it to you.', replies: [
+          { id: 'none', by: '_ayesha_', say: 'Then they\'re martyrs after all. I asked for one thing. Take your money and go; I hope it was worth it to you.', replies: [
             { text: 'It was a fight, not a sermon.', do: [{ gold: 150 }, { stage: 'success' }] },
           ] },
         ],

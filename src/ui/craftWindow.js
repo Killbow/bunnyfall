@@ -681,7 +681,7 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   }
   const asked = Object.fromEntries(Object.entries(chosen).filter(([, v]) => v != null));
   const plan = planOf(form.id, asked);
-  if (!plan.ok) { mats.append(h('p', 'cw-note', plan.error === 'craft-recipe' ? t('craftWindow.noOneMakes', 'No one makes it of that.') : t('craftWindow.pickMaterials', 'Pick the materials.'))); return; }
+  if (!plan.ok) { mats.append(h('p', 'cw-note', plan.error === 'craft-recipe' ? t('craftWindow.noOneMakes', 'It cannot be made from that.') : t('craftWindow.pickMaterials', 'Pick the materials.'))); return; }
   const r = plan.legacy;
   const st = planStanding(plan, book, rank, specs);
   const focus = typeof book.isFocus === 'function' ? book.isFocus(S.prof) : true;
@@ -870,7 +870,7 @@ function drawRefine(root, rerender, p, station, run) {
   const S = CW_STATIONS[station];
   const book = p.book;
   const works = S.refine();
-  root.append(h('p', 'cw-note', t('craftWindow.refineNote', 'Turn raw goods into what recipes ask for. Pick how many, then press.')));
+  root.append(h('p', 'cw-note', t('craftWindow.refineNote', 'Turn raw goods into what recipes ask for. Pick how many, then press Make.')));
   const counts = h('div', 'cw-chips');
   for (const n of [1, 5, 10, 25]) counts.append(button(`cw-chip${_cw.count === n ? ' cw-on' : ''}`, `x${n}`, () => { _cw.count = n; rerender(); }));
   root.append(counts);
@@ -915,7 +915,7 @@ const BENCH_HELP = Object.freeze([
   ['Potential and quality', 'Potential is the best quality the materials can give. Your rank over the item\'s rank rolls the quality, and it never goes above Potential. Your perk at rank 50 adds a step, and so does a Company hall in a town your guild holds. The odds bar shows your chances before you craft.'],
   [`Focus (${FOCUS_MAX} crafts)`, `Pick up to ${FOCUS_MAX} crafting professions as your Focus, here or on the Professions page. Only a Focus craft reaches Masterwork; other crafts stop at Superior and earn half experience from rank 50. Dropping a Focus craft costs ${FOCUS_CHANGE_MARKS} Imperial Argents.`],
   ['The Work (the minigame)', 'Craft (minigame) plays The Work. A clean run raises your quality odds, and every true strike pushes the material effects toward their best. Craft, skip the game makes the piece at your plain odds.'],
-  ['Material effects', `Each material leans a piece four ways. H is damage or armour, T is condition, L is weight and A is enchantment power, each up to ${CRAFT_SWING}% better or worse. The card shows the range before you craft.`],
+  ['Material effects', `Each material shifts a piece in four ways. H is damage or armour, T is condition, L is weight and A is enchantment power, each up to ${CRAFT_SWING}% better or worse. The card shows the range before you craft.`],
   ['Craftwork', `At rank 100 a Focus craft (${CRAFTWORK_TRACKS.map((x) => x[0].toUpperCase() + x.slice(1)).join(', ')}) can enter Craftwork once. Its rank goes back to 0 and it keeps its perks. It earns half experience, and its material effects reach up to ${CRAFTWORK_SWING}%.`],
   ['The other tabs', 'Upgrade raises the quality of a piece you carry. Salvage breaks gear into materials. Refine turns raw goods into materials at the stations that do it.'],
 ]);

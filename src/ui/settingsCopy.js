@@ -145,7 +145,7 @@ export const LABELS = Object.freeze({
   "Spells/EnableSpellShadows": "Spell Shadows",
   "Startup/StartCellX": "Starting Square, West To East",
   "Startup/StartCellY": "Starting Square, North To South",
-  "Startup/StartInDungeon": "Start Inside The First Dungeon",
+  "Startup/StartInDungeon": "Classic Start In Privateer's Hold",
   "Video/AmbientLitInteriors": "Lit Interiors",
   "Video/DungeonLightShadows": "Dungeon Light Shadows",
   "Video/DungeonShadowDistance": "Dungeon Shadow Range",
@@ -234,7 +234,11 @@ const portTip = (/** @type {string} */ key) => (key === 'Video/TargetFrameRate'
   ? t('menu.settings.tip.frameCap', 'Limits how many frames per second the game renders. Off matches your display refresh rate, or caps at {max} frames per second in the desktop app when Wait For Screen Refresh is off.', { max: LIFTED_OFF_FPS })
   : key === 'Startup/StartCellX' || key === 'Startup/StartCellY' ? START_SQUARE_TIP() : '');
 
+// The port's own meaning for a DFU setting, read before DFU's tooltip.
+const START_HOLD_TIP = () => t('menu.settings.tip.startHold', 'On: a new character wakes inside Privateer\u2019s Hold, as in the original game. Off: a new character arrives in the city of Daggerfall with a short first quest for the Adventurers Guild.');
+
 export function helpOf(key) {
+  if (key === 'Startup/StartInDungeon') return START_HOLD_TIP();
   return SETTINGS_INFO[dfuTextKey(key)] ?? PAGE_TIPS[key] ?? portTip(key);
 }
 

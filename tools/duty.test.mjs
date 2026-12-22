@@ -107,6 +107,22 @@ test('each boss takes the hostile layout foe nearest its own block', () => {
   for (const e of marked) assert.equal(e.mobileType, registry.bySlug(e.dutyBoss).id);
 });
 
+test('the Breach stands its three bosses, each in its own block', () => {
+  const loc = dutyLocation({ duty: 'breach', run: 4242, n: 4, template });
+  assert.ok(isDutyRun(loc));
+  const list = [];
+  for (let blk = 0; blk < 5; blk++) {
+    list.push({ x: blk * 2048 + 300, z: 300, blockIndex: blk, mobileType: 1 });
+    list.push({ x: blk * 2048 + 1000, z: 1000, blockIndex: blk, mobileType: 1 });
+  }
+  const spots = dutyBossSpots(loc, list, loc.dungeon.blocks);
+  assert.deepEqual(spots.map((s) => s.slug), ['breach-wall-warden', 'breach-lampless-abbess', 'breach-long-shadow']);
+  assert.deepEqual(spots.map((s) => list[s.at].blockIndex), dutyOf('breach').bosses.map((b) => b.block));
+  for (const s of spots) assert.equal(s.level, registry.bySlug(s.slug).body.level[1]);
+  dutyLayoutFoes(loc, list);
+  assert.deepEqual(list.filter((e) => e.dutyBoss).map((e) => e.mobileType), [3250, 3251, 3252]);
+});
+
 test('every duty boss is a shipped bestiary file', () => {
   for (const d of DUTIES) for (const b of d.bosses) assert.ok(registry.bySlug(b.slug), b.slug);
 });

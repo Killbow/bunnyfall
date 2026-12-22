@@ -5,7 +5,7 @@ import { EDITOR_MODS } from '../mods/editorMods.js';
 export const isOnlinePage = (search = globalThis.location?.search ?? '') => pageHas('online', search);
 
 // The front door sets or deletes these per choice, so a stale URL must not carry them into the menu.
-export const BOOT_DOOR_KEYS = Object.freeze(['load', 'online', 'loadkey', 'test', 'classic', 'classicload', 'realm', 'realmnew', 'legacyborn', 'region', 'loc']);
+export const BOOT_DOOR_KEYS = Object.freeze(['load', 'online', 'loadkey', 'test', 'classic', 'classicload', 'realm', 'realmnew', 'legacyborn', 'region', 'loc', 'opening']);
 
 // Writes the boot's params back to the URL so every location.search reader sees the online flag.
 export function publishBootParams(params, { history = globalThis.history, location = globalThis.location } = {}) {

@@ -134,7 +134,7 @@ function askGoods(mapId, buildingKey, host, tell, word, mount, who, price) {
 }
 
 function confirm(mapId, buildingKey, host, tell, word, mount, who, price, keepDecor, keepItems) {
-  const kept = `${keepDecor ? t('housing.transfer.furnishingsStayLow', 'furnishings stay') : t('housing.transfer.furnishingsReturn', 'furnishings return')}${keepItems ? t('housing.transfer.goodsAlso', ', goods stay') : ''}`;
+  const kept = `${keepDecor ? t('housing.transfer.furnishingsStayLow', 'Furnishings stay') : t('housing.transfer.furnishingsReturn', 'Furnishings come back to you')}${keepItems ? t('housing.transfer.goodsAlso', ', goods stay') : ''}`;
   mount(new ChoiceWindow({
     lines: [t('housing.transfer.confirm', 'Offer this house to {to} for {price} gold. {kept}.', { to: who.to, price, kept }), ...shopNoteLines(mapId, buildingKey)],
     options: [

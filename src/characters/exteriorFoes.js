@@ -18,6 +18,7 @@ import { traitWireKey, attuneField, traitsAuthority, hitDefenseFields, hitDefens
 import { readAttuneWire } from '../combat/balance/spellArmor.js';
 import { applyFoeDamage, FOE_DOOR_EXTERIOR, BLOW_TO_OWNER } from '../combat/core/foeDoor.js';
 import { ownerParryHold } from '../combat/parryRelay.js';
+import { ownerGust } from '../systems/gadgets/gadgetOwner.js';
 import { foeDeathArm } from '../combat/core/foeDeath.js';
 import { answerPeerBlow, landBlowAnswer } from '../net/blowAnswer.js';
 import { bossStrikeAt, traitShareOf, eliteTraits, giveBossTraits, bossTraitsOf, bossTraitsOfMask, bossTraitMask, markBossWrath, bossWardShare, hasWard, tickBossClock, bossClockS, bossTraitsTick, bossWardBrokeLine, bossWrathLine } from './bossTraits.js';
@@ -1991,6 +1992,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
       return !!f && f._struckAt != null && _now() - f._struckAt <= SLAIN_WINDOW_MS && landBlowAnswer(f, data.an);
     }
     if (data.hd !== undefined) return ownerParryHold(foes.find((x) => !x.puppet && x.seq === (data.i | 0)), from, data, { peerFeet: peerCandidate(from)?.feet ?? null });
+    if (data.gu !== undefined) return ownerGust(foes.find((x) => !x.puppet && x.seq === (data.i | 0)), data, { peerFeet: peerCandidate(from)?.feet ?? null });   // a peer's gust bomb
     const f = foes.find((x) => !x.puppet && x.seq === (data.i | 0)) ?? watchOf(data.i | 0);
     if (_questLike(f) && !_peerMayHit(from, f)) return false;
     const dmg = Number(data.dmg);
@@ -2229,7 +2231,7 @@ export function createExteriorFoes({ renderer, collider, fetchBytes, getTexture,
     clearLive: destroy,
     collectPixel, arrowHitFoe, removeFoe: questPoolOps.removeFoe,
     moveCorpse, removeCorpse,
-    lootFinds: () => foes.filter((f) => f.dead && f.corpseMarker && !f.puppet && !f.corpseDisabled && f.entity?.items?.length).map((f) => ({ root: lootCrown(f.corpseMarker.pos, f.corpseMarker.size), items: f.entity.items })),
+    lootFinds: () => foes.filter((f) => f.dead && f.corpseMarker && !f.puppet && !f.corpseDisabled && f.entity?.items?.length).map((f) => ({ root: lootCrown(f.corpseMarker.pos, f.corpseMarker.size), foot: f.corpseMarker.pos, items: f.entity.items })),
     fateFor, chooseFate, companionFx, portals,
     emptyFoesFrame: () => ({ n: ++_foesSeq, k: _net?.room?.() ?? null, full: 1, f: [] }),
     setNet, foesFrame, applyFoes, applyHit, spellToOwner, pruneOwners, clearPuppets, handOverFrame, handOver, dropOwnLive,

@@ -48,7 +48,7 @@ assert.equal(timedOut.report()?.detected, true);
 const player = { skills: new Array(SKILL_COUNT).fill(0), skillUses: new Array(SKILL_COUNT).fill(0), level: 1, crimeCommitted: CRIMES.None };
 const failedLift = pickpocket(player, { rolls: () => 0.99 });
 assert.equal(failedLift.success, false);
-assert.equal(failedLift.message, "Couldn't get anything...");
+assert.equal(failedLift.message, "You came away with nothing.");
 assert.equal(player.crimeCommitted, CRIMES.None);
 
 const ware = { templateIndex: -1, weightInKg: 12, value: 100 };
@@ -58,7 +58,7 @@ assert.equal(shopliftAttempt({ ...shop, rolls: () => 0.1 }).success, false);
 assert.equal(shopliftAttempt({ ...shop, rolls: () => 0.9 }).success, true);
 const shopLines = [], stolen = [];
 const shopper = {}, today = 4051250, shopId = '1:7';
-const banLine = 'You were recently caught stealing from here... maybe come back tomorrow.';
+const banLine = 'You were caught stealing here today. Come back tomorrow.';
 let guardsCalled = 0;
 const hooks = {
   discardFailedTheft: true,

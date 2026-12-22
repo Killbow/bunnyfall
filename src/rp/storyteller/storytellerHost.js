@@ -60,7 +60,7 @@ const W = {
   off: () => t('story.off', 'The storyteller\'s tools are switched off on this server.'),
   offline: () => t('story.offline', 'Connect to the server to use the storyteller\'s tools.'),
   signIn: () => t('story.signIn', 'Sign in to use this.'),
-  notTeller: () => t('story.notTeller', 'Only storytellers (developers, Dungeon Masters, or players staff lend the tools to) can do that, and a venue\'s owner and hosts inside it.'),
+  notTeller: () => t('story.notTeller', 'Only storytellers (developers, Dungeon Masters, or players lent the tools by staff) can do that, or a venue\'s owner and hosts while inside it.'),
   ready: () => t('story.ready', 'Your storyteller\'s tools are ready; reconnecting. Try again in a moment.'),
   muted: () => t('story.muted', 'You are muted.'),
   noOne: () => t('story.noOne', 'No one by that name is here.'),
@@ -77,7 +77,7 @@ const W = {
   noSong: (/** @type {string} */ n) => t('story.noSong', 'There is no song called "{name}". /music list shows them.', { name: n }),
   songs: (/** @type {string} */ list) => t('story.songs', 'Songs: {list}', { list }),
   musicSet: (/** @type {string} */ s) => t('story.musicSet', 'Everyone here now hears {song} until /music off.', { song: s }),
-  musicOff: () => t('story.musicOff', 'The scene\'s music is lifted.'),
+  musicOff: () => t('story.musicOff', 'The scene\'s music has stopped.'),
   handout: (/** @type {string} */ by, /** @type {string} */ h) => t('story.handoutLine', '{name} hands you a letter: {title}', { name: by, title: h }),
   handoutNobody: (/** @type {string} */ h) => t('story.handoutNobody', 'A letter finds its way into your hands: {title}', { title: h }),
   badSender: () => t('story.badSender', 'That sender name is not allowed.'),
@@ -89,7 +89,7 @@ const W = {
   beaconNone: () => t('story.beaconsNone', 'No scenes are open right now.'),
   beaconRow: (/** @type {any} */ b) => t('story.beaconRow', '#{id} {name}: {text}', { id: b.id, name: b.host, text: b.text }),
   beaconLong: () => t('story.beaconLong', 'A beacon holds at most {n} characters.', { n: BEACON_TEXT_MAX }),
-  granted: (/** @type {string} */ who, /** @type {number} */ h) => (h > 0 ? t('story.granted', '{name} holds the storyteller\'s tools for {h} hour(s). They reconnect to use them.', { name: who, h })
+  granted: (/** @type {string} */ who, /** @type {number} */ h) => (h > 0 ? t('story.granted', '{name} holds the storyteller\'s tools for {h} hour(s). They need to reconnect to use them.', { name: who, h })
     : t('story.revoked', '{name} no longer holds the storyteller\'s tools.', { name: who })),
 };
 

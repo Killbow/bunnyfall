@@ -370,7 +370,7 @@ export function createPhysicalItems({
       return _targets;
     },
     contents: (key) => { const p = proxyFor(key); return p && listOf(p)?.includes(p.item) ? [p.item] : null; },
-    finds() { const out = []; for (const p of proxies.values()) if (p.batch && p.size) out.push({ root: lootCrown(p.body.pos, p.size), items: [p.item], own: true }); return out; },
+    finds() { const out = []; for (const p of proxies.values()) if (p.batch && p.size) out.push({ root: lootCrown(p.body.pos, p.size), foot: p.body.pos, items: [p.item], own: true }); return out; },
     pick(key, playerEntity) {
       const p = proxyFor(key);
       if (!p) return false;

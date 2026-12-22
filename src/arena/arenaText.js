@@ -116,7 +116,7 @@ export const ARENA_TEXT = F({
     points: (n, b) => `${n} point${n === 1 ? '' : 's'} for ${b}.`,
   }),
   healed: 'The arena\'s healers see to your wounds.',
-  ammoBack: (n) => (n === 1 ? 'The keepers hand back the shot you loosed.' : `The keepers hand back the ${n} shots you loosed.`),
+  ammoBack: (n) => (n === 1 ? 'The keepers hand back the arrow you shot.' : `The keepers hand back the ${n} arrows you shot.`),
   refuse: F({
     rest: 'You cannot rest during a bout.',
     travel: 'Finish your bout first.',
@@ -260,7 +260,7 @@ export const ARENA_TEXT = F({
     shut: 'Closed for the night. Betting opens at 08:00.',
     bout: (a, b) => `This hour: ${a} against ${b}.`,
     priced: (name, price, record) => `${name}: ${price} (${record}).`,
-    edge: 'The house keeps a tenth of every price.',
+    edge: 'The house takes a tenth off every price.',
     standing: (line) => `You have ${line}.`,
     owes: (gold) => `I owe you ${gold} gold.`,
     collect: (gold) => `C: Collect ${gold} gold`,
@@ -390,7 +390,7 @@ export const ARENA_TEXT = F({
       F({ head: 'The ladder', lines: F([
         'Ten ranks of three bouts each. Win all three to face that rank\'s champion.',
         'Defeat the champion to move up and earn a title. Lose, and you begin the rank again.',
-        'Tier champions fight as elites. Watch for the marks of their heavy blows.',
+        'Rank champions fight as elites. Watch for the marks of their heavy blows.',
         'No potions on the sand, and no Levitate, Invisibility, Chameleon, Shadow or Calm.',
         'At the ninth rank you fight two at once. The tenth rank is the Grand Melee.',
         'Defeat the champion of the tenth rank to become Grand Champion.',
@@ -408,7 +408,7 @@ export const ARENA_TEXT = F({
       F({ head: 'Purses and the crowd', lines: F([
         'A win pays 50 gold in the Pit, up to 10,000 for Grand Champion.',
         'The crowd\'s darling earns up to 50% more. Its villain loses up to 25%.',
-        'The crowd loves blood and comebacks. It hates stalling, running and early yields.',
+        'The crowd loves blood and comebacks. It hates time-wasting, running and early yields.',
       ]) }),
       F({ head: 'Exhibitions and bets', lines: F([
         'An exhibition runs every hour from 08:00 to 21:00, Red against Blue.',
@@ -552,7 +552,7 @@ export const ARENA_TEXT = F({
     how: F({ forfeit: 'by forfeit' }),
     rules: F({ head: 'Online', lines: F([
       'Online, your ladder is saved to your account.',
-      'Find match pairs you with a player near your rating.',
+      '"Find match" pairs you with a player near your rating.',
       'Rated bouts change your rating. A season lasts eight weeks.',
       'The season\'s #1 wears the laurel and is called Arena Champion.',
       'Once you are Grand Champion, the title is yours for good.',

@@ -16,7 +16,7 @@ export function drawAdoptSection(detail, rerender, { el, prov, raceWord }) {
   if (!prov?.adopt || !prov.adoptionOffers) return;
   detail.append(el('p', 'fam-h', t('adopt.heading', 'Adopt an heir')));
   const no = prov.adoptionRefusal?.() ?? null;
-  detail.append(el('p', 'px-note', t('adopt.intro', 'An adopted child joins the house as your own. They are a child until the mantle passes to them, and then they can carry the line on at a final death. Choose one of these, or make your own.')));
+  detail.append(el('p', 'px-note', t('adopt.intro', 'An adopted child joins the house as your own. They stay a child until the mantle passes to them. When your character dies for good, they can carry on the line. Choose one of these, or make your own.')));
   if (_said) { detail.append(el('p', _said.ok ? 'px-note fam-ok' : 'px-note fam-no', _said.text)); }
   if (no) { detail.append(el('p', 'px-note', no)); return; }
   const take = (spec, key) => {

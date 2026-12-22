@@ -12,7 +12,7 @@ export function parseWhisper(line) {
   const q = /^"([^"]+)"\s*([\s\S]*)$/.exec(rest);
   const to = q ? q[1].trim() : rest.split(/\s+/)[0] ?? '';
   const text = (q ? q[2] : rest.slice(to.length)).trim();
-  if (!to) return { error: `Who to? /${name} <name> <text>` };
+  if (!to) return { error: `Whisper to whom? Use /${name} <name> <text>.` };
   if (!text) return { error: `Type what to say to ${to}.` };
   return { to, text };
 }
@@ -24,7 +24,7 @@ export function createWhisperHost({ log, link }) {
   const show = () => { log()?.setShown?.('whisper', true); };
   const send = (to, text, from) => {
     const s = link();
-    if (!s || s.status !== 'open') { note(from, 'Private lines need the online server.'); return false; }
+    if (!s || s.status !== 'open') { note(from, 'Whispers only work while you are online.'); return false; }
     if (!s.sendChat(text, { ch: 'whisper', to })) return false;
     partner = to;
     show();
@@ -35,7 +35,7 @@ export function createWhisperHost({ log, link }) {
     onSend(tabId, text) {
       const w = parseWhisper(text);
       if (w && 'error' in w) { note(tabId, w.error); return false; }
-      if (w && 'reply' in w) return partner ? send(partner, w.reply, tabId) : (note(tabId, 'Nobody to reply to yet. /w <name> <text>'), false);
+      if (w && 'reply' in w) return partner ? send(partner, w.reply, tabId) : (note(tabId, 'Nobody has whispered to you yet. Use /w <name> <text>.'), false);
       if (w) return send(w.to, w.text, tabId);
       if (tabId === 'whisper' && !String(text ?? '').trim().startsWith('/')) {
         return partner ? send(partner, text, tabId) : (note(tabId, 'Start with /w <name> <text>.'), false);

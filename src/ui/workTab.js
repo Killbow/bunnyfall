@@ -93,7 +93,7 @@ export function commissionPieceText(c) {
 }
 const endsInS = (name) => (/s$/i.test(name) ? 'yes' : 'no');
 const commissionSaid = (state) => (state === 'filled' ? t('prof.work.said.filled', 'filled') : state === 'withdrawn' ? t('prof.work.said.withdrawn', 'withdrawn')
-  : state === 'declined' ? t('prof.work.said.declined', 'declined') : state === 'expired' ? t('prof.work.said.expired', 'run out') : state);
+  : state === 'declined' ? t('prof.work.said.declined', 'declined') : state === 'expired' ? t('prof.work.said.expired', 'expired') : state);
 export const paidText = (pay, tax) => (tax > 0 ? t('prof.work.paidTax', '{pay} credited to your account ({tax} tax deducted)', { pay: marksText(pay), tax: marksText(tax) })
   : t('prof.work.paid', '{pay} credited to your account', { pay: marksText(pay) }));
 export const writWalledText = (n, material) => t('prof.work.writ.walled',
@@ -419,7 +419,7 @@ export function createWorkTab(w, ui) {
     refresh();
     const row = el('div', 'work-fields');
     row.append(labelled(t('prof.work.label.crafter', 'Crafter'), who, 'work-label-wide'), labelled(t('prof.work.label.kind', 'Kind'), fam), labelled(t('prof.work.label.piece', 'Piece'), rec, 'work-label-wide'),
-      ...(q ? [labelled(t('prof.work.label.leastQuality', 'Least quality'), q)] : []), labelled(t('prof.work.label.paidIn', 'Paid in'), cur),
+      ...(q ? [labelled(t('prof.work.label.leastQuality', 'Min. quality'), q)] : []), labelled(t('prof.work.label.paidIn', 'Paid in'), cur),
       labelled(f.gold ? t('prof.work.label.payGold', 'Pay (gold)') : t('prof.work.label.paySilver', 'Pay (Imperial Argents)'), pay), go);
     box.append(row, said);
     return box;

@@ -238,7 +238,9 @@ export function createTravelViewWorld(shared) {
     if (voyage && !voyageSails(from, summary.pixel, plan)) { noWay?.(); return false; }
     if (!plan) { tvSeaNoWay(from, summary.pixel, means, net, 'land', summary); return false; }
     const legs = tvJoinedLegs(from, plan, roads);
-    const ok = shared.travelOptions.beginTravelAlongRoute({ legs, summary, name: summary.name }, tvCautious(), { quiet: tvQuiet });
+    // A quest in this place that names its building: the journey goes on through the streets to that door.
+    const door = shared.questDoorOf?.(summary) ?? null;
+    const ok = shared.travelOptions.beginTravelAlongRoute({ legs, summary, name: summary.name, door: door?.door, doorName: door?.name }, tvCautious(), { quiet: tvQuiet });
     if (!ok) return false;
     partyWalkBegin({ pixel: summary.pixel });
     shared.travelGovernor.reset();

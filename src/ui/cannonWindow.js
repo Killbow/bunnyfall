@@ -81,7 +81,7 @@ export function createCannonOverlay(deps) {
       return;
     }
     sub.textContent = t('cannon.subRound', 'Cannon {round} for the push on Cromwark · {pct}% built', { round: b.round, pct: Math.floor(b.share * 100) });
-    body.append(el('p', 'broker-set gc-total', t('cannon.how', 'Give ingots and planks. Every gift pays Dusk Tokens, the rarer the metal or the wood the more. When the cannon is whole it fires on Cromwark and the next one is begun.')));
+    body.append(el('p', 'broker-set gc-total', t('cannon.how', 'Give ingots and planks. Every gift pays Dusk Tokens, and rarer metal or wood pays more. When the cannon is complete, it fires on Cromwark and work on the next one begins.')));
     const bar = el('div', 'gc-bar'); const fill = el('i'); fill.style.width = `${Math.round(b.share * 100)}%`; bar.append(fill); body.append(bar);
     const busy = !!pending || !!deps.busy?.();
     for (const [label, kind] of [[t('cannon.metals', 'Metals'), 'ingot'], [t('cannon.woods', 'Woods'), 'plank']]) {
@@ -93,7 +93,7 @@ export function createCannonOverlay(deps) {
         text.append(el('span', 'broker-name', `${r.name}  ${r.have} / ${r.need}`));
         const rb = el('div', 'gc-bar'); const rf = el('i'); rf.style.width = `${Math.round((r.have / r.need) * 100)}%`; rb.append(rf); text.append(rb);
         const left = r.need - r.have;
-        text.append(el('span', 'broker-set', left <= 0 ? t('cannon.full', 'The build has all it needs of these') : t('cannon.carry', 'You carry {n}. Worth {w} toward a coin each.', { n: r.carried, w: r.worth })));
+        text.append(el('span', 'broker-set', left <= 0 ? t('cannon.full', 'The build has all it needs of these.') : t('cannon.carry', 'You carry {n}. Each is worth {w} toward a Dusk Token.', { n: r.carried, w: r.worth })));
         const n = Math.min(r.carried, left, 100);
         const btn = el('button', 'act broker-buy', pending === r.key ? t('cannon.giving', 'Giving...') : left <= 0 ? t('cannon.done', 'Done') : n > 0 ? t('cannon.give', 'Give {n}', { n }) : t('cannon.none', 'None carried'));
         btn.setAttribute('type', 'button');

@@ -3,6 +3,7 @@ import { SIFRIT_ID, SIFRIT_BLOWS, SIFRIT_PURPLE, SIFRIT_BLOW_X } from '../system
 import { MOVES } from '../bestiary/moves.js';
 import { kitMovesOf } from '../bestiary/kitTactics.js';
 import { isClassEnemy } from '../characters/customEnemies.js';
+import { SHADOW_BOSS_ID, shadowLaneBlow } from '../systems/breach/shadowLaw.js';
 
 // The shapes live in the move library (bestiary/moves.js); BLOW is that library, classic shapes and kit moves alike.
 export const BLOW = MOVES;
@@ -73,6 +74,7 @@ export function blowShapesOf(mobileType, entity = null) {
  * @param {boolean} [keepLand]
  */
 export function bossifyBlow(b, mobileType, keepLand = false) {
+  if (mobileType === SHADOW_BOSS_ID) return shadowLaneBlow(b);   // BUNNYFALL: the Long Shadow's lunge runs a shadow's length (`ahead`)
   if (mobileType !== SIFRIT_ID || !b) return b;
   const B = /** @type {any} */ (SIFRIT_BLOWS)[b.kind];
   if (!B) return b;

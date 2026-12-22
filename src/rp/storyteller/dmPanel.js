@@ -119,15 +119,15 @@ export function createDmPanel(deps) {
       for (const n of recentNames()) row.append(button(n, () => { pick(n); api.focus(); }, 'dfdm-chip'));
       return row;
     };
-    const npcField = field(t('dm.npcName', 'Empty for the townsperson you face'), 32);
+    const npcField = field(t('dm.npcName', 'Leave empty for the townsperson you face'), 32);
     npcField.addEventListener('input', () => { npcName = npcField.value; api.repaint(); });
-    const noteField = field(t('dm.noteName', 'Any name, or empty for unsigned'), 32);
+    const noteField = field(t('dm.noteName', 'Any name, or leave empty for unsigned'), 32);
     noteField.addEventListener('input', () => { noteName = noteField.value; api.repaint(); });
 
     // The handout's own fields.
-    const hoTo = field(t('dm.handout.to', 'A player, or empty for everyone near'), 24);
-    const hoFrom = field(t('dm.handout.from', 'Any name, or empty for no sender'), 32);
-    const hoTitle = field(t('dm.handout.title', 'Empty for "A letter"'), 60);
+    const hoTo = field(t('dm.handout.to', 'A player, or leave empty for everyone nearby'), 24);
+    const hoFrom = field(t('dm.handout.from', 'Any name, or leave empty for no sender'), 32);
+    const hoTitle = field(t('dm.handout.title', 'Leave empty for "A letter"'), 60);
     const hoBody = field(t('dm.handout.body', 'The letter. Each line is a paragraph. Ctrl+Enter hands it out.'), STORY_HANDOUT_MAX + 200, 'textarea');
     const hoCount = el('span', 'dfdm-count');
     const hoCountPaint = () => { const n = dmHandoutLength(hoBody.value); hoCount.textContent = `${n} / ${STORY_HANDOUT_MAX}`; hoCount.dataset.over = n > STORY_HANDOUT_MAX ? '1' : '0'; };

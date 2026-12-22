@@ -148,6 +148,8 @@ async function boot() {
     if (testStartsOutdoors(params.get('test'))) params.delete('classic');
     else params.set('classic', '1');
     if (legacyBirth) params.delete('classic');
+    // A fresh character takes the opening in Daggerfall instead of the classic start (src/quests/openingLaw.js).
+    await import('./quests/openingLaw.js').then((m) => m.applyOpeningParams(params, choice, legacyBirth));
     if (realmRestore) { params.set('restore', '1'); params.set('region', 'Daggerfall'); params.set('loc', 'Gothway Garden'); params.delete('classic'); }
     else params.delete('restore');
     // The URL carries the decided params, because the online lane reads location.search and not this copy.

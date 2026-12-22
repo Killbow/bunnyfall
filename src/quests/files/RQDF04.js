@@ -17,8 +17,8 @@ export default {
   },
   pickup: { by: 'giver', who: '_bram_' },
   rumours: [
-    'Old Bram Tolley bars his door one night every year and will not say why. Something knocks on it till morning. The Old Soldier\'s House, if you dare.',
-    'Bram Tolley was at Cryngaine Field with the old king. He is the last of his company. The very last, he says, and laughs.',
+    'Old Bram Tolley bars his door one night every year and won\'t say why. Something knocks on it till morning. The Old Soldier\'s House, if you dare.',
+    'Bram Tolley was at Cryngaine Field with the old king. He\'s the last of his company. The very last, he says, and laughs.',
     'Nobody in Tunwich walks past the Old Soldier\'s House on the night of the battle. You can hear a drum.',
   ],
   messages: {
@@ -28,7 +28,7 @@ export default {
     ],
     1002: [
       'Somewhere outside a drum starts, slow, the way they beat it when Lysandus\'s army marched out of Daggerfall. Then',
-      'the knocking starts. Keep the door until the drum stops.',
+      'the knocking starts. Hold the door until the drum stops, about two hours.',
     ],
     1003: [
       'The drum stops. The last one at the door did not knock; it stood there a long while, and then it said a name.',
@@ -49,16 +49,16 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_bram_', text: 'Talk to _bram_' }],
       talk: {
         _bram_: [
-          { id: 'hello', by: '_bram_', say: 'Bar it behind you. Tonight is the night of Cryngaine Field. My company is coming for me, the way they do every year. I cannot hold the door this time. My legs are gone.', replies: [
+          { id: 'hello', by: '_bram_', say: 'Bar it behind you. Tonight is the night of Cryngaine Field. My company is coming for me, the way they do every year. I can\'t hold the door this time. My legs are gone.', replies: [
             { text: 'Your company?', to: 'company' },
             { text: 'You were at Cryngaine Field? With King Lysandus?', gate: { skill: 'Etiquette', at: 30 }, to: 'king', else: 'company' },
             { text: 'Ghost stories. Good night.' },
           ] },
-          { id: 'king', by: '_bram_', say: 'Twelve paces from him when he fell. I ran. All of us who lived ran. The ones who did not run come to ask me why.', replies: [
-            { text: 'I will hold the door for you.', do: [{ choose: ['help', 'yes'] }] },
+          { id: 'king', by: '_bram_', say: 'Twelve paces from him when he fell. I ran. All of us who lived ran. The ones who didn\'t run come to ask me why.', replies: [
+            { text: 'I\'ll hold the door for you.', do: [{ choose: ['help', 'yes'] }] },
           ] },
           { id: 'company', by: '_bram_', say: 'The Ninth of Daggerfall. Eighty of us marched to Cryngaine Field and I marched back. They want me at muster. Hold the door till the drum stops, and they go.', replies: [
-            { text: 'I will hold the door.', do: [{ choose: ['help', 'yes'] }] },
+            { text: 'I\'ll hold the door.', do: [{ choose: ['help', 'yes'] }] },
             { text: 'Not tonight.' },
           ] },
         ],
@@ -69,7 +69,7 @@ export default {
       id: 'vigil',
       text: 'Hold the door until the drum stops',
       tasks: [{ do: ['say 1002', 'create foe _dead_ every 25 minutes 4 times with 100% success'] }],
-      objectives: [{ id: 'hold', kind: 'survive', ref: '_watch_', text: 'Stand the watch until the drum stops' }],
+      objectives: [{ id: 'hold', kind: 'survive', ref: '_watch_', text: 'Hold the door for two hours, until the drum stops' }],
       ends: [{ when: 'done', to: 'after' }],
     },
     {
@@ -83,10 +83,10 @@ export default {
             { text: 'It said your name. It was calling you to muster.', do: [{ choose: ['word', 'truth'] }], to: 'truth' },
             { text: 'It said "Stand down, Tolley." The muster is over.', gate: { skill: 'Etiquette', at: 40 }, do: [{ choose: ['word', 'stand-down'] }], else: 'truth', to: 'rest' },
           ] },
-          { id: 'truth', by: '_bram_', say: 'My name. Then they will be back next year, and I will not be here to bar the door. That is all right. Maybe next year I will open it.', replies: [
+          { id: 'truth', by: '_bram_', say: 'My name. Then they\'ll be back next year, and I won\'t be here to bar the door. That\'s all right. Maybe next year I\'ll open it.', replies: [
             { text: 'Rest, Bram.', do: [{ choose: ['word', 'truth'] }, { gold: 250 }, { stage: 'success' }] },
           ] },
-          { id: 'rest', by: '_bram_', say: 'Stand down. Stand down. Thirty years I have waited for an officer to say it. Take this, soldier. It was my pay for Cryngaine Field. I never spent it.', replies: [
+          { id: 'rest', by: '_bram_', say: 'Stand down. Stand down. Thirty years I\'ve waited for an officer to say it. Take this, soldier. It was my pay for Cryngaine Field. I never spent it.', replies: [
             { text: 'Rest, Bram.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
         ],

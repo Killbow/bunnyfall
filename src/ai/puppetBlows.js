@@ -77,6 +77,7 @@ export function applyBlowRecord(ai, r, { origin = null, me = false, entity = nul
         const total = Math.max((profile?.windup ?? BLOW[kind].windup) + (iron ? TELL_IRON_EXTRA : 0), left);
         const b = makeBlow(kind, origin, r.wy, now + left - total, signature ? sig.COLOR : iron ? IRON_COLOR : BLOW_COLOR, iron ? 'iron' : 'poise', total);
         b.n = n;
+        if (Number.isFinite(r.wp)) b.ahead = r.wp;   // before bossifyBlow: a lane boss's lane is as long as its `ahead`
         bossifyBlow(b, entity?.mobileType ?? -1, true);
         if (profile) applyEnemyMove(b, entity?.mobileType);
         if (signature) { b.sig = true; b.mult = sig.MULT; b.windPitch = sig.WIND_PITCH; }

@@ -204,7 +204,7 @@ export function createSocietyDesk(deps) {
           if (path === '/v1/society/turnin') { deps.gainRep?.(SOCIETY_CONTRACT_REP); if (!done) readHall(); }
           status.textContent = result(r.data);
           if (!done) await load();
-        } else status.textContent = r?.unknown ? t('society.kitRetry', 'The answer was lost. Look at your kit before buying again.') : words(r);
+        } else status.textContent = r?.unknown ? t('society.kitRetry', 'The reply was lost. Check your kit before buying again: the purchase may have gone through.') : words(r);
       } catch { status.textContent = words(null); }
       finally { busy = false; if (!done) render(); }
     }
@@ -267,7 +267,7 @@ export function createSocietyDesk(deps) {
     }
 
     function renderLadder() {
-      hint(t('society.ladderRules', 'Each upgrade is bought once, in order, with ore you gathered yourself from your Stores. It counts from the next mine you enter.'));
+      hint(t('society.ladderRules', 'Each upgrade is bought once, in order, with ore from your Stores that you gathered yourself. It applies from the next mine you enter.'));
       const ore = data.ladderOre ?? {};
       for (const r of ladderRows(Number(data.ladder ?? 0), (o) => Number(ore[o] ?? 0))) {
         const label = r.state === 'held' ? t('society.ownedButton', 'Owned') : t('society.ladderBuy', 'Buy for {cost}', { cost: r.cost });

@@ -77,25 +77,32 @@ export const MAKER_ROW_LAW = 18;
 export function rareKeeps(item) {
   // An unidentified Rare stays out, since the item maker would show its rows and identify it for free.
   if (!lootRarityOn() || item?.rarity !== 'rare' || item.magic === true || item.artifact === true || item.isIdentified !== true) return false;
-  const [flavour, ...rest] = (item.enchantments ?? []).filter((e) => !makerLaid(e));
+  const own = (item.enchantments ?? []).filter((e) => !makerLaid(e));
+  // At most one curse row, after the flavour. The flavour may be gone, removed at the Item Maker (enchantRemoval.js).
+  const curse = isCursed(item) ? own.findLastIndex((e) => e?.type === item.cursed.type && e?.param === item.cursed.param) : -1;
+  if (curse >= 0 && curse !== own.length - 1) return false;
+  const [flavour, ...rest] = curse >= 0 ? own.slice(0, curse) : own;
   const flavours = RARE_FLAVOURS[item.group] ?? RARE_FLAVOURS.Jewellery;
   if (flavour && !flavours.some((f) => f.type === flavour.type && f.param === flavour.param)) return false;
-  if (!rest.length) return true;
-  return rest.length === 1 && isCursed(item) && rest[0]?.type === item.cursed.type && rest[0]?.param === item.cursed.param;
+  return rest.length === 0;
 }
+// A piece whose every row the Item Maker laid comes back to it, so a row can be removed or another added.
+export const makerOnly = (item) => item?.magic !== true && item?.artifact !== true && item?.rarity !== 'legendary' && item?.isIdentified === true
+  && (item?.enchantments ?? []).length > 0 && item.enchantments.every(makerLaid);
 // null means the item maker refuses the item, as classic refuses any enchanted item.
 export function keptEnchantments(item) {
   if (item?.rarity === 'legendary') return null;
   const list = item?.enchantments ?? [];
   if (!list.length) return [];
   const jewel = craftedJewelRecipe(item) != null;
-  if (!jewel && !rareKeeps(item)) return null;
+  if (!jewel && !rareKeeps(item) && !makerOnly(item)) return null;
   const out = [];
-  for (const e of list) {
+  for (const [at, e] of list.entries()) {
     const parent = typeof e?.parentEnchantment === 'string' ? e.parentEnchantment : 0;
     const row = enchantmentSettings(TYPE_KEY[e?.type] ?? e?.type, e?.param, { parent });
     if (!row) return null;
-    out.push({ ...row, kept: true });
+    // `at` is the row's place in item.enchantments, so the window can remove it (enchantRemoval.js).
+    out.push({ ...row, kept: true, at });
     // Rare flavor rows are rolled without regard to item points, so the rolled rows cost nothing.
     if (!jewel && !makerLaid(e)) out[out.length - 1].enchantCost = 0;
   }
@@ -142,7 +149,7 @@ export const itemMakerRefuses = (item) => isAetheric(item) || isGilded(item) || 
 export const AETHERIC_TAKES_NO_ENCHANTMENT = 'An Aetheric piece takes no enchantment.';
 export const GILDED_TAKES_NO_ENCHANTMENT = 'A Gilded piece takes no enchantment.';
 export const POWERS_OWN_TAKES_NO_ENCHANTMENT = 'That piece holds powers of its own and takes no enchantment.';
-export const IMPRINT_TAKES_NO_ENCHANTMENT = 'An imprinted piece holds its one power and takes no enchantment.';
+export const IMPRINT_TAKES_NO_ENCHANTMENT = 'An imprinted piece keeps its single power and can\'t be enchanted.';
 
 export function openPickerDecision(selectingPowers, { item = null, powers = [], sideEffects = [] } = {}) {
   if (!item) return { kind: 'refuse', text: ITEM_MUST_BE_SELECTED };

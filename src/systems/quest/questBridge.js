@@ -403,14 +403,14 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
         ctx.addHUDText?.(offerWaitingWords(offer));
         ctx.onQuestlineOffer?.(offer);
       },
-      onOfferDropped: (offer) => ctx.addHUDText?.(t('ql.reward.dropped', 'Too many rewards wait: the one for {title} is gone.', { title: offer.title })),
+      onOfferDropped: (offer) => ctx.addHUDText?.(t('ql.reward.dropped', 'Too many rewards were waiting, so the one for {title} was lost.', { title: offer.title })),
       nowSeconds: () => ctx.classicSeconds?.() ?? 0,
       online: () => serviceReady(qlService),
       expand: (q, text, key) => quietText(q, text, key),
       onHonour: ({ title, key, keys, keyHeld }) => {
         if (title) { announceHonour('title', title); ctx.addHUDText?.(t('ql.line.honourTitle', 'You have earned the title {title}.', { title: TITLE_TEXT[title] ?? title })); }
         if (key) ctx.addHUDText?.(t('ql.line.honourKey', 'A Weir Key is yours: it waits with your keys.'));
-        if (keyHeld && !key) ctx.addHUDText?.(t('ql.line.honourKeyHeld', 'The Covens\u2019 Hoard gives one Weir Key to an account, and yours was given already.'));
+        if (keyHeld && !key) ctx.addHUDText?.(t('ql.line.honourKeyHeld', 'The Covens\u2019 Hoard gives one Weir Key per account, and yours already has it.'));
         if (key && Number.isSafeInteger(keys) && ctx.playerEntity?.items) restackWeirKeys(ctx.playerEntity.items, keys);
       },
     },

@@ -31,7 +31,7 @@ export const TAVERN_ROOM_EVENTS = Object.freeze([
     choice('rhythm', 'Keep a gentle rhythm while they sing.', 'The singers find their confidence without drowning out the room.', 2, 1, -1),
     choice('silence', 'Insist that only guild performers may sing.', 'The tapping stops. A few customers exchange annoyed looks.', -2, -2, 1),
   ] },
-  { id: 'spill', cue: 'A spilled drink has soaked a neighbouring sleeve. The embarrassed customer and its owner are staring at each other.', choices: [
+  { id: 'spill', cue: 'A spilled drink has soaked a neighbour’s sleeve. The embarrassed customer and the neighbour are staring at each other.', choices: [
     choice('help', 'Bring a cloth and help them put things right.', 'With the mess dealt with, an apology is accepted.', 2, -1, -2),
     choice('distract', 'Make a gentle joke about the thirsty table.', 'The embarrassed customer laughs, and the neighbour lets it pass.', 1, 1, -1),
     choice('blame', 'Demand to know who started it.', 'Both customers begin defending themselves at once.', -1, 1, 2),

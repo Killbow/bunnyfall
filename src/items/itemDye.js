@@ -1,6 +1,7 @@
 import { DYE_COLORS, DYE_TARGETS } from '../characters/dyes.js';
 import { weaponDyeColor } from '../characters/weapons.js';
 import { ARMOR_MATERIAL } from './armorMaterials.js';
+import { isDuskglass } from './duskglassGear.js';
 
 export function armorDyeColor(material) {
   const M = ARMOR_MATERIAL, D = DYE_COLORS;
@@ -30,6 +31,7 @@ export function itemDyeColor(item) {
   if (!item) return DYE_COLORS.Unchanged;
   // An artifact keeps the Unchanged dye because Daggerfall Unity resets it after the weapon or armor maker runs.
   if (item.artifact) return DYE_COLORS.Unchanged;
+  if (isDuskglass(item)) return DYE_COLORS.Duskglass;
   if (item.group === 'Weapons') return Number.isFinite(item.dyeColor) ? item.dyeColor : weaponDyeColor(item.material ?? item.nativeMaterialValue);
   if (item.group === 'Armor') return Number.isFinite(item.dyeColor) ? item.dyeColor : armorDyeColor(item.material ?? item.nativeMaterialValue);
   if (item.group === 'MensClothing' || item.group === 'WomensClothing') return Number.isFinite(item.dye) ? item.dye : Number.isFinite(item.dyeColor) ? item.dyeColor : DYE_COLORS.Unchanged;

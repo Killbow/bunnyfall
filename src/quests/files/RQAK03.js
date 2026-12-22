@@ -17,9 +17,9 @@ export default {
   },
   pickup: { by: 'giver', who: '_bashir_' },
   rumours: [
-    'Bashir Antel lost his lead camel at cards. Patience, she is called. Forty crossings of the Alik\'r and she never lost the road. The Caravan House, if you can play.',
-    'Qadir the Trader won a camel at cards and is asking twice its price. Bashir cannot pay it.',
-    'A caravan without its lead camel does not cross the Alik\'r. Bashir\'s men are sitting idle.',
+    'Bashir Antel lost his lead camel at cards. Patience, she\'s called. Forty crossings of the Alik\'r and she never lost the road. The Caravan House, if you can play.',
+    'Qadir the Trader won a camel at cards and is asking twice its price. Bashir can\'t pay it.',
+    'A caravan without its lead camel doesn\'t cross the Alik\'r. Bashir\'s men are sitting idle.',
   ],
   messages: {
     1001: [
@@ -52,7 +52,7 @@ export default {
       talk: {
         _bashir_: [
           { id: 'hello', by: '_bashir_', say: 'Patience. My lead camel. Forty crossings. I bet her on a hand I was sure of, and Qadir was surer. Now he wants twice her price, and my caravan sits.', replies: [
-            { text: 'Then I will win her back.', do: [{ choose: ['help', 'yes'] }] },
+            { text: 'Then I\'ll win her back.', do: [{ choose: ['help', 'yes'] }] },
             { text: 'Buy another camel.' },
           ] },
         ],
@@ -66,7 +66,7 @@ export default {
       objectives: [{ id: 'meet', kind: 'talk', ref: '_trader_', text: 'Talk to _trader_ at _tav_' }],
       talk: {
         _trader_: [
-          { id: 'hello', by: '_trader_', say: 'Bashir sent you? He is a bad player and a good man. I will stake the camel, yes. Against someone who has won. Win three hands, anywhere, and come back.', replies: [
+          { id: 'hello', by: '_trader_', say: 'Bashir sent you? He\'s a bad player and a good man. I\'ll stake the camel, yes. Against someone who has won. Win three hands, anywhere, and come back.', replies: [
             { text: 'Three hands.' },
           ] },
         ],
@@ -87,14 +87,14 @@ export default {
       talk: {
         _trader_: [
           { id: 'deal', by: '_trader_', say: 'Sit. One hand. Patience against your purse. I raise. Your move.', replies: [
-            { text: 'You touched your ear before you raised. That was not for me; it was for your friend behind me.', gate: { skill: 'Streetwise', at: 40 }, else: 'lost', to: 'caught' },
-            { text: 'You are bluffing. A man with a hand does not raise that fast.', gate: { skill: 'Mercantile', at: 40 }, else: 'lost', to: 'called' },
+            { text: 'You touched your ear before you raised. That wasn\'t for me; it was for your friend behind me.', gate: { skill: 'Streetwise', at: 40 }, else: 'lost', to: 'caught' },
+            { text: 'You\'re bluffing. A man with a hand doesn\'t raise that fast.', gate: { skill: 'Mercantile', at: 40 }, else: 'lost', to: 'called' },
             { text: 'I fold.', to: 'lost' },
           ] },
           { id: 'caught', by: '_trader_', say: 'Ah. You saw that. Then you saw too much. Take the paper. Tell Bashir I said he plays better than he thinks.', replies: [
             { text: 'Thank you, Qadir.', do: [{ give: '_deed_' }, { choose: ['hand', 'won'] }] },
           ] },
-          { id: 'called', by: '_trader_', say: 'Two sixes. You are right; it was a bluff. A good one, I thought. Take the camel. Here is her paper.', replies: [
+          { id: 'called', by: '_trader_', say: 'Two sixes. You\'re right; it was a bluff. A good one, I thought. Take the camel. Here is her paper.', replies: [
             { text: 'Good game.', do: [{ give: '_deed_' }, { choose: ['hand', 'won'] }] },
           ] },
           { id: 'lost', by: '_trader_', say: 'Three crowns. Your purse is mine, friend, and Patience is still mine. Better luck in the morning.', replies: [
@@ -114,7 +114,7 @@ export default {
       objectives: [{ id: 'home', kind: 'talk', ref: '_bashir_', text: 'Give the bill of sale to _bashir_' }],
       talk: {
         _bashir_: [
-          { id: 'back', by: '_bashir_', say: 'That is her paper! Patience! The caravan goes tomorrow. Here, your share of the first crossing, paid now.', replies: [
+          { id: 'back', by: '_bashir_', say: 'That\'s her paper! Patience! The caravan goes tomorrow. Here, your share of the first crossing, paid now.', replies: [
             { text: 'Safe roads.', do: [{ take: '_deed_' }, { gold: 300 }, { stage: 'success' }] },
           ] },
         ],
@@ -127,8 +127,8 @@ export default {
       objectives: [{ id: 'tell', kind: 'talk', ref: '_bashir_', text: 'Tell _bashir_ the hand was lost' }],
       talk: {
         _bashir_: [
-          { id: 'lost', by: '_bashir_', say: 'You lost too. Well. Now we are both bad players. I will save for her price. It will take a year.', replies: [
-            { text: 'I am sorry.', do: [{ stage: 'failure' }] },
+          { id: 'lost', by: '_bashir_', say: 'You lost too. Well. Now we\'re both bad players. I\'ll save for her price. It\'ll take a year.', replies: [
+            { text: 'I\'m sorry.', do: [{ stage: 'failure' }] },
           ] },
         ],
       },

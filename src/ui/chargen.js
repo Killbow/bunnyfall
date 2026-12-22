@@ -1241,7 +1241,7 @@ export class ChargenFlow {
     if (this.state === 'name') {
       title(t('chargen.draw.name', 'WHAT IS YOUR NAME?'));
       line(this.name + '_', 1, white);
-      line(t('chargen.draw.nameHint', 'type, ENTER to continue'), 3, dim);
+      line(t('chargen.draw.nameHint', 'type your name, ENTER to continue'), 3, dim);
     } else if (this.state === 'gender') {
       title('GENDER');
       line((this.gender === 'male' ? '> ' : '  ') + 'Male', 1, this.gender === 'male' ? hot : white);
@@ -1287,7 +1287,7 @@ export class ChargenFlow {
         line(`HP/level: ${c.hp}  difficulty: ${this.customDifficulty()}`, 1, white);
         line(`Skills set: ${c.skills.filter((v) => v != null).length}/12`, 2, white);
         line(`Stat pool: ${c.statPool}`, 3, white);
-        line(t('chargen.draw.customHint', 'ENTER when done, ESC cancel'), 5, dim);
+        line(t('chargen.draw.customHint', 'ENTER when done, ESC to cancel'), 5, dim);
       }
     } else if (this.state === 'bioMethod') {
       title(t('chargen.draw.bioMethod', 'CHOOSE YOUR HISTORY METHOD'));
@@ -1312,7 +1312,7 @@ export class ChargenFlow {
       STAT_KEYS_ORDER.forEach((k, i) => line(
         `${i === this.statCursor ? '> ' : '  '}${k.slice(0, 3).toUpperCase()}  ${this.stats[k]}`,
         i, i === this.statCursor ? hot : white));
-      line(t('chargen.draw.statsHint', '+/- assign   R reroll   ENTER when pool 0'), 10, dim);
+      line(t('chargen.draw.statsHint', '+/- assign   R reroll   ENTER when pool is 0'), 10, dim);
     } else if (this.state === 'skills') {
       title(`SKILLS  P:${this.pools.primary} M:${this.pools.major} m:${this.pools.minor}`);
       let row = 0, idx = 0;
@@ -1323,7 +1323,7 @@ export class ChargenFlow {
         }
         row++;
       }
-      line(t('chargen.draw.skillsHint', '+/- assign   ENTER when pools 0'), row, dim);
+      line(t('chargen.draw.skillsHint', '+/- assign   ENTER when pools are 0'), row, dim);
     }
   }
 }

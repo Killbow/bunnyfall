@@ -93,6 +93,9 @@ export const CONTENT = Object.freeze({
   // Off: the Legend of the Bay's chapters (src/quests/files/LG*.js) do not load, so the Legend host starts none and no
   // Legend rank can be earned. On since 2026-12-10, with chapter 1.
   'quests.legend': true,
+  // Off: a new character starts in Privateer's Hold as before, not at Daggerfall's Nowhere Tavern with "A Name in the
+  // Ledger" (src/quests/files/OPEN01.js, src/quests/openingLaw.js).
+  'quests.opening': true,
   // Off: Embertales Chapter III (src/quests/files/ET*.js) does not load: no courier at Sentinel's post, no Last Watch.
   'quests.embertales': true,
   // Off: the regional quests of the Daggerfall region (src/quests/files/RQDF*.js), ten givers in ten of its towns, are
@@ -102,6 +105,12 @@ export const CONTENT = Object.freeze({
   'quests.sentinel': true,
   'quests.wayrest': true,
   'quests.alikr': true,
+  // Off: the regional quests of Glenpoint (RQGP*.js), Dwynnen (RQDW*.js), Satakalaam (RQSK*.js) and the Ilessan Hills
+  // (RQIH*.js).
+  'quests.glenpoint': true,
+  'quests.dwynnen': true,
+  'quests.satakalaam': true,
+  'quests.ilessan': true,
   // Off: the 46 questline quests (src/quests/files/QL*.js) do not load, so none of them is offered or started.
   'quests.questlines': true,
   // Off: that batch of Daggerfall's quests (src/quests/files/, tools/questBatches.mjs) does not load, so none of it is
@@ -151,6 +160,8 @@ export const BESTIARY = Object.freeze({
   'bestiary.duty-grave-warden': true, 'bestiary.duty-weeping-bride': true, 'bestiary.duty-ossric-unburied': true, 'bestiary.duty-gutrak-ironjaw': true, 'bestiary.duty-shaman-vrask': true, 'bestiary.duty-warlord-brugash': true, 'bestiary.duty-cinder-matron': true, 'bestiary.duty-ashen-seducer': true, 'bestiary.duty-kragh-lord-of-embers': true,
   // the shadow hunts round Cromwark (systems/shadowHunts/): the three hunters and their shades
   'bestiary.shadow-hunter-ysolde': true, 'bestiary.shadow-hunter-harrow': true, 'bestiary.shadow-hunter-maudrey': true, 'bestiary.lightless-shade': true,
+  // the Breach's bosses (net/duty/dutyLaw.js `breach`)
+  'bestiary.breach-wall-warden': true, 'bestiary.breach-lampless-abbess': true, 'bestiary.breach-long-shadow': true,
 });
 /** @param {string} slug */
 export const bestiaryOn = (slug) => BESTIARY[`bestiary.${slug}`] !== false;

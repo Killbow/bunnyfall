@@ -50,12 +50,12 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_ama_', text: 'Talk to _ama_' }],
       talk: {
         _ama_: [
-          { id: 'hello', by: '_ama_', say: 'Three dead goats in the cistern, three nights ago. Whoever did it wanted the town thirsty. I have three people who could have, and I will not hang the wrong one.', replies: [
+          { id: 'hello', by: '_ama_', say: 'Three dead goats in the cistern, three nights ago. Whoever did it wanted the town thirsty. I have three people who could have, and I won\'t hang the wrong one.', replies: [
             { text: 'Who are they?', to: 'who' },
             { text: 'Who profits from a bad cistern?', gate: { skill: 'Mercantile', at: 30 }, to: 'profit', else: 'who' },
             { text: 'Hang all three.' },
           ] },
-          { id: 'profit', by: '_ama_', say: 'Anyone selling water. That is Idris. But it was Sefu\'s goats, and Afua was seen by the cistern that night. You see my trouble.', replies: [
+          { id: 'profit', by: '_ama_', say: 'Anyone selling water. That\'s Idris. But it was Sefu\'s goats, and Afua was seen by the cistern that night. You see my trouble.', replies: [
             { text: 'Let me talk to them.', to: 'who' },
           ] },
           { id: 'who', by: '_ama_', say: 'Sefu the Herder, whose goats they were. Idris the Water-Carter, who has sold every barrel since. Mother Afua, who was seen at the cistern. Talk to them. Then give me one name.', replies: [
@@ -81,7 +81,7 @@ export default {
           ] },
         ],
         _carter_: [
-          { id: 'hello', by: '_carter_', say: 'I was asleep. I go to bed early; I carry water from the oasis at dawn. I heard nothing. I have done well since, yes, but I did not wish it. I sell water to anyone who needs it.', replies: [
+          { id: 'hello', by: '_carter_', say: 'I was asleep. I go to bed early; I carry water from the oasis at dawn. I heard nothing. I\'ve done well since, yes, but I didn\'t wish it. I sell water to anyone who needs it.', replies: [
             { text: 'At dawn? Then your barrels were full before the goats were found.', gate: { skill: 'Streetwise', at: 30 }, else: 'plain', to: 'full' },
             { text: 'Thank you.' },
           ] },
@@ -112,11 +112,11 @@ export default {
             { text: 'Sefu the Herder. They were his goats.', do: [{ choose: ['name', 'herder'] }], to: 'wrong' },
             { text: 'Mother Afua. She was there.', do: [{ choose: ['name', 'widow'] }], to: 'wrong' },
           ] },
-          { id: 'right', by: '_ama_', say: 'His cart. Of course. He was carrying the goats, not water. He will scrub that cistern with his own hands, and then he will carry water for the town for nothing, for a year. Thank you.', replies: [
+          { id: 'right', by: '_ama_', say: 'His cart. Of course. He was carrying the goats, not water. He\'ll scrub that cistern with his own hands, and then he\'ll carry water for the town for nothing, for a year. Thank you.', replies: [
             { text: 'Justice in Javenia.', do: [{ gold: 300 }, { stage: 'success' }] },
           ] },
-          { id: 'wrong', by: '_ama_', say: 'That is the easy name. I asked you because I did not want the easy name. I will think on it myself. Go.', replies: [
-            { text: 'I am sorry.', do: [{ stage: 'failure' }] },
+          { id: 'wrong', by: '_ama_', say: 'That\'s the easy name. I asked you because I didn\'t want the easy name. I\'ll think on it myself. Go.', replies: [
+            { text: 'I\'m sorry.', do: [{ stage: 'failure' }] },
           ] },
         ],
       },

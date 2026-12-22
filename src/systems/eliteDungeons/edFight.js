@@ -146,7 +146,7 @@ export function createEliteDungeonFight(deps) {
       else r.askAt = 0;
     } else if (res?.ok && !r.told) {
       r.told = true;
-      deps.say(t('ed.stirs', 'The Forbidden One stirs. She answers another\'s call.'));
+      deps.say(t('ed.stirs', 'The Forbidden One stirs. Another challenger has called her out.'));
     } else if (res && !res.ok && res.error === 'ed-cleansed') {
       cleansed(r, 0, 0);
       void claim(r);   // a fighter who was in her fight and never saw her fall: the claim pays their tokens all the same

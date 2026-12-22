@@ -24,7 +24,7 @@ const EDGE_ARCHIVE = 9947;             // the kit's orb (bestiary/kitShots.js KI
 export const BOSS_TEXT = Object.freeze({
   wakes: (name) => t('bestiary.boss.wakes', '{name} wakes.', { name }),
   awake: (name) => t('bestiary.boss.awake', '{name} is already awake. Fight beside them.', { name }),
-  phase: (name) => t('bestiary.boss.phase', '{name} changes its fight.', { name }),
+  phase: (name) => t('bestiary.boss.phase', '{name} changes tactics.', { name }),
   enter: () => t('bestiary.boss.enter', 'You step into the arena.'),
   hazard: (kind) => (kind === 'water' ? t('bestiary.boss.water', 'The water surges round your feet.')
     : kind === 'rocks' ? t('bestiary.boss.rocks', 'Stones fall from above.')

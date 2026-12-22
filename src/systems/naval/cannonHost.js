@@ -101,8 +101,8 @@ export function createCannonHost(deps) {
       const r = await cannonStatus(i);
       if (r?.ok) { why = null; heard(r); }
       else why = r?.error === 'offline' ? t('cannon.offline', 'The foreman cannot be reached (the account service is offline).')
-        : t('cannon.refused', 'The foreman cannot be reached ({error}{status}). The server may need its update.', { error: r?.error ?? 'no answer', status: r?.status ? `, ${r.status}` : '' });
-    } catch (e) { why = t('cannon.refused', 'The foreman cannot be reached ({error}{status}). The server may need its update.', { error: e?.message ?? 'no answer', status: '' }); } finally { asking = false; }
+        : t('cannon.refused', 'The foreman cannot be reached ({error}{status}). The server may need updating.', { error: r?.error ?? 'no answer', status: r?.status ? `, ${r.status}` : '' });
+    } catch (e) { why = t('cannon.refused', 'The foreman cannot be reached ({error}{status}). The server may need updating.', { error: e?.message ?? 'no answer', status: '' }); } finally { asking = false; }
   }
   const fx = createNavalEffects();
   let fxAt = performance.now();

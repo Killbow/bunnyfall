@@ -109,7 +109,7 @@ export const ALL_TUTORIALS = Object.freeze([
       return [
         t('tutorials.interface.colors', 'Item rarity, health, Magicka, fatigue, and warning colors mean the same thing in every theme.'),
         t('tutorials.interface.escape', 'Escape, or the back button on a controller, closes the window on top.'),
-        t('tutorials.interface.layout', 'Buttons and panels stand in the same place in every theme. Under Overhauls, Inventory layout sets your pack centered or side by side, whatever theme you wear.'),
+        t('tutorials.interface.layout', 'Buttons and panels stand in the same place in every theme. Under Overhauls, Inventory layout sets your pack centered or side by side, whatever theme you use.'),
       ];
     },
   }),
@@ -146,7 +146,7 @@ export const ALL_TUTORIALS = Object.freeze([
     id: 'spellbook', group: 'combat', title: 'Casting Spells', trigger: 'When you first open your spellbook.',
     body: [
       '{CastSpell} opens your spellbook. Choose a spell, then aim and cast it with {ActivateCenterObject}. With a one-handed weapon drawn and your other hand empty, the spell waits in that hand and {SwingWeapon} still swings the weapon.',
-      '{RecastSpell} casts your last spell again and {AbortSpell} lets it go. The Mages Guild sells spells and lets you make your own.',
+      '{RecastSpell} casts your last spell again and {AbortSpell} cancels it. The Mages Guild sells spells and lets you make your own.',
     ],
   }),
   page({
@@ -492,7 +492,7 @@ export const ALL_TUTORIALS = Object.freeze([
   page({
     id: 'ships', group: 'sea', title: 'Sailing', trigger: 'When you first board a boat.',
     body: [
-      'Shipyards in port towns sell ships. A rowboat comes in parts that you put together at any water. A bigger ship stays where you bought it, and you bring it round from the shipyard\'s Your fleet page.',
+      'Shipyards in port towns sell ships. A rowboat comes in parts that you put together at any water. A bigger ship stays where you bought it, until you send for it from the shipyard\'s Your fleet page.',
       'At the helm, {BoatToggleSail} raises or lowers the sail and {BoatSailUp} and {BoatSailDown} trim it. {BoatDisembark} leaves the helm.',
     ],
   }),
@@ -513,7 +513,7 @@ export const ALL_TUTORIALS = Object.freeze([
   page({
     id: 'naval-combat', group: 'sea', title: 'Fighting at Sea', trigger: 'When you first take a ship\'s cargo.',
     body: [
-      'Turn broadside to a ship, hold {SwingWeapon} to aim and let go to fire. Batter a ship until it strikes its colors, then board it and take its cargo.',
+      'Turn broadside to a ship, hold {SwingWeapon} to aim and let go to fire. Batter a ship until it surrenders, then board it and take its cargo.',
       'Piracy is a crime.',
     ],
   }),
@@ -532,7 +532,7 @@ export const ALL_TUTORIALS = Object.freeze([
   page({
     id: 'arena', group: 'challenges', title: 'The Arena', trigger: 'When you first visit the arena.',
     body: [
-      'The arena stands in the province\'s capital. Speak with the Herald at the gate to fight. The recruiters will take you onto a team, and the bookmaker takes wagers.',
+      'The arena stands in the province\'s capital. Speak with the Herald at the gate to fight. The Red and Blue Banner recruiters will sign you up, and the bookmaker takes bets.',
       'There are ten ranks to climb, and the purse reaches 10,000 gold. One defeat ends your run, and potions are forbidden.',
     ],
   }),
@@ -585,7 +585,7 @@ export const ALL_TUTORIALS = Object.freeze([
     get body() {
       return [
         t('tutorials.engineFall.body1', 'Online, an engine falls from the sky every {hours} hours. A red star crosses the sky {omen} minutes before, and the map marks where it lands.', { hours: EF_EVERY_MS / 3_600_000, omen: EF_OMEN_MS / 60_000 }),
-        t('tutorials.engineFall.body2', 'Step into its red circle to fight. {waves} waves come, then the Orrery Heart. The circle goes cold {open} minutes after the fall.', { waves: EF_WAVES, open: EF_OPEN_MS / 60_000 }),
+        t('tutorials.engineFall.body2', 'Step into its red circle to fight. {waves} waves come, then the Orrery Heart. The circle closes {open} minutes after the fall.', { waves: EF_WAVES, open: EF_OPEN_MS / 60_000 }),
       ];
     },
     get points() {
@@ -646,8 +646,8 @@ export const ALL_TUTORIALS = Object.freeze([
   page({
     id: 'vampire-feeding', group: 'vampire', title: 'Feeding: Kiss, Drink, Drain', trigger: 'When you first lean over someone to feed.',
     body: [
-      'Switch to Steal mode and use a person or a sleeper\'s bed. Each person can be fed on once a day, and only a feed that happens counts.',
-      'The Kiss costs a little Vitae and clouds their memory, so no one suspects. Even with no Vitae left it still works, but the hungrier the Beast, the likelier it slips.',
+      'Switch to Steal mode and use a person or a sleeper\'s bed. Each person can be fed on once a day, and only a feed that goes through counts.',
+      'The Kiss costs a little Vitae and clouds their memory, so no one suspects. Even with no Vitae left it still works, but the hungrier the Beast, the more likely it is to fail.',
       'Drink gives more and leaves them weak, but they may call the watch. Drain kills them, giving the most blood for the worst crime.',
       'Fighting also feeds you: a landed blow on a foe that bleeds gives a few Vitae. Undead and constructs give none. In Steal mode, a blow that would kill a person takes them alive instead and sends them to your Haven as a prisoner.',
       'Being seen is a crime: any bite in view of others is Assault, and a kill is Murder. Each breach makes the region warier, and a wary region may hide watchers you cannot see.',
@@ -674,7 +674,7 @@ export const ALL_TUTORIALS = Object.freeze([
   page({
     id: 'vampire-gift', group: 'vampire', title: 'The Clan Gift', trigger: 'When the Elder awakens the Beast in you.',
     body: [
-      'Your bloodline gives you three things: a strength, a bane, and two Disciplines of its own beside the three every vampire has. The Court window lists them. Hold the Discipline key for the wheel.',
+      'Your bloodline gives you three things: a strength, a bane, and two Disciplines of its own on top of the three every vampire has. The Court window lists them. Hold the Discipline key for the wheel.',
       'Your stats also shift with day and night, the Beast\'s stage, and your blood\'s resonance, so the changes are not random.',
       'A clan\'s Court may hunt you after a breach. Then its strength and Disciplines are withheld until you do penance.',
     ],
@@ -742,7 +742,7 @@ export const ALL_TUTORIALS = Object.freeze([
     trigger: MENU_ONLY,
     get body() {
       return [
-        t('tutorials.company.body1', 'A player guild is a Company. Its territory spreads around its hall and grows with its members’ Renown in that region. The held map draws it, and gathering inside your own territory yields {pct}% more.', { pct: TERRITORY_YIELD_PCT }),
+        t('tutorials.company.body1', 'A player guild is a Company. Its territory spreads around its hall and grows with its members’ Renown in that region. Your travel map shows it, and gathering inside your own territory yields {pct}% more.', { pct: TERRITORY_YIELD_PCT }),
         t('tutorials.company.body2', 'Up to {n} Companies can hold a regional capital together under a City Charter. The Company page has a Charter section for it.', { n: CHARTER_COMPANIES_MAX }),
       ];
     },

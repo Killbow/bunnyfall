@@ -2731,7 +2731,7 @@ export function createNavalHost(deps) {
         if (pz.fate) return false;
         if (which === 'claim') return claimPrize(entry, boat);
         // Move to a surviving deck before releasing this one; a passenger is never put at the owner's helm.
-        if (!returnFromPrize(pz, boat)) { deps.say?.('No safe return deck is available. Stay here or claim the ship first.', 4); return false; }
+        if (!returnFromPrize(pz, boat)) { deps.say?.('There is no safe deck to return to. Stay here, or claim the ship first.', 4); return false; }
         settlePlunder(pz);
         pz.fate = which === 'scuttle' ? 'scuttle' : 'adrift';
         if (pz.fate === 'scuttle') { s.damage.scuttle(); s.damage.apply({ hull: 0, sail: 0, crew: 0, fire: true }, clock); igniteShip(entry); deps.say?.(`You set ${s.names?.name ?? 'it'} on fire. It burns to the waterline.`, 4); sound(NAVAL_CLASSIC.bubbles, s.pos, 1); }

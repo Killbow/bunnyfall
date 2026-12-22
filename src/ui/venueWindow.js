@@ -48,7 +48,7 @@ export function openVenueWindow({ place, deps }) {
     // The menu: the home trader's stock, bought through the market as at the trader.
     const menu = uiPanel({ heading: t('venue.menu', 'Menu') });
     body.append(menu);
-    if (!traders.length) menu.append(uiNote(t('venue.menu.none', 'Nothing is served here yet: the owner stocks a trader in the house to fill the menu.')));
+    if (!traders.length) menu.append(uiNote(t('venue.menu.none', 'Nothing is served here yet. The owner fills the menu by stocking a trader in the house.')));
     for (const trader of traders) {
       const stock = await deps.menuRead(trader);
       const rows = stock?.ok ? stock.data?.rows ?? [] : [];
@@ -73,7 +73,7 @@ export function openVenueWindow({ place, deps }) {
   }
 
   function openPanel(/** @type {any} */ v) {
-    const p = uiPanel({ heading: t('venue.doors', 'Opening') });
+    const p = uiPanel({ heading: t('venue.doors', 'Hours') });
     const btn = (/** @type {number} */ hours, /** @type {string} */ label) => uiButton({ label, kind: hours && !v.open ? 'primary' : null,
       onPress: () => deps.open(place, hours).then((/** @type {any} */ r) => { if (said(r, hours ? t('venue.opened', 'The venue is open.') : t('venue.closedNow', 'The venue is closed.'))) void draw(); }) });
     p.append(h('div', { class: 'acts' }, btn(2, t('venue.open2', 'Open 2 hours')), btn(6, t('venue.open6', 'Open 6 hours')), btn(0, t('venue.closeDoors', 'Close the doors'))));
@@ -88,7 +88,7 @@ export function openVenueWindow({ place, deps }) {
     const kind = uiSelect({ options: VENUE_KINDS.map((k) => ({ value: k, label: venueKindWord(k) })), value: v.kind, label: t('venue.kind', 'Kind') });
     p.append(uiField(t('venue.name', 'Name'), name), uiField(t('venue.kind', 'Kind'), kind), uiField(t('venue.desc', 'Description'), desc),
       uiButton({ label: t('venue.save', 'Save the sign'), onPress: () => deps.setSign({ ...place, kind: kind.value, name: name.value, desc: desc.value })
-        .then((/** @type {any} */ r) => { if (said(r, t('venue.saved', 'The sign is changed.'))) void draw(); }) }));
+        .then((/** @type {any} */ r) => { if (said(r, t('venue.saved', 'The sign is saved.'))) void draw(); }) }));
     const who = uiInput({ maxLength: 41, label: t('venue.staff.who', 'Player or character name') });
     const role = uiSelect({ options: Object.keys(VENUE_ROLES).map((r) => ({ value: r, label: venueRoleWord(r) })), value: 'bartender', label: t('venue.staff.role', 'Role') });
     p.append(h('h3', {}, t('venue.staff', 'Staff')), uiField(t('venue.staff.who', 'Player or character name'), who), uiField(t('venue.staff.role', 'Role'), role),

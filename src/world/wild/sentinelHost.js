@@ -57,8 +57,8 @@ export function createSentinelHost(deps) {
     asking = true;
     try {
       const r = await sentinelStatus(i);
-      if (r?.ok) { why = null; heard(r); } else why = t('sentinel.refused', 'The envoy cannot be reached ({error}). The server may need its update.', { error: r?.error ?? 'no answer' });
-    } catch (e) { why = t('sentinel.refused', 'The envoy cannot be reached ({error}). The server may need its update.', { error: e?.message ?? 'no answer' }); } finally { asking = false; }
+      if (r?.ok) { why = null; heard(r); } else why = t('sentinel.refused', 'The envoy cannot be reached ({error}). The server may need an update.', { error: r?.error ?? 'no answer' });
+    } catch (e) { why = t('sentinel.refused', 'The envoy cannot be reached ({error}). The server may need an update.', { error: e?.message ?? 'no answer' }); } finally { asking = false; }
   }
 
   // ── THE BAR ON SCREEN, near him ──────────────────────────────────────────────
