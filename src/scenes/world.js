@@ -4662,6 +4662,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
         return c ? (((c[3] << 24) >>> 0) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0 : null;
       },
       markedMapId: () => travelMapMarkedMapId(),
+      waterAt: (x, y) => x < 0 || y < 0 || x >= 1000 || y >= 500 || seaPixel(x, y),
     })
     : null;
   if (travelJunctionMap) travelJunctionMap.deps = travelJunctionMap.deps ?? {};

@@ -11,6 +11,7 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Nyx sells Welkynd Shards for up to 25 Dusk Tokens a day for each account, down from 100.
 - Changed: Sifrit's elite dungeons are no longer placed in dungeons that are built small online (like Andynak Laboratory). Any that are open in a small dungeon now are closed, and new ones are picked in their place.
 - Fixed: In Sifrit's elite dungeons, a defender that comes back after its respawn counts again when you kill it, so a small dungeon can always open Sifrit's rift. Kills you already made still stay counted when defenders respawn or when you leave and come back.
+- Changed: The round road map that shows up while travelling (at a junction, or when you press the follow key off a road) now looks like the regular map: parchment and ink, the same road lines, coastline and place symbols, and a red arrow for you that points the way you're going. Before, it was a blocky picture of coloured dots.
 - Changed: Nyx now sells Welkynd Shards for Dusk Tokens instead of buying them: 1 Dusk Token gets you 5 Welkynd Shards, up to 100 tokens a day for each account. The day turns at midnight UTC. Her window says plainly that you give tokens and get shards.
 
 ## 2026-12-20
