@@ -31,7 +31,7 @@ test('the day turns at midnight UTC', () => {
   assert.equal(new Date(MON * 1000).getUTCDay(), 1);
   assert.equal(nyxExchangeDay(MON) - nyxExchangeDay(MON - 1), 1);
   assert.equal(nyxExchangeDay(MON + 86400 - 1), nyxExchangeDay(MON));
-  assert.equal(NYX_EXCHANGE_DAY_MAX, 100);
+  assert.equal(NYX_EXCHANGE_DAY_MAX, 25);
   assert.equal(nyxExchangeRoom(5, NYX_EXCHANGE_DAY_MAX - 2), 2);
   assert.equal(nyxExchangeRoom(5, NYX_EXCHANGE_DAY_MAX + 3), 0);
 });
