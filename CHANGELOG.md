@@ -9,6 +9,8 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: On screens larger than 1080p, the Firmament star tree in the Growth tab picks the star under your pointer again. Hovering or clicking had picked a star further right and down unless the tree was in Full screen. The Captain's stars had the same fault and are fixed too.
 - Fixed: The laurel, letter and hourglass at the top right of the pause menu sit in one row beside your profile again. On screens larger than 1080p each one stood lower and further left than the one before.
 - Changed: Nyx sells Welkynd Shards for up to 25 Dusk Tokens a day for each account, down from 100.
+- Changed: Sifrit's elite dungeons are no longer placed in dungeons that are built small online (like Andynak Laboratory). Any that are open in a small dungeon now are closed, and new ones are picked in their place.
+- Fixed: In Sifrit's elite dungeons, a defender that comes back after its respawn counts again when you kill it, so a small dungeon can always open Sifrit's rift. Kills you already made still stay counted when defenders respawn or when you leave and come back.
 - Changed: Nyx now sells Welkynd Shards for Dusk Tokens instead of buying them: 1 Dusk Token gets you 5 Welkynd Shards, up to 100 tokens a day for each account. The day turns at midnight UTC. Her window says plainly that you give tokens and get shards.
 
 ## 2026-12-20

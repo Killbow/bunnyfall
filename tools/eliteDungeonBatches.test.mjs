@@ -208,15 +208,30 @@ test('the client puts the tokens in the pack, in her court or after leaving it',
 
 test('a small dungeon, two interior blocks or fewer, is no site; the generated list holds none', async () => {
   const { edSiteOk, ED_SITE_MIN_INTERIOR } = await import('../src/net/eliteDungeonLaw.js');
-  const site = { regionIndex: 1, wildRegion: 99, locationType: 4, dungeonType: 0, blocks: 12, interior: ED_SITE_MIN_INTERIOR, mainStory: false };
+  const site = { regionIndex: 1, wildRegion: 99, locationType: 4, dungeonType: 0, blocks: 12, interior: ED_SITE_MIN_INTERIOR, mainStory: false, size: 'full' };
   assert.equal(edSiteOk(site), true);
   assert.equal(edSiteOk({ ...site, interior: ED_SITE_MIN_INTERIOR - 1 }), false);
   assert.equal(edSiteOk({ ...site, interior: undefined }), false, 'a caller that counts no interior blocks finds no site');
   const { edSites } = await import('../server-account/src/eliteDungeons.js');
-  assert.ok(edSites().length > 1500, `${edSites().length} sites`);
+  assert.ok(edSites().length > 1400, `${edSites().length} sites`);
   const mig = readFileSync(new URL('../server-account/migrations/0261_elite_dungeons_small_sites.sql', import.meta.url), 'utf8');
   const small = new Set([...mig.matchAll(/\((\d+)\)/g)].map((m) => Number(m[1])));
   assert.ok(small.size > 900, `${small.size} retired places`);
+  assert.ok(!edSites().some((s) => small.has(s.region * 65536 + s.location)), 'no listed site is one the migration retires');
+});
+
+test('a dungeon built small online is no site; the generated list holds none, and Andynak Laboratory is gone', async () => {
+  const { edSiteOk, ED_SITE_MIN_INTERIOR } = await import('../src/net/eliteDungeonLaw.js');
+  const site = { regionIndex: 1, wildRegion: 99, locationType: 4, dungeonType: 0, blocks: 12, interior: ED_SITE_MIN_INTERIOR, mainStory: false };
+  assert.equal(edSiteOk({ ...site, size: 'full' }), true);
+  assert.equal(edSiteOk({ ...site, size: 'medium' }), true);
+  assert.equal(edSiteOk({ ...site, size: 'small' }), false);
+  assert.equal(edSiteOk(site), false, 'a caller that gives no size finds no site');
+  const { edSites } = await import('../server-account/src/eliteDungeons.js');
+  const mig = readFileSync(new URL('../server-account/migrations/0274_elite_dungeons_small_online.sql', import.meta.url), 'utf8');
+  const small = new Set([...mig.matchAll(/\((\d+)\)/g)].map((m) => Number(m[1])));
+  assert.ok(small.size > 400, `${small.size} retired places`);
+  assert.ok(small.has(17 * 65536 + 889), 'Andynak Laboratory (17:889) is retired');
   assert.ok(!edSites().some((s) => small.has(s.region * 65536 + s.location)), 'no listed site is one the migration retires');
 });
 
@@ -226,4 +241,15 @@ test('an open row taken under an older site list still keeps its place from bein
   // Stored indices from an older list: 0 and 2 no longer point at these places.
   const open = [{ site: 0, region: 3, location: 9 }, { site: 2, region: 9, location: 9 }];
   assert.deepEqual([...edTakenSites(sites, open)], [2]);
+});
+
+test('with the game data, every listed site is built medium or full online', { skip: !process.env.ARENA2_PATH && 'needs ARENA2_PATH' }, async () => {
+  const { MapsFile } = await import('../src/formats/mapsFile.js');
+  const { onlineDungeonSize } = await import('../src/world/smallerDungeons.js');
+  const { edSites } = await import('../server-account/src/eliteDungeons.js');
+  const A = process.env.ARENA2_PATH;
+  const m = new MapsFile();
+  m.load(readFileSync(`${A}/MAPS.BSA`), readFileSync(`${A}/CLIMATE.PAK`), readFileSync(`${A}/POLITIC.PAK`));
+  const small = edSites().filter((s) => onlineDungeonSize(m.getLocation(s.region, s.location)) === 'small');
+  assert.deepEqual(small.map((s) => s.name), []);
 });
