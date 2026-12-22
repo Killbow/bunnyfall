@@ -107,7 +107,7 @@ test('a hunter is in today\'s cell room, and yesterday\'s, never another', () =>
   assert.equal(bossRoomOk(f, 'dungeon:m77', NOON), false);
 });
 
-class Storage { constructor() { this.m = new Map(); } async get(k) { return this.m.get(k); } async put(k, v) { this.m.set(k, v); } async delete(k) { this.m.delete(k); } }
+class Storage { constructor() { this.m = new Map(); } async get(k) { return structuredClone(this.m.get(k)); } async put(k, v) { this.m.set(k, structuredClone(v)); } async delete(k) { this.m.delete(k); } }
 class Room {
   constructor(key) { this.state = { storage: new Storage() }; this.socks = new Map(); this.sent = []; this.roomKey = key; this.key = null; }
   _all() { return this.socks; }
@@ -239,6 +239,27 @@ test('a trail runs in from its own side and ends at the spot', () => {
   const m = (p) => Math.hypot(p[0] - at[0], p[1] - at[1]) / NATIVE_PER_M;
   assert.ok(m(t1[0]) > TRACKS_LONG_M - 10 && m(t1[t1.length - 1]) < TRACKS_STEP_M + 6);
   assert.notDeepEqual(t1[0], t2[0], 'another night, another side');
+});
+
+test('a fight and its rest outlive a hibernation that empties the room\'s memory', async () => {
+  const f = registry.bySlug('shadow-hunter-harrow'), site = bossSiteNow(f, Date.now()), [x, z] = site.wild.at;
+  const room = new Room(cellRoomOfWire(x, z));
+  room.key = (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])).privateKey;
+  const a = room.join('aaaa', { x, y: 0, z }), b = room.join('bbbb', { x, y: 0, z: z - 4 * NATIVE_PER_M });
+  await room._bwFrame(a, room._attach(a), { t: 'bw', s: f.slug, w: 1 });
+  assert.equal(room.to(a).pop().ok, true);
+  await room._bwFrame(a, room._attach(a), { t: 'bw', s: f.slug, w: 2, i: 7 });
+  const hibernate = () => { delete room._bosses; delete room._bossRest; };
+  hibernate();
+  room._bossHit(room._attach(b), { i: 7, dmg: 25 }, 'aaaa');   // the first blow after waking reads the fight back
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(room._bosses.get(f.slug).fighters.get('bbbb').dealt, 25);
+  hibernate();
+  await room._bkFrame(a, room._attach(a), { t: 'bk', s: f.slug });
+  assert.ok(room.to(b).some((m) => m.t === 'bk' && m.rc?.startsWith('z1.')), 'the kill still credits a fighter whose blows came before the sleep');
+  hibernate();
+  await room._bwFrame(a, room._attach(a), { t: 'bw', s: f.slug, w: 1 });
+  assert.equal(room.to(a).pop().why, 'asleep', 'and the hunter still rests');
 });
 
 test('a hunter rests half an hour after its kill (placeholder)', () => { assert.equal(BOSS_ROAM_REST_MS, 30 * 60 * 1000); });
