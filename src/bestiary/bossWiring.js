@@ -27,6 +27,8 @@ import { t } from '../ui/textManager.js';
 import { createBossShow } from './bossShow.js';
 import { bossThemeWant } from '../audio/bossTheme.js';
 import { EngineHeartPass } from '../render/engineHeartPass.js';
+import { createHuntLantern } from '../systems/shadowHunts/huntLantern.js';
+import { addLightSourceListener } from '../items/lightSource.js';
 
 /** The line for a claim's spoils put in the pack. @param {number} n */
 export const BOSS_SPOILS_TEXT = (n) => t('bestiary.claim.spoils', '{n} spoils are added to your pack.', { n });
@@ -126,13 +128,18 @@ export function createBossWiring(w) {
     eye: () => w.renderer?._camPos ?? w.feet(), say: (text) => w.townTalk.say(text), plaques: account.bossPlaques,
     nameOf: (slug) => kitEnemyName(slug) ?? slug, markFound: markBossFound,
   }) : null;
+  // The shadow hunts' Hooded Lantern: the lure, the flame's lean and the tracks (systems/shadowHunts/huntLantern.js).
+  const toGround = (at) => { const [x, z] = w.state.localFromWorld(at[0], at[1]), y = w.surfaceAt(x, z); return Number.isFinite(y) ? [x, y, z] : null; };
+  const lantern = createHuntLantern({ player: w.playerEntity, outdoors, say: (text) => w.townTalk.say(text), use: (k) => noteBossUse(k),
+    here: () => { const f = w.feet(); if (!f || !outdoors()) return null; const c = w.state.worldCoords(f); return [c.x, c.z]; },
+    hour: () => dateFromClassicMinutes(worldMinutes()).hour, toScene: toGround, renderer: w.renderer, addListener: addLightSourceListener });
   const heard = (m) => { const rc = host.heard(m); if (rc) claims.add(rc); };
   /** The session can be replaced (a rejoin): hook the live one each frame. */
   const hook = () => { const s = w.online(); if (s && s.onBoss !== heard) s.onBoss = heard; };
   return {
-    exteriorSim() { hook(); host.tick(); claims.tick(); },
+    exteriorSim() { hook(); lantern.tick(); host.tick(); claims.tick(); },
     indoorFrame() { hook(); host.tick(); claims.tick(); },
     translucentDraw(proj, view, eye) { show.translucentDraw(proj, view, eye); },
-    dispose() { const s = w.online(); if (s?.onBoss === heard) s.onBoss = null; host.dispose(); show.dispose(); stones?.dispose(); setTarnishedWhere(null); },
+    dispose() { const s = w.online(); if (s?.onBoss === heard) s.onBoss = null; lantern.dispose(); host.dispose(); show.dispose(); stones?.dispose(); setTarnishedWhere(null); },
   };
 }

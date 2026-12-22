@@ -4,6 +4,7 @@
 // Card: tools/codex/cards/bestiary-kit-overview.md.
 import { wakingOk } from './waking.js';
 import { siteOk, arenaOk, PHASES_MAX } from './arena.js';
+import { roamsOk } from './roams.js';
 import { BOSS_FX_SHEETS } from './bossFxSheets.js';
 
 export const KIT_ID_MIN = 3200;
@@ -45,7 +46,7 @@ export const PROBLEM_CODES = Object.freeze([
   'shape', 'slug', 'id-range', 'name', 'family', 'base', 'body', 'level', 'health', 'damage', 'armor', 'weight',
   'health-bound', 'damage-bound', 'fight', 'combo', 'move', 'pattern', 'stance', 'tactics', 'cooldown', 'spell-share',
   'pictures', 'archive-range', 'appears', 'drops', 'hook', 'boss', 'boss-site', 'boss-waking', 'boss-clues',
-  'boss-arena', 'boss-phases', 'boss-rewards', 'boss-show',
+  'boss-arena', 'boss-phases', 'boss-rewards', 'boss-show', 'boss-roams',
 ]);
 
 /**
@@ -193,6 +194,9 @@ function comboProblems(c, ctx, no) {
   }
 }
 
+/** The bounds of a boss's own repeat lock (`rewards.againS`); without one, a week (server-account/src/bestiary.js). */
+export const BOSS_AGAIN_MIN_S = 3600;
+export const BOSS_AGAIN_MAX_S = 30 * 24 * 3600;
 export const CLUE_KINDS = Object.freeze(['rumour', 'book', 'npc', 'landmark']);
 export const CLUES_MAX = 8;
 /** The events of a boss's fight its show plays sheets on (bestiary/bossShow.js), and how many sheets one plays. */
@@ -210,6 +214,8 @@ function bossProblems(file, ctx, no) {
   // A duty boss stands in a Duty Finder run (systems/duty/dutyFoes.js): its phases and show alone, no site or claim.
   if (b.kind === 'duty') { phaseProblems(b.phases ?? [], ctx, no); if (b.show !== undefined && !showOk(b.show)) no('boss-show'); return; }
   if (!siteOk(b.site)) no('boss-site');
+  // a roaming boss (roams.js) moves its wild site each day; its plaque has no one place to stand
+  if (b.roams !== undefined && (!roamsOk(b.roams) || !b.site?.wild || b.site.wild.plaque !== undefined)) no('boss-roams');
   if (!wakingOk(b.waking)) no('boss-waking');
   const clueOk = (c) => isObj(c) && CLUE_KINDS.includes(c.kind) && typeof c.ref === 'string' && c.ref.length > 0 && c.ref.length <= 64
     && (c.text === undefined || (typeof c.text === 'string' && c.text.length <= 400))
@@ -221,7 +227,9 @@ function bossProblems(file, ctx, no) {
   const hookOk = (h) => typeof h === 'string' && /^[a-z][a-zA-Z0-9-]{0,47}$/.test(h) && (!ctx.hooks || ctx.hooks.has(h));
   if (!isObj(r) || !hookOk(r.item) || typeof r.trophy !== 'string' || !KEY_RE.test(r.trophy)
     || typeof r.title !== 'string' || !r.title.trim() || r.title.length > 40
-    || (r.plaque !== undefined && (typeof r.plaque !== 'string' || r.plaque.length > 120))) no('boss-rewards');
+    || (r.plaque !== undefined && (typeof r.plaque !== 'string' || r.plaque.length > 120))
+    // `againS`: how old a character's last rewarded kill must be before the next rewards (the account service's lock)
+    || (r.againS !== undefined && !(Number.isInteger(r.againS) && r.againS >= BOSS_AGAIN_MIN_S && r.againS <= BOSS_AGAIN_MAX_S))) no('boss-rewards');
   if (b.hook !== undefined && !hookOk(b.hook)) no('hook');
   if (b.show !== undefined && !showOk(b.show)) no('boss-show');
 }

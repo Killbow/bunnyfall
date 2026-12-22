@@ -43,7 +43,7 @@ export function nameList(names) {
 export function kitStones(files = () => registry.all()) {
   const out = [];
   for (const f of files()) {
-    const w = registry.bossOn(f) ? f.boss.site?.wild : null;
+    const w = registry.bossOn(f) && !f.boss.roams ? f.boss.site?.wild : null;   // a roaming boss stands no plaque
     if (!w) continue;
     const at = w.plaque ?? [w.at[0], w.at[1] + (f.boss.arena.r + PLAQUE_STEP_M) * NATIVE_PER_M];
     out.push({ key: `${KIT_TARGET_PREFIX}plaque:${f.slug}`, slug: f.slug, kind: /** @type {const} */ ('plaque'), at, text: '' });
