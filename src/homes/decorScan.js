@@ -6,6 +6,7 @@ import { royalDecorEntries, registerRoyalDecor } from '../world/royalDecorModels
 import { homeDecorEntries, registerHomeDecor } from '../world/homeDecorModels.js';
 import { moreDecorEntries, registerMoreDecor } from '../world/homeDecorMore.js';
 import { redLanternEntries, registerRedLantern } from '../world/redLanternDecor.js';
+import { propsKitEntries, registerPropsKit } from '../world/propsKitDecor.js';
 import { customModelFor, customModelNeeds, classicModelIdOf } from '../world/customModels.js';
 import { BLOCK_TYPES } from '../formats/blocksFile.js';
 import { GLOBAL_SCALE } from '../world/meshReader.js';
@@ -87,6 +88,7 @@ export function createDecorScan({ blocks, isTownBlock, isDungeonBlock = (_type) 
   registerHomeDecor();
   registerMoreDecor();
   registerRedLantern();
+  registerPropsKit();
   /** @type {'blocks'|'models'|'flats'|'done'} */
   let phase = 'blocks';
   const total = Math.max(0, blocks?.count ?? 0);
@@ -129,7 +131,7 @@ export function createDecorScan({ blocks, isTownBlock, isDungeonBlock = (_type) 
     }
     if (next >= total) {
       const read = nature ? addDecorNature(collected) : collected;
-      entries = Object.freeze([...decorCatalogue(mods ? addDecorMods(read) : read), HALL_BOARD_ENTRY, ...royalDecorEntries(), ...homeDecorEntries(), ...moreDecorEntries(), ...redLanternEntries()]);
+      entries = Object.freeze([...decorCatalogue(mods ? addDecorMods(read) : read), HALL_BOARD_ENTRY, ...royalDecorEntries(), ...homeDecorEntries(), ...moreDecorEntries(), ...redLanternEntries(), ...propsKitEntries()]);
       models = entries.filter((e) => e.model != null);
       phase = 'models';
     }
