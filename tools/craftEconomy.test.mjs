@@ -122,3 +122,29 @@ test('the Item Maker names a Gilded refusal Gilded and refuses a legendary piece
   assert.equal(isGilded(gilded), true);
   assert.equal(enchantDecision(gilded, []).text, GILDED_TAKES_NO_ENCHANTMENT);
 });
+
+test('a piece inflated by the old metal upgrade gets its rolled worth back, and no other piece moves', async () => {
+  const { repairUpgradeWorth } = await import('../src/items/lootRarity.js');
+  const it = weaponOfMaterial(DAGGER, IRON);
+  applyRarity(it, 'magic', seeded(7));
+  const rolled = it.value - itemBaseValue(it);
+  for (let k = 0; k < 9; k++) it.value *= 2;   // the old upgrade doubled the whole value at each of nine metal steps
+  it.material = WEAPON_MATERIALS.Daedric;
+  assert.equal(repairUpgradeWorth([it]), 1);
+  assert.equal(it.value, itemBaseValue(it) + rolled);
+  assert.equal(repairUpgradeWorth([it]), 0, 'a repaired piece stays as it is');
+  const untouched = [];
+  for (let seed = 1; seed <= 400; seed++) {
+    for (const tier of ['magic', 'rare']) {
+      for (const [t, m, group] of [[DAGGER, seed % 10, 'Weapons'], [102, 0x200 + (seed % 10), 'Armor']]) {
+        const piece = group === 'Weapons' ? weaponOfMaterial(t, m) : { group, templateIndex: t, material: m, value: 0 };
+        if (group === 'Armor') piece.value = itemBaseValue(piece);
+        applyRarity(piece, tier, seeded(seed));
+        untouched.push(piece);
+      }
+    }
+  }
+  const before = untouched.map((x) => x.value);
+  assert.equal(repairUpgradeWorth(untouched), 0);
+  assert.deepEqual(untouched.map((x) => x.value), before);
+});
