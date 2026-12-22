@@ -355,7 +355,7 @@ export function createCharacterRespecWindow(deps) {
     if (!parkedInfo) {
       card.append(el('div', 'cr-note', t(
         'respec.bankAutoNote',
-        'Master Celarus will bank your current Level {level} {className} build before this reset, giving you one optional revert later.',
+        'Before the reset, Master Celarus banks your current Level {level} {className} build, so you can revert to it once later.',
         { level: curLevel, className: curClass },
       )));
       return card;
@@ -438,7 +438,7 @@ export function createCharacterRespecWindow(deps) {
     if (!sealsLoading && sealsBalance < 1) {
       body.append(el('div', 'cr-banner bad', sealsError
         ? t('respec.sealsUnavailable', 'Could not verify Psijic Seals ({why}). Sign in online or check your Wallet.', { why: sealsError })
-        : t('respec.noSeals', 'You currently have 0 Psijic Seals in your Wallet. You need 1 Psijic Seal to complete a character reset.')));
+        : t('respec.noSeals', 'You have 0 Psijic Seals in your Wallet. A character reset costs 1 Psijic Seal.')));
     }
 
     const cols = el('div', 'cr-cols');
@@ -449,8 +449,8 @@ export function createCharacterRespecWindow(deps) {
       t('respec.resetClass', 'Character class: pick any premade class (including Necromancer) or build a custom class with new skills, traits, and HP per level.'),
       t('respec.resetSkills', 'Skill slots: earned skill scores move 1-to-1 within Primary, Major, Minor, and Other tiers. Unchanged Other skills keep their scores, and scores above 100 keep Mastery.'),
       t('respec.resetStats', 'Attributes and derived maximums: reallocate all of your earned attribute points (including chargen rolls, level-ups, and any +30 bonus from Hermaeus Mora\'s Oghma Infinium). Max HP and Max Magicka recalculate for your new class and attributes.'),
-      t('respec.resetSpecs', 'Specializations: your Arcane specialization clears so your new build can choose a fresh path, and unspent or non-overcap mastery slots open again.'),
-      t('respec.resetCurses', 'Vampirism and Lycanthropy: active Vampirism or Lycanthropy curses and incubating blood infections reset to zero.'),
+      t('respec.resetSpecs', "Specializations: your Arcane specialization clears so your new build can choose a fresh path. Mastery slots that don't hold a score above 100 open again."),
+      t('respec.resetCurses', 'Vampirism and Lycanthropy: active curses and incubating blood infections are cleared.'),
     ].forEach((line) => rList.append(el('li', null, line)));
     resetsCard.append(rList);
 
@@ -459,8 +459,8 @@ export function createCharacterRespecWindow(deps) {
     const kList = el('ul', 'cr-list');
     [
       t('respec.keepIdentity', 'Character level and identity: your character level, race, gender, face, and name stay unchanged.'),
-      t('respec.keepItems', 'Inventory and personal belongings: all carried, wagon, and stored items stay yours. Any worn item forbidden by your new class moves safely into your pack.'),
-      t('respec.keepCurrency', 'All currencies: gold, letters of credit, bank balances, Imperial Argents, Deadlands Embers, Welkynd Shards, and remaining Psijic Seals persist.'),
+      t('respec.keepItems', "Inventory and belongings: everything you carry, keep in your wagon, or have stored stays yours. Any worn item your new class can't use moves to your pack."),
+      t('respec.keepCurrency', 'All currencies: gold, letters of credit, bank balances, Imperial Argents, Deadlands Embers, Welkynd Shards, and your remaining Psijic Seals stay with you.'),
       t('respec.keepHoldings', 'Holdings: houses, furnishings, companies, horses, boats, and wagons remain yours.'),
       t('respec.keepFollowers', 'Companions, crew, and revenants: followers, ship crew, and bound revenants stay with you.'),
       t('respec.keepGuilds', 'Guilds and reputation: guild memberships, ranks, and faction reputations remain intact.'),
@@ -499,7 +499,7 @@ export function createCharacterRespecWindow(deps) {
     const card = el('div', 'cr-card');
     card.append(el('h3', null, titleText));
     if (!career) {
-      card.append(el('div', null, t('respec.selectClassHint', 'Choose or configure a class to inspect its details.')));
+      card.append(el('div', null, t('respec.selectClassHint', 'Choose or build a class to see its details.')));
       return card;
     }
     const mult = spellPointMultiplier(career.abilityFlagsAndSpellPointsBitfield ?? 0x1000);
@@ -553,7 +553,7 @@ export function createCharacterRespecWindow(deps) {
       const pickCard = el('div', 'cr-card');
       pickCard.append(el('h3', null, t('respec.choosePremade', 'Select a Class')));
       if (!premadeList.length) {
-        pickCard.append(el('div', null, t('respec.loadingClasses', 'Loading class definitions...')));
+        pickCard.append(el('div', null, t('respec.loadingClasses', 'Loading classes...')));
       } else {
         const grid = el('div', 'cr-class-list');
         premadeList.forEach((item, idx) => {
@@ -774,12 +774,12 @@ export function createCharacterRespecWindow(deps) {
     const statCard = el('div', 'cr-card');
     statCard.append(el('h3', null, t(
       'respec.attrHead',
-      'Attributes (Total Budget: {budget}, Remaining: {remaining})',
+      'Attributes ({remaining} of {budget} points left)',
       { budget, remaining },
     )));
     statCard.append(el('div', 'cr-note', unspentOghma > 0
-      ? t('respec.attrSubOghma', 'Includes your chargen rolls, level-ups, and +30 pending points from reading the Oghma Infinium.')
-      : t('respec.attrSub', 'Includes all earned points from chargen rolls, level-ups, and Oghma Infinium bonuses.')));
+      ? t('respec.attrSubOghma', 'Counts your character creation rolls, level-ups, and the +30 points waiting from reading the Oghma Infinium.')
+      : t('respec.attrSub', "Counts every point you've earned: character creation rolls, level-ups, and Oghma Infinium bonuses.")));
 
     const quickRow = el('div', 'cr-confirm-row');
     quickRow.append(
@@ -787,7 +787,7 @@ export function createCharacterRespecWindow(deps) {
         workingStats = initialRespecStats(entity);
         render();
       }, { extraClass: 'cr-mini' }),
-      makeBtn(t('respec.lowerAllToFloor', 'Pool Points to Minimum'), () => {
+      makeBtn(t('respec.lowerAllToFloor', 'Lower All to Minimum'), () => {
         /** @type {Record<string, number>} */
         const minMap = {};
         for (const k of STAT_KEYS_ORDER) minMap[k] = floor;
@@ -820,7 +820,7 @@ export function createCharacterRespecWindow(deps) {
     }
 
     const vitalsCard = el('div', 'cr-card');
-    vitalsCard.append(el('h3', null, t('respec.derivedPreview', 'Recalculated Vitals Preview')));
+    vitalsCard.append(el('h3', null, t('respec.derivedPreview', 'Vitals After the Reset')));
     const vKv = el('div', 'cr-kv');
     vKv.append(
       el('b', null, t('respec.charLevel', 'Character Level')),
@@ -837,7 +837,7 @@ export function createCharacterRespecWindow(deps) {
       'respec.slotSwapHelp',
       '1-to-1 Skill Slots: click one skill below, then click another skill in the same tier to swap which old score each skill receives. Any score above 100 carries its Mastery slot onto its new skill.',
     )));
-    vitalsCard.append(makeBtn(t('respec.resetSkillSlots', 'Reset Skill Slots to Default Match'), () => {
+    vitalsCard.append(makeBtn(t('respec.resetSkillSlots', 'Reset Skill Slots'), () => {
       recomputeDefaultSkillPlan();
       render();
     }, { extraClass: 'cr-mini' }));
@@ -860,7 +860,7 @@ export function createCharacterRespecWindow(deps) {
         const displaced = ids.filter((id) => planChanged(id));
         headRow.append(makeBtn(
           showAllOtherSkills
-            ? t('respec.hideUnchangedOther', 'Show Displaced Only')
+            ? t('respec.hideUnchangedOther', 'Show Moved Skills Only')
             : t('respec.showAllOther', 'Show All 23 Other Skills'),
           () => { showAllOtherSkills = !showAllOtherSkills; render(); },
           { extraClass: 'cr-mini' },
@@ -869,7 +869,7 @@ export function createCharacterRespecWindow(deps) {
         else if (!showAllOtherSkills && displaced.length === 0) {
           tCard.append(headRow, el('div', 'cr-note', t(
             'respec.otherKeptNote',
-            'All 23 Other skills matched their previous Other slots and kept their existing scores.',
+            'All 23 Other skills kept their scores.',
           )));
           return tCard;
         }
@@ -927,7 +927,7 @@ export function createCharacterRespecWindow(deps) {
   function renderStep4() {
     const careerRes = activeCareerResult();
     if (!careerRes.ok || !careerRes.career) {
-      body.append(el('div', 'cr-banner bad', careerRes.error || t('respec.invalidClass', 'Invalid class configuration.')));
+      body.append(el('div', 'cr-banner bad', careerRes.error || t('respec.invalidClass', "This class setup isn't valid.")));
       return;
     }
     const newCareer = careerRes.career;
@@ -938,7 +938,7 @@ export function createCharacterRespecWindow(deps) {
       skillPlan,
     });
     if (!valid.ok) {
-      body.append(el('div', 'cr-banner bad', valid.error || t('respec.invalidBuild', 'Build is incomplete.')));
+      body.append(el('div', 'cr-banner bad', valid.error || t('respec.invalidBuild', "This build isn't finished.")));
       return;
     }
 
@@ -986,13 +986,13 @@ export function createCharacterRespecWindow(deps) {
     eList.append(el('li', null, preview.masteryTransfers.length
       ? t(
         'respec.masteryMoved',
-        'Overcap Mastery slots transferred: {items}.',
+        'Mastery slots for scores above 100 move to: {items}.',
         { items: preview.masteryTransfers.map((m) => `${m.toName} (${m.score})`).join(', ') },
       )
       : t('respec.masteryCleared', 'All 3 Primary, 2 Major, and 1 Minor Mastery slots will be open for your new skills.')));
     const hasCurse = preview.curse.vampire || preview.curse.were || preview.curse.blood > 0 || preview.curse.pending;
     eList.append(el('li', null, hasCurse
-      ? t('respec.curseWillClear', 'Active Vampirism, Lycanthropy, or blood infection status will be reset to zero.')
+      ? t('respec.curseWillClear', 'Active Vampirism, Lycanthropy, or blood infection will be cleared.')
       : t('respec.curseNone', 'No active Vampirism or Lycanthropy status to clear.')));
     effectsCard.append(eList);
 
@@ -1012,7 +1012,7 @@ export function createCharacterRespecWindow(deps) {
 
     body.append(el('div', 'cr-banner', t(
       'respec.revertIntro',
-      'Review your banked pre-reset build below. Restoring it consumes this banked save and neither spends nor refunds a Psijic Seal.',
+      'Review your banked build below. Restoring it uses up the banked build, and neither spends nor refunds a Psijic Seal.',
     )));
 
     if (info.levelChanged || info.statBudgetChanged) {
@@ -1064,7 +1064,7 @@ export function createCharacterRespecWindow(deps) {
     )));
     kList.append(el('li', null, t(
       'respec.revertGearCount',
-      'Pre-reset worn items still in your pack ready to re-equip: {ready} of {total}.',
+      'Items you wore before the reset that are still in your pack: {ready} of {total}.',
       { ready: info.reEquippableCount, total: info.wornSavedCount },
     )));
     const hasBankCurse = info.curse.vampire || info.curse.were || info.curse.blood > 0 || info.curse.pending;
@@ -1080,7 +1080,7 @@ export function createCharacterRespecWindow(deps) {
     confirmCard.append(el('h3', null, t('respec.confirmHead', 'Confirm Before Continuing')));
     confirmCard.append(el('div', null, t(
       'respec.revertConfirmPrompt',
-      'Type REVERT below to restore your banked build and consume this one-time revert.',
+      'Type REVERT below to restore your banked build. This uses up your one revert.',
     )));
     const row = el('div', 'cr-confirm-row');
     const inp = /** @type {HTMLInputElement} */ (el('input'));
@@ -1165,7 +1165,7 @@ export function createCharacterRespecWindow(deps) {
     const careerRes = activeCareerResult();
     if (!careerRes.ok || !careerRes.career) {
       statusKind = 'bad';
-      statusBanner = careerRes.error || t('respec.invalidClass', 'Invalid class configuration.');
+      statusBanner = careerRes.error || t('respec.invalidClass', "This class setup isn't valid.");
       render();
       return;
     }
@@ -1181,7 +1181,7 @@ export function createCharacterRespecWindow(deps) {
     const check = validateRespecBuild(entity, spec);
     if (!check.ok) {
       statusKind = 'bad';
-      statusBanner = check.error || t('respec.invalidBuild', 'Build is incomplete.');
+      statusBanner = check.error || t('respec.invalidBuild', "This build isn't finished.");
       render();
       return;
     }
@@ -1198,7 +1198,7 @@ export function createCharacterRespecWindow(deps) {
       if (spent.error === 'seals-short') {
         sealsBalance = spent.balance;
         clearPendingRespecRid(entity, usedRid);
-        statusBanner = t('respec.noSeals', 'You currently have 0 Psijic Seals in your Wallet. You need 1 Psijic Seal to complete a character reset.');
+        statusBanner = t('respec.noSeals', 'You have 0 Psijic Seals in your Wallet. A character reset costs 1 Psijic Seal.');
       } else {
         statusBanner = t('respec.spendFailed', 'Could not spend a Psijic Seal ({why}). Nothing on your character was changed.', { why: spent.error || 'offline' });
       }
@@ -1217,7 +1217,7 @@ export function createCharacterRespecWindow(deps) {
     finalizing = false;
     if (!applied.ok) {
       statusKind = 'bad';
-      statusBanner = ('error' in applied && applied.error) ? applied.error : t('respec.buildFailed', 'Build failed validation.');
+      statusBanner = ('error' in applied && applied.error) ? applied.error : t('respec.buildFailed', "This build isn't valid. Check each step.");
       render();
       return;
     }
@@ -1277,7 +1277,7 @@ export function createCharacterRespecWindow(deps) {
       const okRevert = hasBank && revertTyped.trim().toUpperCase() === REVERT_CONFIRM_WORD;
       const revWhy = !hasBank
         ? t('respec.revertNoneAvailable', 'Master Celarus is not holding a banked build for this character.')
-        : (!okRevert ? t('respec.revertConfirmPrompt', 'Type REVERT below to restore your banked build and consume this one-time revert.') : '');
+        : (!okRevert ? t('respec.revertConfirmPrompt', 'Type REVERT below to restore your banked build. This uses up your one revert.') : '');
       right.append(makeBtn(
         t('respec.revertActionBtn', 'Restore Banked Build'),
         () => finalizeRevert(),
@@ -1315,7 +1315,7 @@ export function createCharacterRespecWindow(deps) {
       const okWord = confirmTyped.trim().toUpperCase() === RESPEC_CONFIRM_WORD;
       let step1Why = '';
       if (sealsLoading) step1Why = t('respec.sealsChecking', 'Psijic Seals: checking...');
-      else if (sealsBalance < 1) step1Why = t('respec.noSeals', 'You currently have 0 Psijic Seals in your Wallet. You need 1 Psijic Seal to complete a character reset.');
+      else if (sealsBalance < 1) step1Why = t('respec.noSeals', 'You have 0 Psijic Seals in your Wallet. A character reset costs 1 Psijic Seal.');
       else if (!premadeList.length) step1Why = t('respec.errLoadingClasses', 'Classes are still loading.');
       else if (!bankChoiceReady) step1Why = t('respec.bankNeedChoice', 'Choose whether to replace or keep your banked build before continuing.');
       else if (!okWord) step1Why = t('respec.confirmPrompt', 'Type RESET below to confirm you understand what resets and what persists.');
@@ -1326,7 +1326,7 @@ export function createCharacterRespecWindow(deps) {
       ));
     } else if (step === 2) {
       const cRes = activeCareerResult();
-      const step2Why = cRes.ok ? '' : (cRes.error || t('respec.invalidClass', 'Invalid class configuration.'));
+      const step2Why = cRes.ok ? '' : (cRes.error || t('respec.invalidClass', "This class setup isn't valid."));
       right.append(makeBtn(
         t('respec.continueToStats', 'Continue to Attributes and Skills'),
         () => { statusBanner = ''; step = 3; render(); },
@@ -1340,7 +1340,7 @@ export function createCharacterRespecWindow(deps) {
       if (!vRes.ok && vRes.error) {
         right.append(el('span', 'cr-note', vRes.error));
       }
-      const step3Why = vRes.ok ? '' : (vRes.error || t('respec.invalidBuild', 'Build is incomplete.'));
+      const step3Why = vRes.ok ? '' : (vRes.error || t('respec.invalidBuild', "This build isn't finished."));
       right.append(makeBtn(
         t('respec.continueToReview', 'Review Final Build'),
         () => { statusBanner = ''; step = 4; render(); },
@@ -1348,7 +1348,7 @@ export function createCharacterRespecWindow(deps) {
       ));
     } else if (step === 4) {
       const step4Why = sealsBalance < 1
-        ? t('respec.noSeals', 'You currently have 0 Psijic Seals in your Wallet. You need 1 Psijic Seal to complete a character reset.')
+        ? t('respec.noSeals', 'You have 0 Psijic Seals in your Wallet. A character reset costs 1 Psijic Seal.')
         : (!bankChoiceReady ? t('respec.bankNeedChoice', 'Choose whether to replace or keep your banked build before continuing.') : '');
       right.append(makeBtn(
         finalizing

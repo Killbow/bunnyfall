@@ -48,7 +48,7 @@ export function discordTavern(log, io, character, active) {
         note(tab, t('chat.tavern.linkUsage', 'While playing online, use /discordlink followed by your private Discord code.'));
         return true;
       }
-      const refused = () => note(tab, t('chat.tavern.linkFailed', 'Could not link. Check the code or unlink the existing Discord account.'));
+      const refused = () => note(tab, t('chat.tavern.linkFailed', "Couldn't link Discord. Check the code, or unlink the Discord account that's already linked."));
       void request({ action: 'link', code: match[1] }).then((result) => {
         if (!result.ok) refused();
         else note(tab, t('chat.tavern.linked', 'Discord linked to this character.'));

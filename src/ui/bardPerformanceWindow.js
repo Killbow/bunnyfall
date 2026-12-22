@@ -95,7 +95,7 @@ export class BardPerformanceWindow {
     if (!got) { this.notice = null; return; }
     if (got.error) { this.notice = got.error === 'big' ? t('bguild.bards.tooBig', 'That file is too big for a tavern tune.') : t('bguild.bards.unreadable', 'That file could not be read.'); return; }
     const tune = tuneFromMidi(got.bytes, got.name);
-    if (!tune) { this.notice = t('bguild.bards.notMidi', 'That is not a MIDI tune the College can play.'); return; }
+    if (!tune) { this.notice = t('bguild.bards.notMidi', "That isn't a MIDI tune the College can play."); return; }
     rememberTune(tune);
     this.last = tune;
     this._load(tune);
@@ -247,7 +247,7 @@ export class BardPerformanceWindow {
     }
     text(String(Math.round(this.score)), X + 10, top, PERFECT);
     text(t('bguild.bards.score', 'Score'), X + 10, top + 12, DIM);
-    if (this.combo > 1) { text(`x${this.combo}`, X + 10, top + 34, TEXT); text(t('bguild.bards.combo', 'Run'), X + 10, top + 46, DIM); }
+    if (this.combo > 1) { text(`x${this.combo}`, X + 10, top + 34, TEXT); text(t('bguild.bards.combo', 'Streak'), X + 10, top + 46, DIM); }
     const rx = hx + lw * LANES + 8, rw = X + W - 8 - rx;
     if (this.judged && now - this.judged.at < 700) shadowText(renderer, font, this.judged.text, m, rx, top + 4, { color: this.judged.color, align: 'center', w: rw });
     const mood = this.recent.length ? this.recent.reduce((a, b) => a + b, 0) / this.recent.length : 0.7;

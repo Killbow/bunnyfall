@@ -38,7 +38,7 @@ export function levelingOptions(s = null, { online = false } = {}) {
       title: t('leveling.virtue.title', 'Oblivion Remastered'),
       ...gate(LEVELING_VIRTUE),
       lines: Object.freeze([
-        t('leveling.virtue.intro', 'Level with a bar, as in Oblivion Remastered.'),
+        t('leveling.virtue.intro', 'Level by filling a bar, as in Oblivion Remastered.'),
         'Every skill you raise fills it, your best',
         `skills fastest. At ${LEVELUP_TOTAL} you level, and the rest`,
         purse > 0

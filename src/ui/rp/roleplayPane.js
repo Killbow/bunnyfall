@@ -97,7 +97,7 @@ export function drawRoleplayPane(body, render, kit) {
   const online = rpChatReady();
   if (!online) {
     const c = el('div', 'card');
-    c.append(el('h3', null, t('rp.pane.offlineHead', 'Go online')), el('p', 'meta', t('rp.pane.offline', 'Roleplay is played with others: connect to the server and these buttons wake up.')));
+    c.append(el('h3', null, t('rp.pane.offlineHead', 'Go online')), el('p', 'meta', t('rp.pane.offline', 'Roleplay tools need other players. Go online to use these buttons.')));
     detail.append(c);
   }
   const ui = makeUi(kit, online);
@@ -245,7 +245,7 @@ function drawWriting(host, ui) {
 }
 
 function drawScenes(host, ui) {
-  const b = ui.card(host, t('rp.pane.beaconHead', 'Open a scene'), t('rp.pane.beacon', 'Put a red pennant on everyone\'s map so others can find your scene. It stands four hours, or until you close it.'));
+  const b = ui.card(host, t('rp.pane.beaconHead', 'Open a scene'), t('rp.pane.beacon', "Put a red pennant on everyone's map so others can find your scene. It stays up for four hours, or until you close it."));
   const what = ui.input(t('rp.pane.beaconPh', 'A wake at the Rusty Anchor, all welcome'), 'rp-wide', 120);
   b.append(ui.field(null, [what]), ui.acts([
     [t('rp.pane.beaconOpen', 'Open the scene'), () => { const w = ui.words(what); if (w) ui.say(`/beacon ${w}`)(); }, true],
@@ -291,13 +291,13 @@ function drawReach(host, ui) {
 }
 
 function drawStoryteller(host, ui) {
-  const intro = ui.card(host, t('rp.pane.tellerHead', 'Storyteller'), t('rp.pane.tellerWho', 'These tools are for developers, Dungeon Masters, and players a staff member has lent them to for an evening. For anyone else the server says no.'));
+  const intro = ui.card(host, t('rp.pane.tellerHead', 'Storyteller'), t('rp.pane.tellerWho', 'These tools are for developers, Dungeon Masters, and players a staff member has lent them to for the evening. The server refuses anyone else.'));
   intro.append(ui.acts([[t('rp.pane.tellerHelp', 'What I can do'), ui.say('/storyteller')]]));
   const npc = ui.card(host, t('rp.pane.npcHead', 'Speak as an NPC'));
   const name = ui.input(t('rp.pane.npcName', 'NPC name (empty: the townsperson you face)'), 'rp-wide', 40);
   const line = ui.input(t('rp.pane.npcLine', 'What they say'), 'rp-wide', 300);
   npc.append(ui.field(null, [name]), ui.field(null, [line]), ui.acts([[t('rp.pane.npcGo', 'Speak'), () => { const n = ui.words(name), w = ui.words(line); if (w) ui.say(n ? `/npc ${n}: ${w}` : `/npc ${w}`)(); }, true]]));
-  const sc = ui.card(host, t('rp.pane.sceneHead', 'Scene note'), t('rp.pane.scene', 'Everyone entering this place reads it once.'));
+  const sc = ui.card(host, t('rp.pane.sceneHead', 'Scene note'), t('rp.pane.scene', 'Everyone who enters this place sees it once.'));
   const note = ui.input(t('rp.pane.scenePh', 'Smoke hangs low. A bard tunes in the corner.'), 'rp-wide', 300);
   sc.append(ui.field(null, [note]), ui.acts([[t('rp.pane.sceneSet', 'Set the scene'), () => { const w = ui.words(note); if (w) ui.say(`/scene ${w}`)(); }], [t('rp.pane.sceneClear', 'Clear it'), ui.say('/scene clear')]]));
   const snd = ui.card(host, t('rp.pane.soundHead', 'Sound and music'), t('rp.pane.sound', 'Daggerfall\'s own sounds and songs, for the players around you.'));

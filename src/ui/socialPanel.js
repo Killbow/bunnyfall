@@ -548,9 +548,9 @@ export function friendOrder(friends) {
 }
 
 const TROOP_ROLE_TEXT = {
-  spear: () => t('social.garrison.role.spear', 'The cheap body: counts once at the front and falls first.'),
-  xbow: () => t('social.garrison.role.xbow', 'On patrol, holds the blight back from a ring round the town.'),
-  knight: () => t('social.garrison.role.knight', 'At the front, pushes the blight as hard as two.'),
+  spear: () => t('social.garrison.role.spear', 'The cheapest soldier: counts once at the front and falls first.'),
+  xbow: () => t('social.garrison.role.xbow', 'On patrol, holds the blight back from a ring around the town.'),
+  knight: () => t('social.garrison.role.knight', 'At the front, counts as two soldiers when pushing the blight.'),
   mage: () => t('social.garrison.role.mage', 'On patrol, slows the blight\'s growth in the town\'s direction.'),
   healer: () => t('social.garrison.role.healer', 'At the front, saves one soldier a day from falling; pushes nothing.'),
 };
@@ -1450,7 +1450,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     }
     if (!mine.farms.length) out.push(el('div', 'dfsocial-empty', t('social.guild.yourCompanyHolds', 'Your Company holds no farm yet.')));
     out.push(el('div', 'dfsocial-sec', t('social.guild.farmsInYour', 'Farms in your territory')));
-    if (!v.hall) { out.push(el('div', 'dfsocial-note', t('social.guild.yourCompanyNeeds', 'Your Company needs a hall, and the territory round it, to buy a farm.'))); return out; }
+    if (!v.hall) { out.push(el('div', 'dfsocial-note', t('social.guild.yourCompanyNeeds', 'Your Company needs a hall, and the territory around it, to buy a farm.'))); return out; }
     const offers = F.offers();
     if (!offers.length) { out.push(el('div', 'dfsocial-note', t('social.guild.noFreeFarm', 'No free farm stands inside your territory or your Charter\'s yet. Territory grows as members earn Renown and work in the hall\'s region.'))); return out; }
     const d = guildUi.draft;
