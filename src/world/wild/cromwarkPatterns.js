@@ -11,7 +11,7 @@ export function cromwarkPattern(id, origin, yaw, serial = 0, elite = false, aimD
   const p = cromwarkProfile(id), marks = [], shots = [];
   const point = (r, a) => [origin[0] + Math.sin(a) * r, origin[1], origin[2] + Math.cos(a) * r];
   // `lead`: how long before it lands the disc is drawn, in pattern time (1.2 = 0.96 s after ATTACK_TIME).
-  const disc = (o, r, land, damage = .12, { lead = 1.2, ...extra } = {}) => marks.push({ kind: 'slam', origin: [...o], yaw: 0,
+  const disc = (o, r, land, damage = .12, /** @type {Record<string, any>} */ { lead = 1.2, ...extra } = {}) => marks.push({ kind: 'slam', origin: [...o], yaw: 0,
     dim: { r, ahead: 0 }, start: Math.max(0, land - lead), land, damage, ...extra });
   const lane = (o, a, len, halfW, land, damage, extra = {}) => marks.push({ kind: 'lunge', origin: [...o], yaw: a,
     dim: { len, halfW }, start: Math.max(0, land - 1), land, damage, ...extra });
