@@ -39,7 +39,8 @@ function windingUp(t, weight) {
   const ai = { feet: [0, 0, -1.6], yaw: 0, height: 1.8, _dist: 1.6, collider: { raycast(o, d) { return d[1] < 0 ? o[1] : Infinity; } },
     speed: 3, isHostile: true, canAct: true, inSight: true, detected: true, predictedTargetPos: [0, 0, 0], stopDistance: 2.25,
     vitals: () => entity, flee() {}, target: { isPlayer: true, isPeer: true, id: 'p', feet: [0, 0, 0], health: 1 }, _armedTargeting: true };
-  for (; now < 2 && ai._tac?.state !== 'windup'; now += 0.05) tacticsStep(ai, 0, 1.6);
+  // The blow roll is random (BLOW_CHANCE); in 2 s about 1 run in 70 never wound up. 10 s missed 0 of 5000.
+  for (; now < 10 && ai._tac?.state !== 'windup'; now += 0.05) tacticsStep(ai, 0, 1.6);
   assert.equal(ai._tac?.state, 'windup', 'the orc winds up');
   return { f: { ai, entity }, weight, from: [0, 0, 6] };
 }
