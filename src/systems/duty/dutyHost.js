@@ -9,6 +9,7 @@ import {
   dutyOf, dutyBossHealth, DUTY_POLL_QUEUED_MS, DUTY_POLL_PARTY_MS, DUTY_LOOT_REACH_M, DUTY_PARTY_MAX,
 } from '../../net/duty/dutyLaw.js';
 import { DUTY_TEXT } from './dutyWords.js';
+import { longShadowDirector } from '../breach/longShadow.js';
 
 export const DUTY_ADDS_R = 3;            // m from the boss its adds stand
 export const DUTY_MEET_M = 18;           // a boss this near is announced
@@ -20,7 +21,8 @@ export const DUTY_SPOILS_KEEP = 64;      // runs whose rewarded bosses are remem
  *   say: (text: string) => void, toast?: (text: string) => void, ask: (run: DutyRun) => void,
  *   enter: (run: DutyRun) => boolean, leave: () => boolean, inRun: () => any, ctx: () => any,
  *   feet: () => number[]|null, present?: () => number, spoils: (duty: any, last: boolean) => number, store: { get: (k: string) => string|null, set: (k: string, v: string) => void },
- *   nameOf: (slug: string) => string, now?: () => number, on?: () => boolean }} DutyDeps
+ *   nameOf: (slug: string) => string, now?: () => number, on?: () => boolean, peers?: () => any[] | null,
+ *   director?: { frame: (f: any, slug: string, ctx: any, me: number[]|null, puppet: boolean) => void, lights?: () => any[] } }} DutyDeps
  */
 
 /** @param {DutyDeps} deps */
@@ -31,6 +33,8 @@ export function createDutyHost(deps) {
   /** @type {Set<() => void>} */ const watchers = new Set();
   const seen = new Map();   // per boss slug in the current run: { alive, met }
   let seenRun = 0;
+  // A boss with a fight of its own beyond phases and adds (the Breach's Long Shadow): its frame on every client.
+  const director = deps.director ?? longShadowDirector({ say: deps.say, peers: () => deps.peers?.() ?? null });
 
   const spoilsKey = 'bunnyfall.duty.spoils';
   const rewarded = () => { try { return JSON.parse(deps.store.get(spoilsKey) ?? '{}') ?? {}; } catch { return {}; } };
@@ -118,6 +122,7 @@ export function createDutyHost(deps) {
         lockStrength(f, slug, puppet);
         if (!puppet) phaseStep(f, slug, duty, at, ctx);
         else trackPhase(f, slug);
+        director.frame(f, slug, ctx, feet, puppet);
         continue;
       }
       if (!s.alive) continue;   // it was dead before this client saw it stand: no drops for walking in late
@@ -202,6 +207,8 @@ export function createDutyHost(deps) {
     members,
     inRun: () => !!deps.inRun(),
     watch: (/** @type {() => void} */ fn) => { watchers.add(fn); return () => { watchers.delete(fn); }; },
+    /** Lights a boss's fight adds to the run's dungeon (the Long Shadow's cold light). */
+    lights: () => (deps.inRun() ? director.lights?.() ?? [] : []),
     /** Tests: the bosses seen this run. */
     seen: () => new Map(seen),
     exteriorSim() { tick(); },

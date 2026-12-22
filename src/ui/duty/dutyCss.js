@@ -8,6 +8,7 @@ export const DUTY_CSS = `
 [data-duty="barrow"] { --df-tone: var(--ui-magicka); }
 [data-duty="orcstone"] { --df-tone: var(--ui-fatigue); }
 [data-duty="ember"] { --df-tone: var(--ui-health); }
+[data-duty="breach"] { --df-tone: color-mix(in srgb, var(--ui-magicka) 55%, var(--ui-health)); }
 
 .df-top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; padding: 10px 14px;
   border: 1px solid var(--ui-line); background: linear-gradient(90deg, var(--ui-surface-sunk), var(--ui-surface)); }
@@ -120,6 +121,10 @@ export const DUTY_CSS = `
 .dfa-flame { fill: color-mix(in srgb, var(--df-tone) 30%, var(--ui-edge-hi)); animation: df-flicker 1.4s ease-in-out infinite; }
 .dfa-ground { fill: color-mix(in srgb, var(--df-tone) 10%, var(--ui-edge-dark)); }
 .dfa-crack { fill: none; stroke: var(--df-tone); stroke-width: 2.5; opacity: 0.85; }
+.dfa-wall { fill: color-mix(in srgb, var(--df-tone) 16%, var(--ui-edge-mid)); }
+.dfa-course { fill: none; stroke: var(--ui-edge-dark); stroke-width: 1.5; opacity: 0.45; }
+.dfa-gap { fill: var(--ui-edge-dark); }
+.dfa-pale { fill: color-mix(in srgb, var(--df-tone) 20%, var(--ui-edge-hi)); filter: drop-shadow(0 0 6px var(--ui-edge-hi)); animation: df-flicker 3.6s ease-in-out infinite; }
 .dfa-ember { fill: color-mix(in srgb, var(--df-tone) 40%, var(--ui-edge-hi)); animation: df-rise 4s linear infinite; }
 @keyframes df-flicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
 @keyframes df-rise { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-150px); opacity: 0; } }
@@ -131,7 +136,7 @@ export const DUTY_CSS = `
 
 @media (max-width: 720px) { .df-main { grid-template-columns: 1fr; } .df-info { grid-template-columns: 1fr; } }
 [data-ui-motion="reduced"] .df-search::after, [data-ui-motion="reduced"] .dfa-door, [data-ui-motion="reduced"] .dfa-flame,
-[data-ui-motion="reduced"] .dfa-ember { animation: none; }
+[data-ui-motion="reduced"] .dfa-ember, [data-ui-motion="reduced"] .dfa-pale { animation: none; }
 `;
 
 /** Puts the sheet in the page once. @param {Document} [doc] */

@@ -38,16 +38,20 @@ export function dutyBannerBlock(key, ribbon = null) {
     ribbon ? h('span', { class: 'df-ribbon' }, ribbon) : null);
 }
 
-/** @param {{ host: any, party: () => { leads: boolean, members: string[] } | null, now?: () => number }} o */
-export function openDutyFinderWindow({ host, party, now = () => Date.now() }) {
+/** The duty the window opens on: `chosen` when it is a duty, else the first. @param {string} [chosen] */
+export const dutyStartPick = (chosen) => (chosen && dutyOf(chosen) ? chosen : DUTIES[0].key);
+
+/** `pick` opens on that duty (The Breach's mouth opens on its own).
+ * @param {{ host: any, party: () => { leads: boolean, members: string[] } | null, now?: () => number, pick?: string }} o */
+export function openDutyFinderWindow({ host, party, now = () => Date.now(), pick: chosen }) {
   mountDutyCss();
   const body = h('div', { class: 'df' }, uiLoading());
   const foot = h('div', { class: 'ui-bar' });
   /** @type {any} */ let timer = 0;
   /** @type {() => void} */ let unwatch = () => {};
   const win = openWindow({ title: DUTY_TEXT.title(), body, foot, size: 'lg', onClose: () => { clearInterval(timer); unwatch(); } });
-  /** @type {string} */ let pick = DUTIES[0].key;
-  let picked = false;
+  /** @type {string} */ let pick = dutyStartPick(chosen);
+  let picked = pick === chosen;
   /** Runs a button's ask and says a refusal. @param {() => Promise<any>} ask */
   const act = (ask) => ask().then((r) => { if (r && r.ok === false) toast(DUTY_TEXT.refusal(r.error)); else draw(); return !!r?.ok; });
   /** @type {HTMLElement|null} */ let clock = null;

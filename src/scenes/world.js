@@ -7232,7 +7232,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   worldAddons.register(createChimneySmoke({ renderer, built: () => built.values(), translation: (px, py) => state.pixelTranslation(px, py), mode: _mode }));   // GRAND CITIES: chimney smoke
   if (params.has('online')) worldAddons.register(createEngineFallHost({ renderer, state, exteriorFoes, hitEffects, gateScanOf, warmGateScan, surfaceAt, gateGroundAt, player, gamePaused, townTalk, socialLink, _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang, serpentSite: () => serpentOmen?.current?.()?.site ?? null, alive: () => playerEntity.health > 0 && !modes?.deathUp?.(), get collider() { return collider; }, get online() { return online; }, get walkMode() { return walkMode; }, get playerSpawned() { return playerSpawned; }, get _sharedOffsetMs() { return _sharedOffsetMs; } }));   // BUNNYFALL (2026-12-02): Engine Fall
   if (params.has('online')) worldAddons.register(createBossWiring({ renderer, state, exteriorFoes, surfaceAt, townTalk, playerEntity, modes: () => modes, online: () => online, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), toWire: (q) => sceneToOnline(q), getTexture, uploadRecord, region: _questRegionIndex, inTown: () => tvInTown(), saved: () => saveSoon.changed() }));   // BUNNYFALL: the bestiary kit's hidden bosses
-  const dutyWiring = params.has('online') || shotMode ? createDutyWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, templates: _dutyTemplates, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), present: () => 1 + (peersNear({ presenceOnly: true })?.length ?? 0), saved: () => saveSoon.changed() }) : null;   // BUNNYFALL: the Duty Finder (systems/duty/dutyWiring.js)
+  const dutyWiring = params.has('online') || shotMode ? createDutyWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, templates: _dutyTemplates, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), present: () => 1 + (peersNear({ presenceOnly: true })?.length ?? 0), peers: () => peersNear(), saved: () => saveSoon.changed() }) : null;   // BUNNYFALL: the Duty Finder (systems/duty/dutyWiring.js)
   if (dutyWiring) worldAddons.register(dutyWiring);
   const duskWiring = params.has('online') || shotMode ? createDuskWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, online: () => params.has('online'), feet: () => (walkMode && playerSpawned ? player.feetAt() : null), saved: () => saveSoon.changed() }) : null;
   if (duskWiring) worldAddons.register(duskWiring);
@@ -7303,7 +7303,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const cromwark = createCromwarkHost({
     hazeWard: () => callingWorld.hazeWard(),
     poiNpcs: () => poiHost?.npcs ?? null,
-    renderer, meshes: { getGpuMesh, cpuModels }, getTexture, uploadRecordFrame, maps, roads: () => terrainGen.roads(),
+    renderer, meshes: { getGpuMesh, cpuModels }, getTexture, uploadRecord, uploadRecordFrame, maps, roads: () => terrainGen.roads(),
     pixelTranslation: (px, py) => state.pixelTranslation(px, py), heightAt: (x, z) => surfaceAt(x, z), standAt,
     feet: () => (walkMode && playerSpawned ? player.feetAt() : null), cam: () => cam.pos,
     kind: () => wildZoneKind(), ring: () => wildRing(), mode: () => _mode(), alive: () => playerEntity.health > 0 && !modes?.deathUp?.(),
@@ -7315,6 +7315,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     io: insigniaIo, wardrobe: () => _insignia, adopt: insigniaAdopt, self: insigniaSelf, loadWardrobe: insigniaLoad,
     boardReady: () => walkMode && playerSpawned && !gamePaused(),
     audio, shake: (k) => betterAmbience.weaponKick(k),
+    openDuty: dutyWiring ? (pick) => dutyWiring.open({ pick }) : null, collider: () => collider, floatingFrame: () => state,   // The Breach's mouth (systems/breach/breachMouth.js)
   });
   const hoverPicks = createWorldHoverTargets({
     cityGuards, exteriorFoes, dwLootTargets, droppedTorches, hcc, camps, reachEvents, yards, springTargets, gatePool, riteHost,
@@ -7936,7 +7937,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     extraBillboards: () => [...(remotePlayers?.batches() ?? []), ...(peerRiders?.batches() ?? []), ...(peerWalkers?.batches() ?? []), ...(gateCourt?.batches() ?? []), ...(sdSpoilsPool?.batches() ?? []), ...(csaOn() && !modes?.sailingCabin ? csa.batches() : []), ...((modes?.mode ?? 'exterior') === 'dungeon' ? arenaBouts.batches() : [])],
     drawModeMeshes: () => { if (csaOn() && !modes?.sailingCabin) { csa.draw(renderer); csaDrawParticlesOpaque(); } },
     csaDrawParticlesBlended: () => { if (csaOn() && !modes?.sailingCabin) csaDrawParticlesBlended(); },
-    modeLights: () => (csaOn() && !modes?.sailingCabin ? csa.lights(cam.pos) : []),
+    modeLights: () => [...(csaOn() && !modes?.sailingCabin ? csa.lights(cam.pos) : []), ...(dutyWiring?.lights() ?? [])],   // and a duty run's own (the Breach's cold light)
     csaActivationPick: (eye, dir) => csaActivationPick(eye, dir),
     csaActivate: (pick) => csaActivate(pick),
     livingBillboards: () => (livingIndoors?.batches() ?? []),
