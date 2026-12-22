@@ -6,6 +6,7 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-22
 
 - Fixed: Upgrading the metal of a magic weapon or armour piece at a smith no longer multiplies the worth of its magic. Only the metal's own worth changes, so an upgraded piece sells for its new metal plus the same magic as before.
+- Fixed: Weapons and armour whose price the old metal upgrade blew up are priced right again the next time you load your character: their metal plus the worth of their magic.
 - Fixed: A found piece that tempering turns Magic sells for the same as before the temper, as a crafted or imbued piece does. Tempering still makes the piece stronger.
 - Fixed: Salvage on a character that is not saved online gives its materials as loose goods, which you can work at a station but cannot sell, send on a writ or count as your own.
 - Fixed: A Company farm's weekly product order is always one its climate can make. Farms that cannot grow grapes no longer get wine orders, and farms that cannot grow corn no longer get cornmeal orders.
