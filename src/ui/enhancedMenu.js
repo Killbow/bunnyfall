@@ -786,10 +786,10 @@ function paneOnline(body) {
   const who = storedSession(appStorage());
   if (!who) {
     const c = el('div', 'card');
-    c.append(el('p', 'meta bad', t('menu.online.needsAccount', 'Online play requires an account so nobody else can take your name. You can continue as a guest in one click with no email required.')));
+    c.append(el('p', 'meta', t('menu.online.needsAccountPlain', 'Online play needs an account, so nobody else can take your name. Making one takes a username and a password, no email.')));
     const go = el('button', 'act primary');
     go.type = 'button';
-    go.textContent = t('menu.online.signIn', 'Sign in or continue as guest');
+    go.textContent = t('menu.online.signInOrCreate', 'Sign in or create an account');
     go.onclick = () => { section = 'home'; accountOpen = true; render(); };
     c.append(go);
     body.append(c);
@@ -1403,7 +1403,10 @@ function paneSettings(pane, { pause = false } = {}) {
     b.append(el('span', 'count', String(tabCount(cat, { pool, pause }))));
     b.onclick = () => {
       if (on) { pickedKey = null; pickedFeature = null; sheetOpen = true; } else { discardControlsStaging(); category = cat.id; pickedKey = null; pickedFeature = null; optQuery = ''; }
+      const scroller = list.isConnected ? list : null;
       render();
+      // A new category opens at its top, not at the last one's scroll (UI audit 2026-12-22); the list may be redrawn.
+      if (!on) for (const l of [scroller, pane.querySelector?.('.panes.opt .list')]) if (l) l.scrollTop = 0;
     };
     if (on) b.append(el('span', 'more-dot'));
     rail.append(unitOf(b, `${cat.id}=${on}`));

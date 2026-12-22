@@ -118,6 +118,7 @@ import { noteFirstUse } from './tutorials.js';
 import { isLanternItem, waistLanternOf, hangBeltLantern, unhangBeltLantern } from '../items/beltLantern.js';
 import { capturePointer } from './pointerCapture.js';
 import { shownWeaponDamage } from './weaponDamageShown.js';
+import { zoomOf } from './windowScale.js';
 export const LIGHT_SLOT = -1;
 
 export const SLOT_MAP = Object.freeze({
@@ -243,8 +244,9 @@ export function itemLine(item, identity = undefined) {
     item,
     name: parts.name || t?.name || 'Unknown',
     weight: itemWeight(item),
-    condition: (item.maxCondition ?? 0) > 0 && !isSurvivalItem(item) ? conditionPercentage(item) : null,
-    word: (item.maxCondition ?? 0) > 0 && !isSurvivalItem(item) ? conditionWord(item) : null,
+    // Arrows carry a condition record but are spent, never worn down: no "Broken" on a full quiver.
+    condition: (item.maxCondition ?? 0) > 0 && !isSurvivalItem(item) && !isAmmunition(item) ? conditionPercentage(item) : null,
+    word: (item.maxCondition ?? 0) > 0 && !isSurvivalItem(item) && !isAmmunition(item) ? conditionWord(item) : null,
     material: parts.material || null,
     damage: shownWeaponDamage(item, identity ?? deps.entity),
     baseDamage: itemDamageLine(item),
@@ -2805,21 +2807,23 @@ function render() {
         if (!tip.isConnected) return;
         const w = frame.getBoundingClientRect();
         const r = on ? on.getBoundingClientRect() : { left: w.right, right: w.right, top: (w.top + w.bottom) / 2, height: 0 };
+        // Rects are page px; sizes and style lengths are the tip's own px, which Interface size zooms by k (windowScale.js).
+        const k = zoomOf(tip);
         const card = tip.querySelector('.card');
-        const chrome = card ? Math.max(0, tip.offsetHeight - card.offsetHeight) : 0;
+        const chrome = card ? Math.max(0, tip.offsetHeight - card.offsetHeight) * k : 0;
         const sheet = window.getComputedStyle(tip).position === 'fixed';
         const bandTop = Math.max(w.top, 0) + 10, bandFoot = Math.min(w.bottom, window.innerHeight) - 10;
-        fitCard(card, (sheet ? Math.round(window.innerHeight * CARD_SHEET_SHARE) : bandFoot - bandTop) - chrome);
+        fitCard(card, ((sheet ? Math.round(window.innerHeight * CARD_SHEET_SHARE) : bandFoot - bandTop) - chrome) / k);
         if (sheet) return;
-        const tw = tip.offsetWidth; const th = tip.offsetHeight;
+        const tw = tip.offsetWidth * k; const th = tip.offsetHeight * k;
         let left = r.right + 12;
         if (left + tw > w.right - 10) left = r.left - tw - 12;
         if (left < w.left + 10) left = w.left + 10;
         const top = Math.max(bandTop, Math.min(r.top + r.height / 2 - th / 2, bandFoot - th));
         const box = tip.offsetParent ?? frame;
         const b = box.getBoundingClientRect();
-        tip.style.left = `${Math.round(left - b.left - (box.clientLeft ?? 0))}px`;
-        tip.style.top = `${Math.round(top - b.top - (box.clientTop ?? 0))}px`;
+        tip.style.left = `${Math.round((left - b.left) / k - (box.clientLeft ?? 0))}px`;
+        tip.style.top = `${Math.round((top - b.top) / k - (box.clientTop ?? 0))}px`;
       });
     }
     frame.addEventListener('click', (e) => {

@@ -3,6 +3,14 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-22
+
+- Changed: The quest log groups story quests by the story they belong to. The Legend of the Bay now has its own group, in chapter order, instead of sitting with the side quests, and a quest's page says which chapter it is. The later parts of "Lord K'avar" and "Former Student", which carry on a noble's quest and a Mages Guild quest, now sit with the side quests instead of the main story.
+- New: Notices of the Realm can show a featured notice at the top, with a button that takes you to it. When a new one appears, the board opens on its own the next time you play.
+- Fixed: Tutorials opened from the main menu in the Grimoire looks no longer run off the bottom of the screen with an empty right page. Each page now scrolls inside the book, the title and text are dark ink on the page instead of pale, and on a phone the list sits above the page.
+- Fixed: The round "?" tips button and the Notices of the Realm button no longer sit on top of open windows such as the spellbook or character sheet.
+- Fixed: The numbers on window tabs, like the quest count on the Quests tabs, are easy to read again.
+
 ## 2026-12-21
 
 - Changed: The game is now called Campfire: Embertales. It has a new logo and app icon, and the new name shows in the menus, the browser tab, the website, the desktop app and its installer, the Terms of Service and Privacy Policy pages, and the Discord bot. The Bunnyfall Grimoire look is now called Embertales Grimoire. Your characters, saves, settings and account stay exactly as they were.

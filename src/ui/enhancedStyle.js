@@ -2422,8 +2422,9 @@ ${badgeCss()}
   position: absolute; top: 16px; right: 18px; z-index: 4;
   display: flex; flex-direction: row-reverse; align-items: center; gap: 12px;
   font: inherit; color: #d8cfae; cursor: pointer; text-align: right;
-  min-height: 44px; padding: 0; background: none; border: 0;
+  min-height: 44px; padding: 4px 10px; background: none; border: 0;
   text-shadow: 2px 2px 0 rgba(0,0,0,0.8);
+  /* the themes frame it as a small window (FRAME_ROLES.window), so the words and the face keep off the frame */
 }
 .px-profile:focus-visible { outline: none; }
 /* L10N1b: THE FIRST-RUN LANGUAGE OFFER - the top-left corner, the About box's plate, the question in the language it
@@ -4486,7 +4487,9 @@ ${paceControlsCss('tview')}
    overlay and no side-by-side lists - three symptoms of the one
    missing class, not three separate faults. */
 .trade-shell { display: flex; align-items: center; justify-content: center; }
-.trade-shell .px-win { width: min(960px, 96vw); height: min(640px, 86dvh); }
+/* Interface size zooms the trade window (windowScale.js), and a vw or dvh length inside a zoomed box is zoomed with it:
+   divided by the scale, the window still fits the screen at any size, its lists scrolling inside (UI audit 2026-12-22). */
+.trade-shell .px-win { width: min(960px, calc(96vw / var(--ui-window-scale, 1))); height: min(640px, calc(86dvh / var(--ui-window-scale, 1))); }
 .trade-shell .sb-top { display: grid; grid-template-columns: 1fr auto 1fr;
   align-items: center; padding: 12px 16px;
   border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }

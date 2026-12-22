@@ -107,7 +107,8 @@ export function createAccountVaultOverlay(deps) {
       const label = it.rec?.group ? itemLongName(it.rec) : it.name;
       const btns = [button(t('avault.takeOut', 'Take out'), () => run(deps.book.take(it.slot)), busy)];
       if (it.count > 1) btns.unshift(button(t('avault.takeOne', 'Take 1'), () => run(deps.book.take(it.slot, 1)), busy));
-      shelf.append(rowOf(it.count > 1 ? `${label} x${it.count}` : label, t('avault.by', 'Deposited by {name}', { name: it.by }), btns));
+      // A deposit from before names were kept has none: say nothing rather than a raw "{name}".
+      shelf.append(rowOf(it.count > 1 ? `${label} x${it.count}` : label, it.by ? t('avault.by', 'Deposited by {name}', { name: it.by }) : null, btns));
     }
     body.append(shelf);
     body.append(el('div', 'av-head', t('avault.packHead', 'In your pack')));

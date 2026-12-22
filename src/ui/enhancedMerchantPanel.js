@@ -57,6 +57,9 @@ function onKey(e) {
 export function mountEnhancedMerchantPanel(hostEl, { title: t, buttons: btns, onExit: exit }) {
   injectEnhancedStyle();
   injectEnhancedFonts();
+  // One panel at a time: a second open closes the first through its own door, or it would stay on screen dead.
+  if (host && host !== hostEl) { const prevExit = onExit; try { prevExit(); } catch (e) { console.warn('[merchant] closing the earlier panel threw', e); } }
+  const mine = hostEl;
   host = hostEl;
   title = t;
   buttons = btns;
@@ -67,6 +70,7 @@ export function mountEnhancedMerchantPanel(hostEl, { title: t, buttons: btns, on
   return {
     repaint: render,
     unmount() {
+      if (host !== mine) return;
       if (keyHandler) globalThis.removeEventListener('keydown', keyHandler, { capture: true });
       keyHandler = null;
       unregisterOutside();

@@ -367,6 +367,10 @@ function onKey(e) {
 export function mountEnhancedTavern(hostEl, hooks = {}) {
   injectEnhancedStyle();
   injectEnhancedFonts();
+  // One tavern menu at a time: the module holds one view, so a second open would leave the first on screen with no
+  // handlers (UI audit 2026-12-22). The first is closed through its own door before the new one takes the module.
+  if (host && host !== hostEl) { const prevExit = onExit; try { prevExit(); } catch (e) { console.warn('[tavern] closing the earlier menu threw', e); } }
+  const mine = hostEl;
   host = hostEl;
   deps = hooks;
   onExit = hooks.onExit ?? (() => {});
@@ -380,6 +384,7 @@ export function mountEnhancedTavern(hostEl, hooks = {}) {
   return {
     repaint: render,
     unmount() {
+      if (host !== mine) return;
       if (keyHandler) globalThis.removeEventListener('keydown', keyHandler, { capture: true });
       keyHandler = null;
       unregisterOutside();

@@ -17,6 +17,7 @@ const el = (tag, cls = null, text = null) => {
 const NYX_CSS = `
 #nyx-vendor .broker-win { border-color: #8a4dd6; box-shadow: 0 0 0 1px #3b1a66, 0 12px 40px rgba(40, 10, 70, 0.6); }
 #nyx-vendor .broker-title h2 { color: #d4a8ff; }
+#nyx-vendor .nyx-terms { margin: 0 0 6px; font-size: 13px; opacity: 0.85; }
 #nyx-vendor .nyx-head { margin: 14px 0 4px; font-variant: small-caps; letter-spacing: 0.12em; color: #c79cff; }
 #nyx-vendor .broker-price { color: #d4a8ff; }
 #nyx-vendor .nyx-brief { opacity: 0.85; }
@@ -118,9 +119,10 @@ export function createNyxOverlay(deps) {
         const can = sh.online && sh.tokens >= n && (left == null || left >= n);
         const label = pending === `shards-${n}` ? t('nyx.trading', 'Trading...') : sh.tokens >= n ? t('nyx.buy', 'Buy') : t('nyx.need', 'Need {n} more', { n: n - sh.tokens });
         const act = () => { pending = `shards-${n}`; render(); deps.trade(n).then((r) => { pending = null; say(r); }, () => { pending = null; render(); }); };
-        sl.append(row(shardsOf(n * sh.per), sub, coins(n), label, act, busy || !can));
+        sl.append(row(shardsOf(n * sh.per), null, coins(n), label, act, busy || !can));
       }
-      body.append(sl);
+      // The terms are said once above the lots, not again on every row (UI audit 2026-12-22).
+      body.append(el('p', 'nyx-terms', sub), sl);
     }
   }
   const close = () => {
