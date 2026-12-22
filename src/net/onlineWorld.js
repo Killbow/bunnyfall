@@ -516,7 +516,7 @@ export function createOnlineWorld(shared) {
   };
   // BUNNYFALL (2026-12-22): the Daily Road's three errands, on Notices of the Realm (systems/dailyRoad)
   installDailyRoad({ api: accountDailyRoad({ fetch: (u, i) => globalThis.fetch(u, i), storage: appStorage() }), online: () => !!shared.online, legend: legendHeld,
-    xp: () => (Number.isSafeInteger(shared.renownXp) ? shared.renownXp : null), say: (text) => chatNotice(text),
+    xp: () => (Number.isSafeInteger(shared.renownXp) ? shared.renownXp : null), say: (text) => chatNotice(text), maps, here: () => playerTravelPixel(),
     running: () => [...(shared.questBridge?.machine?.quests?.values?.() ?? [])].filter((q) => !q.questComplete && !q.questTombstoned).map((q) => String(q.questName ?? '').toUpperCase()) });
   if (renownTracker) {
     // BUNNYFALL: Legend ranks - starts chapters once their gate is reached and claims finished ones (systems/legend)

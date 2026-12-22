@@ -186,3 +186,23 @@ test('your road: a running chapter first, then the next Legend gate', () => {
   assert.match(yourRoadText({ legend: 10, xp: legendGateXp(10), running: [] }), /all ten/);
   assert.equal(yourRoadText({ legend: null, xp: 0, running: [] }), null);
 });
+
+test('Show on map: the nearest seen hall, the live star, or why there is none', async () => {
+  const { errandSpot, hallTownsOf } = await import('../src/systems/dailyRoad/dailyRoadPins.js');
+  const towns = hallTownsOf({ buildings: {
+    '17:Daggerfall': { a: { factionId: 2005 }, b: { factionId: 2006 } },
+    '20:Wayrest': { c: { factionId: 2005 } },
+    '20:Ash Hollow': { d: { factionId: 0 } },
+    'junk': { e: { factionId: 2005 } },
+  } });
+  assert.deepEqual(towns.map((x) => x.name).sort(), ['Daggerfall', 'Wayrest']);
+  const pix = { Daggerfall: { x: 200, y: 150 }, Wayrest: { x: 800, y: 120 } };
+  const pixelOf = (_r, n) => pix[n] ?? null;
+  assert.equal(errandSpot('bounty', { here: { x: 780, y: 130 }, towns, pixelOf }).town, 'Wayrest');
+  assert.equal(errandSpot('duty', { here: { x: 210, y: 150 }, towns, pixelOf }).town, 'Daggerfall');
+  assert.equal(errandSpot('craftWrit', { here: { x: 780, y: 130 }, towns, pixelOf }).town, 'Daggerfall');
+  assert.deepEqual(errandSpot('craftWrit', { here: null, towns: towns.filter((x) => x.name === 'Wayrest'), pixelOf }), { why: 'no-hall' });
+  assert.deepEqual(errandSpot('engine', { here: null, towns, pixelOf, engines: [{ px: 5, py: 6 }] }), { x: 5, y: 6 });
+  assert.deepEqual(errandSpot('engine', { here: null, towns, pixelOf }), { why: 'no-star' });
+  for (const k of ['gather', 'shadow', 'motherlode', 'writ']) assert.deepEqual(errandSpot(k, { here: null, towns, pixelOf }), { why: 'nowhere' });
+});

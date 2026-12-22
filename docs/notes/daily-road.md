@@ -21,6 +21,13 @@ A full day pays 125 Argents (1,250 gold at the Mark rate). For comparison: a cra
 - Craft: a crafting writ, five harvests, a motherlode.
 - Town: a Hunters' Lodge bounty, a Court writ.
 
+## Show on map
+- dailyRoadPins.js picks the spot: the nearest town whose hall for the errand is in the discovery record (duty and bounty:
+  Hunters' Lodge 2005; craft writs: Apothecaries' 2006 or Artisans' 2007), or the live Engine Fall star. The host adds
+  it as a followed gold personal waypoint named after the errand, replacing an earlier one of the same name.
+- No pin for Court writs (any town's board), gathering (anywhere), shadow hunts (the Hooded Lantern finds them) or
+  motherlodes (the Motherlode Sense perk marks them); pinning those would bypass their own finders.
+
 ## Not built yet (from the proposal)
 
 The weekly Bay Ledger, banking missed days, a party bonus, a realm-wide tally, Renown XP per errand and a Duty Finder

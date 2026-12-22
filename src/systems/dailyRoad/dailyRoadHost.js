@@ -9,6 +9,11 @@ import { registerRealmPanel } from '../../ui/realmPanels.js';
 import { accountRefusalText } from '../../net/accountClient.js';
 import { marksText } from '../../net/marksLaw.js';
 import { errandName, errandWhere, resetText, yourRoadText } from './dailyRoadWords.js';
+import { ERRAND_HALLS, errandSpot, hallTownsOf } from './dailyRoadPins.js';
+import { snapshotDiscovery } from '../../maps/discovery.js';
+import { placePixelOf } from '../../ui/travelMapWindow.js';
+import { engineMapMarksNow } from '../engineFall/engineFallHost.js';
+import { addWaypoint, cleanWaypointName, listWaypoints, removeWaypoint, setWaypointFollowed } from '../../maps/mapWaypoints.js';
 
 export const DAILY_POLL_MS = 5 * 60_000;
 const STYLE_ID = 'bf-daily-road-style';
@@ -25,12 +30,39 @@ const CSS = `
 .bf-daily .bf-daily-road { font-style: italic; }
 `;
 
+const PINNED = new Set(['engine', ...Object.keys(ERRAND_HALLS)]);
+
+/**
+ * Marks an errand's place as a followed personal waypoint, replacing the one this errand marked before.
+ * @param {string} key
+ * @param {{ maps: any, here: () => ({ x: number, y: number }|null) }} o
+ * @returns {string} what to tell the player
+ */
+export function markErrand(key, { maps, here }) {
+  const spot = errandSpot(key, {
+    here: here(), towns: hallTownsOf(snapshotDiscovery()), engines: engineMapMarksNow(),
+    pixelOf: (region, name) => placePixelOf(maps, maps?.getRegionName?.(region), name),
+  });
+  if ('why' in spot) {
+    return spot.why === 'no-star' ? t('daily.map.noStar', 'No star is down right now. The next one falls within two hours.')
+      : t('daily.map.noHall', 'You have not seen that hall in a town yet. Most cities have one: its plate shows on the town map once you visit.');
+  }
+  const name = cleanWaypointName(errandName(key));
+  for (const w of listWaypoints()) if (w.mine && w.kind === 'personal' && w.name === name) removeWaypoint(w.id, { quiet: true });
+  const r = addWaypoint({ kind: 'personal', mx: spot.x + 0.5, my: spot.y + 0.5, name, color: 'gold' });
+  if (!r?.waypoint) return t('daily.map.fail', 'That place could not be marked.');
+  setWaypointFollowed(r.waypoint.id, true);
+  return spot.town ? t('daily.map.town', 'Marked {town} on your map and followed it.', { town: spot.town })
+    : t('daily.map.star', 'Marked the star on your map and followed it.');
+}
+
 /**
  * @param {{ api: { state: () => Promise<any>, claim: (slot: number) => Promise<any>, reroll: (slot: number) => Promise<any> },
  *   online: () => boolean, legend: () => number|null, xp: () => number|null, running: () => string[],
- *   say: (text: string) => void, now?: () => number, every?: (fn: () => void, ms: number) => any }} o
+ *   say: (text: string) => void, now?: () => number, every?: (fn: () => void, ms: number) => any,
+ *   maps?: any, here?: () => ({ x: number, y: number }|null) }} o
  */
-export function installDailyRoad({ api, online, legend, xp, running, say, now = () => Date.now(), every = (fn, ms) => globalThis.setInterval?.(fn, ms) }) {
+export function installDailyRoad({ api, online, legend, xp, running, say, maps = null, here = () => null, now = () => Date.now(), every = (fn, ms) => globalThis.setInterval?.(fn, ms) }) {
   /** @type {any} */ let day = null;
   /** @type {string|null} */ let error = null;
   let asking = false;
@@ -69,6 +101,7 @@ export function installDailyRoad({ api, online, legend, xp, running, say, now = 
     if (e.paid) acts.append(uiChip(t('daily.paid', 'Paid'), 'ok'));
     else if (e.done && !day.held) acts.append(uiButton({ label: t('daily.claim', 'Claim'), title: t('daily.claimTitle', 'Take {pay} for this errand.', { pay: marksText(day.pay.errand) }), onPress: () => claim(e.slot) }));
     else acts.append(uiChip(`${e.have} / ${e.need}`));
+    if (maps && !e.done && PINNED.has(e.key)) acts.append(uiButton({ label: t('daily.map', 'Show on map'), title: t('daily.mapTitle', 'Mark the nearest place for this errand and follow it.'), onPress: () => say(markErrand(e.key, { maps, here })) }));
     if (e.swap && !e.paid) acts.append(uiButton({ label: t('daily.swap', 'Swap'), title: t('daily.swapTitle', 'Trade this errand for another of its kind. Once a day.'), onPress: () => reroll(e.slot) }));
     return h('div', { class: ['bf-daily-errand', e.paid ? 'bf-daily-done' : ''] },
       h('div', { class: 'bf-daily-main' }, h('span', { class: 'bf-daily-name' }, errandName(e.key)), uiNote(errandWhere(e.key))), acts);

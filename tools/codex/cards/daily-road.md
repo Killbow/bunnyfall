@@ -10,6 +10,7 @@ files:
   - server-account/migrations/0275_daily_road.sql
   - src/systems/dailyRoad/dailyRoadHost.js
   - src/systems/dailyRoad/dailyRoadWords.js
+  - src/systems/dailyRoad/dailyRoadPins.js
   - src/ui/realmPanels.js
 routes:
   - /v1/daily/state
@@ -29,6 +30,7 @@ invariants:
   - "Guests see their errands but are not paid (`held: marks-need-account`); MARKS_OPEN off holds pay too."
 traps:
   - "Other boards' panels go through `registerRealmPanel` (ui/realmPanels.js); `build` runs every 1.5 s redraw and must read cached state only. Fresh state is asked in `onOpen`."
+  - "Show on map pins only halls already in the discovery record and the live Engine Fall star; shadow hunts and motherlodes keep their own finders (lantern, Sense perk)."
   - "Duty counts entering a run, not finishing it: the service has no record of a finished run."
 tags:
   - systems
