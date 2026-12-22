@@ -396,7 +396,7 @@ export function openBazaarMystic(townTalk, respecDeps = null) {
     readPsijicSeals(respecDeps.entity).then((res) => {
       if (res.ok && res.balance < 1) {
         showBranch(t('bazaarbetwixt.celarusNoSeal',
-          'The Loom asks a Psijic Seal for this working, and you carry none. Return when our Order has granted you one.'));
+          'The Loom requires a Psijic Seal for this working, and you carry none. Return when our Order has granted you one.'));
       } else openWindow('respec');
     }, () => openWindow('respec'));
   };
@@ -463,7 +463,7 @@ export function openBazaarMystic(townTalk, respecDeps = null) {
       lines: [
         t(
           'bazaarbetwixt.celarusGreeting',
-          'Welcome to The Bazaar Betwixt. Though the threads of Mundus are forever in flux, my Order offers a glimpse of what could have been, and what may still yet be.',
+          'Welcome to The Bazaar Betwixt. Though the threads of Mundus are forever in flux, my Order offers a glimpse of what could have been, and what may yet be.',
         ),
       ],
       options,

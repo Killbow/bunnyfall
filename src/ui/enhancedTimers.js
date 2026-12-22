@@ -152,7 +152,7 @@ export function timersWindow(doc, { read, onClose, every = 1000, door = (fn) => 
       shape = nextShape;
       cells = new Map();
       list.textContent = '';
-      if (!rows.length) list.append(el('p', 'tm-empty', t('timers.empty', 'The world\'s clock cannot be read right now.')));
+      if (!rows.length) list.append(el('p', 'tm-empty', t('timers.empty', 'Timers could not load right now. Try again in a moment.')));
       for (const g of shown) {
         const h = el('h4', classes('tm-section', `tm-g-${g.id}`));
         h.append(el('span', 'tm-section-name', timerGroupTitle(g.id)));

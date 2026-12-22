@@ -196,7 +196,7 @@ export const EF_TEXT = Object.freeze({
   heldSay: () => t('engineFall.say.held', 'The engine is held.'),
   lostSay: () => t('engineFall.say.lost', 'The engine is lost.'),
   inSay: () => t('engineFall.say.in', 'You step into the star circle.'),
-  outSay: () => t('engineFall.say.out', 'You are out of the circle for this fall.'),
+  outSay: () => t('engineFall.say.out', 'You left the circle and cannot rejoin this fall.'),
   shutSay: () => t('engineFall.say.shut', 'The circle is closed. Wait for the break.'),
   // The event board
   comes: () => t('engineFall.board.comes', 'An engine falls'),

@@ -133,7 +133,7 @@ export const CREW_HALL_TEXT = Object.freeze({
   noSea: 'Turn on Naval Combat to hire crew at the crew halls.',
 });
 export const CREW_SIGN_TEXT = Object.freeze({
-  get unread() { return t('crewHall.unread', 'The crewmaster cannot check the roster now. Try again.'); },
+  get unread() { return t('crewHall.unread', 'The crewmaster cannot check the roster now. Try again in a moment.'); },
   get many() { return t('crewHall.many', 'You have signed on as many sailors as one day allows. Come back tomorrow.'); },
   get asking() { return t('crewHall.asking', 'The crewmaster checks the roster.'); },
 });

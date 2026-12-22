@@ -426,7 +426,7 @@ export class CharSheet {
     const lines = (twoColumn ? Math.ceil(ids.length / 2) : ids.length) + (showHth ? 1 : 0);
     const guide = typeof this.hooks?.growth === 'function' && !this.leveling;
     const pathText = pathOf(e) && masterSkillsActive(e) ? t('schools.sheet.chosen', '{name}  (S)', { name: pathOf(e).name })
-      : masterSkillsActive(e) && pathChoices(e).length ? t('schools.sheet.choose', 'Specialise  (S)')
+      : masterSkillsActive(e) && pathChoices(e).length ? t('schools.sheet.choose', 'Specialize  (S)')
         : guide && pathPossible(e) ? t('schools.sheet.guide', 'Arcane paths  (S)') : null;
     const h = (lines + 1 + (pathText ? 1 : 0)) * 9 + 14;
     const w = twoColumn ? 246 : 130;

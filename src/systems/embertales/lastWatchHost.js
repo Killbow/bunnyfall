@@ -226,7 +226,7 @@ export function createLastWatchHost(deps) {
   function take() {
     // The courier's lantern for the roads (items/hoodedLantern.js), unless one is already carried.
     const items = deps.items?.();
-    if (items && !items.some(isHoodedLantern)) { addItem(items, mintHoodedLantern()); deps.saved?.(); deps.say?.(t('watch.lantern', 'The courier presses his hooded lantern into your hands. "You will need it more than I will."')); }
+    if (items && !items.some(isHoodedLantern)) { addItem(items, mintHoodedLantern()); deps.saved?.(); deps.say?.(t('watch.lantern', 'The courier presses his hooded lantern into your hands. "You\'ll need it more than I will."')); }
     noteAct(WATCH_ACTS.back);
     store.set(doneKey(), watchWayOf(store.get(wayKey())) ?? 'judge');
   }

@@ -32,13 +32,13 @@ const times = (x) => String(Math.round(x * 10) / 10);
 export function wildStrengthWords(kind = WILD_KIND) {
   const lo = wildFoeScale(1, kind), hi = wildFoeScale(WILD_RINGS, kind);
   if (!lo || !hi) return null;
-  return t('wild.strength', '{hLo} to {hHi} times their usual health and hit {dLo} to {dHi} times as hard, more toward the heart',
+  return t('wild.strength', '{hLo} to {hHi} times their usual health and hit {dLo} to {dHi} times as hard, more so toward the heart',
     { hLo: times(lo.health), hHi: times(hi.health), dLo: times(lo.damage), dHi: times(hi.damage) });
 }
 /** One ring's foes: "foes x6.3 health, x5.6 blows". */
-export const wildRingFoes = (ring, kind = WILD_KIND) => { const s = wildFoeScale(ring, kind); return s ? t('wild.ringFoes', 'foes x{h} health, x{d} blows', { h: times(s.health), d: times(s.damage) }) : null; };
+export const wildRingFoes = (ring, kind = WILD_KIND) => { const s = wildFoeScale(ring, kind); return s ? t('wild.ringFoes', 'foes x{h} health, x{d} damage', { h: times(s.health), d: times(s.damage) }) : null; };
 const cromwarkWarning = () => t('wild.cromwark.rule', 'Rodney\'s creatures keep their full strength whatever your level, up to {cap} roam at once, and their champions come at any level.', { cap: CROMWARK_ENCOUNTER_CAP });
-const hazeWords = () => (HAZE_ENABLED ? ` ${t('wild.cromwark.haze', 'From the Passes inward a purple haze makes them hit harder every minute you stay.')}` : '');
+const hazeWords = () => (HAZE_ENABLED ? ` ${t('wild.cromwark.haze', 'From the Passes inward, a purple haze makes them hit harder for every minute you stay.')}` : '');
 
 export const WILD_DEATH_HOLD_S = 120;
 export const WILD_KILL_CREDIT_MS = 10_000;
@@ -355,7 +355,7 @@ export const WILD_TEXT = Object.freeze({
   get mapKey() { return cromwarkPeace(WILD_KIND) ? t('wild.cromwark.mapKey', 'Reach of Cromwark') : 'Open PvP zone'; },
   deathPvp: (name) => `${name || 'Another player'} may claim one piece of your worn gear.`,
   deathDrop: (n) => (n > 0 ? `${n} ${n === 1 ? 'thing you carried lies' : 'things you carried lie'} where you fell, for ten minutes.` : ''),
-  deathKept: () => t('wild.death.kept', 'Nothing dropped. Only another player\'s kill drops what you carry.'),
+  deathKept: () => t('wild.death.kept', 'You dropped nothing. You only drop what you carry when another player kills you.'),
   deathBurnt: (n) => (n > 0 ? t('wild.death.burnt', '{n, plural, one {# thing you carried was} other {# things you carried were}} lost where you fell. This character\'s trading is frozen, so nothing is left for anyone to take.', { n }) : ''),
   deathLettersTenth: (gold) => (gold > 0 ? t('wild.death.lettersTenth', 'A tenth of your letters of credit, {gold} gold, lies where you fell.', { gold: Number(gold).toLocaleString('en-US') }) : ''),
   deathLetters: (n, gold) => (n > 0 ? t('wild.death.letters', '{n, plural, one {A letter} other {# letters}} of credit worth {gold} gold left your wallet.', { n, gold: Number(gold).toLocaleString('en-US') }) : ''),

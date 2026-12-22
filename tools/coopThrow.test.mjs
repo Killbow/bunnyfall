@@ -79,7 +79,7 @@ test('a movement key in the moment to cancel keeps the thrown player on their fe
   p.b.motor.moveForward = 1;
   assert.equal(p.step(T.liftS), 'cancelled');
   assert.equal(p.b.motor.velY, 0);
-  assert.deepEqual(p.b.said, ['You keep your feet.']);
+  assert.deepEqual(p.b.said, ['You stay on your feet.']);
   assert.equal(p.b.sent.at(-1).k, 'nothrow');
 });
 
