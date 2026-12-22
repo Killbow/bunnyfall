@@ -31,6 +31,9 @@ export default {
     1010: [
       'The dispatch is a gunner\'s range chart from Wayrest, burned at one corner. Someone has drawn a line from the',
       'cannon to Cromwark and written beside it: "It didn\'t fall. Why didn\'t it fall?"',
+      '',
+      'The courier keeps his eyes on the road. "Three hunters walked out of Cromwark behind me. They follow the',
+      'shadows, and they come to a lit lantern. Be careful what you carry after dark."',
     ],
   },
   stages: [

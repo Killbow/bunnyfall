@@ -258,7 +258,8 @@ export function createLastWatchHost(deps) {
   // A probe's view of the pieces (tools/lastWatchShots.mjs): only on ?shot pages.
   const probe = /** @type {{ origin: number[] | null }} */ ({ origin: null });
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('shot')) {
-    globalThis.__lastWatch = { spot: (/** @type {any} */ name) => (probe.origin ? spotAt(probe.origin, name) : null), stage: () => stageNow(), way: () => way(), ring: () => ring(performance.now()) };
+    globalThis.__lastWatch = { spot: (/** @type {any} */ name) => (probe.origin ? spotAt(probe.origin, name) : null), stage: () => stageNow(), way: () => way(), ring: () => ring(performance.now()),
+      press: (/** @type {keyof typeof KEY} */ name) => activate(KEY[name]) };
   }
   const KEYS = /** @type {string[]} */ (Object.values(KEY));
   const ours = (/** @type {string} */ key) => KEYS.includes(key);
