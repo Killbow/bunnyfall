@@ -158,6 +158,22 @@ async function eventOf(room, id, now) {
     return l.find((/** @type {any} */ x) => x.id === id) ?? null;
   } catch (err) { console.warn('[sev] book', /** @type {any} */ (err)?.message ?? err); return e; }
 }
+/**
+ * The event this room knows by `id` without waiting: the social room's own book, else the copy last fetched. A
+ * missing or stale copy is fetched in the background, so a frame read now passes on a later one.
+ * @param {any} room @param {string} id @param {number} now
+ */
+export function staffEventKnown(room, id, now) {
+  const own = room._sevBook?.find((/** @type {any} */ x) => x.id === id);
+  if (own) return own;
+  const c = room._sevCopy;
+  const e = c?.l.find((/** @type {any} */ x) => x.id === id) ?? null;
+  if ((!c || now - c.at >= (e ? SEV_BOOK_FRESH_MS : SEV_BOOK_MISS_MS)) && !room._sevFetching) {
+    room._sevFetching = true;
+    void eventOf(room, id, now).finally(() => { room._sevFetching = false; });
+  }
+  return e;
+}
 /** @param {any} room @param {any} e @param {number} now */
 async function ledgerOf(room, e, now) {
   room._sevLed ??= new Map();

@@ -10,6 +10,9 @@ import { ENEMY_GROUPS, GROUP_BITS } from '../../combat/formulas.js';
 import { EFFECT_FLAGS } from '../../magic/spellcast.js';
 import { SKILLS } from '../../characters/skills.js';
 import { DUNGEON_TYPES } from '../../formats/mapsFile.js';
+// The Scamp's own bark and attack (1000, 1001) are sounds the mod ships in its bundle, which Bunnyfall does not
+// import; the classic Imp's bark and attack stand in, so it is not silent.
+const DEX_SOUND_STAND_INS = new Map([[1000, 119], [1001, 120]]);
 
 
 export const MOBILE_AFFINITY = Object.freeze(['None', 'Daylight', 'Darkness', 'Undead', 'Animal', 'Daedra', 'Golem', 'Water', 'Human']);
@@ -239,6 +242,7 @@ export function writeEnemyLine(mobile, props, tokens, col, { mobileID, enemyRepl
     if (isMonsterId(mobile.id)) { log('warn', `[DEX] Monster '${enemyName}' does not have a defined AttackSound. This can cause issues.`); mobile.barkSound = -1; }
     else mobile.barkSound = 245;
   }
+  for (const k of /** @type {const} */ (['moveSound', 'barkSound', 'attackSound'])) mobile[k] = DEX_SOUND_STAND_INS.get(mobile[k]) ?? mobile[k];
   if (has('ParrySounds')) mobile.parrySounds = bool('ParrySounds');
   if (has('CanOpenDoors')) mobile.canOpenDoors = bool('CanOpenDoors');
   if (has('LootTableKey')) mobile.lootTableKey = cell('LootTableKey');
@@ -370,6 +374,28 @@ export function readEncounterTables(files, log = () => {}) {
     }
   }
   return { tables, byIndex };
+}
+
+/**
+ * Two slips in MUDEX 1.0.1's own table file, mended after it is read (the vendored file stays as shipped):
+ * - MUDEX_Mine_Animals and MUDEX_NatCave_Animals name enemy 334, which does not exist, in their last slot. The row
+ *   repeats 0, 3, 260, 6, 34, so it is read as 34 (the Dragonling), the id the pattern names.
+ * - The three DefaultSubtropical rows hold the Desert table's number (20, 21, 22) in slot 1 and the Desert roster
+ *   shifted one slot on; they take the Desert rows' twenty enemies, which is what was pasted.
+ * @param {{ tables: Map<string, any> }} read
+ */
+export function mendMudexTables(read) {
+  for (const name of ['MUDEX_Mine_Animals', 'MUDEX_NatCave_Animals']) {
+    const t = read.tables.get(name);
+    if (t?.enemyIds) t.enemyIds = t.enemyIds.map((id) => (id === 334 ? 34 : id));
+  }
+  for (const [sub, desert] of [['DefaultSubtropicalCityNight', 'DefaultDesertCityNight'], ['DefaultSubtropicalDay', 'DefaultDesertDay'], ['DefaultSubtropicalNight', 'DefaultDesertNight']]) {
+    const s = read.tables.get(sub), d = read.tables.get(desert);
+    if (!s?.enemyIds || !d?.enemyIds || s.enemyIds.length !== d.enemyIds.length) continue;
+    const shifted = s.enemyIds.slice(1).every((id, k) => id === d.enemyIds[k]);
+    if (shifted) s.enemyIds = [...d.enemyIds];
+  }
+  return read;
 }
 
 export function addDefaultEncounterTables(read, vanilla, log = () => {}) {

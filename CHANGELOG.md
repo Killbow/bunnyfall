@@ -17,6 +17,13 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: At a hall your Company holds, the cooking pot's preview says when your dish will be a feast for your Company, as the dish you get already was.
 - Fixed: Potions brewed at a classic cauldron are named like found potions ("Potion of Healing"), not by a lowercase recipe word.
 - Fixed: The Item Maker says "A Gilded piece takes no enchantment" for a Gilded piece instead of naming it Aetheric, and refuses a legendary piece itself, not only through its list.
+- Fixed: In a party, Cromwark creatures in Sifrit's elite dungeons move and fight for everyone again. Before, only the player running the dungeon saw them move; the rest of the party saw them stand frozen until they were badly hurt.
+- Fixed: Staff event bosses with extra health, including Cromwark bosses, move and fight for everyone nearby again, not only for the player running them.
+- Fixed: A Duty Finder boss now gets its health from the players who are actually inside the run when the fight starts. Before, players who were matched but declined or had no runs left still counted, so a solo or duo run could face a boss built for four. Players who arrive after the fight starts don't change it.
+- Fixed: When one big hit pushes a boss through two phases at once, the helpers of both phases now appear. When the player running a Duty Finder fight leaves, the boss no longer calls the helpers of a phase it already played.
+- Fixed: Judges, Horror Mites, Crystal Hulks, Bishops and Pains leave a pile of bones when they die, like the other Cromwark creatures, instead of a dead green orc.
+- Fixed: Scamps from Enemy Expansion are no longer silent. They bark and attack with the Imp's sounds.
+- Fixed: With Meaner Monsters, mines and natural caves no longer have empty spots where an enemy should stand at higher levels, and subtropical regions use their intended encounter list.
 
 ## 2026-12-21
 

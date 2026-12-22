@@ -13,6 +13,7 @@ files:
   - src/net/staffEvent/staffEnemyRoster.js
   - src/tools/staffEventWords.js
   - server-account/src/staffEvents.js
+  - server/src/world/grant.js
 routes:
   - "/v1/staff/events"
 tables: []
@@ -25,6 +26,7 @@ invariants:
   - "The boss and mid bosses are placed by staffBossSpawnAt (group of players, else the pillar), never forced to the pillar foot; only packs gather at the pillar."
   - "After STAFF_BOSS_PLACE_TRIES (6) empty spawns, counted at most once per STAFF_BOSS_TRY_GAP_MS (1 s), the event's first raider kind that may be a boss takes its place, under the same call (one boss per call)."
   - "EXHAUSTED: a message with ex calls the boss once (led.xc) when no boss is due, even with no kills credited; the event is done when that boss falls."
+  - "The relay keeps a boss past its kind's bound (grant.js _staffBossOf) only when its record has both an sb and a raid tag and its health is within staffBossBoundOf of the event in the room's book or fetched copy (staffEventKnown); the client's staffBossBound reads the same rule."
   - "MID-TAG: a mid boss's sb tag is its size negated, so peers' puppets get staffBoss.mid (no beam, no compass mark)."
   - "STAFF_EVENT_BOSS_BARRED (11, 41, 42) may raid but never be the boss; staffEnemyRoster.js marks them land: false, and tools/staffEnemyRoster.test.mjs keeps the two in step."
 traps:

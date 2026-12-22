@@ -1554,6 +1554,32 @@ test('the boss host cues the show and asks for the theme while the boss is awake
   assert.equal(themes.pop(), null, 'a host disposed lets the theme go');
 });
 
+test('a boss hit across two phases in one step stands the adds of both phases', async () => {
+  const { createBossHost } = await import('../src/bestiary/bossHost.js');
+  const boss = hiddenBoss({ site: { dungeon: { mapId: 77, block: 'N0000005.RDB', at: [10, 0, 20] } },
+    phases: [{ below: 0.66, stance: 'circles', adds: [{ slug: 'rattler', n: 1 }] }, { below: 0.33, stance: 'circles', adds: [{ slug: 'rattler', n: 2 }] }] });
+  let clock = 1_000_000;
+  const spawned = [];
+  const host = createBossHost({
+    files: () => [boss], now: () => clock,
+    place: () => ({ mode: 'dungeon', mapId: 77, blockOrigin: (b) => (b === 'N0000005.RDB' ? [100, 0, 200] : null),
+      toSite: (p) => ({ mapId: 77, at: [p[0] - 100, p[1], p[2] - 200] }), toScene: () => null }),
+    feet: () => [110, 0, 220], wakingCtx: () => ({ hour: 23, weather: 'rain', moon: 0 }),
+    send: () => true, me: () => 'peer-a',
+    spawn: async (id, at) => { const f = { mobileType: id, ai: { feet: at }, entity: { health: 3000, maxHealth: 3000 }, dead: false, _ownSeq: 3 }; spawned.push(f); return f; },
+    hurt: () => {}, say: () => {},
+  });
+  _registryFilesForTest([boss, ...registry.all()]);
+  try {
+    host.heard({ t: 'bw', s: 'test-boss', ok: true, owner: 'peer-a', ag: 0 });
+    clock += 600; host.tick(); await Promise.resolve(); await Promise.resolve();
+    assert.equal(spawned.length, 1, 'the boss stood');
+    spawned[0].entity.health = 500; clock += 600; host.tick();
+    assert.equal(spawned[0].entity.kitPhase, 2);
+    assert.equal(spawned.length - 1, 3, 'one add for the first phase and two for the second');
+  } finally { _registryFilesForTest(null); host.dispose(); }
+});
+
 test('the boss theme player asks once per change and loads its music by name', async () => {
   const { bossThemeWant, bossThemeNow, bossThemeUrl } = await import('../src/audio/bossTheme.js');
   assert.match(bossThemeUrl('aldric-theme'), /sfx\/bestiary\/aldric-theme\.mp3$/);
