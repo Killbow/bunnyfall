@@ -11,7 +11,7 @@ export const TOWN_TALKS = Object.freeze([
   S('They say the Underking walks again.', 'They\'ve said that since my grandfather\'s day.'),
   S('Seen the new faces at the tavern?', 'Adventurers. They\'ll be gone by the week\'s end.', 'Or dead.'),
   S('The roads are bad this season.', 'The roads are bad every season.'),
-  S('How\'s your mother, {b}?', 'Still telling me I married wrong.', 'So, well, then.'),
+  S('How\'s your mother, {b}?', 'Still telling me I married wrong.', 'So she\'s well, then.'),
   S('Taxes again. The court at {region} must eat gold.', 'And drink it, by the look of the castle.'),
   S('I hear the Orcs of Orsinium want a kingdom of their own.', 'Let them have it, if it keeps them in the mountains.'),
   S('Wayrest or Sentinel, which would you pick?', 'Neither. {town} suits me.', 'Liar.'),
@@ -53,7 +53,7 @@ export const JOB_TALKS = Object.freeze({
     S('Do you read Old Bretic?', 'Badly.', 'Then better than the man who wrote it.'),
   ]),
   priest: Object.freeze([
-    S('Will we see you at prayers, {b}?', 'If my work allows.', 'Then the gods will make it allow.'),
+    S('Will we see you at prayers, {b}?', 'If my work allows.', 'Then the gods will see that it does.'),
     S('The offerings were thin this week.', 'So are the people.'),
     S('Someone left flowers at the altar.', 'For which god?', 'For all of them. Hedging.'),
   ]),
@@ -116,7 +116,7 @@ export const JOB_TALKS = Object.freeze({
     S('I\'ve walked since the new moon.', 'And?', 'And I\'m not there yet.'),
   ]),
   labourer: Object.freeze([
-    S('Hauled stone since dawn.', 'For the castle?', 'For a man who calls himself a castle.'),
+    S('Hauled stone since dawn.', 'For the castle?', 'For a man who thinks he\'s a castle.'),
     S('My back\'s not what it was.', 'Neither is the pay.'),
     S('The foreman wants the wall done by the week\'s end.', 'Which week?', 'He didn\'t say. That\'s the worry.'),
     S('Dug a ditch, then filled it in again.', 'Why?', 'His lordship changed his mind.'),
@@ -156,7 +156,7 @@ export const DAY_TALKS = Object.freeze([
   S('Fine day.', 'For now.'),
   S('Busy in the market today.', 'Busy with lookers. Not buyers.'),
   S('Half the day gone already.', 'And nothing to show for it.', 'Speak for yourself.'),
-  S('The sun\'s high.', 'And my work\'s low. I\'ll call that fair.'),
+  S('The sun\'s high.', 'And my pile of work is higher.'),
   S('Have you eaten?', 'Not since breakfast.', 'Then eat before you fall over.'),
   S('Look at the crowd today.', 'Must be a ship in.', 'Or a hanging.'),
   S('Going to the market, {b}?', 'If my purse lets me.'),
@@ -207,7 +207,7 @@ export const ROOM_TALKS = Object.freeze({
     S('Do you think they hear us?', 'Someone does. I hope it\'s them.'),
     S('Hush. This is a holy place.', 'I was only whispering.', 'Whisper softer.'),
     S('I lit a candle for my father.', 'He\'d have liked that.', 'He\'d have called it a waste of tallow.'),
-    S('A blessing before the road, {b}?', 'It couldn\'t hurt.', 'Not more than the road will.'),
+    S('A blessing before the road, {b}?', 'It couldn\'t hurt.', 'Not as much as the road will.'),
   ]),
   shop: Object.freeze([
     S('Is that the real price?', 'For you, {a}? The real price and a little.'),
@@ -468,7 +468,7 @@ export const CHAPTER_NEWS = Object.freeze({
   ascendant: Object.freeze([
     Object.freeze(['They say the chapter of {guild} here is the strongest in {region}.', 'I believe it. You should see the hall.']),
     Object.freeze(['The chapter of {guild} has never stood higher in {town}.', 'Then we are in good hands.']),
-    Object.freeze(['The chapter of {guild} here is in its ascendancy, they say.', 'Everyone wants to be seen in that hall.']),
+    Object.freeze(['The chapter of {guild} here is on the rise, they say.', 'Everyone wants to be seen in that hall.']),
   ]),
 });
 export const CHAPTER_NEWS_DAYS = 2;

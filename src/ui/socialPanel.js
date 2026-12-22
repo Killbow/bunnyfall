@@ -167,20 +167,20 @@ export const guildDeedsText = (n) => `Company deeds today: ${Math.max(0, Number(
 export const GUILD_LEDGER_WORDS = Object.freeze({ garrison: 'recruited soldiers for', farm: 'bought a farm for', 'farm-upgrade':t('farm.progress.goldUpgrade','improved a farm for'), 'farm-order':t('farm.progress.goldOrder','filled a bulk crop order for'), deposit: 'put in', withdraw: 'took out', hall: 'bought the hall for', 'hall-sale': 'sold the hall for', 'hall-piece': 'took down a hall piece, returned to the treasury:', rename: 'renamed the company for', grant: 'awarded the company' });
 export const GUILD_MARKS_LEDGER_WORDS = Object.freeze({
   deposit: 'put in', withdraw: 'took out', heraldry: 'changed the company\'s arms for',
-  deed: 'completed a company deed:', contract: 'put up a contract of', 'contract-return': 'came home with',
+  deed: 'completed a company deed:', contract: 'put up a contract of', 'contract-return': 'got back',
 });
 export const GUILD_SILVER_LINE_WORDS = Object.freeze({
   'farm-upgrade':t('farm.progress.argentUpgrade','paid for a farm improvement:'), 'farm-order':t('farm.progress.argentOrder','earned from a bulk crop order:'),
   'guild-deposit': 'put in', 'guild-withdraw': 'took out',
   heraldry: 'changed the company\'s arms for', 'guild-deed': 'completed a company deed:',
-  'contract-escrow': 'put up a contract of', 'contract-return': 'had a contract\'s unpaid pay come home:',
-  'writ-escrow': 'set aside a company writ\'s pay of', 'writ-return': 'had a company writ\'s unpaid pay come home:',
+  'contract-escrow': 'put up a contract of', 'contract-return': 'got back a contract\'s unpaid pay:',
+  'writ-escrow': 'set aside a company writ\'s pay of', 'writ-return': 'got back a company writ\'s unpaid pay:',
   tribute: 'paid Tribute of', 'seat-claim': 'paid a Charter\'s claim fee of', 'seat-upkeep': 'paid a Charter\'s upkeep of',
   'seat-edict': 'paid for an Edict:', fort: 'paid for the Works:', 'seat-strike-refund': 'had a struck Charter\'s fee refunded:',
-  tithe: 'collected a Tithe of', 'bounty-escrow': 'set a Bounty aside:', 'bounty-return': 'had a Bounty\'s unpaid Imperial Argents come home:',
-  'sellsword-escrow': 'hired a Sellsword for', 'sellsword-return': 'had a Sellsword\'s unpaid fee come home:',
-  'royal-escrow': 'put up a Royal Tourney prize of', 'royal-return': 'had a Royal Tourney prize come home:',
-  'patron-escrow': 'bid for a chapter\'s patronage:', 'patron-return': 'had a patronage bid come home:',
+  tithe: 'collected a Tithe of', 'bounty-escrow': 'set a Bounty aside:', 'bounty-return': 'got back a Bounty\'s unpaid Imperial Argents:',
+  'sellsword-escrow': 'hired a Sellsword for', 'sellsword-return': 'got back a Sellsword\'s unpaid fee:',
+  'royal-escrow': 'put up a Royal Tourney prize of', 'royal-return': 'got back a Royal Tourney prize:',
+  'patron-escrow': 'bid for a chapter\'s patronage:', 'patron-return': 'got back a patronage bid:',
   conscription: Object.freeze({ in: 'received Conscription of', out: 'paid Conscription of' }),
   'fealty-tribute': Object.freeze({ in: 'received a vassal\'s fealty share of', out: 'paid its liege a fealty share of' }),
 });

@@ -109,7 +109,7 @@ export const EG_ACCORDS = Object.freeze([
 export const EG_CAPSTONES = Object.freeze({
   stone: Object.freeze({ name: 'Rooted', line: 'You cannot be pushed, and your threat doubles.' }),
   blade: Object.freeze({ name: 'Bladestorm', line: 'Every fifth melee blow strikes every foe within 3 m.' }),
-  hunt: Object.freeze({ name: 'Deadeye', line: 'An arrow from beyond 12 m pierces the add behind its target.' }),
+  hunt: Object.freeze({ name: 'Deadeye', line: 'An arrow from beyond 12 m pierces the minion behind its target.' }),
   arcana: Object.freeze({ name: 'Spellweave', line: 'Every fourth damage spell costs nothing.' }),
   fellowship: Object.freeze({ name: 'Rallying Cry', line: "Rally's heal and the company's Second Winds come again at each Court phase and when a hall's door opens." }),
 });
