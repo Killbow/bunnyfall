@@ -22,6 +22,9 @@ import { trs } from '../../world/mat4.js';
 import { RAY_DISTANCE, STATIC_NPC_ACTIVATION_DISTANCE } from '../../player/activate.js';
 import { t } from '../../ui/textManager.js';
 import { lastWatchModels } from './lastWatchMeshes.js';
+import { isCartBrace } from '../../professions/expeditionItems.js';
+import { mintHoodedLantern, isHoodedLantern } from '../../items/hoodedLantern.js';
+import { addItem } from '../../items/inventory.js';
 import './dispatchNotice.js';   // the chapter's featured note on Notices of the Realm
 import {
   LAST_WATCH_SLUG, WATCH_ACTS, WATCH_SPOTS, VOLLEY, VOLLEY_END_S, VOLLEY_LEASH_M, laneThrough, strikeHarm, strikeYaw, watchWayOf,
@@ -212,7 +215,18 @@ export function createLastWatchHost(deps) {
     shown = { npcs, meshes, boxes };
   }
 
+  /** A Cart Brace from the pack (professions/expeditionItems.js), used up on the cart: true when one was there. */
+  function takeBrace() {
+    const items = deps.items?.() ?? [], i = items.findIndex(isCartBrace);
+    if (i < 0) return false;
+    items.splice(i, 1);
+    braceHeld = true;
+    return true;
+  }
   function take() {
+    // The courier's lantern for the roads (items/hoodedLantern.js), unless one is already carried.
+    const items = deps.items?.();
+    if (items && !items.some(isHoodedLantern)) { addItem(items, mintHoodedLantern()); deps.saved?.(); deps.say?.(t('watch.lantern', 'The courier presses his hooded lantern into your hands. "You will need it more than I will."')); }
     noteAct(WATCH_ACTS.back);
     store.set(doneKey(), watchWayOf(store.get(wayKey())) ?? 'judge');
   }
@@ -243,7 +257,7 @@ export function createLastWatchHost(deps) {
     }
     if (key === KEY.cart) {
       if (mode === 'info') deps.say?.(t('watch.cartInfo', 'The supply cart. A wheel is smashed and it lies on its side.'));
-      else if (!braceHeld) deps.say?.(t('watch.cartNeed', 'The axle is cracked. You need something to brace it with. The supply crate has planks.'));
+      else if (!braceHeld && !takeBrace()) deps.say?.(t('watch.cartNeed', 'The axle is cracked. You need something to brace it with. The supply crate has planks.'));
       else { braceHeld = false; setWay('brace'); noteAct(WATCH_ACTS.brace); deps.say?.(t('watch.braced', 'You lash the plank under the axle. The cart can be pulled clear now.')); }
       return true;
     }

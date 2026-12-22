@@ -28,6 +28,8 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: A message box at the side of the screen no longer covers "You Died" on the death screen.
 - Changed: The skill respec, looks, gamepad buttons and spellmaker windows now highlight only one button each, so the main action stands out.
 - New: Chapter III, The Night We Looked Up, opens on the Notices of the Realm with a dispatch from Sentinel's post. It also gives the day Sentinel's garrison makes its choice.
+- New: Expedition crafting for Chapter III. Carpenters can make a Cart Brace (pine planks and linen), which braces the broken cart in The Last Watch, and a Hooded Lantern (pine, iron and linen). Cooks can make a Watch Fire Stew (meat, mushroom and egg), which resists frost for two hours, for the cold road at Sentinel's post.
+- New: Finishing The Last Watch gives you the courier's Hooded Lantern if you don't carry one.
 - New: The Last Watch, the opening of Embertales Chapter III. A wounded courier is back from Cromwark at Sentinel's post. Ring the road bell down the road, then step out of the dark lanes before the strikes land. Then pull the hurt archer from the ditch, brace the broken supply cart, or fell the Judge on the road. The post remembers which you did.
 - New: Shadow hunts. Three hunters who left Veyl's order with the Mageslayer, Ysolde the Lampkiller, Harrow Greycoat and Sister Maudrey, walk the roads of the Foothills and the Passes round Cromwark. Each day they wait at a new spot, and the spots change at 12:00 UTC.
 - New: The Hooded Lantern, sold by Nyx for 5 Dusk Tokens. Light it and the flame leans toward the nearest hunter and says how far it is and which town's road it's on. By night, close to a hunter, it shows the hunter's tracks on the ground.

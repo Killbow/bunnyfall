@@ -57,7 +57,7 @@ export default {
       tasks: [{ do: ['say 1003', 'create foe _judge_ every 0 minutes 1 times with 100% success'] }],
       objectives: [
         { id: 'cover', kind: 'act', ref: 'watch-cover', text: 'Get the survivor in the ditch back to the post' },
-        { id: 'brace', kind: 'act', ref: 'watch-brace', text: 'Or brace the broken cart (a brace from the supply crate, or one you made)' },
+        { id: 'brace', kind: 'act', ref: 'watch-brace', text: 'Or brace the broken cart, with planks from the supply crate or a Cart Brace you made' },
         { id: 'judge', kind: 'defeat', ref: '_judge_', n: 1, text: 'Or stand and fell the Judge' },
       ],
       ends: [{ when: 'done cover', to: 'back' }, { when: 'done brace', to: 'back' }, { when: 'done judge', to: 'back' }],
