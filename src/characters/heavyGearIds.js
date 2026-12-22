@@ -30,3 +30,11 @@ export const GRAPPLE_MISS_COOLDOWN_S = 1.5;
 export const PULL_ARRIVE = 0.35;
 export const FLOOR_NORMAL_Y = 0.6;
 export const LEDGE_REACH = 1.2;
+// The rope: the reel pulls up to PULL_SPEED, gravity and momentum stay on, and the rope only ever pulls.
+export const REEL_ACCEL = 45;
+export const ROPE_MIN = 0.6;
+export const ROPE_STEER = 6;
+export const ROPE_LIFT = 5;
+export const ROPE_DRAG = 0.15;
+export const ROPE_JUMP_KICK = 3;
+export const ROPE_ARRIVE = 1.1;
