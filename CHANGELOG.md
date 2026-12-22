@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-22
 
+- Fixed: Enemies in the wilds no longer turn and run off in the middle of a fight. When an enemy had not closed in on you for a few seconds, for example right after a heavy spell hit made it step back, the game thought a cliff was in its way and sent it off toward a mountain pass up to 200 m away. Now it only looks for a way around when a cliff or water really stands between you, and it comes straight back once the way is open.
+
 - New: The death screen lists the last three blows you took, such as "Elite Knight hits you for 22.", so you can see what killed you. The Combat tab now names elite enemies as Elite too.
 - Changed: In normal dungeons, human enemies such as Knights, Archers and Dark Slayers are no longer elite below encounter level 5. From level 5, and in Elite dungeons, they can be elite as before. Elite monsters are unchanged.
 - Changed: The Crystal Hulk's ground slam now shows its warning 1.6 seconds before it lands instead of about 1 second, long enough to walk out of it. Its attacks come a little less often as a result.
