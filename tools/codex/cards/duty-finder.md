@@ -43,6 +43,7 @@ invariants:
   - "Bosses are layout enemies (dutyFoes.js), placed before any foe stands, so the room's seat runs them; their corpses are empty."
   - "Entering a run counts one of DUTY_DAILY_RUNS per character and day, once per run; re-entry is free. The service refuses a ninth."
   - "Drops are paid on each client, once per boss per run, only to a player who saw the boss standing and is within DUTY_LOOT_REACH_M."
+  - "A boss stands at the matched size until it is pulled (a target or a first wound); the runner then sets dutyBossHealth for the players in the room (deps.present) and locks it (entity.dutyN). A copy run elsewhere only marks the lock and follows kitPhase, so a hand-over neither rescales nor replays adds."
 traps:
   - "Boss kit files use boss.kind 'duty' (phases only). A move fires one pattern across every phase, or bestiaryCheck refuses the file."
   - "dungeonSizeFor returns 'full' for a run, so the online small/medium re-layout never touches its row."
