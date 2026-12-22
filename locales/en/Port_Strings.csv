@@ -3340,6 +3340,7 @@ ctl.peermenu.modeTip,"Hold: fires after holding the button a moment. Press: fire
 ctl.peermenu.press,"Press"
 ctl.peermenu.pressKey,"PRESS A KEY"
 ctl.peermenu.pressPad,"PRESS A CONTROLLER BUTTON"
+death.blowsTitle,"What hit you"
 death.goldLoss,"YOU LOSE {gold} GOLD"
 death.hint.end,"ENTER end"
 death.hint.endLoad,"ENTER end   F11 load"

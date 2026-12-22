@@ -55,8 +55,13 @@ function build(screen) {
   count.style.display = online ? '' : 'none';
   const wild = el('div', 'dth-wild');
   wild.hidden = true;
+  const blows = el('div', 'dth-blows');
+  const shown = Array.isArray(screen.blows) ? screen.blows : [];
+  blows.hidden = !shown.length;
+  if (shown.length) blows.append(el('p', 'dth-blows-title', t('death.blowsTitle', 'What hit you')), ...shown.map((l) => el('p', 'dth-blows-line', l)));
   band.append(title, rule, line, count, keys);
   line.after(wild);
+  wild.after(blows);
   root.append(band);
   document.body.append(root);
   return root;
@@ -80,6 +85,8 @@ export function drawEnhancedDeath(screen, fade = 0) {
     w.dataset.key = key;
     w.replaceChildren(...lines.map((l, i) => el('p', i === 0 && screen.wild?.killer ? 'dth-wild-line dth-wild-claim' : 'dth-wild-line', l)));
     w.hidden = !lines.length;
+    const b = node.querySelector('.dth-blows');
+    if (b instanceof HTMLElement) b.hidden = lines.length > 0 || !b.childElementCount;
     const keys = node.querySelector('.dth-keys');
     if (keys) keys.hidden = lines.length > 0;
   }
@@ -178,9 +185,17 @@ button.dth-key:focus-visible { outline: 1px solid rgba(142,27,20,0.8); outline-o
 .dth-wild-line { margin: 0; font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none; font-size: clamp(13px, 1.6vw, 16px);
   line-height: 1.45; letter-spacing: 0.05em; color: #b3a893; text-shadow: 2px 2px 0 #000; }
 .dth-wild-claim { color: #d0563f; }
+/* The blows that led to the death, in the Combat tab's words, quieter than the zone's block */
+.dth-blows { display: flex; flex-direction: column; align-items: center; gap: 3px; max-width: min(720px, 92vw);
+  animation: dth-in 800ms ease-out 1400ms both; }
+.dth-blows[hidden] { display: none; }
+.dth-blows-title, .dth-blows-line { margin: 0; font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none;
+  font-size: clamp(12px, 1.4vw, 15px); line-height: 1.45; letter-spacing: 0.05em; color: #b3a893; text-shadow: 2px 2px 0 #000; }
+.dth-blows-title { color: #9c917b; letter-spacing: 0.18em; text-transform: uppercase; font-size: 12px; }
+.dth-blows-line:last-child { color: #d0563f; }
 .dth-keys[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .dth-veil, .dth-band, .dth-title, .dth-rule, .dth-line, .dth-count, .dth-keys, .dth-edge, .dth-wild { animation: none; }
+  .dth-veil, .dth-band, .dth-title, .dth-rule, .dth-line, .dth-count, .dth-keys, .dth-edge, .dth-wild, .dth-blows { animation: none; }
 }
 `;

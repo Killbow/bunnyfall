@@ -89,6 +89,14 @@ export function eliteRng(seed) {
   };
 }
 
+/**
+ * The level the elite pick reads for class enemies in a dungeon. Offline it is the level they are built at. Online
+ * their level follows each player, so no level is shared: an Elite or Super dungeon counts them all, a normal dungeon
+ * none, so a new player never meets an elite copy of a class enemy built at their own low level.
+ * @param {{ online?: boolean, eliteTier?: boolean, buildLevel?: number }} o
+ */
+export const dungeonEliteClassLevel = ({ online = false, eliteTier = false, buildLevel = 1 } = {}) => (online ? (eliteTier ? Infinity : 0) : buildLevel);
+
 export function pickDungeonElites(enemies, key, { elite = true, count = null, classLevel = Infinity } = {}) {
   if (!Array.isArray(enemies) || !enemies.length) return 0;
   const rng = eliteRng(eliteHash(elite ? 'elite-dungeon' : 'normal-dungeon', key));
