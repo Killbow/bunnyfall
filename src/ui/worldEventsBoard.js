@@ -1,5 +1,6 @@
 // @ts-check
 import { HOLD_NAME, HOLD_DAILY_CAP, SUPPLY_TARGET_3 } from '../net/hopersHold.js';
+import { sentinelAftermath } from '../net/sentinelLaw.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { itemIconUrl } from './enhancedArt.js';
 import { nyxCoins } from '../world/wild/nyxShop.js';
@@ -64,12 +65,16 @@ export function createWorldEventsBoard(deps = {}) {
     {
       // BUNNYFALL (2026-11-20): replaces the Purple Haze's notice - the Sentinel garrison's month (world/wild/sentinelHost.js)
       const s = deps.sentinel?.() ?? null;
-      const n = uiPanel({ heading: t('events.notice.sentinelTitle', "Sentinel's Warriors at the Reach") },
-        el('p', null, t('events.notice.sentinelBody1', 'The soldiers Sentinel left at the edge of Cromwark have gone months without pay or a full ration. They can be armed to stay and press the war, or fitted for the road home.')),
-        el('p', null, t('events.notice.sentinelBody2', "Give arms and armor to Sentinel's envoy and choose a side. Every gift moves the bar, and the garrison's choice cannot be undone.")));
+      const after = s?.over ? sentinelAftermath(s.outcome) : null;
+      // Once the month is over the notice says what the garrison chose (net/sentinelLaw.js SENTINEL_AFTERMATH).
+      const n = after
+        ? uiPanel({ heading: t('events.notice.sentinelTitle', "Sentinel's Warriors at the Reach") }, el('p', null, t(`events.notice.sentinelAfter.${s.outcome}`, after.notice)))
+        : uiPanel({ heading: t('events.notice.sentinelTitle', "Sentinel's Warriors at the Reach") },
+          el('p', null, t('events.notice.sentinelBody1', 'The soldiers Sentinel left at the edge of Cromwark have gone months without pay or a full ration. They can be armed to stay and press the war, or fitted for the road home.')),
+          el('p', null, t('events.notice.sentinelBody2', "Give arms and armor to Sentinel's envoy and choose a side. Every gift moves the bar, and the garrison's choice cannot be undone.")));
       if (s && !s.over && s.pct) n.append(bar(s.pct.stay / 100), where(`Stay ${s.pct.stay}% · Go home ${s.pct.leave}%. ${s.daysLeft} days left.`));
       else if (s && !s.over) n.append(where(`The count is secret in the last days. ${s.daysLeft} left.`));
-      else if (s?.over) n.append(where(s.outcome === 'stay' ? 'The garrison has chosen to stay.' : s.outcome === 'leave' ? 'The garrison has gone home.' : 'The garrison has divided.'));
+      else if (s?.over) n.append(where(t('events.notice.sentinelEnvoyShop', 'The envoy still trades Garrison Tokens for his stores.')));
       n.append(where(t('events.notice.sentinelWhere', "Where: Sentinel's warriors, at the reach's edge, marked on your map.")));
       notes.append(n);
     }
@@ -79,6 +84,7 @@ export function createWorldEventsBoard(deps = {}) {
         el('p', null, t('events.notice.cannonBody1', 'The realm is building a cannon to fire on Cromwark, and every pair of hands counts. Bring ingots and planks, from iron and pine up to ebony and ironwood.')),
         el('p', null, t('events.notice.cannonBody2', 'Every gift pays Dusk Tokens, the rarer the material the more. When the cannon is whole it fires, and a new one is begun.')));
       if (c) n.append(bar(c.share), where(`Cannon ${c.round}: ${Math.floor(c.share * 100)}% built.`));
+      if (c && c.round > 1) n.append(where(c.round === 2 ? t('events.notice.cannonFiredOnce', 'The realm has fired on Cromwark once.') : t('events.notice.cannonFired', 'The realm has fired on Cromwark {n} times.', { n: c.round - 1 })));
       n.append(where(t('events.notice.cannonWhere', 'Where: the open ground beside Wayrest, marked on your map. Any level.')));
       notes.append(n);
     }

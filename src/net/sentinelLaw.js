@@ -91,3 +91,27 @@ export const SENTINEL_WORDS = Object.freeze({
   busy: 'The noble is busy. Try again in a moment.',
 });
 export const sentinelWordText = (/** @type {string} */ error) => /** @type {Record<string, string>} */ (SENTINEL_WORDS)[error] ?? 'The noble could not take that just now.';
+
+// BUNNYFALL (2026-12-22, Chapter III): THE GARRISON'S CHOICE, SHOWN. What the reach says once the month is over, by outcome:
+// the court's line on the maps, the envoy's line when looked at, and the notice on the realm's board. Each outcome leaves
+// the road one kind of help (a shield line, a guide, a scout), so no side is worse to have won. `null` (the month not over,
+// or no answer yet) keeps the running text.
+export const SENTINEL_AFTERMATH = Object.freeze({
+  stay: Object.freeze({
+    court: "Sentinel's warriors chose to stay. Their shield line holds the road at the edge of the reach.",
+    envoy: 'The garrison stays. {name} has them dug in along the road, and their shields cover anyone who passes.',
+    notice: "The garrison voted to stay. Sentinel's warriors hold a shield line across the road at the edge of Cromwark, and travellers can shelter behind it.",
+  }),
+  leave: Object.freeze({
+    court: "Sentinel's warriors have gone home. Their camp at the edge of the reach stands empty, and a guide who knows the covered paths stayed behind.",
+    envoy: 'The garrison has gone home. {name} stayed behind to settle their accounts, and a local guide keeps the camp.',
+    notice: "The garrison voted to go home. Their camp at the edge of Cromwark is empty now, but a guide who knows the covered paths stayed to help travellers through.",
+  }),
+  divided: Object.freeze({
+    court: "Sentinel's warriors split. A small rear guard holds the edge of the reach, and a scout signals the safe crossings.",
+    envoy: 'The garrison split. Most went home, but {name} kept a rear guard here and a scout on the ridge.',
+    notice: "The garrison couldn't agree, so it split. Most went home, but a small rear guard holds the edge of Cromwark, and a scout on the ridge signals when the road is safe to cross.",
+  }),
+});
+/** The aftermath for an outcome, or null when the month is not settled. */
+export const sentinelAftermath = (/** @type {any} */ outcome) => /** @type {Record<string, any>} */ (SENTINEL_AFTERMATH)[outcome] ?? null;

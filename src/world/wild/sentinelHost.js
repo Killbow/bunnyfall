@@ -5,7 +5,8 @@
 // opens the window where arms and armor are given for a side (ui/sentinelWindow.js), and within SENTINEL_NEAR_M of him the bar
 // shows at the top of the screen. The count is kept by the account service (server-account/src/sentinel.js). A leaf the
 // Cromwark host carries (scenes/cromwarkHost.js), as the cannon is. His picture is public/art/bunnyfall-npcs/sentinel-noble.png when it exists; until then the city watch's knight stands in.
-import { SENTINEL_NOBLE, SENTINEL_NEAR_M, SENTINEL_OFFERS, SENTINEL_DONOR_PIECES, sentinelNobleSite, sentinelWordText } from '../../net/sentinelLaw.js';
+import { SENTINEL_NOBLE, SENTINEL_NEAR_M, SENTINEL_OFFERS, SENTINEL_DONOR_PIECES, sentinelNobleSite, sentinelWordText, sentinelAftermath } from '../../net/sentinelLaw.js';
+import { setSentinelOutcome } from './cromwarkCourts.js';
 import { sentinelStatus, sentinelGive, sentinelBuy } from '../../net/accountClient.js';
 import { sentinelPiece } from '../../items/sentinelShop.js';
 import { createSentinelOverlay } from '../../ui/sentinelWindow.js';
@@ -47,6 +48,7 @@ export function createSentinelHost(deps) {
     if (!r?.ok || !d) return;
     status = { pct: d.pct ?? null, dark: !!d.dark, over: !!d.over, outcome: d.outcome ?? null, daysLeft: Number(d.daysLeft) || 0, today: Number(d.mine?.today) || 0, cap: Number(d.mine?.cap) || 0,
       given: Number(d.mine?.given) || 0, tokens: Number(d.mine?.tokens) || 0, donorAt: Number(d.mine?.donorAt) || SENTINEL_DONOR_PIECES };
+    setSentinelOutcome(status.over ? status.outcome : null);
   }
   async function ask() {
     const i = io();
@@ -214,10 +216,12 @@ export function createSentinelHost(deps) {
     frame,
     batches: () => (at && batch ? [batch] : []),
     targets: () => (at && box ? box : []),
-    hoverName: (key) => (key === KEY && at ? { title: SENTINEL_NOBLE.name, subs: [t('sentinel.hover', "Sentinel's envoy · Give arms and armor")] } : null),
+    hoverName: (key) => (key === KEY && at ? { title: SENTINEL_NOBLE.name, subs: [status?.over ? t('sentinel.hoverAfter', "Sentinel's envoy · Garrison stores") : t('sentinel.hover', "Sentinel's envoy · Give arms and armor")] } : null),
     activate(key, mode = 'grab') {
       if (key !== KEY || !at) return false;
-      if (mode === 'info') deps.say?.(t('sentinel.info', "You see {name}, an envoy of Sentinel. The warriors at the edge of the reach answer to him.", { name: SENTINEL_NOBLE.name }));
+      const after = status?.over ? sentinelAftermath(status.outcome) : null;
+      if (mode === 'info') deps.say?.(after ? t(`sentinel.after.${status?.outcome}`, after.envoy, { name: SENTINEL_NOBLE.name })
+        : t('sentinel.info', "You see {name}, an envoy of Sentinel. The warriors at the edge of the reach answer to him.", { name: SENTINEL_NOBLE.name }));
       else if (mode === 'steal') deps.say?.(t('sentinel.steal', 'His guards watch your hands.'));
       else open();
       return true;

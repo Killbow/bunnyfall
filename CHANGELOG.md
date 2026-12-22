@@ -3,6 +3,12 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-22
+
+- Changed: Once Sentinel's garrison has made its choice, the Notices of the Realm, the envoy and the map say what it means for the road at the edge of Cromwark: a shield line if they stayed, an empty camp with a guide if they went home, or a rear guard and a scout if they split. The envoy still trades your Garrison Tokens.
+- Changed: The Great Cannon's notice now says how many times the realm has fired on Cromwark.
+- Fixed: Warden of the Heart can be earned again. Stay in the Heart of the Cromwark reach for ten minutes without leaving, then buy the title from Nyx. It had needed the purple haze counter, which hasn't run since the haze was switched off. If you already unlocked it, it stays unlocked.
+
 ## 2026-12-21
 
 - Changed: The game is now called Campfire: Embertales. It has a new logo and app icon, and the new name shows in the menus, the browser tab, the website, the desktop app and its installer, the Terms of Service and Privacy Policy pages, and the Discord bot. The Bunnyfall Grimoire look is now called Embertales Grimoire. Your characters, saves, settings and account stay exactly as they were.

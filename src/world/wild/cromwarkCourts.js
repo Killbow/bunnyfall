@@ -1,6 +1,7 @@
 // @ts-check
 import { wildMaskOf } from '../wildZone.js';
 import { CROMWARK_ON } from './cromwark.js';
+import { sentinelAftermath } from '../../net/sentinelLaw.js';
 
 export const COURTS = Object.freeze([
   Object.freeze({ id: 'daggerfall', region: 'Daggerfall', loc: 'Daggerfall', css: '#4f86e8', rgb: [79, 134, 232], wp: 'blue',
@@ -10,6 +11,13 @@ export const COURTS = Object.freeze([
   Object.freeze({ id: 'orsinium', region: 'Orsinium Area', loc: 'Orsinium', css: '#5ca854', rgb: [92, 168, 84], wp: 'green',
     name: "Orsinium's claim", brief: "Orsinium claims the mountain passes and offers its axes to any lord who will honour the claim." }),
 ]);
+
+// BUNNYFALL (2026-12-22, Chapter III): once the Sentinel month is over, the court's line on the maps says what the garrison
+// chose (net/sentinelLaw.js SENTINEL_AFTERMATH). sentinelHost.js sets it from the service's answer.
+let _sentinelOutcome = /** @type {string | null} */ (null);
+export const setSentinelOutcome = (/** @type {any} */ o) => { _sentinelOutcome = sentinelAftermath(o) ? o : null; };
+/** A court's line for the maps: its brief, or for Sentinel's warriors the garrison's choice once it is made. */
+export const courtBrief = (/** @type {any} */ c) => (c?.id === 'sentinel' && _sentinelOutcome ? sentinelAftermath(_sentinelOutcome).court : c?.brief ?? null);
 
 /** @type {Array<any> | null} */
 let _anchors = null;
