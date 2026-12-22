@@ -6,6 +6,7 @@ kind: "overview"
 parent: null
 files:
   - src/ui/deathBlows.js
+  - src/ui/enhancedDeath.js
   - "src/characters/playerEntity.js"
   - "src/scenes/frame/inputFrame.js"
   - "src/scenes/frame/motorFrame.js"
