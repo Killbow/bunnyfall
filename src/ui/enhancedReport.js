@@ -89,7 +89,7 @@ function composePane(k, key) {
   const counted = () => { count.textContent = `${charsOf(body.value)} / ${REPORT_WORDS_MAX}`; };
   body.addEventListener('input', () => { desk.setDraft({ body: body.value }); counted(); });
   counted();
-  bodyField.append(el('span', 'pr-label', t('report.bodyLabel', 'What happens, and how to make it happen')), body);
+  bodyField.append(el('span', 'pr-label', t('report.bodyLabel', 'What happens, and how to make it happen again')), body);
 
   root.append(kinds, subjectField, bodyField, count,
     el('p', 'pr-sends', t('report.sends', 'Sent with it: your username and this game\'s build ({build}).', { build: reportBuildText(desk.context()) })));

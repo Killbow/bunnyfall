@@ -5,12 +5,12 @@ import { t } from '../ui/textManager.js';
 export const theftCaughtText = (watch = true) => watch
   ? t('theft.result.guards', 'Caught! Guards were called!')
   : t('theft.result.caught', 'Caught!');
-export const theftEmptyText = () => t('theft.result.empty', "Couldn't get anything...");
+export const theftEmptyText = () => t('theft.result.empty', "You came away with nothing.");
 
 export function shopTheftBanText(entity, shop, today) {
   const bans = entity.shopTheftBans;
   return bans?.day === today && bans.shops.includes(shop)
-    ? t('theft.shop.banned', 'You were recently caught stealing from here... maybe come back tomorrow.')
+    ? t('theft.shop.banned', 'You were caught stealing here today. Come back tomorrow.')
     : null;
 }
 

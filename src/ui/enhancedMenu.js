@@ -2378,7 +2378,7 @@ function paperdollGraphicsCard() {
   c.append(el('p', 'meta', t('menu.paperdoll.blurb', 'How characters are drawn in third person.')));
   c.append(choiceRow('Graphics.PlayerBody', t('menu.paperdoll.player', 'Your character'),
     t('menu.paperdoll.playerNote', 'Choose whether third-person view shows your front-and-back paperdoll or an eight-direction animated sprite.'),
-    [[0, t('mods.eyeOfTheBeholder.option.playerPaperdoll', 'Paperdoll for player')], [1, t('mods.eyeOfTheBeholder.option.playerSprite', '8 directional animated sprite')]],
+    [[0, t('mods.eyeOfTheBeholder.option.playerPaperdoll', 'Paperdoll')], [1, t('mods.eyeOfTheBeholder.option.playerSprite', '8-direction animated sprite')]],
     { home: true, read: () => modSetting('eye-of-the-beholder', 'Graphics.PlayerBody') ?? 0, write: (v) => setModSetting('eye-of-the-beholder', 'Graphics.PlayerBody', v) }));
   c.append(prefRow('graphics.paperdollback', t('menu.paperdoll.backs', 'Paperdoll backs for other players'), t('menu.paperdoll.backsNote', 'Show the generated rear view when another player turns away from you.'), { home: true }));
   c.append(prefRow('graphics.customskins', t('menu.paperdoll.skins', 'Custom paperdolls of other players'), t('menu.paperdoll.skinsNote', 'Show custom paperdolls worn by other players instead of their default appearance. You can also hide individual players from the Social tab.'), { home: true }));

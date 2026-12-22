@@ -54,7 +54,7 @@ export function shareSpread() {
   const s = todaysSpread();
   if (!s) return t('rp.fortune.noneToday', 'You have not had your fortune read today. A temple priest or a tavern keeper will read the cards for {price} gold.', { price: FORTUNE_PRICE });
   if (!shareHook) return t('rp.fortune.shareOffline', 'Your fortune can be shared only when you are online.');
-  return shareHook(spreadShareText(s)) ? null : t('rp.fortune.shareFailed', 'The chat would not take that line just now.');
+  return shareHook(spreadShareText(s)) ? null : t('rp.fortune.shareFailed', "Couldn't post that to chat. Try again in a moment.");
 }
 
 /** Opens the reading: today's spread if there is one, else the offer to draw (paid from `entity`'s purse).

@@ -73,29 +73,29 @@ export function openBunnyHall(key, entity, show, services = null, note = null) {
     lines.push(t('bguild.hall.rank', 'Your rank: {title} ({rank} of 9).', { title: g.ranks[m.rank], rank: m.rank }),
       t('bguild.hall.rep', 'Your standing with us: {rep}.', { rep }));
     if (m.rank < BUNNY_RANK_CEILING) {
-      lines.push(t('bguild.hall.next', 'The next rank, {title}, asks a standing of {need}.', { title: g.ranks[m.rank + 1], need: RANK_REQ_REPUTATION[m.rank + 1] }));
+      lines.push(t('bguild.hall.next', 'The next rank, {title}, needs a standing of {need}.', { title: g.ranks[m.rank + 1], need: RANK_REQ_REPUTATION[m.rank + 1] }));
     } else {
-      lines.push(t('bguild.hall.top', 'You have gone as far as a visit can take you. The ranks above are a chapter\'s to give.'));
+      lines.push(t('bguild.hall.top', "You've risen as far as standing alone can take you. The ranks above are chapter seats, won by Merit."));
     }
     options.push({ code: 'KeyL', label: t('bguild.hall.leave', 'L - Leave the guild'), action: () => {
       Promise.resolve().then(() => show({
-        lines: [t('bguild.hall.leaveAsk', 'Are you sure you wish to leave the {guild}? You will keep your standing, but lose your rank.', { guild: g.name })],
+        lines: [t('bguild.hall.leaveAsk', "Are you sure you want to leave the {guild}? You'll keep your standing, but lose your rank.", { guild: g.name })],
         options: [
-          { code: 'KeyY', label: t('bguild.hall.leaveYes', 'Y - Leave the guild'), action: () => { leaveBunnyGuild(key); again(t('bguild.hall.left', 'You have left the {guild}. The door is open to you, should you return.', { guild: g.name })); } },
+          { code: 'KeyY', label: t('bguild.hall.leaveYes', 'Y - Leave the guild'), action: () => { leaveBunnyGuild(key); again(t('bguild.hall.left', "You've left the {guild}. Our door is open if you ever want to return.", { guild: g.name })); } },
           { code: 'KeyN', label: t('bguild.hall.leaveNo', 'N - Stay'), action: () => again() },
           { code: 'Escape', label: undefined, action: () => again() },
         ],
       })).catch(() => {});
     } });
   } else if (rep >= bunnyJoinRep(key)) {
-    lines.push(t('bguild.hall.invite', 'We are always looking for new members. Will you join us?'));
+    lines.push(t('bguild.hall.invite', "We're always looking for new members. Will you join us?"));
     options.push({ code: 'KeyJ', label: t('bguild.hall.join', 'J - Join the guild'), action: () => {
       joinBunnyGuild(entity, key);
       const joined = bunnyMembershipOf(key);
       again(t('bguild.hall.joined', 'Welcome to the {guild}, {title}. Your name is written in our book.', { guild: g.name, title: g.ranks[joined?.rank ?? 0] }));
     } });
   } else {
-    lines.push(t('bguild.hall.refused', 'Your name is not well spoken of here. Mend your standing with us, then ask again.'));
+    lines.push(t('bguild.hall.refused', "People don't speak well of you here. Mend your standing with us, then ask again."));
   }
   options.push({ code: 'KeyG', label: t('bguild.hall.goodbye', 'G - Goodbye'), action: () => {} });
   options.push({ code: 'Escape', label: undefined, action: () => {} });
