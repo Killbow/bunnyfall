@@ -10,6 +10,8 @@ import { W, addZip, decoyLures, placeDecoy, worldStep, shiftGadgets } from '../s
 import { castSegment, gustAt, fireZipline } from '../src/systems/gadgets/gadgetThrow.js';
 import { GADGET, SHRINK, BARREL } from '../src/systems/gadgets/gadgetIds.js';
 import { validGadgetPose } from '../src/systems/gadgets/gadgetWire.js';
+import { ownerGust, gustFields, GUST_OWNER_REACH_M } from '../src/systems/gadgets/gadgetOwner.js';
+import { runTargetMachine, setTargetLure } from '../src/characters/enemyTargets.js';
 import { validPose } from '../src/net/wire.js';
 import { mintGadget, mintGadgetPiece, GADGET_ROWS, rollFancyGadget } from '../src/systems/gadgets/gadgetItems.js';
 import { RECIPES } from '../src/net/recipeLaw.js';
@@ -198,4 +200,31 @@ test('dungeon piles can hold the fancy gadgets and a pair of shrink potions', ()
   assert.deepEqual(always.map((i) => i.templateIndex), [GADGET.SilkwingGlider, GADGET.ThunderBoots, GADGET.HomingBlinkStone, GADGET.ShrinkPotion]);
   assert.equal(always[3].stackCount, 2);
   assert.equal(rollFancyGadget([], () => 0.99).length, 0);
+});
+
+test('a gust on a foe another client runs reaches its owner as a direction and a capped speed', () => {
+  const foe = { ai: { feet: [0, 0, 0] }, entity: { health: 20 } };
+  const rec = gustFields([0.6, 0, 0.8], 999);
+  assert.equal(ownerGust(foe, rec, { peerFeet: [GUST_OWNER_REACH_M + 1, 0, 0], now: 10 }), false, 'too far off');
+  assert.equal(ownerGust(foe, rec, { peerFeet: [5, 0, 0], now: 10 }), true);
+  assert.deepEqual(foe.ai.knockbackDir.map((v) => +v.toFixed(2)), [0.53, 0.48, 0.7]);
+  assert.ok(Number.isFinite(foe.ai.staggerUntil), 'dazed');
+  const first = foe.ai.knockbackSpeed;
+  assert.equal(ownerGust(foe, rec, { peerFeet: [5, 0, 0], now: 10.2 }), false, 'one push per half second');
+  assert.equal(ownerGust({ ai: { feet: [0, 0, 0] }, puppet: 'x' }, rec, { peerFeet: [0, 0, 0], now: 20 }), false, 'never a puppet');
+  assert.equal(ownerGust({ ai: { feet: [0, 0, 0] } }, { gu: 1, dx: 3, dz: 0, sp: 4 }, { peerFeet: [0, 0, 0], now: 20 }), false, 'not a unit direction');
+  const fair = { ai: { feet: [0, 0, 0] } };
+  ownerGust(fair, gustFields([1, 0, 0], 14), { peerFeet: [0, 0, 0], now: 30 });
+  assert.equal(first, fair.ai.knockbackSpeed, 'speed capped at the gust\'s own');
+});
+
+test('a lured foe forgets peers as well as the local player', () => {
+  setTargetLure(() => true);
+  try {
+    const peer = { isPeer: true, isPlayer: true, id: 'p', feet: [1, 0, 0] };
+    const self = { ai: { isHostile: true, feet: [0, 0, 0], target: peer, secondaryTarget: peer, classicTargetUpdateTimer: 0 }, entity: { health: 10 } };
+    assert.equal(runTargetMachine(self, [peer], null, 0), null);
+    assert.equal(self.ai.target, null);
+    assert.equal(self.ai.secondaryTarget, null);
+  } finally { setTargetLure(null); }
 });

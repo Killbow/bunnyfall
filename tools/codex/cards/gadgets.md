@@ -12,6 +12,7 @@ files:
   - src/systems/gadgets/gadgetWorld.js
   - src/systems/gadgets/gadgetRuntime.js
   - src/systems/gadgets/gadgetWire.js
+  - src/systems/gadgets/gadgetOwner.js
   - src/render/gadgetFx.js
   - src/net/recipeLaw.js
 routes: []
@@ -25,7 +26,7 @@ invariants:
   - "Peers see modes and events through the pose field `gz`, checked by validGadgetPose in wire.js; the relay must be updated with the client."
 traps:
   - "Tuning in gadgetIds.js is placeholder and unplaytested; flag changes for owner review."
-  - "kitCore throwFoe/holdFoe and the decoy lure move only local foes, not relay-owned ones."
+  - "A gust on a foe another client runs goes to its owner as a hit record `gu` (direction and speed only) and gadgetOwner.js ownerGust pushes it; any player decoy makes nearby owned foes drop every player target. Server-brain bosses (gates, serpent) are not pushed."
 tags:
   - gadgets
   - traversal

@@ -212,8 +212,13 @@ export function runTargetMachine(self, candidates, playerFeet, classicDt, {
   playerBout = _playerBout,
 } = {}) {
   const ai = self.ai;
-  // A lure (a dancing decoy doll, systems/gadgets/) makes this foe forget the local player while it holds.
-  if (_lure?.(self)) { dropLocal = true; if (isLocalPlayerTarget(ai.target)) ai.target = null; }
+  // A lure (a dancing decoy doll, anyone's, systems/gadgets/) makes this foe forget every player while it holds.
+  if (_lure?.(self)) {
+    dropLocal = true;
+    if (isPlayerTarget(ai.target)) ai.target = null;
+    if (isPlayerTarget(ai.secondaryTarget)) ai.secondaryTarget = null;
+    candidates = (candidates ?? []).filter((c) => !isPeerTarget(c));
+  }
   ai.classicTargetUpdateTimer = (ai.classicTargetUpdateTimer ?? 0) + classicDt / SYSTEM_TIMER_UPDATES_DIVISOR;
   if (ai.target && targetHealth(ai.target, playerEntity) <= 0) ai.target = null;
   if (noTargetMode || !ai.isHostile) {

@@ -303,6 +303,7 @@ import { foeTitle } from '../characters/foeTitle.js';   // FOE-TITLE: what a rev
 import { bossStrikeAt, traitShareOf, eliteTraits, giveBossTraits, relayBossTraits, bossTraitWords, bossTraitsMetLine } from '../characters/bossTraits.js';   // BOSS-TRAITS: a hard foe's own rules
 import { traitWire, traitWireKey, readTraitWire, traitsAuthority, hostLordTraits, traitsFrame, hitDefenseFields, hitDefenseOf, peerSwingSeen, peerProcClaim } from '../characters/foeTraitsHost.js';   // AUDIT WORLD-EVENTS: the room's word on a copy's traits, the Spire's lords'
 import { ownerParryHold } from '../combat/parryRelay.js';   // F3: a parry's hold on a foe I own
+import { ownerGust } from '../systems/gadgets/gadgetOwner.js';   // a peer's gust bomb on a foe I own
 import { foeDeathArm } from '../combat/core/foeDeath.js';   // L3: the death arm both pools share
 import { applyFoeDamage, FOE_DOOR_DUNGEON, BLOW_TO_OWNER } from '../combat/core/foeDoor.js';   // R2 (13 WP-20): the foe damage door's arithmetic, the dungeon mode
 import { answerPeerBlow, landBlowAnswer } from '../net/blowAnswer.js';
@@ -5866,6 +5867,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     if (!data || typeof data !== 'object' || (data.k != null && data.k !== _locationKey)) return false;
     const i = data.i | 0, dmg = Number(data.dmg);
     if (data.hd !== undefined) return ownerParryHold(foes.find((x) => x._ownFrom == null && x._ownSeq === i) ?? null, id, data, { peerFeet: peerCandidate(id)?.feet ?? null });
+    if (data.gu !== undefined) return ownerGust(foes.find((x) => x._ownFrom == null && x._ownSeq === i) ?? null, data, { peerFeet: peerCandidate(id)?.feet ?? null });
     if (data.an !== undefined) {
       const mine = data.ol === 1 ? _ownPups.get(ownPupKey(id, i)) : _authority ? null : data.xs === 1 ? _sharedById.get(i) : foes.find((x) => x._surI === i) ?? (i < _layoutFoes && foes[i]?._surI == null ? foes[i] : null);
       return !!mine && landBlowAnswer(mine, data.an);
@@ -5996,6 +5998,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
     const xs = data.xs === 1;   // REST-SYNC: a shared encounter, by the room's number - not a layout index
     const f = xs ? (_sharedById.get(i) ?? null) : foes[i];
     if (data.hd !== undefined) return (xs || i < _layoutFoes) && ownerParryHold(f, id, data, { peerFeet: peerCandidate(id)?.feet ?? null });
+    if (data.gu !== undefined) return (xs || i < _layoutFoes) && ownerGust(f, data, { peerFeet: peerCandidate(id)?.feet ?? null });
     if (f?.dead && data.cs === 1 && (xs || i < _layoutFoes)) { const s = hitSpellOf(data); return !!s && !!f.corpsePrefab?.struck(s.spell, via?.pb ? peerSpellLevel(s.level, via.cl) : s.level, null); }   // DEX5b: a copy's missile on a prefab's body (its bundle, the body's own entity)
     // AUDIT FOES FOE5: BOUNDED, as the exterior twin's applyHit is (exteriorFoes.js:"_owners.delete(from)"). The number is a peer's
     // word and the host trusts it without recomputing, so an unbounded one let any joiner one-shot every foe in the

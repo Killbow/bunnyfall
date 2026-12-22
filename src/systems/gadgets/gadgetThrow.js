@@ -4,7 +4,8 @@
 // first wall, floor or body; they step with the player's motor. Numbers: gadgetIds.js.
 import { capsuleFits } from '../../player/parkour.js';
 import { playerDoor } from '../../player/playerDoor.js';
-import { throwFoe, holdFoe } from '../../combat/kits/kitCore.js';
+import { throwFoe, holdFoe, localFoe } from '../../combat/kits/kitCore.js';
+import { gustFields } from './gadgetOwner.js';
 import { SOUND } from '../../audio/soundClips.js';
 import { t } from '../../ui/textManager.js';
 import { THROW, GUST, FIREWORK, ZIP } from './gadgetIds.js';
@@ -83,8 +84,9 @@ export function gustAt(/** @type {any} */ m, /** @type {number[]} */ at, mine = 
     const d = Math.hypot(mid[0] - at[0], mid[1] - at[1], mid[2] - at[2]);
     if (d > GUST.radius || (door?.clear && !door.clear(at, mid))) continue;
     const away = [mid[0] - at[0], 0, mid[2] - at[2]], l = Math.hypot(away[0], away[2]) || 1;
-    throwFoe(f, [away[0] / l, 0.55, away[2] / l], GUST.foeSpeed * (1 - 0.5 * d / GUST.radius));
-    holdFoe(f, GUST.daze);
+    const dir = [away[0] / l, 0, away[2] / l], speed = GUST.foeSpeed * (1 - 0.5 * d / GUST.radius);
+    if (localFoe(f)) { throwFoe(f, [dir[0], 0.55, dir[2]], speed); holdFoe(f, GUST.daze); }
+    else door?.toFoeOwner?.(f, gustFields(dir, speed));   // a foe another client runs: its owner pushes it (gadgetOwner.js)
   }
   if (!m?.pos) return;
   const me = [m.pos[0], m.pos[1] + m.height / 2, m.pos[2]];
