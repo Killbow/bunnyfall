@@ -15,9 +15,9 @@ export default {
   },
   pickup: { by: 'giver', who: '_kamal_' },
   rumours: [
-    'Kamal Issa wrote a song for the girl who left him. He will not sing it. He wants a stranger to sing it for him. The Poet\'s House in Issaqeara.',
-    'Somebody should tell Kamal Issa that songs do not bring people back. Nobody has the heart.',
-    'Kamal\'s song is good. That is the worst of it. It is really good.',
+    'Kamal Issa wrote a song for the girl who left him. He won\'t sing it. He wants a stranger to sing it for him. The Poet\'s House in Issaqeara.',
+    'Somebody should tell Kamal Issa that songs don\'t bring people back. Nobody has the heart.',
+    'Kamal\'s song is good. That\'s the worst of it. It\'s really good.',
   ],
   messages: {
     1001: [
@@ -25,8 +25,8 @@ export default {
       'middle of it all with ink to his elbows.',
     ],
     1002: [
-      'Kamal\'s song is called "The Salt Road". He wants three tavern crowds to hear it, in three different taverns,',
-      'one a day. Play it for them, or at least buy them a round and tell them how it goes.',
+      'Kamal\'s song is called "The Salt Road". He wants three tavern crowds to hear it. Play it for them, or at least',
+      'buy them a round and tell them how it goes. Each tavern counts once a day.',
     ],
     1003: [
       'Three taverns have heard "The Salt Road", and people are humming it. Kamal Issa is waiting at _home_.',
@@ -46,15 +46,15 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_kamal_', text: 'Talk to _kamal_' }],
       talk: {
         _kamal_: [
-          { id: 'hello', by: '_kamal_', say: 'Her name is Yasmin. She went to the coast with a caravan. I wrote her a song, and if it is sung in enough taverns, it will find her. Songs travel. I do not.', replies: [
-            { text: 'I will sing it for you.', to: 'yes' },
+          { id: 'hello', by: '_kamal_', say: 'Her name is Yasmin. She went to the coast with a caravan. I wrote her a song, and if it\'s sung in enough taverns, it\'ll find her. Songs travel. I don\'t.', replies: [
+            { text: 'I\'ll sing it for you.', to: 'yes' },
             { text: 'Sing me the first verse.', gate: { skill: 'Etiquette', at: 25 }, to: 'verse', else: 'yes' },
             { text: 'Sing it yourself.' },
           ] },
           { id: 'verse', by: '_kamal_', say: '"The salt road is long and the salt road is white, and you took the last of the water and all of the light." It goes on. It gets worse. I mean, better.', replies: [
-            { text: 'It is good. I will carry it.', to: 'yes' },
+            { text: 'It\'s good. I\'ll carry it.', to: 'yes' },
           ] },
-          { id: 'yes', by: '_kamal_', say: 'Three taverns. Three different crowds, one a day. Play it, or buy them a round and tell them how it goes. Just let them hear it.', replies: [
+          { id: 'yes', by: '_kamal_', say: 'Three crowds. Not the same room twice in one day; that\'s the same people. Play it, or buy them a round and tell them how it goes. Just let them hear it.', replies: [
             { text: 'Three crowds.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
@@ -65,7 +65,7 @@ export default {
       id: 'sing',
       text: 'Bring "The Salt Road" to three tavern crowds',
       tasks: [{ do: ['say 1002'] }],
-      objectives: [{ id: 'crowds', kind: 'act', ref: 'tavern-crowd', n: 3, text: 'Play for the crowd or buy a round in three taverns, one a day each' }],
+      objectives: [{ id: 'crowds', kind: 'act', ref: 'tavern-crowd', n: 3, text: 'Play for a tavern crowd or buy them a round, three times (each tavern counts once a day)' }],
       ends: [{ when: 'done', to: 'name' }],
     },
     {
@@ -79,10 +79,10 @@ export default {
             { text: 'Every time. "Kamal of Issaqeara, for Yasmin."', do: [{ choose: ['credit', 'kamal'] }], to: 'named' },
             { text: 'They assumed it was mine, and I let them.', do: [{ choose: ['credit', 'mine'] }], to: 'mine' },
           ] },
-          { id: 'named', by: '_kamal_', say: 'For Yasmin. Then she will know. Whatever she does with it, she will know. Thank you.', replies: [
+          { id: 'named', by: '_kamal_', say: 'For Yasmin. Then she\'ll know. Whatever she does with it, she\'ll know. Thank you.', replies: [
             { text: 'Write another one.', do: [{ gold: 200 }, { stage: 'success' }] },
           ] },
-          { id: 'mine', by: '_kamal_', say: 'Oh. Well. It travels faster with a famous name on it, I suppose. She will know it is mine. She will know the second verse.', replies: [
+          { id: 'mine', by: '_kamal_', say: 'Oh. Well. It travels faster with a famous name on it, I suppose. She\'ll know it\'s mine. She\'ll know the second verse.', replies: [
             { text: 'She will.', do: [{ gold: 100 }, { stage: 'success' }] },
           ] },
         ],

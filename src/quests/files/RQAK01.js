@@ -16,7 +16,7 @@ export default {
   },
   pickup: { by: 'giver', who: '_farid_' },
   rumours: [
-    'A storm is coming off the dunes, and the scorpions come with the storms. Farid at the Well-House needs a guard tonight; his broke a leg.',
+    'A storm is coming off the dunes, and the scorpions come with the storms. Farid at the Well-House needs a guard tonight; his own guard broke a leg.',
     'Hillia\'s children sleep in the Well-House on storm nights. It has the thickest walls in town.',
     'In a sandstorm the scorpions climb up out of the deep sand, blind and angry. Stay indoors.',
   ],
@@ -27,7 +27,7 @@ export default {
     ],
     1002: [
       'The storm hits. Sand hisses through every crack in the shutters, and under it, a dry clicking. Hold the',
-      'Well-House until the wind drops.',
+      'Well-House until the wind drops, in about two and a half hours.',
     ],
     1003: [
       'The wind drops at dawn. Dead scorpions lie in drifts of sand at the door. The children are asleep at last.',
@@ -49,14 +49,14 @@ export default {
       talk: {
         _farid_: [
           { id: 'hello', by: '_farid_', say: 'A storm tonight. Big one. The scorpions come up with the sand, and they go for warm things. Thirty children in here, and my guard is lying on a door with his leg in splints.', replies: [
-            { text: 'I will stand the door.', to: 'yes' },
+            { text: 'I\'ll stand the door.', to: 'yes' },
             { text: 'Scorpions hate smoke. Burn wet palm at the shutters.', gate: { skill: 'Medical', at: 25 }, to: 'smoke', else: 'yes' },
             { text: 'Not my children.' },
           ] },
-          { id: 'smoke', by: '_farid_', say: 'Wet palm. My grandmother said that. It will slow them. It will not stop them. You still need a sword at the door.', replies: [
-            { text: 'Then I will be the sword.', to: 'yes' },
+          { id: 'smoke', by: '_farid_', say: 'Wet palm. My grandmother said that. It\'ll slow them. It won\'t stop them. You still need a sword at the door.', replies: [
+            { text: 'Then I\'ll be the sword.', to: 'yes' },
           ] },
-          { id: 'yes', by: '_farid_', say: 'Until the wind drops. They come in ones and twos. Kill them at the door, and do not let any get to the mats.', replies: [
+          { id: 'yes', by: '_farid_', say: 'Until the wind drops. They come in ones and twos. Kill them at the door, and don\'t let any get to the mats.', replies: [
             { text: 'Not one gets past me.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
@@ -67,7 +67,7 @@ export default {
       id: 'storm',
       text: 'Hold the Well-House until the wind drops',
       tasks: [{ do: ['say 1002', 'create foe _sting_ every 25 minutes 5 times with 100% success'] }],
-      objectives: [{ id: 'hold', kind: 'survive', ref: '_storm_', text: 'Keep the scorpions off the children until the storm passes' }],
+      objectives: [{ id: 'hold', kind: 'survive', ref: '_storm_', text: 'Keep the scorpions off the children until the storm passes, about two and a half hours' }],
       ends: [{ when: 'done', to: 'dawn' }],
     },
     {
@@ -77,9 +77,9 @@ export default {
       objectives: [{ id: 'dawn', kind: 'choose', ref: 'pay', text: 'Talk to _farid_' }],
       talk: {
         _farid_: [
-          { id: 'back', by: '_farid_', say: 'All thirty. All thirty asleep and none stung. The mothers have taken up a collection. It is not much. Or they will carve your name on the door, if you would rather.', replies: [
+          { id: 'back', by: '_farid_', say: 'All thirty. All thirty asleep and none stung. The mothers have taken up a collection. It isn\'t much. Or they\'ll carve your name on the door, if you would rather.', replies: [
             { text: 'Take the collection back. Carve the name.', do: [{ choose: ['pay', 'name'] }, { gold: 100 }, { stage: 'success' }] },
-            { text: 'I will take the collection, with thanks.', do: [{ choose: ['pay', 'gold'] }, { gold: 300 }, { stage: 'success' }] },
+            { text: 'I\'ll take the collection, with thanks.', do: [{ choose: ['pay', 'gold'] }, { gold: 300 }, { stage: 'success' }] },
           ] },
         ],
       },

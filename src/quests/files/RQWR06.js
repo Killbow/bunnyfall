@@ -17,8 +17,8 @@ export default {
   },
   pickup: { by: 'giver', who: '_maud_' },
   rumours: [
-    'There is a bounty on Jory Kell at the Reeve\'s House in Grimworth. Two hundred crowns and the reeve\'s own thanks, for his ring.',
-    'Jory Kell killed the reeve\'s brother on the Wayrest road for a purse of copper. She has not slept since.',
+    'There\'s a bounty on Jory Kell at the Reeve\'s House in Grimworth. Two hundred crowns and the reeve\'s own thanks, for his ring.',
+    'Jory Kell killed the reeve\'s brother on the Wayrest road for a purse of copper. She hasn\'t slept since.',
     'Jory Kell has paid his way out of three nooses. They say he always carries enough to buy one more.',
   ],
   messages: {
@@ -53,13 +53,13 @@ export default {
         _maud_: [
           { id: 'hello', by: '_maud_', say: 'You read the notice. Jory Kell. He killed my brother on the Wayrest road for a purse of copper. I want his ring on this table.', replies: [
             { text: 'Where is he?', to: 'where' },
-            { text: 'Men like Kell always have a buyer for their freedom. He will try to pay me.', gate: { skill: 'Streetwise', at: 30 }, to: 'bribe', else: 'where' },
+            { text: 'Men like Kell always have a buyer for their freedom. He\'ll try to pay me.', gate: { skill: 'Streetwise', at: 30 }, to: 'bribe', else: 'where' },
             { text: 'Hire a sheriff.' },
           ] },
-          { id: 'bribe', by: '_maud_', say: 'He will. He has paid off three hangmen. I cannot outbid him. I can only ask you to be someone he cannot buy.', replies: [
-            { text: 'I will see what I am.', to: 'where' },
+          { id: 'bribe', by: '_maud_', say: 'He will. He has paid off three hangmen. I can\'t outbid him. I can only ask you to be someone he can\'t buy.', replies: [
+            { text: 'I\'ll see what I am.', to: 'where' },
           ] },
-          { id: 'where', by: '_maud_', say: 'My people tracked him to a ruin. Bring me his ring. I do not care if he is wearing it at the time.', replies: [
+          { id: 'where', by: '_maud_', say: 'My people tracked him to a ruin. Bring me his ring. I don\'t care if he\'s wearing it at the time.', replies: [
             { text: 'His ring, on your table.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
@@ -77,7 +77,7 @@ export default {
       id: 'cornered',
       text: 'Corner Jory Kell',
       tasks: [{ do: ['say 1003', 'create foe _jory_ every 0 minutes 1 times with 100% success'] }],
-      objectives: [{ id: 'jory', kind: 'defeat', ref: '_jory_', n: 1, text: 'Take Jory Kell, whatever he offers' }],
+      objectives: [{ id: 'jory', kind: 'defeat', ref: '_jory_', n: 1, text: 'Defeat Jory Kell, whatever he offers you' }],
       ends: [{ when: 'done', to: 'home', do: ['give pc _ring_'] }],
     },
     {
@@ -87,14 +87,14 @@ export default {
       objectives: [{ id: 'home', kind: 'choose', ref: 'ring', text: 'Give the ring to _maud_' }],
       talk: {
         _maud_: [
-          { id: 'back', by: '_maud_', say: 'Is that it? Give it here. Yes. That is his. That is the ring my brother saw last. Did he offer you money?', replies: [
-            { text: 'He did. I did not take it.', do: [{ take: '_ring_' }, { choose: ['ring', 'clean'] }, { gold: 200 }, { stage: 'success' }] },
+          { id: 'back', by: '_maud_', say: 'Is that it? Give it here. Yes. That\'s his. That\'s the ring my brother saw last. Did he offer you money?', replies: [
+            { text: 'He did. I didn\'t take it.', do: [{ take: '_ring_' }, { choose: ['ring', 'clean'] }, { gold: 200 }, { stage: 'success' }] },
             { text: 'He did, and I took it, and then I took him. He owed it.', gate: { skill: 'Streetwise', at: 40 }, else: 'plain', to: 'both' },
           ] },
-          { id: 'both', by: '_maud_', say: 'You took his money and his ring. I should be shocked. I am not. Here is the bounty; let it be the last money anyone makes off my brother.', replies: [
+          { id: 'both', by: '_maud_', say: 'You took his money and his ring. I should be shocked. I\'m not. Here is the bounty; let it be the last money anyone makes off my brother.', replies: [
             { text: 'Close the book.', do: [{ take: '_ring_' }, { choose: ['ring', 'both'] }, { gold: 300 }, { stage: 'success' }] },
           ] },
-          { id: 'plain', by: '_maud_', say: 'I see. Well, his ring is here, and he is not. That is what I paid for.', replies: [
+          { id: 'plain', by: '_maud_', say: 'I see. Well, his ring is here, and he isn\'t. That\'s what I paid for.', replies: [
             { text: 'Close the book.', do: [{ take: '_ring_' }, { choose: ['ring', 'clean'] }, { gold: 200 }, { stage: 'success' }] },
           ] },
         ],

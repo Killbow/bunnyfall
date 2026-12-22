@@ -18,9 +18,9 @@ export default {
   },
   pickup: { by: 'giver', who: '_omari_' },
   rumours: [
-    'The oasis treaty runs out at the full moon. If it is not sealed by both towns, there will be blood at the water. Omari, at the Treaty House, needs a fast rider.',
+    'The oasis treaty runs out at the full moon. If it isn\'t sealed by both towns, there will be blood at the water. Omari, at the Treaty House, needs a fast rider.',
     'Mesopada and its neighbour have shared the oasis for a hundred years, and fought over it for ninety.',
-    'Old Omari Mesopa has signed the water treaty eleven times. He says this time his legs will not make the crossing.',
+    'Old Omari Mesopa has signed the water treaty eleven times. He says this time his legs won\'t make the crossing.',
   ],
   messages: {
     1001: [
@@ -28,7 +28,7 @@ export default {
       'pressing a seal into hot wax on a fresh one.',
     ],
     1002: [
-      'Headman Kofi Dunerunner waits for the treaty at _hall_ in __hall_. The moon is nearly full.',
+      'Headman Kofi Dunerunner waits for the treaty at _hall_ in __hall_. The moon will be full in a day.',
     ],
     1003: [
       'Both seals are on the treaty. Omari Mesopa is waiting at _home_ to hear the terms.',
@@ -51,13 +51,13 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_omari_', text: 'Talk to _omari_' }],
       talk: {
         _omari_: [
-          { id: 'hello', by: '_omari_', say: 'Twelve years, the treaty runs, and at the full moon it must be sealed again by both towns. I have carried it eleven times. My legs will not carry it a twelfth.', replies: [
-            { text: 'I will carry it.', to: 'yes' },
-            { text: 'Is there anything in it the other headman will not like?', gate: { skill: 'Mercantile', at: 30 }, to: 'terms', else: 'yes' },
+          { id: 'hello', by: '_omari_', say: 'Twelve years, the treaty runs, and at the full moon it must be sealed again by both towns. I\'ve carried it eleven times. My legs won\'t carry it a twelfth.', replies: [
+            { text: 'I\'ll carry it.', to: 'yes' },
+            { text: 'Is there anything in it the other headman won\'t like?', gate: { skill: 'Mercantile', at: 30 }, to: 'terms', else: 'yes' },
             { text: 'Send a camel.' },
           ] },
-          { id: 'terms', by: '_omari_', say: 'Clever. Yes. We take the water at dawn, they at dusk. Kofi will want dawn. He always wants dawn. Do not give it to him, if you can help it.', replies: [
-            { text: 'I will see.', to: 'yes' },
+          { id: 'terms', by: '_omari_', say: 'Clever. Yes. We take the water at dawn, they at dusk. Kofi will want dawn. He always wants dawn. Don\'t give it to him, if you can help it.', replies: [
+            { text: 'I\'ll see.', to: 'yes' },
           ] },
           { id: 'yes', by: '_omari_', say: 'The treaty, sealed by me. Get Kofi\'s seal on it before the full moon, and come back.', replies: [
             { text: 'Before the full moon.', do: [{ choose: ['help', 'yes'] }] },
@@ -77,8 +77,8 @@ export default {
       objectives: [{ id: 'seal', kind: 'choose', ref: 'terms', text: 'Get _sheikh_\'s seal at _hall_ in __hall_ before the full moon' }],
       talk: {
         _sheikh_: [
-          { id: 'hello', by: '_sheikh_', say: 'Omari\'s treaty. Again. Dawn water for Mesopada, dusk for us. I will seal it if the water changes: dawn for us.', replies: [
-            { text: 'Dawn is cooler, and Mesopada\'s herds are bigger. Your town gets the second well, which Omari never mentions.', gate: { skill: 'Mercantile', at: 40 }, else: 'give', to: 'kept' },
+          { id: 'hello', by: '_sheikh_', say: 'Omari\'s treaty. Again. Dawn water for Mesopada, dusk for us. I\'ll seal it if the hours change: dawn for us.', replies: [
+            { text: 'Mesopada\'s herds are bigger, so they need the cool dawn water. And your town has the second well, which Omari never mentions.', gate: { skill: 'Mercantile', at: 40 }, else: 'give', to: 'kept' },
             { text: 'Agreed. Dawn for you.', to: 'give' },
           ] },
           { id: 'kept', by: '_sheikh_', say: 'The second well. He never mentions it because he hopes I forget. Very well. The terms stand. Here is my seal.', replies: [
@@ -118,8 +118,8 @@ export default {
       objectives: [{ id: 'late', kind: 'talk', ref: '_omari_', text: 'Go back to _omari_' }],
       talk: {
         _omari_: [
-          { id: 'late', by: '_omari_', say: 'Lapsed. For the first time in a hundred years. There will be knives at the water by morning. Give me the treaty. I will try to ride it myself.', replies: [
-            { text: 'I am sorry.', do: [{ take: '_treaty_' }, { stage: 'failure' }] },
+          { id: 'late', by: '_omari_', say: 'Lapsed. For the first time in a hundred years. There will be knives at the water by morning. Give me the treaty. I\'ll try to ride it myself.', replies: [
+            { text: 'I\'m sorry.', do: [{ take: '_treaty_' }, { stage: 'failure' }] },
           ] },
         ],
       },

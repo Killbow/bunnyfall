@@ -20,7 +20,7 @@ export default {
   rumours: [
     'Corwin Fell\'s granddaughter is to be squired to a knight of the Dragon. The old smith is looking for a stranger to make her first blade, as the custom goes.',
     'Corwin Fell made swords for the Knights of the Dragon when King Lysandus was a boy. The Old Forge House, on the moor road.',
-    'They say a squire\'s first blade must come from a stranger\'s hand, or it will turn in a fight. Corwin Fell believes it.',
+    'They say a squire\'s first blade must come from a stranger\'s hand, or it\'ll turn in a fight. Corwin Fell believes it.',
   ],
   messages: {
     1001: [
@@ -59,12 +59,12 @@ export default {
           { id: 'hello', by: '_corwin_', say: 'You have a working hand. I can always tell. My granddaughter is to squire for the Knights of the Dragon, and her first blade must come from a stranger\'s hand. Mine shake. Look.', replies: [
             { text: 'What would you have me make?', to: 'make' },
             { text: 'An old custom. Do the knights still keep it?', gate: { skill: 'Etiquette', at: 30 }, to: 'custom', else: 'make' },
-            { text: 'I am no smith.' },
+            { text: 'I\'m no smith.' },
           ] },
-          { id: 'custom', by: '_corwin_', say: 'The old ones do. Dame Isolde does. She will ask who made it, and if I say I did, she will send Rowan home.', replies: [
-            { text: 'Then I will make it.', to: 'make' },
+          { id: 'custom', by: '_corwin_', say: 'The old ones do. Dame Isolde does. She\'ll ask who made it, and if I say I did, she\'ll send Rowan home.', replies: [
+            { text: 'Then I\'ll make it.', to: 'make' },
           ] },
-          { id: 'make', by: '_corwin_', say: 'Make anything at a workshop. Anything at all. It is the hand that matters, not the steel. Bring me what you make and I will see it done right.', replies: [
+          { id: 'make', by: '_corwin_', say: 'Make anything at a workshop. Anything at all. It\'s the hand that matters, not the steel. Bring me what you make and I\'ll see it done right.', replies: [
             { text: 'I will.', do: [{ choose: ['help', 'yes'] }] },
             { text: 'Another time.' },
           ] },
@@ -86,7 +86,7 @@ export default {
       objectives: [{ id: 'show', kind: 'talk', ref: '_corwin_', text: 'Show your work to _corwin_' }],
       talk: {
         _corwin_: [
-          { id: 'look', by: '_corwin_', say: 'Let me see. Hm. Hm. Yes. A stranger\'s hand, a stranger\'s mistakes. That is the point of it. Sit while I write.', replies: [
+          { id: 'look', by: '_corwin_', say: 'Let me see. Hm. Hm. Yes. A stranger\'s hand, a stranger\'s mistakes. That\'s the point of it. Sit while I write.', replies: [
             { text: 'Write your letter.', do: [{ choose: ['made', 'yes'] }] },
           ] },
         ],
@@ -101,13 +101,13 @@ export default {
       talk: {
         _knight_: [
           { id: 'hello', by: '_knight_', say: 'A dragon seal. Corwin Fell\'s. Give it here. Hm. And the blade is yours? Then tell me true: did the old man so much as touch it before you made it?', replies: [
-            { text: 'Not once. It is my hand and my mistakes.', do: [{ take: '_letter_' }, { choose: ['answer', 'yes'] }], to: 'yes' },
+            { text: 'Not once. It\'s my hand and my mistakes.', do: [{ take: '_letter_' }, { choose: ['answer', 'yes'] }], to: 'yes' },
             { text: 'He told me how. Every stroke.', do: [{ take: '_letter_' }, { choose: ['answer', 'no'] }], to: 'no' },
           ] },
-          { id: 'yes', by: '_knight_', say: 'Then the girl rides with me at the turn of the season. Tell Corwin so. And tell him the Order has not forgotten his blades.', replies: [
+          { id: 'yes', by: '_knight_', say: 'Then the girl rides with me at the turn of the season. Tell Corwin so. And tell him the Order hasn\'t forgotten his blades.', replies: [
             { text: 'I will.' },
           ] },
-          { id: 'no', by: '_knight_', say: 'Then it is his blade, not yours, and the custom is broken. I am sorry. Tell him so.', replies: [
+          { id: 'no', by: '_knight_', say: 'Then it\'s his blade, not yours, and the custom is broken. I\'m sorry. Tell him so.', replies: [
             { text: 'I will.' },
           ] },
         ],
@@ -121,7 +121,7 @@ export default {
       objectives: [{ id: 'home', kind: 'talk', ref: '_corwin_', text: 'Tell _corwin_ what Dame Isolde said' }],
       talk: {
         _corwin_: [
-          { id: 'back', by: '_corwin_', say: 'Well? What did she say? Do not make an old man wait.', replies: [
+          { id: 'back', by: '_corwin_', say: 'Well? What did she say? Don\'t make an old man wait.', replies: [
             { text: 'Rowan rides with her at the turn of the season.', gate: { choice: ['answer', 'yes'] }, to: 'glad' },
             { text: 'She said the custom was broken.', gate: { choice: ['answer', 'no'] }, to: 'sad' },
           ] },
@@ -129,7 +129,7 @@ export default {
             { text: 'Good forging, Corwin.', do: [{ gold: 300 }, { stage: 'success' }] },
           ] },
           { id: 'sad', by: '_corwin_', say: 'Honest, at least. Honest is something. Go on, now. I want to sit by my forge a while.', replies: [
-            { text: 'I am sorry.', do: [{ stage: 'failure' }] },
+            { text: 'I\'m sorry.', do: [{ stage: 'failure' }] },
           ] },
         ],
       },

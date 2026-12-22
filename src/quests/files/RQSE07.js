@@ -28,8 +28,8 @@ export default {
       'paper in both hands.',
     ],
     1002: [
-      'The ship\'s master, Okon Bel, drinks at _hall_ in __hall_ until the tide turns. After that he and Tariq are at',
-      'sea. Go now.',
+      'The ship\'s master, Okon Bel, drinks at _hall_ in __hall_ until the tide turns, eighteen hours from now. After',
+      'that he and Tariq are at sea. Go now.',
     ],
     1003: [
       'Okon Bel reads the release twice, spits, and sends a boy to fetch Tariq up from the hold. Zaida Mirra is',
@@ -54,16 +54,16 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_zaida_', text: 'Talk to _zaida_' }],
       talk: {
         _zaida_: [
-          { id: 'hello', by: '_zaida_', say: 'A press gang took my Tariq. He is fourteen! The judge signed his release, but the ship sails on the next tide, and I cannot get there in time on these legs.', replies: [
-            { text: 'Give it to me. I will run.', to: 'yes' },
-            { text: 'A press gang cannot take a boy of fourteen. The master will know that.', gate: { skill: 'Etiquette', at: 30 }, to: 'law', else: 'yes' },
+          { id: 'hello', by: '_zaida_', say: 'A press gang took my Tariq. He\'s fourteen! The judge signed his release, but the ship sails on the next tide, and I can\'t get there in time on these legs.', replies: [
+            { text: 'Give it to me. I\'ll run.', to: 'yes' },
+            { text: 'A press gang can\'t take a boy of fourteen. The master will know that.', gate: { skill: 'Etiquette', at: 30 }, to: 'law', else: 'yes' },
             { text: 'Not my business.' },
           ] },
-          { id: 'law', by: '_zaida_', say: 'He knows. That is why the judge signed it so fast. But Okon Bel will not wait for a paper that has not arrived.', replies: [
-            { text: 'Then it will arrive.', to: 'yes' },
+          { id: 'law', by: '_zaida_', say: 'He knows. That\'s why the judge signed it so fast. But Okon Bel won\'t wait for a paper that hasn\'t arrived.', replies: [
+            { text: 'Then it\'ll arrive.', to: 'yes' },
           ] },
           { id: 'yes', by: '_zaida_', say: 'Here. The seal is the judge\'s. Go, please, go now.', replies: [
-            { text: 'I am going.', do: [{ choose: ['help', 'yes'] }] },
+            { text: 'I\'m going.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
       },
@@ -80,7 +80,7 @@ export default {
       objectives: [{ id: 'give', kind: 'choose', ref: 'freed', text: 'Give the release to _master_ at _hall_ in __hall_ before the tide' }],
       talk: {
         _master_: [
-          { id: 'hello', by: '_master_', say: 'What is this? A paper. I do not read papers when the tide is near.', replies: [
+          { id: 'hello', by: '_master_', say: 'What\'s this? A paper. I don\'t read papers when the tide is near.', replies: [
             { text: 'Read this one. It has the judge\'s seal.', do: [{ take: '_release_' }, { choose: ['freed', 'yes'] }] },
           ] },
         ],
@@ -94,7 +94,7 @@ export default {
       objectives: [{ id: 'home', kind: 'talk', ref: '_zaida_', text: 'Go back to _zaida_' }],
       talk: {
         _zaida_: [
-          { id: 'back', by: '_zaida_', say: 'He is on the road behind you? He is coming home? Oh, thank you. Thank you. It is all I have.', replies: [
+          { id: 'back', by: '_zaida_', say: 'He\'s on the road behind you? He\'s coming home? Oh, thank you. Thank you. It\'s all I have.', replies: [
             { text: 'Keep him off the docks.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
         ],
@@ -107,8 +107,8 @@ export default {
       objectives: [{ id: 'late', kind: 'talk', ref: '_zaida_', text: 'Go back to _zaida_' }],
       talk: {
         _zaida_: [
-          { id: 'late', by: '_zaida_', say: 'Gone. A year at sea, if he lives. Give me the paper. I will keep it for when he comes back.', replies: [
-            { text: 'I am sorry.', do: [{ take: '_release_' }, { stage: 'failure' }] },
+          { id: 'late', by: '_zaida_', say: 'Gone. A year at sea, if he lives. Give me the paper. I\'ll keep it for when he comes back.', replies: [
+            { text: 'I\'m sorry.', do: [{ take: '_release_' }, { stage: 'failure' }] },
           ] },
         ],
       },

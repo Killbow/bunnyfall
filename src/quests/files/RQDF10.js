@@ -17,8 +17,8 @@ export default {
   },
   pickup: { by: 'giver', who: '_bess_' },
   rumours: [
-    'Old Corrigan coughs black and cannot swing a pick. His daughter Bess is trying to keep his claim. The Miner\'s Cottage, on the heath road.',
-    'A steward of the Merchants\' League has been buying up the old claims round Galloworth Heath. He says they are worked out. Bess Corrigan says he lies.',
+    'Old Corrigan coughs black and can\'t swing a pick. His daughter Bess is trying to keep his claim. The Miner\'s Cottage, on the heath road.',
+    'A steward of the Merchants\' League has been buying up the old claims round Galloworth Heath. He says they\'re worked out. Bess Corrigan says he lies.',
     'There was silver under Galloworth Heath once. Some say there still is.',
   ],
   messages: {
@@ -52,17 +52,17 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_bess_', text: 'Talk to _bess_' }],
       talk: {
         _bess_: [
-          { id: 'hello', by: '_bess_', say: 'That is my father. Thirty years in the seam and now he coughs it all back up. A man from the Merchants\' League says the claim is dry. He offers forty drakes for it. Forty.', replies: [
+          { id: 'hello', by: '_bess_', say: 'That\'s my father. Thirty years in the seam and now he coughs it all back up. A man from the Merchants\' League says the claim is dry. He offers forty drakes for it. Forty.', replies: [
             { text: 'Is it dry?', to: 'dry' },
             { text: 'Forty drakes for a working claim? He knows something.', gate: { skill: 'Mercantile', at: 30 }, to: 'knows', else: 'dry' },
             { text: 'Take the forty.' },
           ] },
-          { id: 'knows', by: '_bess_', say: 'He knows my father cannot work it and I do not know how. That is all he knows. He has bought four claims on the heath this year.', replies: [
-            { text: 'Then let us show him what it is worth.', to: 'dry' },
+          { id: 'knows', by: '_bess_', say: 'He knows my father can\'t work it and I don\'t know how. That\'s all he knows. He has bought four claims on the heath this year.', replies: [
+            { text: 'Then let\'s show him what it\'s worth.', to: 'dry' },
           ] },
-          { id: 'dry', by: '_bess_', say: 'Dry? Father brought out good ore the week before he took ill. Bring me a sack of it, fresh, and I will put it on the man\'s table.', replies: [
-            { text: 'I will bring you ore.', do: [{ choose: ['help', 'yes'] }] },
-            { text: 'Mining is not for me.' },
+          { id: 'dry', by: '_bess_', say: 'Dry? Father brought out good ore the week before he took ill. Bring me a sack of it, fresh, and I\'ll put it on the man\'s table.', replies: [
+            { text: 'I\'ll bring you ore.', do: [{ choose: ['help', 'yes'] }] },
+            { text: 'Mining isn\'t for me.' },
           ] },
         ],
       },
@@ -82,15 +82,15 @@ export default {
       objectives: [{ id: 'deal', kind: 'choose', ref: 'price', text: 'Talk terms with _steward_ at _office_' }],
       talk: {
         _steward_: [
-          { id: 'hello', by: '_steward_', say: 'The Corrigan girl\'s errand-runner. What is in the sack? Ore. Anyone can buy ore. The claim is worth forty drakes and my patience.', replies: [
+          { id: 'hello', by: '_steward_', say: 'The Corrigan girl\'s errand-runner. What\'s in the sack? Ore. Anyone can buy ore. The claim is worth forty drakes and my patience.', replies: [
             { text: 'This came out of the heath seam this week. Six hundred, or we go to the League\'s factor in Daggerfall and tell her what you pay.', gate: { skill: 'Mercantile', at: 45 }, to: 'fair', else: 'low' },
-            { text: 'It is worth more than forty, and you know it.', to: 'low' },
+            { text: 'It\'s worth more than forty, and you know it.', to: 'low' },
           ] },
           { id: 'fair', by: '_steward_', say: 'The factor in Daggerfall? Six hundred. Fine. Six hundred, and you never met me. The paper will be ready for her mark.', replies: [
-            { text: 'I will tell her.', do: [{ choose: ['price', 'fair'] }] },
+            { text: 'I\'ll tell her.', do: [{ choose: ['price', 'fair'] }] },
           ] },
-          { id: 'low', by: '_steward_', say: 'More than forty. Very well, a hundred. That is my last word, and it is generous.', replies: [
-            { text: 'I will tell her.', do: [{ choose: ['price', 'low'] }] },
+          { id: 'low', by: '_steward_', say: 'More than forty. Very well, a hundred. That\'s my last word, and it\'s generous.', replies: [
+            { text: 'I\'ll tell her.', do: [{ choose: ['price', 'low'] }] },
           ] },
         ],
       },
@@ -105,17 +105,17 @@ export default {
         _bess_: [
           { id: 'back', by: '_bess_', say: 'Well? What did he say when he saw the sack?', replies: [
             { text: 'Six hundred drakes. Sell, and pay for your father\'s cure.', gate: { choice: ['price', 'fair'] }, do: [{ take: '_ore_' }, { choose: ['claim', 'sold'] }], to: 'sold' },
-            { text: 'A hundred. It is an insult. Keep the claim and hire miners. The seam pays.', do: [{ take: '_ore_' }, { choose: ['claim', 'kept'] }], to: 'kept' },
+            { text: 'A hundred. It\'s an insult. Keep the claim and hire miners. The seam pays.', do: [{ take: '_ore_' }, { choose: ['claim', 'kept'] }], to: 'kept' },
             { text: 'A hundred. Sell, before he offers less.', gate: { choice: ['price', 'low'] }, do: [{ take: '_ore_' }, { choose: ['claim', 'sold-low'] }], to: 'cheap' },
           ] },
-          { id: 'sold', by: '_bess_', say: 'Six hundred. That is a healer from Daggerfall, and a winter by the fire, and something over. Here is your share. Do not argue.', replies: [
+          { id: 'sold', by: '_bess_', say: 'Six hundred. That\'s a healer from Daggerfall, and a winter by the fire, and something over. Here is your share. Don\'t argue.', replies: [
             { text: 'Look after him.', do: [{ gold: 300 }, { stage: 'success' }] },
           ] },
-          { id: 'kept', by: '_bess_', say: 'Keep it. Hire miners. With what, I wonder. But you are right that it pays, and you have the proof in my hand. I will find a way. Take this for your back.', replies: [
+          { id: 'kept', by: '_bess_', say: 'Keep it. Hire miners. With what, I wonder. But you\'re right that it pays, and the proof is here in my hand. I\'ll find a way. Take this for your back.', replies: [
             { text: 'Good luck, Bess.', do: [{ gold: 150 }, { stage: 'success' }] },
           ] },
           { id: 'cheap', by: '_bess_', say: 'A hundred. Better than forty, I suppose. Thank you for trying.', replies: [
-            { text: 'I am sorry it was not more.', do: [{ gold: 50 }, { stage: 'failure' }] },
+            { text: 'I\'m sorry it wasn\'t more.', do: [{ gold: 50 }, { stage: 'failure' }] },
           ] },
         ],
       },

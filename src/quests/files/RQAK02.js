@@ -15,7 +15,7 @@ export default {
   pickup: { by: 'giver', who: '_ruqayya_' },
   rumours: [
     'The bucket chain of Mogandaton\'s deep well has snapped, and the town is hauling water from the old cistern. Ruqayya, at the Well-Keeper\'s House, needs iron.',
-    'In Mogandaton, whoever mends the well chooses who drinks first. It is a great honour. Families have fought over it.',
+    'In Mogandaton, whoever mends the well chooses who drinks first. It\'s a great honour. Families have fought over it.',
     'The cistern water in Mogandaton tastes of goat. Everybody is praying for the well.',
   ],
   messages: {
@@ -45,7 +45,7 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_ruqayya_', text: 'Talk to _ruqayya_' }],
       talk: {
         _ruqayya_: [
-          { id: 'hello', by: '_ruqayya_', say: 'Eighty years that chain lasted. Now look at it. The smith says he needs good ore, mined fresh, not scrap. There is no miner in Mogandaton.', replies: [
+          { id: 'hello', by: '_ruqayya_', say: 'Eighty years that chain lasted. Now look at it. The smith says he needs good ore, mined fresh, not scrap. There\'s no miner in Mogandaton.', replies: [
             { text: 'I can dig.', to: 'yes' },
             { text: 'Zeht\'s custom: whoever mends the well chooses who drinks first.', gate: { skill: 'Etiquette', at: 30 }, to: 'custom', else: 'yes' },
             { text: 'Drink from the cistern.' },
@@ -85,7 +85,7 @@ export default {
           { id: 'children', by: '_ruqayya_', say: 'All of them together! Nobody can be angry with that. The headman is already pretending it was his idea. Here, take this.', replies: [
             { text: 'Drink well.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
-          { id: 'keeper', by: '_ruqayya_', say: 'Me? Forty years I have pulled that chain and never drunk first. Oh. Oh, it is cold. Here, take this, take it.', replies: [
+          { id: 'keeper', by: '_ruqayya_', say: 'Me? Forty years I\'ve pulled that chain and never drunk first. Oh. Oh, it\'s cold. Here, take this, take it.', replies: [
             { text: 'Drink well.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
         ],

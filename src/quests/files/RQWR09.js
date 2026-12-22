@@ -14,7 +14,7 @@ export default {
   },
   pickup: { by: 'giver', who: '_hob_' },
   rumours: [
-    'Hob Farrant and the old miller played Kings\' Gambit every week for forty years. The miller died owing Hob a rematch. Hob is not taking it well.',
+    'Hob Farrant and the old miller played Kings\' Gambit every week for forty years. The miller died owing Hob a rematch. Hob isn\'t taking it well.',
     'The Vintner\'s House in Reydale has a Kings\' Gambit board with one chair pushed in and one pulled out.',
     'Hob Farrant says the miller cheated every game for forty years and he never minded.',
   ],
@@ -44,13 +44,13 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_hob_', text: 'Talk to _hob_' }],
       talk: {
         _hob_: [
-          { id: 'hello', by: '_hob_', say: 'Forty years. Every Fredas. And he goes and dies on a Turdas with me a game down. Somebody has to win for him; I cannot. I would let myself lose.', replies: [
-            { text: 'I will win for him.', to: 'yes' },
-            { text: 'He was a game down? Then you are a game up.', gate: { skill: 'Etiquette', at: 25 }, to: 'up', else: 'yes' },
+          { id: 'hello', by: '_hob_', say: 'Forty years. Every Fredas. And he goes and dies on a Turdas with me a game down. Somebody has to win for him; I can\'t. I\'d let myself lose.', replies: [
+            { text: 'I\'ll win for him.', to: 'yes' },
+            { text: 'He was a game down? Then you\'re a game up.', gate: { skill: 'Etiquette', at: 25 }, to: 'up', else: 'yes' },
             { text: 'Play somebody else.' },
           ] },
-          { id: 'up', by: '_hob_', say: 'That is the trouble. I cannot stand it. Aldo hated being a game down. He would want it squared, and more.', replies: [
-            { text: 'Then it will be squared, and more.', to: 'yes' },
+          { id: 'up', by: '_hob_', say: 'That\'s the trouble. I can\'t stand it. Aldo hated being a game down. He would want it squared, and more.', replies: [
+            { text: 'Then it\'ll be squared, and more.', to: 'yes' },
           ] },
           { id: 'yes', by: '_hob_', say: 'Two games, at a real table, against strangers. Say "for Aldo Pemm" when you sit. Then come and tell me.', replies: [
             { text: 'For Aldo Pemm.', do: [{ choose: ['help', 'yes'] }] },
@@ -73,7 +73,7 @@ export default {
       objectives: [{ id: 'stone', kind: 'choose', ref: 'stone', text: 'Help _hob_ choose words for the stone' }],
       talk: {
         _hob_: [
-          { id: 'back', by: '_hob_', say: 'Two! Then he is one up on me. He would be insufferable. Now the stonecutter wants words for his stone, and I cannot think of any.', replies: [
+          { id: 'back', by: '_hob_', say: 'Two! Then he\'s one up on me. He would be insufferable. Now the stonecutter wants words for his stone, and I can\'t think of any.', replies: [
             { text: '"Aldo Pemm. One game up."', do: [{ choose: ['stone', 'game'] }], to: 'laugh' },
             { text: '"Aldo Pemm, miller of Reydale. A good friend."', do: [{ choose: ['stone', 'friend'] }], to: 'quiet' },
           ] },

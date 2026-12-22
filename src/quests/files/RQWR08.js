@@ -49,15 +49,15 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_petra_', text: 'Talk to _petra_' }],
       talk: {
         _petra_: [
-          { id: 'hello', by: '_petra_', say: 'Twenty years I have cooked the harvest supper. Twenty years, fish on every table. And the cart goes in the river the day before. Do you fish? Say you fish.', replies: [
+          { id: 'hello', by: '_petra_', say: 'Twenty years I\'ve cooked the harvest supper. Twenty years, fish on every table. And the cart goes in the river the day before. Do you fish? Say you fish.', replies: [
             { text: 'I fish.', to: 'yes' },
-            { text: 'Salt the river carp overnight and it will pass for sea fish.', gate: { skill: 'Mercantile', at: 25 }, to: 'carp', else: 'yes' },
+            { text: 'Salt the river carp overnight and it\'ll pass for sea fish.', gate: { skill: 'Mercantile', at: 25 }, to: 'carp', else: 'yes' },
             { text: 'Serve the turnips.' },
           ] },
-          { id: 'carp', by: '_petra_', say: 'River carp! You are a wicked person. Any fish, then. Any water. Five of them.', replies: [
+          { id: 'carp', by: '_petra_', say: 'River carp! You\'re a wicked person. Any fish, then. Any water. Five of them.', replies: [
             { text: 'Five fish.', to: 'yes' },
           ] },
-          { id: 'yes', by: '_petra_', say: 'Five fish before tomorrow\'s bell. Not one minute after; I will not serve late. Go.', replies: [
+          { id: 'yes', by: '_petra_', say: 'Five fish before tomorrow\'s bell. Not one minute after; I won\'t serve late. Go.', replies: [
             { text: 'Before the bell.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
@@ -82,8 +82,8 @@ export default {
       objectives: [{ id: 'cook', kind: 'talk', ref: '_petra_', text: 'Bring the fish to _petra_' }],
       talk: {
         _petra_: [
-          { id: 'back', by: '_petra_', say: 'Fish! Real fish! Into the kettle, all of you. Here, take this, and come to the supper. You will sit at the top table.', replies: [
-            { text: 'I will come hungry.', do: [{ gold: 200 }, { stage: 'success' }] },
+          { id: 'back', by: '_petra_', say: 'Fish! Real fish! Into the kettle, all of you. Here, take this, and come to the supper. You\'ll sit at the top table.', replies: [
+            { text: 'I\'ll come hungry.', do: [{ gold: 200 }, { stage: 'success' }] },
           ] },
         ],
       },
@@ -95,8 +95,8 @@ export default {
       objectives: [{ id: 'late', kind: 'talk', ref: '_petra_', text: 'Go back to _petra_' }],
       talk: {
         _petra_: [
-          { id: 'late', by: '_petra_', say: 'Turnips. Twenty years, and this year it is turnips. Do not look at me. I know you tried.', replies: [
-            { text: 'I am sorry.', do: [{ stage: 'failure' }] },
+          { id: 'late', by: '_petra_', say: 'Turnips. Twenty years, and this year it\'s turnips. Don\'t look at me. I know you tried.', replies: [
+            { text: 'I\'m sorry.', do: [{ stage: 'failure' }] },
           ] },
         ],
       },

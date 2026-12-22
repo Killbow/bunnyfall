@@ -16,7 +16,7 @@ export default {
   pickup: { by: 'giver', who: '_shazira_' },
   rumours: [
     'Shazira al-Saif still sings to her blade every morning at the Swordsinger\'s House. She has had no student for twenty years.',
-    'The al-Saif were swordsingers before the Redguards crossed the sea, or so Shazira says. She is looking for someone worth a last lesson.',
+    'The al-Saif were swordsingers before the Redguards crossed the sea, or so Shazira says. She\'s looking for someone worth a last lesson.',
     'Shazira al-Saif turned away the Queen\'s own nephew. Said he had never been cut.',
   ],
   messages: {
@@ -46,15 +46,15 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_shazira_', text: 'Talk to _shazira_' }],
       talk: {
         _shazira_: [
-          { id: 'hello', by: '_shazira_', say: 'You have a sword. Everybody has a sword. Have you ever been cut in front of a thousand people and kept your feet? No? Then you cannot learn a song.', replies: [
-            { text: 'Then I will be cut in front of a thousand people.', to: 'terms' },
-            { text: 'Is the Ansei way not about the spirit, not the crowd?', gate: { skill: 'Mysticism', at: 30 }, to: 'spirit', else: 'terms' },
+          { id: 'hello', by: '_shazira_', say: 'You have a sword. Everybody has a sword. Have you ever been cut in front of a thousand people and kept your feet? No? Then you can\'t learn a song.', replies: [
+            { text: 'Then I\'ll be cut in front of a thousand people.', to: 'terms' },
+            { text: 'Isn\'t the Ansei way about the spirit, not the crowd?', gate: { skill: 'Mysticism', at: 30 }, to: 'spirit', else: 'terms' },
             { text: 'I learn by killing things. Good day.' },
           ] },
-          { id: 'spirit', by: '_shazira_', say: 'The spirit is what is left when you are tired, and frightened, and everyone is watching. You find it in an arena faster than on a mountain.', replies: [
-            { text: 'Then I will go and find it.', to: 'terms' },
+          { id: 'spirit', by: '_shazira_', say: 'The spirit is what\'s left when you\'re tired, and frightened, and everyone is watching. You find it in an arena faster than on a mountain.', replies: [
+            { text: 'Then I\'ll go and find it.', to: 'terms' },
           ] },
-          { id: 'terms', by: '_shazira_', say: 'Win two bouts in an arena. Any arena. Then come back, and I will teach you the Song of the Third Step, which nobody alive knows but me.', replies: [
+          { id: 'terms', by: '_shazira_', say: 'Win two bouts in an arena. Any arena. Then come back, and I\'ll teach you the Song of the Third Step, which nobody alive knows but me.', replies: [
             { text: 'Two bouts.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
@@ -77,12 +77,12 @@ export default {
         _shazira_: [
           { id: 'begin', by: '_shazira_', say: 'Stand. No. Stand like the ground owes you money. The Third Step is a step back. Everyone who ever beat me stepped forward. Sing it with me.', replies: [
             { text: 'Step back, and the blade comes round.', to: 'gift' },
-            { text: 'Step back? That is retreat.', to: 'scold' },
+            { text: 'Step back? That\'s retreat.', to: 'scold' },
           ] },
-          { id: 'scold', by: '_shazira_', say: 'It is a door. You open it, they walk in, you close it. Again.', replies: [
+          { id: 'scold', by: '_shazira_', say: 'It\'s a door. You open it, they walk in, you close it. Again.', replies: [
             { text: 'Step back, and the blade comes round.', to: 'gift' },
           ] },
-          { id: 'gift', by: '_shazira_', say: 'There. You have it, badly. That is how everyone has it at first. Now, a teacher gives a gift. My sword, which I cannot lift much longer, or my purse, which I can.', replies: [
+          { id: 'gift', by: '_shazira_', say: 'There. You have it, badly. That\'s how everyone has it at first. Now, a teacher gives a gift. My sword, which I can\'t lift much longer, or my purse, which I can.', replies: [
             { text: 'The sword. It should be used.', do: [{ give: '_blade_' }, { choose: ['gift', 'sword'] }, { stage: 'success' }] },
             { text: 'Keep your sword, mother. Sing to it.', do: [{ choose: ['gift', 'gold'] }, { gold: 300 }, { stage: 'success' }] },
           ] },

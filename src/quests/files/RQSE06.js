@@ -19,7 +19,7 @@ export default {
   pickup: { by: 'giver', who: '_idris_' },
   rumours: [
     'Somebody dug up old Ra\'Kudeh\'s grave for the sword in it. An Ansei blade, they say. Idris ra\'Kudeh has been asking every traveller for help.',
-    'The Ra\'Kudeh family were swordsingers once. Now there is only Idris, and an empty grave.',
+    'The Ra\'Kudeh family were swordsingers once. Now there\'s only Idris, and an empty grave.',
     'A Breton lord has been buying Ansei steel up and down the coast. He would pay a fortune for a true shehai blade.',
   ],
   messages: {
@@ -50,14 +50,14 @@ export default {
         _idris_: [
           { id: 'hello', by: '_idris_', say: 'My great-grandfather sang his blade out of his own spirit. When he died it went into the ground with him, the way it should. Now some thief has it.', replies: [
             { text: 'Where did they take it?', to: 'where' },
-            { text: 'A shehai is not steel. Can a thief even hold one?', gate: { skill: 'Mysticism', at: 30 }, to: 'shehai', else: 'where' },
+            { text: 'A shehai isn\'t steel. Can a thief even hold one?', gate: { skill: 'Mysticism', at: 30 }, to: 'shehai', else: 'where' },
             { text: 'Graves get robbed.' },
           ] },
-          { id: 'shehai', by: '_idris_', say: 'The spirit left it when he died. What is left is a sword, and a very good one. That is why they took it. It still hums, they say.', replies: [
+          { id: 'shehai', by: '_idris_', say: 'The spirit left it when he died. What\'s left is a sword, and a very good one. That\'s why they took it. It still hums, they say.', replies: [
             { text: 'Then it can be found.', to: 'where' },
           ] },
-          { id: 'where', by: '_idris_', say: 'I know where they went to ground. Bring it back and I will put it back in the ground, and pay you what I have.', replies: [
-            { text: 'I will find it.', do: [{ choose: ['help', 'yes'] }] },
+          { id: 'where', by: '_idris_', say: 'I know where they went to ground. Bring it back and I\'ll put it back in the ground, and pay you what I have.', replies: [
+            { text: 'I\'ll find it.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
       },
@@ -77,13 +77,13 @@ export default {
       objectives: [{ id: 'fate', kind: 'choose', ref: 'blade', text: 'Give the blade to _idris_, or sell it to _collector_' }],
       talk: {
         _idris_: [
-          { id: 'back', by: '_idris_', say: 'That sound. I have heard it in my dreams since I was a boy. Is it his?', replies: [
-            { text: 'It is his. Put it back in the ground.', do: [{ take: '_blade_' }, { choose: ['blade', 'grave'] }, { gold: 250 }, { stage: 'success' }] },
+          { id: 'back', by: '_idris_', say: 'That sound. I\'ve heard it in my dreams since I was a boy. Is it his?', replies: [
+            { text: 'It\'s his. Put it back in the ground.', do: [{ take: '_blade_' }, { choose: ['blade', 'grave'] }, { gold: 250 }, { stage: 'success' }] },
             { text: 'Not yet.' },
           ] },
         ],
         _collector_: [
-          { id: 'hello', by: '_collector_', say: 'Is that what I think it is? Hear it hum. I will give you eight hundred, and not one question.', replies: [
+          { id: 'hello', by: '_collector_', say: 'Is that what I think it is? Hear it hum. I\'ll give you eight hundred, and not one question.', replies: [
             { text: 'Sold.', do: [{ take: '_blade_' }, { choose: ['blade', 'sold'] }, { gold: 800 }, { stage: 'failure' }] },
             { text: 'Not for sale.' },
           ] },
