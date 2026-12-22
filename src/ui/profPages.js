@@ -435,6 +435,8 @@ export function enchantMaster() {
   if (!profPagesShown()) return false;
   return (_provider?.book?.track?.('enchanting')?.rank ?? 0) >= PROF_RANK_MAX;
 }
+// The character the account service checks a Master Enchanter's rank on.
+export const enchantCharacter = () => _provider?.book?.state?.character ?? null;
 const PARTLY = Object.freeze({});
 
 export function xpLine(track) {

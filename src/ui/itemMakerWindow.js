@@ -25,7 +25,7 @@ import { deductGold, totalGoldAmount } from '../justice/court.js';
 import { splitStack } from '../items/inventory.js';
 import { enumerateFilledTraps } from '../magic/mysticism.js';
 import { localizedText, t } from './textManager.js';
-import { removalDecision, removeEnchantmentRow, removalPrice } from '../magic/enchantRemoval.js';
+import { removalDecision, removeEnchantmentRow, removalPrice, removalTier } from '../magic/enchantRemoval.js';
 import { shownItemName } from '../items/itemInfo.js';
 import { isAmmunition } from '../items/itemTemplates.js';
 
@@ -148,6 +148,7 @@ export class ItemMakerWindow {
     this.picker = null;
     this._pickerType = null;
     this.armed = null;
+    this.paying = false;
     this._icon = makeIconDrawer(hooks.icons, () => hooks.entity);
   }
 
@@ -273,13 +274,19 @@ export class ItemMakerWindow {
 
   removalPrice() { return removalPrice(this.masterEnchanter()); }
   masterEnchanter() { return !!this.hooks.masterEnchanter?.(); }
+  // Online the removal is paid in Imperial Argents through hooks.removal; a page with no Argent account pays gold.
+  paysArgents() { return !!this.hooks.removal; }
+  removalCurrency() { return this.paysArgents() ? t('enchant.remove.argents', 'Argents') : t('enchant.remove.gold', 'gold'); }
+  removalFunds() { if (!this.paysArgents()) return this.gold(); const b = this.hooks.removal.balance?.(); return Number.isSafeInteger(b) ? b : Infinity; }
 
-  // A row the piece already holds is removed for gold, on a second press (enchantRemoval.js).
+  // A row the piece already holds is removed on a second press (enchantRemoval.js).
   _pressKept(entry) {
     audio.playOneShot(SOUND.ButtonClick, 1);
+    if (this.paying) return;
     const owner = this.hooks.player ?? this.hooks.entity;
-    const opts = { gold: this.gold(), master: this.masterEnchanter() };
-    const d = removalDecision(this.selected, entry.at, opts);
+    const master = this.masterEnchanter();
+    const argents = this.paysArgents();
+    const d = removalDecision(this.selected, entry.at, { funds: this.removalFunds(), master, argents });
     if (d.kind !== 'remove') { this.armed = null; this._say(d.text); return; }
     const name = rowWords(entry);
     if (this.armed !== entry.at) {
@@ -289,10 +296,24 @@ export class ItemMakerWindow {
     }
     this.armed = null;
     if ((this.selected.stackCount ?? 1) > 1) this.selected = splitStack(owner?.items ?? [], this.selected, 1) ?? this.selected;
-    removeEnchantmentRow(this.selected, entry.at, { owner, ...opts });
-    audio.playOneShot(SOUND.MakeItem, 1);
-    this._say(t('enchant.remove.done', 'Removed {name} for {gold} gold.', { name, gold: d.price }));
-    this.hooks.onEnchanted?.();
+    const item = this.selected, at = entry.at;
+    const done = (r) => {
+      this.paying = false;
+      if (!r?.ok) { this._say(r?.text ?? t('enchant.remove.failed', 'The enchantment could not be removed.')); return; }
+      audio.playOneShot(SOUND.MakeItem, 1);
+      this._say(t('enchant.remove.done', 'Removed {name} for {price} {currency}.', { name, price: d.price, currency: this.removalCurrency() }));
+      this.hooks.onEnchanted?.();
+    };
+    if (!argents) { removeEnchantmentRow(item, at, { owner, master, funds: this.gold(), payGold: true }); done({ ok: true }); return; }
+    // The account service burns the Argents first; the row comes off only once it answers (worldModes buyGearUpgrade).
+    const apply = (target, payer, preview) => {
+      const r = removalDecision(target, at, { master });
+      if (r.kind !== 'remove') return { ok: false, text: r.text };
+      if (!preview) removeEnchantmentRow(target, at, { owner: payer, master });
+      return { ok: true };
+    };
+    this.paying = true;
+    Promise.resolve(this.hooks.removal.pay(item, removalTier(master), at, apply)).then(done, () => done(null));
   }
 
   _enchant() {

@@ -15,7 +15,10 @@ files:
   - src/magic/mysticism.js
   - src/magic/enchantments.js
   - src/magic/enchantRemoval.js
-routes: []
+  - src/net/gearUpgradeLaw.js
+  - server-account/src/marks.js
+routes:
+  - /v1/marks/gear-upgrade
 tables: []
 replacesBible:
   - "01-Overview/bugs/Field-Bugs-2026-10-26.md"
@@ -27,7 +30,7 @@ related:
 invariants:
   - "`rareKeeps(item)` (`src/magic/enchanting.js`) admits an item into the Item Maker when `lootRarityOn()` is true, `rarity === 'rare'`, `isIdentified === true`, neither `magic` nor `artifact` is set, and non-maker rows hold one `RARE_FLAVOURS` affix plus at most the curse drawback."
   - "`keptEnchantments` returns `null` for Legendaries and standard enchanted items so `itemMakerFilter` (`src/ui/itemMakerWindow.js`) excludes them; a piece whose every row the Item Maker laid (`makerOnly`) is admitted, and each kept row carries `at`, its index in `item.enchantments`."
-  - "`removeEnchantmentRow` (`src/magic/enchantRemoval.js`) removes one kept row for 200 gold, 100 at Enchanting rank 100, on a second press; it refuses curse rows (Lift Curse), forced soul rows, and a side effect whose points the other rows need. A Rare without its flavour row stays lawful (`itemLaw.js`) and loses `rareEnchantWorth` from its value (`holdsRareFlavour`)."
+  - "`removeEnchantmentRow` (`src/magic/enchantRemoval.js`) removes one kept row for 200 Imperial Argents, 100 at Enchanting rank 100 (burned by `/v1/marks/gear-upgrade` service `unenchant`, which checks the rank; gold offline), on a second press; it refuses curse rows (Lift Curse), forced soul rows, and a side effect whose points the other rows need. A Rare without its flavour row stays lawful (`itemLaw.js`) and loses `rareEnchantWorth` from its value (`holdsRareFlavour`)."
   - "Pre-existing Rare ladder rows receive `enchantCost = 0` (so curse drawbacks grant zero bonus points) while still counting toward the 10-row limit, whereas newly added rows carry `makerLaid` (`enchantCost` defined)."
   - "`liftCurse` (`src/items/lootCurse.js`) removes the last matching curse row lacking `makerLaid`, preserving forced soul-trap drawbacks."
   - "The item maker offers only souls the player carries in filled soul traps or Azura's Star (`enumerateFilledTraps`), and Soul Bound spends one through `removeFilledTrap`."

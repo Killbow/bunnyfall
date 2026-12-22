@@ -9,10 +9,14 @@ import { unitWeightInKg } from '../items/inventory.js';
 import { unequipItem } from '../characters/equip.js';
 import { deductGold } from '../justice/court.js';
 import { t } from '../ui/textManager.js';
+import { upgradeArgents } from '../net/gearUpgradeLaw.js';
 
-export const REMOVE_GOLD = 200;
-export const REMOVE_GOLD_MASTER = 100;
-export const removalPrice = (master = false) => (master ? REMOVE_GOLD_MASTER : REMOVE_GOLD);
+// Paid in Imperial Argents online (the account service burns them, marks.js payGearUpgrade); a page with no Argent
+// account pays the same number in gold.
+export const removalTier = (master = false) => (master ? 'master' : 'plain');
+export const REMOVE_ARGENTS = upgradeArgents('unenchant', 'plain');
+export const REMOVE_ARGENTS_MASTER = upgradeArgents('unenchant', 'master');
+export const removalPrice = (master = false) => upgradeArgents('unenchant', removalTier(master));
 
 /** @param {any} item */
 function curseRowAt(item) {
@@ -42,9 +46,9 @@ export function rowsTaken(item, at) {
 /**
  * @param {any} item
  * @param {number} at index into item.enchantments, as keptEnchantments reports it
- * @param {{ gold?: number, master?: boolean }} [opts]
+ * @param {{ funds?: number, master?: boolean, argents?: boolean }} [opts] funds: the Argents (or gold) held; unknown is Infinity
  */
-export function removalDecision(item, at, { gold = 0, master = false } = {}) {
+export function removalDecision(item, at, { funds = Infinity, master = false, argents = false } = {}) {
   const kept = item ? keptEnchantments(item) : null;
   if (!kept || !Number.isInteger(at) || !kept.some((k) => k.at === at)) return { kind: 'refused', text: t('enchant.remove.none', 'That enchantment cannot be removed here.') };
   const row = item.enchantments[at];
@@ -55,7 +59,7 @@ export function removalDecision(item, at, { gold = 0, master = false } = {}) {
   const left = kept.filter((k) => !taken.has(k.at));
   if (enchantmentListCost(left) > itemEnchantmentPower(item)) return { kind: 'overLimit', text: t('enchant.remove.overLimit', 'The other enchantments need the points this side effect gives. Remove a power first.') };
   const price = removalPrice(master);
-  if (gold < price) return { kind: 'noGold', text: NOT_ENOUGH_GOLD_TO_ENCHANT, price };
+  if (funds < price) return { kind: 'noFunds', text: argents ? t('enchant.remove.noArgents', 'You do not have enough Imperial Argents.') : NOT_ENOUGH_GOLD_TO_ENCHANT, price };
   return { kind: 'remove', price, rows: [...taken] };
 }
 
@@ -74,18 +78,19 @@ function undoLaid(item, row) {
 }
 
 /**
- * Removes the row at `at` (with any rows it forced) and charges the player. Returns the decision.
+ * Removes the row at `at` (with any rows it forced). With `payGold` the owner pays the price in gold; otherwise the
+ * Argents were paid before. Returns the decision.
  * @param {any} item @param {number} at
- * @param {{ owner?: any, master?: boolean, gold?: number }} [opts]
+ * @param {{ owner?: any, master?: boolean, funds?: number, payGold?: boolean }} [opts]
  */
-export function removeEnchantmentRow(item, at, { owner = null, master = false, gold = 0 } = {}) {
-  const d = removalDecision(item, at, { gold, master });
+export function removeEnchantmentRow(item, at, { owner = null, master = false, funds = Infinity, payGold = false } = {}) {
+  const d = removalDecision(item, at, { funds, master });
   if (d.kind !== 'remove') return d;
   const taken = new Set(d.rows);
   for (const i of taken) undoLaid(item, item.enchantments[i]);
   item.enchantments = item.enchantments.filter((/** @type {any} */ _, /** @type {number} */ i) => !taken.has(i));
   if (owner) {
-    deductGold(owner, d.price);
+    if (payGold) deductGold(owner, d.price);
     // Unequipped, so held effects of the removed row stop and the piece's other rows start again when it is worn.
     unequipItem(owner, item);
   }

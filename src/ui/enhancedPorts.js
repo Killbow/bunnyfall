@@ -242,8 +242,8 @@ const enchantRows = (w, list) => list.map((e) => {
   if (kept && !forced) {
     const armed = w.armed === e.at;
     return { label: enchantmentName(e.type), sub: secondary, muted: !armed, on: armed,
-      value: armed ? t('enhancedPorts.itemMaker.removeSure', 'Sure? Press again') : t('enhancedPorts.itemMaker.removeFor', '\u2715 {gold} gold', { gold: w.removalPrice() }),
-      hint: t('enhancedPorts.itemMaker.removeOwn', 'Remove this enchantment for {gold} gold', { gold: w.removalPrice() }), act: () => w._pressKept(e) };
+      value: armed ? t('enhancedPorts.itemMaker.removeSure', 'Sure? Press again') : t('enhancedPorts.itemMaker.removeFor', '\u2715 {price} {currency}', { price: w.removalPrice(), currency: w.removalCurrency() }),
+      hint: t('enhancedPorts.itemMaker.removeOwn', 'Remove this enchantment for {price} {currency}', { price: w.removalPrice(), currency: w.removalCurrency() }), act: () => w._pressKept(e) };
   }
   return { label: enchantmentName(e.type), sub: secondary, muted: forced || kept, hint: kept ? t('enhancedPorts.itemMaker.pieceOwn', 'The piece\'s own') : forced ? t('enhancedPorts.itemMaker.addedWithPower', 'Added with its power') : t('enhancedPorts.itemMaker.remove', 'Remove'),
     act: forced ? null : () => w._removeRow(e) };

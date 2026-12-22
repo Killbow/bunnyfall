@@ -1657,7 +1657,7 @@ export function accountMarks({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
     account: () => storedSession(storage)?.id ?? null,
     balance: () => post('/v1/marks/balance', {}),
     exchange: (marks, rid) => post('/v1/marks/exchange', { marks, rid }),
-    gearUpgrade: (service, tier, rid, account) => post('/v1/marks/gear-upgrade', { service, tier, rid }, account),
+    gearUpgrade: (service, tier, rid, account, character = null) => post('/v1/marks/gear-upgrade', { service, tier, rid, ...(typeof character === 'string' ? { character } : {}) }, account),
     guildDeposit: (character, marks, rid) => post('/v1/marks/guild/deposit', { character, marks, rid }),
     guildWithdraw: (character, marks, rid) => post('/v1/marks/guild/withdraw', { character, marks, rid }),
     report: () => post('/v1/marks/report', {}),
