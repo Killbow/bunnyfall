@@ -102,6 +102,12 @@ export const CONTENT = Object.freeze({
   'quests.sentinel': true,
   'quests.wayrest': true,
   'quests.alikr': true,
+  // Off: the regional quests of Glenpoint (RQGP*.js), Dwynnen (RQDW*.js), Satakalaam (RQSK*.js) and the Ilessan Hills
+  // (RQIH*.js).
+  'quests.glenpoint': true,
+  'quests.dwynnen': true,
+  'quests.satakalaam': true,
+  'quests.ilessan': true,
   // Off: the 46 questline quests (src/quests/files/QL*.js) do not load, so none of them is offered or started.
   'quests.questlines': true,
   // Off: that batch of Daggerfall's quests (src/quests/files/, tools/questBatches.mjs) does not load, so none of it is
