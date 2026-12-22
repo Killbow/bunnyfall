@@ -83,6 +83,13 @@ export const CREDITS = Object.freeze({
       link: 'https://binbun3d.itch.io/loot-vfx',
     }),
     Object.freeze({
+      title: 'Fantasy Props MegaKit',
+      author: 'Quaternius',
+      get what() { return t('credits.quaterniusProps.what', 'Fifteen home pieces, from the anvil and the workbench to the market stall and the narrow bed, refitted to the game’s palette.'); },
+      get terms() { return t('credits.quaterniusProps.terms', 'CC0 1.0 (public domain), the free part of the kit. The baked pieces are in public/art/bunnyfall-props.'); },
+      link: 'https://quaternius.com',
+    }),
+    Object.freeze({
       title: 'Mines and Caves Set',
       author: 'Loafbrr',
       get what() { return t('credits.loafbrrMines.what', 'The cavern mines’ cart track, timber frames and mine carts.'); },
