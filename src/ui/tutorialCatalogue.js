@@ -109,7 +109,7 @@ export const ALL_TUTORIALS = Object.freeze([
       return [
         t('tutorials.interface.colors', 'Item rarity, health, Magicka, fatigue, and warning colors mean the same thing in every theme.'),
         t('tutorials.interface.escape', 'Escape, or the back button on a controller, closes the window on top.'),
-        t('tutorials.interface.layout', 'Buttons and panels stand in the same place in every theme. Under Overhauls, Inventory layout sets your pack centered or side by side, whatever theme you wear.'),
+        t('tutorials.interface.layout', 'Buttons and panels stand in the same place in every theme. Under Overhauls, Inventory layout sets your pack centered or side by side, whatever theme you use.'),
       ];
     },
   }),
@@ -585,7 +585,7 @@ export const ALL_TUTORIALS = Object.freeze([
     get body() {
       return [
         t('tutorials.engineFall.body1', 'Online, an engine falls from the sky every {hours} hours. A red star crosses the sky {omen} minutes before, and the map marks where it lands.', { hours: EF_EVERY_MS / 3_600_000, omen: EF_OMEN_MS / 60_000 }),
-        t('tutorials.engineFall.body2', 'Step into its red circle to fight. {waves} waves come, then the Orrery Heart. The circle goes cold {open} minutes after the fall.', { waves: EF_WAVES, open: EF_OPEN_MS / 60_000 }),
+        t('tutorials.engineFall.body2', 'Step into its red circle to fight. {waves} waves come, then the Orrery Heart. The circle closes {open} minutes after the fall.', { waves: EF_WAVES, open: EF_OPEN_MS / 60_000 }),
       ];
     },
     get points() {
@@ -742,7 +742,7 @@ export const ALL_TUTORIALS = Object.freeze([
     trigger: MENU_ONLY,
     get body() {
       return [
-        t('tutorials.company.body1', 'A player guild is a Company. Its territory spreads around its hall and grows with its members’ Renown in that region. The held map draws it, and gathering inside your own territory yields {pct}% more.', { pct: TERRITORY_YIELD_PCT }),
+        t('tutorials.company.body1', 'A player guild is a Company. Its territory spreads around its hall and grows with its members’ Renown in that region. Your travel map shows it, and gathering inside your own territory yields {pct}% more.', { pct: TERRITORY_YIELD_PCT }),
         t('tutorials.company.body2', 'Up to {n} Companies can hold a regional capital together under a City Charter. The Company page has a Charter section for it.', { n: CHARTER_COMPANIES_MAX }),
       ];
     },

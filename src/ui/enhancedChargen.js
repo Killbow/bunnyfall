@@ -735,7 +735,7 @@ function classIoCard() {
     card.append(acts);
   } else {
     card.append(el('h3', null, t('chargen.enh.importHead', 'Import a class')));
-    card.append(el('p', 'row-note', t('chargen.enh.importNote', 'A class exported from this screen. It replaces the class you are building, and Create still checks it.')));
+    card.append(el('p', 'row-note', t('chargen.enh.importNote', 'Paste a class exported from this screen. It replaces the class you are building, and Create still checks it.')));
     const field = el('textarea', 'classio-text');
     field.setAttribute('aria-label', t('chargen.enh.pasteClass', 'Paste a class here'));
     field.placeholder = t('chargen.enh.pasteClass', 'Paste a class here');

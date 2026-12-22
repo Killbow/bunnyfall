@@ -200,7 +200,7 @@ export const BOSS_TRAIT_RULES = Object.freeze({
   stoneskin: () => t('bossTraits.rule.stoneskin', 'Blunt weapons and fists do half damage. Blades do full.'),
   curbing: () => t('bossTraits.rule.curbing', 'No single blow takes more than {pct}% of its health.', { pct: Math.round(CURB_SHARE * 100) }),
   wrathful: () => t('bossTraits.rule.wrathful', 'It hits much harder once the fight has gone on for {s} seconds.', { s: WRATH_AFTER_S }),
-  thorned: () => t('bossTraits.rule.thorned', 'Some of every weapon blow that lands comes back at you.'),
+  thorned: () => t('bossTraits.rule.thorned', 'Part of the damage from each weapon hit you land comes back at you.'),
 });
 setTraitTitleFormat((word, name) => t('bossTraits.title', '{trait} {name}', { trait: word, name }));
 export const bossTraitWords = (entity) => bossTraitsOf(entity).map((id) => BOSS_TRAIT_WORDS[id]?.() ?? id);

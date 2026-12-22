@@ -279,7 +279,7 @@ function ownPaperdoll(ctx) {
     box.append(el(doc, 'p', 'tc-note', t('chargen.tavern.later', "Or keep going with the game's look: you can upload one later from the main menu.")));
     return box;
   }
-  box.append(el(doc, 'p', 'tc-note', t('chargen.tavern.ownWhy', 'Upload your own paperdoll and other players see it online once staff approve it. Until then you wear the look on the other tab.')));
+  box.append(el(doc, 'p', 'tc-note', t('chargen.tavern.ownWhy', 'Upload your own paperdoll and other players see it once staff approve it. Until then you wear the look from the other tab.')));
   const panel = el(doc, 'div', 'tc-skins');
   const io = () => ({ fetch: (...a) => globalThis.fetch(.../** @type {[any, any]} */ (a)), base: serviceBase(appStorage()), secret: session.secret });
   mountSkinsPanel(panel, { io, manage: true });
