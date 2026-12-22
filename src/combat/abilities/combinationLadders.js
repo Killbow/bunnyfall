@@ -96,7 +96,7 @@ export const rangedCombinations = new Map([
     description: 'Mark your quarry with a tracking shot. Equip an axe and use the ability again to rush into a heavy strike.',
     arrow: { weakPointBonus: .32 }, melee: { fx: 'lunge', advance: { ...flank, aim: 'target' }, lowHealthBonus: .55 } }],
   ['combination.archery.axe.felling-volley', { family: SKILLS.Axe, switchTo: 'an axe',
-    description: 'Loose a spread of arrows and mark the first damaging hit. Equip an axe and use the ability again for a charging chop.',
+    description: 'Shoot a spread of arrows and mark the first damaging hit. Equip an axe and use the ability again for a charging chop.',
     arrow: { ammo: 3, spreadRad: .018, fx: 'volley' }, melee: { fx: 'execute', advance: { ...flank, aim: 'target' }, lowHealthBonus: .85 } }],
   ['combination.archery.blunt.consecrated-break', { family: SKILLS.BluntWeapon, switchTo: 'a blunt weapon',
     description: 'Hit a marked weak point with an armor-piercing shot. Equip a blunt weapon and use the ability again to break its poise.',
@@ -110,7 +110,7 @@ export const rangedCombinations = new Map([
     arrow: { selfEffect: { type: 9, subType: 6, rounds: 1, combatPercent: 10 } },
     melee: { fx: 'haymaker', advance: { ...flank, aim: 'target' } } }],
   ['combination.archery.hand-to-hand.stormrunner', { family: SKILLS.HandToHand, switchTo: 'empty hands',
-    description: 'Loose two arrows while gaining Speed. Ready your empty hands and use the ability again to vault toward the mark and sweep nearby enemies.',
+    description: 'Shoot two arrows while gaining Speed. Ready your empty hands and use the ability again to vault toward the mark and sweep nearby enemies.',
     arrow: { ammo: 2, spreadRad: .026, fx: 'volley', selfEffect: { type: 9, subType: 6, rounds: 1, combatPercent: 14 } },
     melee: { fx: 'flurry', advance: { ...flank, aim: 'target', mech: 'leap', apex: 1.35 }, beats: 2, sweep: true } }],
 ]);

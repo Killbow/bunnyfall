@@ -1977,13 +1977,13 @@ export function createWorldModes(host) {
    *  loot (HOME1), so what a VISITOR left on another's floor stood on the visitor's screen alone - the owner never saw
    *  it. A visitor drops nothing in someone else's online home: the window says so, and so does a light dropped or
    *  thrown. The owner's own floor, an offline house and every other building are as they were. */
-  const HOME_VISITOR_DROP_TEXT = 'You cannot drop items in another\'s home.';
+  const HOME_VISITOR_DROP_TEXT = 'You cannot drop items in someone else\'s home.';
   const visitorDropRefusal = () => (mode === 'interior' && privateVisitRoom ? HOME_VISITOR_DROP_TEXT : interiorHome && !interiorHome.own && mode === 'interior' ? (interiorHome.hall ? HALL_DROP_TEXT : HOME_VISITOR_DROP_TEXT) : null);   // private visits keep no personal cache; refuse drops through the existing visitor gate
   /** HOME-MAGIC (2026-09-27, Discord: "Players can use magic in player non owned houses"): a VISITOR casts nothing in
    *  someone else's online home - no spell readied or fired, no item's spell - HOUSE-DROP's own test of who is a
    *  visitor (ACCOUNT-HOMES: never a character of the owner's account - a home is its account's). The owner's own home, an offline
    *  house and every other building are as they were. Asked by the cast engine through the host (`castRefusal`). */
-  const HOME_VISITOR_MAGIC_TEXT = 'You cannot cast spells in another\'s home.';
+  const HOME_VISITOR_MAGIC_TEXT = 'You cannot cast spells in someone else\'s home.';
   // AUDIT GUILD1d A7 (decided): a hall's MEMBER casts in it - the hall is the guild's, as a home is its owner's; anyone
   // else is its visitor, in the hall's own words
   const visitorMagicRefusal = () => (visitorDropRefusal() && !hallMemberHere() ? (interiorHome?.hall ? HALL_VISITOR_MAGIC_TEXT : HOME_VISITOR_MAGIC_TEXT) : null);   // the drop's own visitor

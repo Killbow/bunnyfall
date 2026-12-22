@@ -83,7 +83,7 @@ export const BOARD_WORDS = Object.freeze({
   writsReading: 'Reading the writs...',
   noRecruits: 'No company is recruiting here.',
   hidden: 'Hidden after reports until a moderator looks at it. You can still take it down.',
-  guestAnswer: 'Only a registered account can answer a note',
+  guestAnswer: 'Only a registered account can answer a note.',
   pinTip: 'Answers come to you as letters. A recruit button needs a company rank that can invite.',
   noticeTip: 'Goes up on every board, under the red seal.',
 });

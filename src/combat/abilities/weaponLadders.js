@@ -63,7 +63,7 @@ export const expandedWeaponLadders = [
   ]),
   ...ladder('broadsword', [
     ['measured-cut', 'Deliver a quick, accurate cut with extra reach.', { rangeM: 2.7, toHit: 8, fx: 'measure' }],
-    ['adaptive-guard', 'Stand for a stronger cut, or crouch through release to raise a guard that stops the next two enemy blows.', { crouchEffect: shield(14), standPotency: .45, fx: 'measure' }],
+    ['adaptive-guard', 'Stand for a stronger cut, or crouch as you release to raise a guard that stops the next two enemy blows.', { crouchEffect: shield(14), standPotency: .45, fx: 'measure' }],
     ['champions-answer', 'Answer an exposed enemy with a strong interruption and extra damage.', { counterBonus: .95, control: { poiseShare: 1 }, fx: 'measureFinish' }],
     ['perfect-form', 'Raise a guard that stops the next three enemy blows while delivering two measured cuts and a long-reaching finishing thrust.', { ...combo(3, 1.25), rangeM: 2.65, selfEffect: shield(18), capstone: cap(40, 'strength'), fx: 'measure', stages: [
       { strike: 'StrikeRight', rangeM: 2.45, share: .23, fx: 'measure' },
@@ -124,7 +124,7 @@ export const expandedWeaponLadders = [
   ...ladder('light-flail', [
     ['double-lash', 'Strike twice with a fast repeat lash.', { ...combo(2, 1.42), fx: 'flurry' }],
     ['chain-flicker', 'Hop to the side of your enemy, then deliver a second lash in close range.', { ...combo(2, 1.5), advance: hop(2.6), rangeM: 2.4, fx: 'lunge' }],
-    ['storm-of-links', 'Deliver four fast checks that pressure one enemy’s poise.', { ...combo(4, 1.55), control: { poiseShare: .2 }, fx: 'flurry' }],
+    ['storm-of-links', 'Deliver four fast strikes that wear down one enemy’s poise.', { ...combo(4, 1.55), control: { poiseShare: .2 }, fx: 'flurry' }],
     ['silver-tempest', 'Deliver six rapid lashes, then knock away enemies caught by the last swing.', { ...combo(6, 1.72), ...cleave(2, 1.25), finishControl: { poiseShare: .83, shove: 1.25 }, capstone: cap(35, 'speed'), fx: 'flurry', finishFx: 'flurryFinish' }],
   ]),
   ...ladder('staff', [
@@ -153,8 +153,8 @@ export const expandedWeaponLadders = [
     ['worldbreaker', 'Stay planted through a long charge and deliver a colossal circular shockwave.', { stance: rooted, ...wind(1550, 1600), rangeM: 4.65, ...cleave(6, Math.PI, 2), control: { poiseShare: 1, shove: 2 }, strike: 'StrikeDown', capstone: cap(57, 'strength'), fx: 'quake' }],
   ]),
   ...ladder('short-bow', [
-    ['quiet-shot', 'Loose one arrow. Unaware enemies take extra damage.', { kind: 'ranged', strike: 'StrikeDown', ammo: 1, rangeM: 28, projectileSpeed: 34, unawareBonus: .8, fx: 'pierce' }],
-    ['ghost-volley', 'Briefly blend into the surroundings and loose a close spread of two arrows.', { kind: 'ranged', strike: 'StrikeDown', ammo: 2, rangeM: 29, projectileSpeed: 34, spreadRad: .025, selfEffect: veil, fx: 'volley' }],
+    ['quiet-shot', 'Shoot one arrow. Unaware enemies take extra damage.', { kind: 'ranged', strike: 'StrikeDown', ammo: 1, rangeM: 28, projectileSpeed: 34, unawareBonus: .8, fx: 'pierce' }],
+    ['ghost-volley', 'Briefly blend into the surroundings and shoot a close spread of two arrows.', { kind: 'ranged', strike: 'StrikeDown', ammo: 2, rangeM: 29, projectileSpeed: 34, spreadRad: .025, selfEffect: veil, fx: 'volley' }],
     ['shadow-pin', 'Fire an arrow that briefly slows the enemy, disrupts a wind-up, and marks it for Midnight Rain.', { kind: 'ranged', strike: 'StrikeDown', ammo: 1, rangeM: 31, projectileSpeed: 38, control: { poiseShare: .85 }, opening: trail('shadow', 1.1, 12), slow: 1, impactFx: 'markTarget', fx: 'pierce' }],
     ['midnight-rain', 'Rain five arrows onto visible ground. A target marked by Shadow Pin takes a bonus on its first impact.', { kind: 'ranged', strike: 'StrikeDown', ammo: 5, rangeM: 34, projectileSpeed: 35, linearRadius: .25, rain: { radius: 2.7, height: 10, perTarget: 2 }, exploit: 'shadow', capstone: cap(40, 'agility'), fx: 'skyfall' }],
   ]),
