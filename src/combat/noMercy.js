@@ -19,8 +19,8 @@ export const toggleNoMercy = () => setNoMercy(!_on);
 
 /** The line said when it changes. @param {boolean} on */
 export const noMercyLine = (on) => (on
-  ? t('noMercy.on', 'No Mercy: on. Your language skills will not calm the enemies you meet.')
-  : t('noMercy.off', 'No Mercy: off. Your language skills may calm the enemies you meet again.'));
+  ? t('noMercy.on', 'No Mercy: on. Your language skills will not calm enemies.')
+  : t('noMercy.off', 'No Mercy: off. Your language skills can calm enemies again.'));
 
 registerModSaveData(NO_MERCY_SAVE_VENDOR, {
   newSaveData: () => ({ on: false }),

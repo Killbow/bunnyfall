@@ -44,5 +44,5 @@ export function homeHideRows(/** @type {any} */ home, /** @type {number} */ mapI
     : t('home.hide.hide', 'Hide its decorations (only you)') }];
 }
 export const homeHideLine = (/** @type {boolean} */ now) => (now
-  ? t('home.hide.hidden', 'You no longer see the decorations of this home. Only you see this change.')
+  ? t('home.hide.hidden', 'This home\'s decorations are hidden now. Only you see this change.')
   : t('home.hide.shown', 'You see the decorations of this home again.'));

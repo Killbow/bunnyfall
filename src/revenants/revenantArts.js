@@ -90,7 +90,7 @@ export function artWords(r, { sworn = !!r?.sworn } = {}) {
       case 'warding': return t('rvn.art.sworn.warding', 'Art: {n}. Shields you for {points} at the start of combat (every {s} seconds).', { n, points: A.wardPoints, s: Math.round(A.wardCooldown) });
       case 'warcry': return t('rvn.art.sworn.warcry', 'Art: {n}. Raises your Strength by {points} at the start of combat (every {s} seconds).', { n, points: A.cryPoints, s: Math.round(A.cryCooldown) });
       case 'siphon': return t('rvn.art.sworn.siphonShare', 'Art: {n}. Now and then it drains life from an enemy and gives you {share} of it.', { n, share: pct(ART_LAW.SWORN_STRIKE.SIPHON_HEAL) });   // AUDIT RVN D13: its share, its constant's
-      case 'barrage': return t('rvn.art.sworn.barrage', 'Art: {n}. Now and then it looses a barrage on its enemy.', { n });
+      case 'barrage': return t('rvn.art.sworn.barrage', 'Art: {n}. Now and then it fires a barrage at its enemy.', { n });
       default: return t('rvn.art.sworn.nova', 'Art: {n}. Now and then it strikes every enemy around it.', { n });
     }
   }

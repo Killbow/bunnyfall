@@ -410,7 +410,7 @@ export function createWorldMapWindow(deps) {
         if (!route) html += `<p class="wm-sub">${esc(t('worldMap.noRoad', 'No road reaches {place} from here. The travel map can still take you, or a ship.', { place: p.name }))}</p>`;
         else {
           const dz = route.pts.some((i) => danger[i]);
-          html += `<label class="wm-opt"><input type="checkbox" class="wm-avoid" ${avoid ? 'checked' : ''}> ${esc(t('worldMap.avoid', 'Avoid dangerous roads'))}${dz ? ` <span style="color:var(--ui-danger)">${esc(t('worldMap.dangerOn', '(this way has some)'))}</span>` : ''}</label>`;
+          html += `<label class="wm-opt"><input type="checkbox" class="wm-avoid" ${avoid ? 'checked' : ''}> ${esc(t('worldMap.avoid', 'Avoid dangerous roads'))}${dz ? ` <span style="color:var(--ui-danger)">${esc(t('worldMap.dangerOn', '(this route has some)'))}</span>` : ''}</label>`;
           const stops = routeNotes(route, { w: m.w, region: hold, regionName: (k) => { const tr = territories[k]; return tr ? REGION_NAMES[m.region[Math.floor(tr.y) * m.w + Math.floor(tr.x)]] ?? '' : ''; }, ownerOf: (k) => (k === 255 ? null : { name: holdName(k) }),
             danger, blight: blightPx, placeAt, eventsAt: (q) => marks.filter((mk) => mk.px === q.x && mk.py === q.y && mk.type !== 'party').map((mk) => ({ kind: mk.type, text: `${mk.title}${mk.lines[0] ? `: ${mk.lines[0]}` : ''}` })), t });
           if (stops.length && stops[0].place === homePlace && !stops[0].notes.length) stops.shift();

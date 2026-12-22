@@ -142,7 +142,7 @@ export const itemMakerRefuses = (item) => isAetheric(item) || isGilded(item) || 
 export const AETHERIC_TAKES_NO_ENCHANTMENT = 'An Aetheric piece takes no enchantment.';
 export const GILDED_TAKES_NO_ENCHANTMENT = 'A Gilded piece takes no enchantment.';
 export const POWERS_OWN_TAKES_NO_ENCHANTMENT = 'That piece holds powers of its own and takes no enchantment.';
-export const IMPRINT_TAKES_NO_ENCHANTMENT = 'An imprinted piece holds its one power and takes no enchantment.';
+export const IMPRINT_TAKES_NO_ENCHANTMENT = 'An imprinted piece keeps its single power and can\'t be enchanted.';
 
 export function openPickerDecision(selectingPowers, { item = null, powers = [], sideEffects = [] } = {}) {
   if (!item) return { kind: 'refuse', text: ITEM_MUST_BE_SELECTED };
