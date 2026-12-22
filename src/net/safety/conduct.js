@@ -17,6 +17,6 @@ export const conductRules = () => [
   t('bf.conduct.r8', '8. No spam or self-promo. No ads, invite links, or repeated messages unless the mods say it’s OK.'),
   t('bf.conduct.r9', '9. Bugs and cheats. Report bugs in the bug channel. Don’t use exploits against other players, and don’t share them publicly.'),
 ];
-export const conductConsequence = () => t('net.conduct.consequence', 'Breaking these rules results in mutes of increasing length and eventually a ban. Moderators review every report with automated sorting, and you can use /block to hide a player or /report to send their messages to the moderators.');
+export const conductConsequence = () => t('net.conduct.consequence', 'Breaking these rules results in mutes of increasing length and eventually a ban. Moderators review every report, helped by automated sorting, and you can use /block to hide a player or /report to send their messages to the moderators.');
 export const conductAgreeLabel = () => t('net.conduct.agree', 'I agree');
 export const conductLaterLabel = () => t('net.conduct.later', 'Not now');

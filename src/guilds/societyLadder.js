@@ -9,11 +9,11 @@ const oreName = (/** @type {string} */ ore) => { const id = String(ore).split(':
 
 export const MINE_LADDER_TEXT = Object.freeze({
   braces: () => t('society.ladder.braces', 'Iron braces'),
-  bracesFx: () => t('society.ladder.bracesFx', 'Each plank you set shores half as much again.'),
+  bracesFx: () => t('society.ladder.bracesFx', 'Each plank you set shores 50% more.'),
   lamps: () => t('society.ladder.lamps', 'Bright lamps'),
   lampsFx: () => t('society.ladder.lampsFx', 'Mine lamps light {m} m around them for you, not {from} m.', { m: MINE_LADDER_FX.lampBrightM, from: MINE_LADDER_FX.lampM }),
   rockbreaker: () => t('society.ladder.rockbreaker', 'Rockbreaker'),
-  rockbreakerFx: () => t('society.ladder.rockbreakerFx', 'Your blows on cavern rock walls do half as much again.'),
+  rockbreakerFx: () => t('society.ladder.rockbreakerFx', 'Your blows on cavern rock walls do 50% more.'),
   hopper: () => t('society.ladder.hopper', 'Deep hopper'),
   hopperFx: () => t('society.ladder.hopperFx', 'Your drill gives one more ore each run and holds {n}, not {from}.', { n: drillHopperTop(true), from: drillHopperTop(false) }),
 });

@@ -56,7 +56,7 @@ export function createVenueHost(deps) {
   };
   const openAt = (/** @type {number} */ mapId, /** @type {number} */ buildingKey) => { void refresh(); return open.has(placeKey(mapId, buildingKey)); };
   const nowS = () => Math.floor(now() / 1000);
-  const tip = async (/** @type {any} */ o) => (await deps.tip(o)) ?? { ok: false, text: t('venue.tip.offline', 'Tips are paid from a character played online.') };
+  const tip = async (/** @type {any} */ o) => (await deps.tip(o)) ?? { ok: false, text: t('venue.tip.offline', 'You can only tip while playing online.') };
   const winDeps = {
     get: (/** @type {any} */ p) => deps.api.venueGet(p.mapId, p.buildingKey), menuRead: deps.menuRead, nameOf: deps.nameOf, gold: deps.gold, buy: deps.buy, tip,
     myAccount: deps.myAccount, townOf: deps.townOf, refusal: deps.refusal, nowS,
