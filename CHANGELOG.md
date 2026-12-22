@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-22
 
+- Changed: The desktop app no longer gives up when it cannot check for an update or a download stops. It keeps trying by itself, sooner at first and then every five minutes, until the update comes down, and the launcher has a Try now button. You can play while it tries.
 - Changed: Once Sentinel's garrison has made its choice, the Notices of the Realm, the envoy and the map say what it means for the road at the edge of Cromwark: a shield line if they stayed, an empty camp with a guide if they went home, or a rear guard and a scout if they split. The envoy still trades your Garrison Tokens.
 - Changed: The Great Cannon's notice now says how many times the realm has fired on Cromwark.
 - Fixed: Warden of the Heart can be earned again. Stay in the Heart of the Cromwark reach for ten minutes without leaving, then buy the title from Nyx. It had needed the purple haze counter, which hasn't run since the haze was switched off. If you already unlocked it, it stays unlocked.
