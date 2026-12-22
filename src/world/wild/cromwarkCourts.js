@@ -17,7 +17,7 @@ export const COURTS = Object.freeze([
 let _sentinelOutcome = /** @type {string | null} */ (null);
 export const setSentinelOutcome = (/** @type {any} */ o) => { _sentinelOutcome = sentinelAftermath(o) ? o : null; };
 /** A court's line for the maps: its brief, or for Sentinel's warriors the garrison's choice once it is made. */
-export const courtBrief = (/** @type {any} */ c) => (c?.id === 'sentinel' && _sentinelOutcome ? sentinelAftermath(_sentinelOutcome).court : c?.brief ?? null);
+export const courtBrief = (/** @type {any} */ c) => (c?.id === 'sentinel' && _sentinelOutcome ? sentinelAftermath(_sentinelOutcome) : c?.brief ?? null);
 
 /** @type {Array<any> | null} */
 let _anchors = null;

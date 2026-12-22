@@ -26,7 +26,7 @@ related:
 invariants:
   - "The month starts with the first gift. A status read (`/v1/sentinel`, `/v1/staff/realm-events`) writes nothing: before the first gift it answers `started: false`. Each side starts at 200, an account may give 30 pieces per UTC day, and the percentages are hidden for the last 3 days."
   - "The outcome (`stay`, `leave`, or `divided`; a side needs 55%, so a lead of 40 pieces over the 200 seeds) is written once, by the first gift attempt after day 30 (refused, but it settles the outcome), and never changed. Reads before that compute it from the final counts, which no gift can change."
-  - "After the month, `SENTINEL_AFTERMATH` in sentinelLaw.js gives each outcome its court line on the maps (`cromwarkCourts.js` courtBrief, set by sentinelHost.js), the envoy's line and the notice on the board."
+  - "After the month, `SENTINEL_AFTERMATH` in sentinelLaw.js gives each outcome its court line on the maps (`cromwarkCourts.js` courtBrief, set by sentinelHost.js); the envoy (envoyLine) and the board (aftermathNotice) say it in their own translated lines."
   - "A piece is weapon or armor in the pack that is not worn, bound, ammunition, or a quest item. Each gives the account 2 Garrison Tokens; 100 pieces grant the `bannerbearer` title and the `sentinelbanner` aura from `titles.js`."
   - "The envoy's notice replaced the Purple Haze notice on the Notices of the Realm. The haze itself still runs."
 traps:

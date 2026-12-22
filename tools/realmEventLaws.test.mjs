@@ -33,13 +33,10 @@ test('Sentinel gifts and tokens are read back strictly', () => {
   assert.equal(sentinelTokens(10, 5), 15); assert.equal(sentinelTokens(1, 50), 0);
 });
 
-test('every Sentinel outcome has its own court, envoy and notice text, and nothing shows before the outcome', () => {
+test('every Sentinel outcome has its own court line, and nothing shows before the outcome', () => {
   assert.deepEqual(Object.keys(SENTINEL_AFTERMATH).sort(), ['divided', 'leave', 'stay']);
-  for (const o of ['stay', 'leave', 'divided']) {
-    const a = sentinelAftermath(o);
-    for (const k of ['court', 'envoy', 'notice']) assert.ok(typeof a[k] === 'string' && a[k].length > 20, `${o}.${k}`);
-    assert.match(a.envoy, /\{name\}/);
-  }
+  for (const o of ['stay', 'leave', 'divided']) assert.ok(sentinelAftermath(o).length > 20, o);
+  assert.equal(new Set(Object.values(SENTINEL_AFTERMATH)).size, 3);
   assert.equal(sentinelAftermath(null), null); assert.equal(sentinelAftermath('running'), null);
 });
 

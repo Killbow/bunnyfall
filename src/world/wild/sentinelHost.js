@@ -5,7 +5,7 @@
 // opens the window where arms and armor are given for a side (ui/sentinelWindow.js), and within SENTINEL_NEAR_M of him the bar
 // shows at the top of the screen. The count is kept by the account service (server-account/src/sentinel.js). A leaf the
 // Cromwark host carries (scenes/cromwarkHost.js), as the cannon is. His picture is public/art/bunnyfall-npcs/sentinel-noble.png when it exists; until then the city watch's knight stands in.
-import { SENTINEL_NOBLE, SENTINEL_NEAR_M, SENTINEL_OFFERS, SENTINEL_DONOR_PIECES, sentinelNobleSite, sentinelWordText, sentinelAftermath } from '../../net/sentinelLaw.js';
+import { SENTINEL_NOBLE, SENTINEL_NEAR_M, SENTINEL_OFFERS, SENTINEL_DONOR_PIECES, sentinelNobleSite, sentinelWordText } from '../../net/sentinelLaw.js';
 import { setSentinelOutcome } from './cromwarkCourts.js';
 import { sentinelStatus, sentinelGive, sentinelBuy } from '../../net/accountClient.js';
 import { sentinelPiece } from '../../items/sentinelShop.js';
@@ -212,6 +212,15 @@ export function createSentinelHost(deps) {
     if (win) deps.show?.(win);
   }
 
+  /** What looking at him says: the garrison's choice once the month is over (net/sentinelLaw.js SENTINEL_AFTERMATH). */
+  function envoyLine() {
+    const name = SENTINEL_NOBLE.name, o = status?.over ? status.outcome : null;
+    if (o === 'stay') return t('sentinel.afterStay', 'The garrison stays. {name} has them dug in along the road, and their shields cover anyone who passes.', { name });
+    if (o === 'leave') return t('sentinel.afterLeave', 'The garrison has gone home. {name} stayed behind to settle their accounts, and a local guide keeps the camp.', { name });
+    if (o === 'divided') return t('sentinel.afterDivided', 'The garrison split. Most went home, but {name} kept a rear guard here and a scout on the ridge.', { name });
+    return t('sentinel.info', "You see {name}, an envoy of Sentinel. The warriors at the edge of the reach answer to him.", { name });
+  }
+
   return {
     frame,
     batches: () => (at && batch ? [batch] : []),
@@ -219,9 +228,7 @@ export function createSentinelHost(deps) {
     hoverName: (key) => (key === KEY && at ? { title: SENTINEL_NOBLE.name, subs: [status?.over ? t('sentinel.hoverAfter', "Sentinel's envoy · Garrison stores") : t('sentinel.hover', "Sentinel's envoy · Give arms and armor")] } : null),
     activate(key, mode = 'grab') {
       if (key !== KEY || !at) return false;
-      const after = status?.over ? sentinelAftermath(status.outcome) : null;
-      if (mode === 'info') deps.say?.(after ? t(`sentinel.after.${status?.outcome}`, after.envoy, { name: SENTINEL_NOBLE.name })
-        : t('sentinel.info', "You see {name}, an envoy of Sentinel. The warriors at the edge of the reach answer to him.", { name: SENTINEL_NOBLE.name }));
+      if (mode === 'info') deps.say?.(envoyLine());
       else if (mode === 'steal') deps.say?.(t('sentinel.steal', 'His guards watch your hands.'));
       else open();
       return true;

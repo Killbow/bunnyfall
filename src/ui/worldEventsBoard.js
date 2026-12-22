@@ -1,6 +1,5 @@
 // @ts-check
 import { HOLD_NAME, HOLD_DAILY_CAP, SUPPLY_TARGET_3 } from '../net/hopersHold.js';
-import { sentinelAftermath } from '../net/sentinelLaw.js';
 import { registerOverlay } from './enhancedOverlays.js';
 import { itemIconUrl } from './enhancedArt.js';
 import { nyxCoins } from '../world/wild/nyxShop.js';
@@ -36,6 +35,13 @@ const el = (/** @type {string} */ tag, /** @type {string|null} */ cls = null, /*
   return n;
 };
 const where = (/** @type {string} */ text) => uiNote(text);
+/** The Sentinel notice once the garrison has chosen (the court's own line: net/sentinelLaw.js SENTINEL_AFTERMATH), or null. */
+function aftermathNotice(/** @type {any} */ outcome) {
+  if (outcome === 'stay') return t('events.notice.sentinelAfterStay', "The garrison voted to stay. Sentinel's warriors hold a shield line across the road at the edge of Cromwark, and travellers can shelter behind it.");
+  if (outcome === 'leave') return t('events.notice.sentinelAfterLeave', 'The garrison voted to go home. Their camp at the edge of Cromwark is empty now, but a guide who knows the covered paths stayed to help travellers through.');
+  if (outcome === 'divided') return t('events.notice.sentinelAfterDivided', "The garrison couldn't agree, so it split. Most went home, but a small rear guard holds the edge of Cromwark. A scout on the ridge signals when the road is safe to cross.");
+  return null;
+}
 const bar = (/** @type {number} */ share) => uiMeter({ value: share, max: 1 }).node;
 
 /** @param {{ cannon?: () => ({ round: number, share: number } | null), askCannon?: () => any, sentinel?: () => any, askSentinel?: () => any, ready?: () => boolean, }} deps */
@@ -65,10 +71,10 @@ export function createWorldEventsBoard(deps = {}) {
     {
       // BUNNYFALL (2026-11-20): replaces the Purple Haze's notice - the Sentinel garrison's month (world/wild/sentinelHost.js)
       const s = deps.sentinel?.() ?? null;
-      const after = s?.over ? sentinelAftermath(s.outcome) : null;
+      const after = s?.over ? aftermathNotice(s.outcome) : null;
       // Once the month is over the notice says what the garrison chose (net/sentinelLaw.js SENTINEL_AFTERMATH).
       const n = after
-        ? uiPanel({ heading: t('events.notice.sentinelTitle', "Sentinel's Warriors at the Reach") }, el('p', null, t(`events.notice.sentinelAfter.${s.outcome}`, after.notice)))
+        ? uiPanel({ heading: t('events.notice.sentinelTitle', "Sentinel's Warriors at the Reach") }, el('p', null, after))
         : uiPanel({ heading: t('events.notice.sentinelTitle', "Sentinel's Warriors at the Reach") },
           el('p', null, t('events.notice.sentinelBody1', 'The soldiers Sentinel left at the edge of Cromwark have gone months without pay or a full ration. They can be armed to stay and press the war, or fitted for the road home.')),
           el('p', null, t('events.notice.sentinelBody2', "Give arms and armor to Sentinel's envoy and choose a side. Every gift moves the bar, and the garrison's choice cannot be undone.")));
