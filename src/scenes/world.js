@@ -1960,6 +1960,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get _strangerRateNow() { return _strangerRateNow; }, set _strangerRateNow(v) { _strangerRateNow = v; },
     get _travelDrive() { return _travelDrive; },
     get _tvAttack() { return _tvAttack; }, set _tvAttack(v) { _tvAttack = v; },
+    get questDoorOf() { return questDoorOf; },   // a quest trip goes on to the quest's building (travelViewRouteTo)
     get _tvGround() { return _tvGround; },
     get _tvListsReady() { return _tvListsReady; },
     get _tvTownRects() { return _tvTownRects; },
@@ -5178,6 +5179,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     window.__look = (yaw, pitch) => { cam.yaw = yaw; cam.pitch = pitch; lookFilter.settle(); };
     window.__dutyRun = dutyProbe({ modes: () => modes, templates: _dutyTemplates });   // Duty Finder: into a run's dungeon (systems/duty/dutyWiring.js)
     window.__townGo = () => townGo;   // TOWN-GO: the click-to-go state, for probes
+    window.__tvRouteTo = (x, y) => { const s = tvPlaceSummary(x, y); return s ? travelViewRouteTo(s) : false; };   // an Overworld trip to a place, for probes
     window.__objectiveLine = () => ({ pts: objectiveLine?.points() ?? null, goal: objectiveLine?.goal() ?? null });   // OBJECTIVE-LINE: the red line's points this frame
     window.__heightAt = (x, z) => heightAt(x, z, true);   // dry ground only: -Infinity over deep water
     // GRAND CITIES float audit (tools/lib/floatAudit.mjs): the ground as drawn, a raised top's slab or else the terrain
@@ -5668,8 +5670,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   let renownQuestEnded = null;
   const {
     _questBoxHoldsFoes, _questLoc, _questStore, _regionFaction, giveReward, questCompassMark, questPixel,
-    questShareSeam, raidAshore, showQuestBox, talkFullName, townQuestCompassMark, vendorCompassMark,
+    questDoorOf, questShareSeam, raidAshore, showQuestBox, talkFullName, townQuestCompassMark, vendorCompassMark,
   } = createQuestsWorld({
+    buildingDoors,
     _foeInTownRect, _isPlayerInTownStrict, _makeEnemiesHostile, _mode, _musicInLocationRect, _musicLocationType,
     _questRegionIndex, _spawnGuards, _townOfMapId, actKeyWord, built, cam, cityGuards, collider, dropFeet,
     droppedLoot, duelEnemyNear, enchantFeet, etherSea, exteriorFoePool, exteriorFoes, foragingWait, keptBox,

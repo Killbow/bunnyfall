@@ -392,12 +392,13 @@ export function createTravelOptions(deps = {}) {
     initTravelUI();
   }
 
-  function arriveRoute(quiet) {
+  function arriveRoute(quiet, doorName = null) {
     ui?.closeWindow();
     clearTravelDestination();
+    const words = doorName ? TRAVEL_NAV_TEXT.arrivedAt(doorName) : T.MsgArrived;
     // `quiet` is evaluated at arrival, so a journey the player left the view during ends in the message box.
-    if (typeof quiet === 'function' ? quiet() : quiet) say(T.MsgArrived);
-    else messageBox(T.MsgArrived);
+    if (typeof quiet === 'function' ? quiet() : quiet) say(words);
+    else messageBox(words);
   }
   function routeLegSpeed(kind) {
     return !st.destinationCautious && kind === 'road' ? st.settings.recklessTravelMultiplier : st.settings.cautiousTravelMultiplier;
@@ -477,7 +478,7 @@ export function createTravelOptions(deps = {}) {
       if (rect) {
         st.autopilot = new TravelAutopilot(r.summary.pixel, rect, routeLegSpeed(r.legs.at(-1)?.kind ?? 'road'),
           { grow: true, isLocation: true, edgeArrival: st.settings.avoidObstacles, path: finalPath(r, rectCentre(rect), true) });
-        st.autopilot.onArrival = () => arriveRoute(r.quiet);
+        st.autopilot.onArrival = () => { if (st.route === r && !doorWalk(r, rect)) arriveRoute(r.quiet); };
         return;
       }
     }
@@ -505,6 +506,35 @@ export function createTravelOptions(deps = {}) {
       if (r.i >= r.legs.length) { arriveRoute(r.quiet); return; }
       startRouteLeg();
     };
+  }
+
+  /**
+   * A route that carries a door (a quest's building, plan.door) goes on from the place's edge through the streets to
+   * that door, as a town walk does. The street way is searched from inside the town grid only, so a traveller who
+   * reached the edge outside it first walks into the place, then asks again. False when there is no door or no way,
+   * and the journey ends at the edge as before.
+   */
+  function doorWalk(r, rect) {
+    if (!r.door || r.doorPhase === 'street') return false;
+    let door = null;
+    try { door = r.door(); } catch { door = null; }
+    if (!door || !deps.townWay) return false;
+    const way = deps.townWay(pos(), door);
+    if (way?.shut) { st.shutStop = true; return false; }
+    if (way?.pts?.length) {
+      r.doorPhase = 'street';
+      const pts = way.pts, end = pts[pts.length - 1], me = pos();
+      const path = [[me.x, me.z], ...pts.map((q) => [q.x, q.z])];
+      const at = rectOf(end.x - STREET_END_SIZE / 2, end.z - STREET_END_SIZE / 2, STREET_END_SIZE, STREET_END_SIZE);
+      st.autopilot = new TravelAutopilot(worldCoordToMapPixel(end.x, end.z), at, routeLegSpeed('road'), { path, lookMin: STREET_LOOK, lookMax: STREET_LOOK });
+      st.autopilot.onArrival = () => { if (st.route === r) arriveRoute(r.quiet, r.doorName); };
+      return true;
+    }
+    if (r.doorPhase === 'inside') return false;
+    r.doorPhase = 'inside';
+    st.autopilot = new TravelAutopilot(r.summary.pixel, rect, routeLegSpeed('road'), { isLocation: true, edgeArrival: true });
+    st.autopilot.onArrival = () => { if (st.route === r && !doorWalk(r, rect)) arriveRoute(r.quiet); };
+    return true;
   }
 
   function dryLine(a, b) {
@@ -552,7 +582,8 @@ export function createTravelOptions(deps = {}) {
     if (!plan || (!plan.summary && !plan.point)) return false;
     const legs = (plan.legs ?? []).map((l) => ({ x: l.x, y: l.y, kind: l.kind ?? 'open', ...(l.at ? { at: { x: l.at.x, z: l.at.z } } : {}), ...(l.ring ? { ring: true } : {}) }));
     const name = plan.summary ? (deps.localizedLocationName?.(plan.summary) ?? plan.summary.name ?? plan.name ?? '') : (plan.name ?? '');
-    st.route = { legs, i: 0, summary: plan.summary ?? null, point: plan.point ?? null, quiet: typeof quiet === 'function' ? quiet : !!quiet, join: null, street: null, streetFor: null, townAt: null };
+    st.route = { legs, i: 0, summary: plan.summary ?? null, point: plan.point ?? null, quiet: typeof quiet === 'function' ? quiet : !!quiet, join: null, street: null, streetFor: null, townAt: null,
+      door: plan.summary && typeof plan.door === 'function' ? plan.door : null, doorName: plan.doorName ?? null, doorPhase: null };
     // Clears the ring walk state, whose path-crossing check would otherwise stop this journey at the first pixel
     // middle.
     st.circumnavigatePathsDataPt = 0;
