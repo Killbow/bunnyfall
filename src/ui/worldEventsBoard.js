@@ -35,6 +35,13 @@ const el = (/** @type {string} */ tag, /** @type {string|null} */ cls = null, /*
   return n;
 };
 const where = (/** @type {string} */ text) => uiNote(text);
+/** The Sentinel notice once the garrison has chosen (the court's own line: net/sentinelLaw.js SENTINEL_AFTERMATH), or null. */
+function aftermathNotice(/** @type {any} */ outcome) {
+  if (outcome === 'stay') return t('events.notice.sentinelAfterStay', "The garrison voted to stay. Sentinel's warriors hold a shield line across the road at the edge of Cromwark, and travellers can shelter behind it.");
+  if (outcome === 'leave') return t('events.notice.sentinelAfterLeave', 'The garrison voted to go home. Their camp at the edge of Cromwark is empty now, but a guide who knows the covered paths stayed to help travellers through.');
+  if (outcome === 'divided') return t('events.notice.sentinelAfterDivided', "The garrison couldn't agree, so it split. Most went home, but a small rear guard holds the edge of Cromwark. A scout on the ridge signals when the road is safe to cross.");
+  return null;
+}
 const bar = (/** @type {number} */ share) => uiMeter({ value: share, max: 1 }).node;
 
 /** @param {{ cannon?: () => ({ round: number, share: number } | null), askCannon?: () => any, sentinel?: () => any, askSentinel?: () => any, ready?: () => boolean, }} deps */
@@ -64,12 +71,16 @@ export function createWorldEventsBoard(deps = {}) {
     {
       // BUNNYFALL (2026-11-20): replaces the Purple Haze's notice - the Sentinel garrison's month (world/wild/sentinelHost.js)
       const s = deps.sentinel?.() ?? null;
-      const n = uiPanel({ heading: t('events.notice.sentinelTitle', "Sentinel's Warriors at the Reach") },
-        el('p', null, t('events.notice.sentinelBody1', 'The soldiers Sentinel left at the edge of Cromwark have gone months without pay or a full ration. They can be armed to stay and press the war, or fitted for the road home.')),
-        el('p', null, t('events.notice.sentinelBody2', "Give arms and armor to Sentinel's envoy and choose a side. Every gift moves the bar, and the garrison's choice cannot be undone.")));
+      const after = s?.over ? aftermathNotice(s.outcome) : null;
+      // Once the month is over the notice says what the garrison chose (net/sentinelLaw.js SENTINEL_AFTERMATH).
+      const n = after
+        ? uiPanel({ heading: t('events.notice.sentinelTitle', "Sentinel's Warriors at the Reach") }, el('p', null, after))
+        : uiPanel({ heading: t('events.notice.sentinelTitle', "Sentinel's Warriors at the Reach") },
+          el('p', null, t('events.notice.sentinelBody1', 'The soldiers Sentinel left at the edge of Cromwark have gone months without pay or a full ration. They can be armed to stay and press the war, or fitted for the road home.')),
+          el('p', null, t('events.notice.sentinelBody2', "Give arms and armor to Sentinel's envoy and choose a side. Every gift moves the bar, and the garrison's choice cannot be undone.")));
       if (s && !s.over && s.pct) n.append(bar(s.pct.stay / 100), where(`Stay ${s.pct.stay}% · Go home ${s.pct.leave}%. ${s.daysLeft} days left.`));
       else if (s && !s.over) n.append(where(`The count is secret in the last days. ${s.daysLeft} left.`));
-      else if (s?.over) n.append(where(s.outcome === 'stay' ? 'The garrison has chosen to stay.' : s.outcome === 'leave' ? 'The garrison has gone home.' : 'The garrison has divided.'));
+      else if (s?.over) n.append(where(t('events.notice.sentinelEnvoyShop', 'The envoy still trades Garrison Tokens for his stores.')));
       n.append(where(t('events.notice.sentinelWhere', "Where: Sentinel's warriors, at the reach's edge, marked on your map.")));
       notes.append(n);
     }
@@ -79,6 +90,7 @@ export function createWorldEventsBoard(deps = {}) {
         el('p', null, t('events.notice.cannonBody1', 'The realm is building a cannon to fire on Cromwark, and every pair of hands counts. Bring ingots and planks, from iron and pine up to ebony and ironwood.')),
         el('p', null, t('events.notice.cannonBody2', 'Every gift pays Dusk Tokens, the rarer the material the more. When the cannon is whole it fires, and a new one is begun.')));
       if (c) n.append(bar(c.share), where(`Cannon ${c.round}: ${Math.floor(c.share * 100)}% built.`));
+      if (c && c.round > 1) n.append(where(c.round === 2 ? t('events.notice.cannonFiredOnce', 'The realm has fired on Cromwark once.') : t('events.notice.cannonFired', 'The realm has fired on Cromwark {n} times.', { n: c.round - 1 })));
       n.append(where(t('events.notice.cannonWhere', 'Where: the open ground beside Wayrest, marked on your map. Any level.')));
       notes.append(n);
     }

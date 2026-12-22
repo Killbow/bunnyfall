@@ -24,6 +24,12 @@ export const STAFF_BOSS_HEALTH_MIN = 1;
 export const STAFF_BOSS_HEALTH_MAX = 100;
 export const STAFF_BOSS_HEALTH_DEFAULT = 10;
 export const STAFF_BOSS_HP_MAX = 1000000;
+/**
+ * The most health an event's boss may stream: its typed `hp`, or the normal bound for its kind times `bh`. The client
+ * (worldEvents/staffEvents.js staffBossBound) and the relay (server/src/world/grant.js) both read this.
+ * @param {{ hp?: number, bh?: number }} e @param {number} normal
+ */
+export const staffBossBoundOf = (e, normal) => Math.max(e.hp ?? 0, Math.round(normal * Math.min(STAFF_BOSS_HEALTH_MAX, Math.max(STAFF_BOSS_HEALTH_MIN, e.bh ?? STAFF_BOSS_HEALTH_DEFAULT))));
 export const STAFF_EVENT_TEXT_MAX = 140;
 export const STAFF_EVENT_LABEL_MAX = 40;
 export const STAFF_BOSS_NAME_MAX = 32;

@@ -213,7 +213,12 @@ export function temperItem(item, { quality, record = null } = {}, rolls = Math.r
     item.maxCondition = Math.max(1, Math.round(item.maxCondition * step.condition));
     if (step.weight !== 1) item.weightInKg = Math.round(unitWeightInKg(item) * step.weight * 100) / 100;
     item.quality = quality;
-    if (quality >= 3 && rarityEligible(item)) applyRarity(item, quality >= 4 ? 'rare' : 'magic', rolls);
+    if (quality >= 3 && rarityEligible(item)) {
+      const before = Number.isFinite(item.value) ? item.value : 0;
+      applyRarity(item, quality >= 4 ? 'rare' : 'magic', rolls);
+      // The temper's rolled worth is power, not price: counters take it off as they do an imbue's (craftedRarityWorth).
+      item.imbueWorth = (Number.isInteger(item.imbueWorth) ? Math.max(0, item.imbueWorth) : 0) + Math.max(0, Math.round(item.value - before));
+    }
   }
   item.currentCondition = Math.max(0, Math.min(item.maxCondition, Math.round(item.maxCondition * share)));
   // The found-piece mark is scaled to the new maximum, so the temper's kept share does not read as a mend.
@@ -228,7 +233,8 @@ export function upgradeMaterialItem(item, next) {
   if (!old || !fresh) return false;
   const share = item.maxCondition > 0 ? conditionShare(item) : 1, oldMax = item.maxCondition;
   item.material = next.material;
-  if (old.value > 0 && Number.isFinite(item.value)) item.value = Math.max(1, Math.round(item.value * (fresh.value / old.value)));
+  // Only the metal's own worth moves; rolled lines, gems and other worth on top of it stay as they were.
+  if (Number.isFinite(item.value)) item.value = Math.max(1, Math.round(item.value + fresh.value - old.value));
   if (old.maxCondition > 0 && item.maxCondition > 0) item.maxCondition = Math.max(1, Math.round(item.maxCondition * (fresh.maxCondition / old.maxCondition)));
   if (isWeapon) { item.minDamage = fresh.minDamage; item.maxDamage = fresh.maxDamage; }
   item.currentCondition = Math.max(0, Math.min(item.maxCondition, Math.round(item.maxCondition * share)));

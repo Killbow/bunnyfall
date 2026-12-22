@@ -131,7 +131,7 @@ export const WARDROBE = Object.freeze({
     penitent: E('bestowed', 'bestowed', bestowed, { with: ['glyph:penitent'] }),
     gatebreaker: E('broker', 'open', broker('title:gatebreaker')),
     cromwarksurvivor: E('broker', 'open', () => t('coll.how.cromwarksurvivor', 'Buy it from Nyx in the magical tavern for {price} Dusk Tokens. Dusk Tokens drop from the monsters of the Wrothgarian Mountains.', { price: insigniaById('title:cromwarksurvivor')?.price ?? 0 })),
-    heartwarden: E('broker', 'open', () => t('coll.how.heartwarden', 'Be in the Heart when the purple haze counter reaches ten minutes, then buy it from Nyx for {price} Dusk Tokens.', { price: insigniaById('title:heartwarden')?.price ?? 0 })),
+    heartwarden: E('broker', 'open', () => t('coll.how.heartwarden', 'Stay in the Heart of the Cromwark reach for ten minutes without leaving, then buy it from Nyx for {price} Dusk Tokens.', { price: insigniaById('title:heartwarden')?.price ?? 0 })),
     herald: E('patrons', 'patron', patron('herald'), { with: ['glyph:herald'] }),
     warden: E('seats', 'open', () => t('coll.how.warden', 'Lead a company that holds a town’s palace seat. Your captain character wears it as “Warden of” the town.')),
     protector: E('seats', 'open', () => t('coll.how.protector', 'Lead a company that holds a kingdom’s crown seat. Your captain character wears it as “Protector of” the kingdom.')),

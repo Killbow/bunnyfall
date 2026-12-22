@@ -3,6 +3,30 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-22
+
+- Changed: Once Sentinel's garrison has made its choice, the Notices of the Realm, the envoy and the map say what it means for the road at the edge of Cromwark: a shield line if they stayed, an empty camp with a guide if they went home, or a rear guard and a scout if they split. The envoy still trades your Garrison Tokens.
+- Changed: The Great Cannon's notice now says how many times the realm has fired on Cromwark.
+- Fixed: Warden of the Heart can be earned again. Stay in the Heart of the Cromwark reach for ten minutes without leaving, then buy the title from Nyx. It had needed the purple haze counter, which hasn't run since the haze was switched off. If you already unlocked it, it stays unlocked.
+- Fixed: Upgrading the metal of a magic weapon or armour piece at a smith no longer multiplies the worth of its magic. Only the metal's own worth changes, so an upgraded piece sells for its new metal plus the same magic as before.
+- Fixed: Weapons and armour whose price the old metal upgrade blew up are priced right again the next time you load your character: their metal plus the worth of their magic.
+- Fixed: A found piece that tempering turns Magic sells for the same as before the temper, as a crafted or imbued piece does. Tempering still makes the piece stronger.
+- Fixed: Salvage on a character that is not saved online gives its materials as loose goods, which you can work at a station but cannot sell, send on a writ or count as your own.
+- Fixed: A Company farm's weekly product order is always one its climate can make. Farms that cannot grow grapes no longer get wine orders, and farms that cannot grow corn no longer get cornmeal orders.
+- Fixed: The southern Orchard Tart takes Fig instead of Yellow Berries, which grow nowhere in the south. Figs grow in the southern rainforests and subtropical lands.
+- Fixed: A cooking writ for a dish only takes pot dishes of its kind: a stew writ takes a pot Stew, not a herb Pottage, and a tart writ takes a pot Tart, not a Tea, Ale or Bread.
+- Fixed: At a hall your Company holds, the cooking pot's preview says when your dish will be a feast for your Company, as the dish you get already was.
+- Fixed: Potions brewed at a classic cauldron are named like found potions ("Potion of Healing"), not by a lowercase recipe word.
+- Fixed: The Item Maker says "A Gilded piece takes no enchantment" for a Gilded piece instead of naming it Aetheric, and refuses a legendary piece itself, not only through its list.
+- Fixed: In a party, Cromwark creatures in Sifrit's elite dungeons move and fight for everyone again. Before, only the player running the dungeon saw them move; the rest of the party saw them stand frozen until they were badly hurt.
+- Fixed: Staff event bosses with extra health, including Cromwark bosses, move and fight for everyone nearby again, not only for the player running them.
+- Fixed: A Duty Finder boss now gets its health from the players who are actually inside the run when the fight starts. Before, players who were matched but declined or had no runs left still counted, so a solo or duo run could face a boss built for four. Players who arrive after the fight starts don't change it.
+- Changed: Duty Finder bosses no longer get the general extra toughness for each player fighting them. Their health already grows with the number of players in the run, so bigger parties were paying for it twice.
+- Fixed: When one big hit pushes a boss through two phases at once, the helpers of both phases now appear. When the player running a Duty Finder fight leaves, the boss no longer calls the helpers of a phase it already played.
+- Fixed: Judges, Horror Mites, Crystal Hulks, Bishops and Pains leave a pile of bones when they die, like the other Cromwark creatures, instead of a dead green orc.
+- Fixed: Scamps from Enemy Expansion are no longer silent. They bark and attack with the Imp's sounds.
+- Fixed: With Meaner Monsters, mines and natural caves no longer have empty spots where an enemy should stand at higher levels, and subtropical regions use their intended encounter list.
+
 ## 2026-12-21
 
 - Changed: The game is now called Campfire: Embertales. It has a new logo and app icon, and the new name shows in the menus, the browser tab, the website, the desktop app and its installer, the Terms of Service and Privacy Policy pages, and the Discord bot. The Bunnyfall Grimoire look is now called Embertales Grimoire. Your characters, saves, settings and account stay exactly as they were.

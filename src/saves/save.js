@@ -45,7 +45,7 @@ import '../items/crossbow.js';
 import '../systems/heavyGear.js';
 import '../systems/scrolls/spellScrolls.js';
 import { repairPartsWeights } from '../systems/naval/comeSailAwayItems.js';
-import { repairRarityNames, repairRarityBases, repairCraftedNames } from '../items/lootRarity.js';
+import { repairRarityNames, repairRarityBases, repairCraftedNames, repairUpgradeWorth } from '../items/lootRarity.js';
 import { SOCIAL_GROUPS } from '../formats/factionFile.js';
 import { travelMapSaveData, restoreTravelMapSaveData } from '../travel/travelMapState.js';
 import { getEscortFacesSaveData, restoreEscortFacesSaveData } from '../ui/hudEscortFaces.js';
@@ -378,6 +378,10 @@ export function repairItemLists(repairLists) {
   for (const list of repairLists) {
     const n = repairRarityBases(list);
     if (n) console.info(`[save] RARITY-WEAR: ${n} rolled piece(s) on a base nothing can wear moved to one a slot takes`);
+  }
+  for (const list of repairLists) {
+    const n = repairUpgradeWorth(list);
+    if (n) console.info(`[save] UPGRADE-WORTH: ${n} upgraded piece(s) given back the worth of their rolled lines`);
   }
   for (const list of repairLists) cleanBinders(list);
   for (const list of repairLists) {

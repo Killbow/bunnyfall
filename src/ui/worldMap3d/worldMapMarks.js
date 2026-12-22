@@ -7,7 +7,7 @@ import { readGateMark } from '../gateMapMark.js';
 import { sectorAngle } from '../../net/blightLaw.js';
 import { OUTLAW_REACH_PX } from '../../systems/livingWorld/outlaws.js';
 import { t } from '../textManager.js';
-import { courtPosts } from '../../world/wild/cromwarkCourts.js';
+import { courtPosts, courtBrief } from '../../world/wild/cromwarkCourts.js';
 import { holdMapPost } from '../../net/hopersHold.js';
 import { eliteDungeonTipAt } from '../eliteDungeonMapInk.js';
 import { edGraceLeft } from '../../net/eliteDungeonLaw.js';
@@ -107,7 +107,7 @@ export function collectMarks(deps, size) {
   const cm = call(deps.wildMask);
   for (const p of [...(cm ? courtPosts(cm) : []), holdMapPost()]) {
     const px = Math.floor(p.x), py = Math.floor(p.y); if (!inside(px, py)) continue;
-    out.push({ key: `zone:${p.court.id ?? 'hold'}`, type: 'zone', px, py, title: String(p.court.name), lines: [String(p.court.brief ?? t('worldMap.mark.zoneLine', 'An event zone'))], hot: false, colour: p.court.css });
+    out.push({ key: `zone:${p.court.id ?? 'hold'}`, type: 'zone', px, py, title: String(p.court.name), lines: [String(courtBrief(p.court) ?? t('worldMap.mark.zoneLine', 'An event zone'))], hot: false, colour: p.court.css });
   }
   const b = call(deps.blight);
   if (b?.centre && inside(Math.floor(b.centre.x), Math.floor(b.centre.y))) {

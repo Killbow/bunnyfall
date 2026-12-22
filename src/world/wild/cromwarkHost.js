@@ -2,7 +2,7 @@
 import { createHoldHost } from './hopersHold.js';
 import { createCampHost } from './hopersCamp.js';
 import { createFerryHost } from './hopersFerry.js';
-import { CROMWARK_ON, cromwarkPeace, createHazeClock, setHazeMult, setHazeWard, HAZE_RING, hazeClockText, HAZE_CSS, nyxCoinChance, NYX_RING_LUCK, CROMWARK_CAMP_UV, blightHere } from './cromwark.js';
+import { CROMWARK_ON, cromwarkPeace, createHazeClock, setHazeMult, setHazeWard, HAZE_RING, hazeClockText, HAZE_CSS, nyxCoinChance, NYX_RING_LUCK, CROMWARK_CAMP_UV, blightHere, heartStayStep } from './cromwark.js';
 import { setCromwarkMaps } from './cromwarkTowns.js';
 import { setCourtMaps, courtPosts } from './cromwarkCourts.js';
 import { NYX_GEAR, NYX_GARMENTS, HEART_WARDEN_S, nyxSale, nyxCoinsHeld, giveNyxCoins, nyxCoinsText, spendNyxCoins } from './nyxShop.js';
@@ -80,7 +80,8 @@ export function createCromwarkHost(deps) {
     // Walking into the Heart is an act (Legend chapter 9 waits for it, src/quests/files/LG09.js).
     if (ring === 4 && !inHeart) noteAct('cromwark-heart');
     inHeart = ring === 4;
-    if (ring === 4) { heartS = clock.seconds; if (heartS >= HEART_WARDEN_S && store.get(HEART_KEY) !== '1') { store.set(HEART_KEY, '1'); deps.say?.(t('cromwark.heartWarden', 'You have endured the Heart. Nyx will sell you the title Warden of the Heart.')); } }
+    heartS = heartStayStep(heartS, ring, dt);
+    if (ring === 4) { if (heartS >= HEART_WARDEN_S && store.get(HEART_KEY) !== '1') { store.set(HEART_KEY, '1'); deps.say?.(t('cromwark.heartWarden', 'You have endured the Heart. Nyx will sell you the title Warden of the Heart.')); } }
     hudFrame();
     campFrame();
     try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); }
@@ -154,7 +155,7 @@ export function createCromwarkHost(deps) {
     const w = deps.wardrobe?.() ?? { held: [], title: null, aura: null };
     return nyxTitles().map((o) => ({
       id: o.id, key: o.key, kind: o.kind, name: (o.kind === 'aura' ? AURA_TEXT : TITLE_TEXT)[o.key] ?? o.key, price: o.price, owned: (w.held ?? []).includes(o.id), worn: o.kind === 'aura' ? w.aura === o.key : w.title === o.key,
-      locked: o.key === 'heartwarden' && store.get(HEART_KEY) !== '1' ? t('nyx.heartLocked', 'Stand ten minutes on the haze counter in the Heart first') : null,
+      locked: o.key === 'heartwarden' && store.get(HEART_KEY) !== '1' ? t('nyx.heartLocked', 'Stay in the Heart for ten minutes without leaving first') : null,
     }));
   };
   function buy(id) {

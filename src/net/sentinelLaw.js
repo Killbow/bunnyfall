@@ -91,3 +91,15 @@ export const SENTINEL_WORDS = Object.freeze({
   busy: 'The noble is busy. Try again in a moment.',
 });
 export const sentinelWordText = (/** @type {string} */ error) => /** @type {Record<string, string>} */ (SENTINEL_WORDS)[error] ?? 'The noble could not take that just now.';
+
+// BUNNYFALL (2026-12-22, Chapter III): THE GARRISON'S CHOICE, SHOWN. The court's line on the maps once the month is over, by
+// outcome (plain like the courts' briefs in world/wild/cromwarkCourts.js); the envoy (sentinelHost.js) and the board
+// (ui/worldEventsBoard.js) say the same choice in their own translated lines. Each outcome leaves the road one kind of help
+// (a shield line, a guide, a scout), so no side is worse to have won.
+export const SENTINEL_AFTERMATH = Object.freeze({
+  stay: "Sentinel's warriors chose to stay. Their shield line holds the road at the edge of the reach.",
+  leave: "Sentinel's warriors have gone home. Their camp at the edge of the reach stands empty, and a guide who knows the covered paths stayed behind.",
+  divided: "Sentinel's warriors split. A small rear guard holds the edge of the reach, and a scout signals the safe crossings.",
+});
+/** The court's line for an outcome, or null when the month is not settled. */
+export const sentinelAftermath = (/** @type {any} */ outcome) => /** @type {Record<string, string>} */ (SENTINEL_AFTERMATH)[outcome] ?? null;

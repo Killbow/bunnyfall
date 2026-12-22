@@ -5,6 +5,7 @@ import { WERERAT, WERERAT_LEVEL, WERERAT_MAX_HEALTH } from '../characters/werera
 import { cromwarkProfile, cromwarkHealth } from '../world/wild/cromwarkRoster.js';
 import { progressionScaling, foeShare, wildernessShare, placeVeteran, wildernessThreat, DUNGEON_SHARE } from '../characters/skillSoftcap.js';
 import { FOES } from '../combat/balance/foes.js';
+import { ED_FOE_HEALTH_MULT } from './eliteDungeonLaw.js';
 
 // Copies of constants owned by other modules; keep each equal to its source.
 // elite is ELITE_FOE_HEALTH_MULT in src/characters/eliteFoes.js.
@@ -95,6 +96,12 @@ function dungeonBound(r, base, wild) {
   return wild ? stage(v, FOE_BOUND.wild * FOE_BOUND.wildRingTop) : v;
 }
 
+// A Cromwark champion keeps its mark's health on its profile's (ENM-09); an elite takes no champion.
+const cromwarkStreetBound = (r) => { const v = cromwarkHealth(r.t, r.z === 1); return r.z !== 1 && Number.isInteger(r.cp) ? stage(v, FOE_BOUND.champion * (FOE_BOUND.championTraits[r.cp] ?? 1)) : v; };
+// Indoors a Cromwark creature takes its roster health (standCromwark, after any elite mark) and then the elite
+// dungeon's multiplier (edFoeStood). A dungeon record carries no elite mark, so the bound is the elite's.
+const cromwarkDungeonBound = (t) => stage(cromwarkHealth(t, true), ED_FOE_HEALTH_MULT);
+
 /**
  * @param {any} r
  * @param {{ lane?: 'street'|'dungeon'|'any', wild?: boolean, camp?: boolean }} [o]
@@ -102,8 +109,11 @@ function dungeonBound(r, base, wild) {
  */
 export function foeHealthBound(r, { lane = 'street', wild = true, camp = true } = {}) {
   if (!r || !Number.isInteger(r.t)) return null;
-  // A Cromwark champion keeps its mark's health on its profile's (ENM-09); an elite takes no champion.
-  if (cromwarkProfile(r.t)) { const v = cromwarkHealth(r.t, r.z === 1); return r.z !== 1 && Number.isInteger(r.cp) ? stage(v, FOE_BOUND.champion * (FOE_BOUND.championTraits[r.cp] ?? 1)) : v; }
+  if (cromwarkProfile(r.t)) {
+    if (lane === 'dungeon') return cromwarkDungeonBound(r.t);
+    if (lane === 'any') return Math.max(cromwarkStreetBound(r), cromwarkDungeonBound(r.t));
+    return cromwarkStreetBound(r);
+  }
   const base = baseOf(r);
   if (base == null) return null;
   if (lane === 'dungeon') return dungeonBound(r, base, wild);

@@ -155,7 +155,9 @@ export function createProfessionsBootWorld(shared) {
       setProfessionsPages({
         reforgeKit: () => shared.modes?.enchantHere?.() ? shared.modes.workshopReforgeDeps() : null,
         ...createCraftHost({ player: () => playerEntity, forge: () => shared.modes?.forgeHere?.() ?? null, book: () => profBook, saved: () => saveSoon.changed(), nameOf: (it) => itemLongName(it), worn: (it) => isEquipped(it), gold: () => totalGoldAmount(playerEntity), pay: (n) => deductGold(playerEntity, n) }),
-        book: profBook, name: (k) => materialLabel(k), provision: (body) => profBook.provMake({ ...body, seat: alchemyHall().seat }, profMintCraft), wearer: () => ({ gender: playerEntity.gender ?? 'male', race: artRaceOf(playerEntity) }), withdraw: (k, n) => profBook.withdraw(k, n, profMint),
+        book: profBook, name: (k) => materialLabel(k), provision: (body) => profBook.provMake({ ...body, seat: alchemyHall().seat }, profMintCraft),
+        // The service makes a Company feast at a hall its Company holds, the seat provision sends; the pot preview reads the same.
+        feastHere: () => alchemyHall().seat != null, wearer: () => ({ gender: playerEntity.gender ?? 'male', race: artRaceOf(playerEntity) }), withdraw: (k, n) => profBook.withdraw(k, n, profMint),
         picture: (k, wake) => materialPicture(k, { onReady: wake }),
         settle: () => profBook.settle(profMint, profMintCraft),
         deposit: async (plan) => (await profBook.depositMany(plan)).map((r, i) => (r?.ok ? { ok: true, text: `${plan[i].qty} ${materialCountLabel(plan[i].material, plan[i].qty)} put in the Stores.` }

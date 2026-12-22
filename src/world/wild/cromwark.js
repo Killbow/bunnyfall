@@ -30,6 +30,10 @@ export function createHazeClock() {
     get mult() { return on ? 1 + HAZE_STEP * Math.floor(s / HAZE_STEP_S) : 1; },
   };
 }
+// BUNNYFALL (2026-12-22): the time a player has stood in the Heart without leaving, for the Warden of the Heart title (nyxShop.js
+// HEART_WARDEN_S). It used to read the haze clock, which never runs while HAZE_ENABLED is false, so nobody could earn the title.
+// Leaving the Heart starts it again; a frame gap of 5 s or more (a pause, a load) adds nothing.
+export const heartStayStep = (/** @type {number} */ s, /** @type {number} */ ring, /** @type {number} */ dt) => (ring === 4 ? s + (dt > 0 && dt < 5 ? dt : 0) : 0);
 export const CROMWARK_FOE_TINT = Object.freeze([0.82, 0.56, 1]);
 let _hazeMult = 1, _combatRing = 0;
 export const setCromwarkCombatHere = (on, ring = 1) => { _combatRing = on ? ring : 0; };

@@ -116,11 +116,14 @@ export function createBossHost(deps) {
     }
     if (!s.told) { const i = foeNumber(f); if (i != null && deps.send({ t: 'bw', s: file.slug, w: 2, i })) s.told = true; }   // the relay tallies hits on this number
     const e = f.entity, n = phaseAt(file.boss, e.maxHealth > 0 ? e.health / e.maxHealth : 1);
-    if (n > (e.kitPhase ?? 0)) {
+    const from = e.kitPhase ?? 0;
+    if (n > from) {
       e.kitPhase = n;
       deps.say(BOSS_TEXT.phase(nameOf(file)));
       cue('phase', file, feet);
-      for (const add of file.boss.phases[n - 1]?.adds ?? []) {
+      // A hit that crosses several thresholds stands the adds of every phase it entered.
+      const adds = file.boss.phases.slice(from, n).flatMap((p) => p?.adds ?? []);
+      for (const add of adds) {
         const other = registry.bySlug(add.slug);
         if (!other || !registry.on(other) || !feet) continue;
         for (let i = 0; i < add.n; i++) {

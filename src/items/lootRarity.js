@@ -1017,6 +1017,25 @@ export function repairRarityBases(items) {
   return n;
 }
 
+// A metal upgrade before 2026-12-22 multiplied a piece's whole value by the metal step (x2 each), rolled worth too.
+// Each step doubled that worth, so a piece whose worth above its base is at least twice what its lines, enchantment,
+// exalted roll and gems can account for is given that worth back. Pieces that were never upgraded sit at or below it.
+export function repairUpgradeWorth(items) {
+  let n = 0;
+  for (const it of Array.isArray(items) ? items : []) {
+    if (!it || typeof it !== 'object' || typeof it.provenance === 'string' || !Number.isFinite(it.value)) continue;
+    if (!['Weapons', 'Armor'].includes(it.group) || !['magic', 'rare'].includes(it.rarity) || it.artifact || it.aetheric || it.gilded) continue;
+    const base = itemBaseValue(it);
+    const gems = socketsOf(it).reduce((sum, g) => sum + gemWorthOf(g), 0);
+    const rolled = affixesWorth(Array.isArray(it.affixes) ? it.affixes : [], it)
+      + (it.rarity === 'rare' && it.enchantments?.length ? rareEnchantWorth(it) : 0) + (it.exalted ? exaltedWorth(it) : 0) + gems;
+    if (it.value - base < 2 * Math.max(1, rolled)) continue;
+    it.value = base + rolled;
+    n++;
+  }
+  return n;
+}
+
 export const RARITY_HOMED_FROM = Object.freeze({ Jewellery: Object.freeze([140]) });
 // The realm ledger treats a print moved by repairRarityBases as the same piece, so held pieces never read forged.
 export function rehomedPrint(was, now) {
@@ -1059,9 +1078,11 @@ function rareFlavour(list, rolls, fits = null) {
 }
 export const RARE_ENCHANT_WORTH = 600;
 export const rareEnchantWorth = (item) => Math.round(RARE_ENCHANT_WORTH * (isGarment(item) ? GARMENT_WORTH_SHARE : 1));
-// Rolled worth on a crafted or imbued piece is power, not price; counters take it off, so crafting makes no gold.
+// Rolled worth on a crafted, imbued or tempered piece is power, not price; counters take it off, so crafting makes no gold.
+// A tempered found piece carries its rolled worth in imbueWorth without the imbued mark.
 export function craftedRarityWorth(item) {
-  if ((typeof item?.provenance !== 'string' && item?.imbued !== true) || !ROLLED_TIERS.includes(item.rarity)) return 0;
+  const raised = item?.imbued === true || Number.isInteger(item?.imbueWorth);
+  if ((typeof item?.provenance !== 'string' && !raised) || !ROLLED_TIERS.includes(item.rarity)) return 0;
   const rolled = affixesWorth(Array.isArray(item.affixes) ? item.affixes : [], item) + (item.rarity === 'rare' ? rareEnchantWorth(item) : 0);
   return typeof item.provenance !== 'string' && Number.isInteger(item.imbueWorth) ? Math.min(rolled, Math.max(0, item.imbueWorth)) : rolled;
 }
