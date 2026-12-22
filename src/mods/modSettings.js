@@ -120,13 +120,13 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
     }),
   }),
   'bunnyfall-dungeons': Object.freeze({
-    title: 'Bunnyfall Dungeons',
-    author: 'Bunnyfall',
+    title: 'Embertales Dungeons',
+    author: 'Embertales',
     keys: Object.freeze({
       Enabled: Object.freeze({
         default: true,
         get description() {
-          return t('mods.bunnyfallDungeons.Enabled.description', 'Dungeons built with the Bunnyfall Dungeon Editor.');
+          return t('mods.bunnyfallDungeons.Enabled.description', 'Dungeons built with the Embertales Dungeon Editor.');
         },
       }),
     }),
@@ -1237,7 +1237,7 @@ const editorModSettings = (mod) => Object.freeze({
     Enabled: Object.freeze({
       default: true,
       get description() {
-        return mod.description || t('mods.editorDungeons.Enabled.description', 'Dungeons built with the Bunnyfall Dungeon Editor.');
+        return mod.description || t('mods.editorDungeons.Enabled.description', 'Dungeons built with the Embertales Dungeon Editor.');
       },
     }),
   }),

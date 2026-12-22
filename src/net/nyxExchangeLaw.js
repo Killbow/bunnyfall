@@ -3,7 +3,7 @@
 // tokens a day. The account service counts each account's tokens of the day and refuses past the cap. A leaf: the
 // Nyx window, her host and the account service read the same numbers.
 export const NYX_SHARDS_PER_TOKEN = 5;
-export const NYX_EXCHANGE_DAY_MAX = 100;
+export const NYX_EXCHANGE_DAY_MAX = 25;
 export const NYX_EXCHANGE_LOTS = Object.freeze([1, 5, 25]);
 // The day turns at 00:00 UTC.
 export const nyxExchangeDay = (/** @type {number} */ nowS) => Math.floor(nowS / 86400);

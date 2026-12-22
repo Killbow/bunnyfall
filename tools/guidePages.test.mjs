@@ -43,5 +43,5 @@ test('the pages state what the rules say', () => {
   assert.ok(words(byId('camps')).includes(`up to ${CAMPS_MAX} camps`));
   assert.ok(words(byId('engine-fall')).includes(`${EF_WAVES} waves`));
   const themes = words(byId('interface'));
-  for (const name of ['Classic', 'Enhanced Plus', 'GrimoireUI', 'Bunnyfall Grimoire']) assert.ok(themes.includes(name), name);
+  for (const name of ['Classic', 'Enhanced Plus', 'GrimoireUI', 'Embertales Grimoire']) assert.ok(themes.includes(name), name);
 });

@@ -67,7 +67,7 @@ export function buildEmbed({ relay, cpu, mem, hostUptimeS, upSinceS, day, nowS, 
   const bits = [day && `Updated ${day}`, relay.version && `relay ${relay.version}`].filter(Boolean);
   return {
     embeds: [{
-      title: 'Bunnyfall',
+      title: 'Campfire: Embertales',
       ...(siteUrl ? { url: siteUrl } : {}),
       description: up ? 'The Dagger Isles are open for adventure.' : 'The server is not answering right now. It may be restarting.',
       color: up ? GREEN : RED,

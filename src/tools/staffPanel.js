@@ -122,7 +122,7 @@ function route() {
   root.replaceChildren();
   window.scrollTo(0, 0);
   if (!p || !allowed(p)) { root.append(h('div', { class: 'card' }, p ? 'That page needs a higher staff role.' : 'No such page.', ' ', h('a', { href: '#home' }, 'Go home'))); return; }
-  document.title = `${p.key === 'char' ? 'Player' : p.label} · Bunnyfall staff`;
+  document.title = `${p.key === 'char' ? 'Player' : p.label} · Embertales staff`;
   leave = p.draw(root, arg);
 }
 window.addEventListener('hashchange', route);

@@ -38,6 +38,7 @@ import { createMineSituationStand, SIT_KEY } from './mineSituationStand.js';
 import { createMineBigStand } from './mineBigStand.js';
 import { createMineWaterStand } from './mineWaterStand.js';
 import { MINE_WOOD_STRENGTH } from '../../net/mine/mineBrain.js';
+import { standMineTrack } from './mineTrackStand.js';
 
 export const MINE_BUCKET = 'mine:cave';
 export const MINE_EXIT = Object.freeze({ w: 3, h: 3 });
@@ -248,6 +249,7 @@ export function createMineHost({ renderer, link = null, say = null, shake = null
       hideDepletedOre();
       ctx.dynamicDraws?.push(...oreDraws);
     } }).catch(() => {});
+    standMineTrack({ renderer, ctx, layout, live: () => standCtx === ctx && layout === oresFor });
     try {
       const pic = mineWayOutPicture();
       renderer?.uploadTexture?.(MINE_ART_ARCHIVE, MINE_WAY_OUT_RECORD, pic.picture);

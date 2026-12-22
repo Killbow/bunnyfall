@@ -49,7 +49,7 @@ p { margin: 0 0 10px; }
 .rail::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 9px; background: linear-gradient(rgba(20,10,4,0), rgba(20,10,4,0.75) 66%, var(--wood-ink) 66%); }
 .rail-in { position: relative; z-index: 1; max-width: 1120px; height: 76px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 18px; }
 .mark { flex: none; display: block; text-decoration: none; }
-.mark img { display: block; width: 222px; height: auto; image-rendering: auto; filter: drop-shadow(2px 3px 0 rgba(20,10,4,0.6)); }
+.mark img { display: block; width: 182px; height: auto; image-rendering: auto; filter: drop-shadow(2px 3px 0 rgba(20,10,4,0.6)); }
 .shelf { position: relative; flex: 1; align-self: stretch; min-width: 0; }
 .shelf img { position: absolute; filter: drop-shadow(2px 3px 0 rgba(20,10,4,0.55)); }
 .shelf .token { left: 18%; top: 30px; width: 21px; height: auto; transform: rotate(-12deg); image-rendering: auto; }
@@ -141,7 +141,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 24px 24px 44px; display: flex
 
 @media (max-width: 860px) {
   .rail-in { gap: 8px; padding: 0 12px; }
-  .mark img { width: 150px; }
+  .mark img { width: 123px; }
   .shelf { display: none; }
   .doors { margin-left: auto; gap: 0; }
   .doors a { padding: 4px 6px; font-size: 11px; letter-spacing: 0.12em; }
@@ -160,7 +160,7 @@ main { max-width: 1120px; margin: 0 auto; padding: 24px 24px 44px; display: flex
   .end-in { height: auto; min-height: 60px; padding: 8px 16px; }
 }
 @media (max-width: 420px) {
-  .mark img { width: 120px; }
+  .mark img { width: 98px; }
   .doors a { font-size: 10px; letter-spacing: 0.06em; padding: 4px 4px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .badge { transition: none; } }

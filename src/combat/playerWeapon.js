@@ -67,6 +67,7 @@ export const INTERIM_WEAPON = Object.freeze({
 import { CLICK_ATTACK_DIRECTIONS } from '../characters/weaponStates.js';
 import { intentStrike, heavyStrike } from './swingIntent.js';
 import { HEAVY, chargeLevel, heavyMult, heavyHoldS } from './heavySwing.js';
+import { battleFxHeavy } from './battleFx.js';
 import { holdFoe, bossLike } from './kits/kitCore.js';
 import { getPref } from '../ui/uiPrefs.js';
 export { CLICK_ATTACK_DIRECTIONS };
@@ -578,6 +579,8 @@ export class PlayerWeapon {
       if (heavy != null && damage > 0) {
         damage = resolveDamage(addTerm(makePacket(damage), { id: STRIKE.heavy, op: 'fn', fn: (d) => Math.round(d * heavyMult(heavy)) }));
         if (!bossLike(foe.entity)) holdFoe(foe, heavyHoldS(heavy));
+        const feet = foe.ai?.feet;
+        if (feet) battleFxHeavy([feet[0], feet[1] + 1, feet[2]], heavy);
       }
       // The hit number shows what lands, after the technique and the ritual (MEL-10).
       if (damage > 0 && damage !== rolled) retellHit(foe.entity, damage);

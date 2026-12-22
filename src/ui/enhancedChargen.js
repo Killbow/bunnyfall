@@ -718,7 +718,7 @@ function classIoCard() {
     const acts = el('div', 'acts');
     const copy = el('button', 'act primary', t('chargen.enh.copyClip', 'Copy to clipboard'));
     copy.onclick = async () => {
-      try { await globalThis.navigator.clipboard.writeText(classDocText()); say(t('chargen.enh.copied', 'Copied. Paste it into Import on any Bunnyfall character.')); }
+      try { await globalThis.navigator.clipboard.writeText(classDocText()); say(t('chargen.enh.copied', 'Copied. Paste it into Import on any Embertales character.')); }
       catch { say(t('chargen.enh.copyBlocked', 'The browser blocked copying to the clipboard. Save it as a file instead.')); }
     };
     const save = el('button', 'act', t('chargen.enh.saveFile', 'Save as a file'));
@@ -1319,7 +1319,7 @@ function paintInto() {
   const side = el('aside', 'side');
   const brand = el('div', 'brand');
   brand.append(el('h1', null, t('chargen.enh.newCharacter', 'New Character')));
-  brand.append(el('div', 'sub', 'Bunnyfall'));
+  brand.append(el('div', 'sub', 'Campfire: Embertales'));
   side.append(brand);
 
   const here = stageOf(flow.state);

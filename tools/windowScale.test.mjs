@@ -2,7 +2,7 @@
 // window root is zoomed once and the HUD is not.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { windowScaleFor, nextWindowScale, windowScaleLabel, WINDOW_ROOTS, WINDOW_SCALE_CSS, WINDOW_SCALE_CHOICES } from '../src/ui/windowScale.js';
+import { windowScaleFor, nextWindowScale, zoomOf, pointInside, windowScaleLabel, WINDOW_ROOTS, WINDOW_SCALE_CSS, WINDOW_SCALE_CHOICES } from '../src/ui/windowScale.js';
 import { PREF_DEFAULTS } from '../src/ui/uiPrefs.js';
 
 test('auto: 1080p and smaller stay at 100%, 1440p and 4K grow', () => {
@@ -37,4 +37,27 @@ test('auto is the default, and the sheet zooms window roots once and never the H
   assert.ok(!WINDOW_ROOTS.includes('#enhanced-travelmap'), 'the held map maps clicks onto its own canvases and has its own size');
   assert.match(WINDOW_SCALE_CSS, /zoom: var\(--ui-window-scale, 1\)/);
   assert.match(WINDOW_SCALE_CSS, /zoom: 1;/, 'a root inside a root is not zoomed twice');
+});
+
+test('measurements inside a zoomed window are turned back into its own pixels', () => {
+  // A 300x200 canvas inside a window zoomed to 130%: the page sees it 390x260, 130 px from the left.
+  const canvas = { offsetWidth: 300, offsetHeight: 200, getBoundingClientRect: () => ({ left: 130, top: 65, width: 390, height: 260 }) };
+  assert.equal(zoomOf(canvas), 1.3);
+  const p = pointInside(canvas, { clientX: 130 + 260, clientY: 65 + 130 });
+  assert.ok(Math.abs(p.x - 200) < 1e-9 && Math.abs(p.y - 100) < 1e-9);
+  const flat = { offsetWidth: 300, offsetHeight: 200, getBoundingClientRect: () => ({ left: 10, top: 20, width: 300, height: 200 }) };
+  assert.deepEqual(pointInside(flat, { clientX: 60, clientY: 70 }), { x: 50, y: 50 });
+  assert.equal(zoomOf({ offsetWidth: 0, getBoundingClientRect: () => ({ width: 0 }) }), 1);
+});
+
+test('the pause window marks line up beside the profile under any Interface size', async () => {
+  const { placeBeside } = await import('../src/ui/enhancedTimers.js');
+  const k = 1.3;
+  const host = { offsetWidth: 1000, getBoundingClientRect: () => ({ left: 0, top: 0, right: 1000 * k, width: 1000 * k, height: 600 * k }) };
+  // The profile stands 10 px from the top and 12 from the right, 48 px tall, in the window's own pixels.
+  const profile = { getBoundingClientRect: () => ({ left: (1000 - 12 - 150) * k, top: 10 * k, width: 150 * k, height: 48 * k }) };
+  const mark = { offsetHeight: 44, style: {} };
+  placeBeside(mark, profile, host, 10);
+  assert.equal(mark.style.top, '12px');   // centred on the profile: 10 + (48 - 44) / 2
+  assert.equal(mark.style.right, '172px');   // 12 + 150 + 10
 });

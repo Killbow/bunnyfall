@@ -20,7 +20,7 @@ export function readEditorMods(files) {
     mods.push(Object.freeze({
       vendor,
       title: text(json.title, 80),
-      author: text(json.author, 80) || 'Bunnyfall',
+      author: text(json.author, 80) || 'Embertales',
       description: text(json.description, 400),
     }));
   }

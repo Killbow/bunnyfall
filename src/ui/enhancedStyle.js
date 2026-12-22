@@ -2296,7 +2296,7 @@ ${badgeCss()}
    BR6: the dragon mark is 1232 x 1034 (1.19:1), painted to its edges too;
    the same heights at its ratio are 540 x 769/2112 x 1232/1034 = 234px
    (36.4vw), and the short landscape screen's 171px (24.3vw). */
-.px-wordmark:has(.brand-logo) { width: min(560px, 72vw); line-height: 0; flex-shrink: 0; }   /* BR7: the wide wordmark, by its width */
+.px-wordmark:has(.brand-logo) { width: min(460px, 59vw); line-height: 0; flex-shrink: 0; }   /* BR7: the wide wordmark, by its width */
 .brand-logo { display: block; width: 100%; height: auto; object-fit: contain;
   image-rendering: auto; transform: translateX(-2%); }   /* LOGO-CENTRE: the letters on the centre line (brandMark.js) */
 /* BR5: the masthead's mark spent 769/2112 of the column's width in height
@@ -3689,13 +3689,12 @@ ${paceControlsCss('tview')}
   font-size: 13px; color: var(--brass); text-shadow: 0 1px 2px rgba(0,0,0,0.9);
   opacity: 0; transition: opacity 180ms ease; }
 .travelpanel-msg.show { opacity: 1; }
-/* The junction map. "image-rendering: pixelated" because it IS a
-   hundred texels a side - the mod's own Point filter mode, which is
-   its shipped default. */
+/* The junction map: a disc of the held map's parchment and ink (junctionInk.js),
+   painted at the screen's own resolution. */
 .travelpanel-junction { position: absolute; right: 22px; top: 96px; width: 160px; height: 160px;
-  display: none; image-rendering: pixelated;
+  display: none;
   border: 1px solid color-mix(in srgb, var(--ui-accent) 40%, transparent); border-radius: 50%;
-  background: rgba(14,16,19,0.72); box-shadow: 0 2px 12px rgba(0,0,0,0.5); }
+  box-shadow: 0 2px 12px rgba(0,0,0,0.5); }
 .travelpanel-junction.show { display: block; }
 @media (max-width: 760px) {
   .travelpanel-bar { min-width: 96vw; }

@@ -45,7 +45,7 @@ img { image-rendering: pixelated; }
 }
 .wordmark { position: absolute; left: 32px; top: 9px; margin: 0; z-index: 2; }
 /* AUDIT BR5: the mark is the product's logo, the game's own file */
-.wordmark img { display: block; width: 234px; height: auto; image-rendering: auto; filter: drop-shadow(2px 3px 0 rgba(20,10,4,0.6)); }
+.wordmark img { display: block; width: 192px; height: auto; image-rendering: auto; filter: drop-shadow(2px 3px 0 rgba(20,10,4,0.6)); }
 .shelf { position: absolute; left: 0; top: 0; width: 960px; height: 76px; z-index: 2; pointer-events: none; }
 .shelf img { position: absolute; filter: drop-shadow(2px 3px 0 rgba(20,10,4,0.55)); }
 .shelf .book { left: 548px; top: 4px; width: 104px; height: auto; transform: rotate(-4deg); image-rendering: auto; }

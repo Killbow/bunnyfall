@@ -24,6 +24,10 @@ export const ED_SITE_MIN_BLOCKS = 8;
 // Interior blocks are the dungeon's blocks other than its border ("B") blocks. A dungeon with two interior blocks is
 // too small to hold the fight (2026-12-09 analysis, decision 6).
 export const ED_SITE_MIN_INTERIOR = 3;
+// Online a dungeon is built at one size picked from its map id (world/smallerDungeons.js onlineDungeonSize). A 'small'
+// one is five blocks with one interior block, whatever the full dungeon holds, so it is no site (2026-12-21, the owner:
+// "cant we really just avoid small dungeons?").
+export const ED_SITE_SIZES = Object.freeze(['medium', 'full']);
 export const ED_SITE_TYPES = Object.freeze([4, 7, 10]);
 
 export const ED_FOE_RING = 3;
@@ -60,11 +64,11 @@ export const edPlaceKey = (/** @type {number} */ region, /** @type {number} */ l
 
 /**
  * @param {{ regionIndex: number, wildRegion: number, locationType: number,
- *  dungeonType: number, blocks: number, interior: number, mainStory: boolean }} s
+ *  dungeonType: number, blocks: number, interior: number, mainStory: boolean, size: string }} s
  */
 export function edSiteOk(s) {
   return !!s && s.regionIndex !== s.wildRegion && ED_SITE_TYPES.includes(s.locationType) && s.dungeonType !== 18 && s.blocks >= ED_SITE_MIN_BLOCKS
-    && s.interior >= ED_SITE_MIN_INTERIOR && !s.mainStory;
+    && s.interior >= ED_SITE_MIN_INTERIOR && !s.mainStory && ED_SITE_SIZES.includes(s.size);
 }
 
 export function edHash(/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ c) {

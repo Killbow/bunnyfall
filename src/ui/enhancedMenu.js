@@ -3378,7 +3378,7 @@ function featureRow(f) {
 
 function paneAbout(body) {
   const c = el('div', 'card');
-  c.append(el('h3', null, 'Bunnyfall'));
+  c.append(el('h3', null, 'Campfire: Embertales'));
   c.append(el('p', 'meta', t('menu.about.tagline', 'An open-source reimplementation of a classic 1996 RPG.')));
   c.append(stats([
     [t('menu.about.update', 'Update'), UPDATE ?? t('menu.about.devBuild', 'a development build')],
@@ -4354,7 +4354,7 @@ function buildShell() {
   const h1 = el('h1');
   const homeMark = el('button', 'brand-home');
   homeMark.type = 'button';
-  homeMark.setAttribute('aria-label', t('menu.home.homeAria', 'Bunnyfall: main menu'));
+  homeMark.setAttribute('aria-label', t('menu.home.homeAria', 'Campfire: Embertales: main menu'));
   homeMark.append(brandMark());
   homeMark.onclick = () => go('home');
   h1.append(homeMark);

@@ -1,6 +1,6 @@
 {
-  "name": "Bunnyfall",
-  "short_name": "Bunnyfall",
+  "name": "Campfire: Embertales",
+  "short_name": "Embertales",
   "description": "Daggerfall online with friends, in your browser.",
   "start_url": "./play/",
   "scope": "./",

@@ -588,9 +588,9 @@ body:has(.hud-foe.on.blade) .travelpanel { --tp-top: calc(18px + 28px * var(--hu
 .travelpanel-msg { top: calc(var(--tp-top) + 104px); max-width: calc(100vw - 48px); text-align: center; font-size: var(--ui-fs-sm, 14px);
   letter-spacing: 0.06em; color: var(--ui-mark);
   text-shadow: -1px 0 0 var(--ui-text-edge), 1px 0 0 var(--ui-text-edge), 0 -1px 0 var(--ui-text-edge), 0 1px 0 var(--ui-text-edge), 2px 2px 0 rgb(93,77,12); }
-/* the junction disc: a round socket - an outline, a stone ring lit from the top left, a brass lip, sunk inside */
+/* the junction disc: a round socket - an outline, a stone ring lit from the top left, a brass lip, sunk inside;
+   the parchment inside is the canvas's own (junctionInk.js) */
 .travelpanel-junction { top: calc(var(--tp-top) + 112px); border: 0;
-  background: color-mix(in srgb, var(--ink) 84%, transparent);
   box-shadow: inset 3px 3px 0 rgba(0,0,0,0.5), 0 0 0 2px ${FRAME_TONES.brass}, 0 0 0 3px ${FRAME_TONES.outline},
     -2px -2px 0 4px ${FRAME_TONES.stoneLit}, 2px 2px 0 4px ${FRAME_TONES.stoneDark}, 0 0 0 6px ${FRAME_TONES.outline},
     4px 4px 0 6px rgba(0,0,0,0.42); }

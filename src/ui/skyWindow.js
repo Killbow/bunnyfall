@@ -5,6 +5,7 @@ import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
 import { capturePointer } from './pointerCapture.js';
+import { pointInside, zoomOf } from './windowScale.js';
 
 const G = GRIM_TONES;
 /** @typedef {{ edge: string, edgeLit: string, path: string, rim: string, lit: string, litRim: string, glow: string }} SkyTone */
@@ -127,7 +128,7 @@ export function mountSkyWindow(host, sky, { changed = () => {}, onExit = () => {
     view.x = Math.max(-reach, Math.min(reach, view.x));
     view.y = Math.max(-reach, Math.min(reach, view.y));
   };
-  const barFoot = () => { try { const r = bar.getBoundingClientRect(), o = root.getBoundingClientRect(); return Math.max(0, r.bottom - o.top); } catch { return 0; } };
+  const barFoot = () => { try { const r = bar.getBoundingClientRect(), o = root.getBoundingClientRect(); return Math.max(0, (r.bottom - o.top) / zoomOf(root)); } catch { return 0; } };
   function fit() {
     view.z = zFloor();
     view.x = (room() - vw()) / 2;
@@ -271,7 +272,7 @@ export function mountSkyWindow(host, sky, { changed = () => {}, onExit = () => {
   let drag = null;
   let pinch = null;
   let longPress = 0;
-  const local = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const local = (e) => pointInside(canvas, e);
   canvas.addEventListener('pointerdown', (e) => {
     capturePointer(canvas, e.pointerId);
     const p = local(e);

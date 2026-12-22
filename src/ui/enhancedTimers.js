@@ -1,6 +1,7 @@
 // @ts-check
 import { eventTimerRows, timerText, localWhenText, timerGroups } from '../worldEvents/eventTimers.js';
 import { t } from './textManager.js';
+import { zoomOf } from './windowScale.js';
 
 export const TIMER_DOOR_TEXT = Object.freeze({ board: 'Boards' });
 
@@ -47,8 +48,9 @@ export function placeBeside(mark, profile, host, gap = 10) {
   if (!mark || !profile || !host?.getBoundingClientRect) return;
   const p = profile.getBoundingClientRect(), h = host.getBoundingClientRect();
   if (!p.width) return;
-  mark.style.right = `${Math.round(h.right - p.left + gap)}px`;
-  mark.style.top = `${Math.round(p.top - h.top + (p.height - (mark.offsetHeight || p.height)) / 2)}px`;
+  const k = zoomOf(host);   // the rects are in page pixels; right/top and offsetHeight are in the zoomed window's own
+  mark.style.right = `${Math.round((h.right - p.left) / k + gap)}px`;
+  mark.style.top = `${Math.round((p.top - h.top) / k + (p.height / k - (mark.offsetHeight || p.height / k)) / 2)}px`;
 }
 
 export function anchorBeside(mark, profile, host, gap = 10) {
