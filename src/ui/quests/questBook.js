@@ -133,7 +133,7 @@ const KIND_LABEL = (row) => row.kind === 'offer' ? t('ql.journal.rewards', 'Rewa
         : row.shelved ? t('pause.journal.abandoned', 'Abandoned')
           : isBountyQuestId(row.id) ? t('quest.book.kindBounty', 'Bounty')
             : isHuntQuestId(row.id) ? t('quest.book.kindHunt', 'Hunt')
-              : row.main ? t('quest.book.main', 'Main story') : t('quest.book.kindSide', 'Side quest');
+              : row.arc ? (row.arcStep ?? row.arcLabel ?? t('quest.book.main', 'Main story')) : t('quest.book.kindSide', 'Side quest');
 
 /**
  * The window's body, drawn into `host`. `hooks` are the host's quest doors (all optional):

@@ -8,6 +8,7 @@ import { currentObjective, entryTarget, targetWords } from '../questLens.js';
 import { lineStepOf } from '../../systems/questlines/qlLines.js';
 import { offerRowWords } from '../questlines/qlJournal.js';
 import { registerModSaveData } from '../../saves/modSaveData.js';
+import { storyArcOf } from '../../systems/quest/storyArcs.js';
 import { t } from '../textManager.js';
 
 export const QUEST_TABS = Object.freeze(['active', 'lines', 'done']);
@@ -77,6 +78,26 @@ export function questWhere(q, where = {}) {
   return said ? { where: said.where, note: said.note, find: said.find, town: said.town } : null;
 }
 
+// A story-again row is always the classic main quest's (machine.storyAgain), but the arc is read the same way as a
+// quest's so the book never carries a second test.
+function storyRowArc(questName) {
+  const arc = storyArcOf(questName) ?? storyArcOf('_BRISIEN');
+  return { arc: arc?.id ?? 'main', arcLabel: arc?.label ?? null, arcStep: arc?.step ?? null, arcOrder: arc?.order ?? 0, chapter: arc?.chapter ?? null };
+}
+
+/** One group a story arc (storyArcs.js), in the arcs' order; inside an arc, by chapter. */
+export function arcGroups(rows) {
+  const by = new Map();
+  for (const r of rows) {
+    const g = by.get(r.arc) ?? { id: `arc:${r.arc}`, label: r.arcLabel ?? r.arc, order: r.arcOrder ?? 0, rows: [] };
+    g.rows.push(r);
+    by.set(r.arc, g);
+  }
+  const ch = (r) => (Number.isFinite(r.chapter) ? r.chapter : Infinity);
+  return [...by.values()].sort((a, b) => a.order - b.order)
+    .map(({ order, ...g }) => ({ ...g, rows: g.rows.map((r, i) => [r, i]).sort((a, b) => ch(a[0]) - ch(b[0]) || a[1] - b[1]).map(([r]) => r) }));
+}
+
 const LINE_ORDER = { running: 0, retry: 1, shelved: 1, waiting: 1, offered: 2, done: 3 };
 
 /**
@@ -102,6 +123,7 @@ export function questBookModel(log, { clean = null, showHidden = false, store = 
   const offers = (clean?.offers?.() ?? []).map((o) => ({ key: `r:${o.id}`, kind: 'offer', title: offerRowWords(o), offer: o,
     next: t('quest.book.offerNext', 'Finished. Choose your reward.') }));
   const story = (clean?.storyAgain?.() ?? []).map((s) => ({ key: `st:${s.questName}`, kind: 'story', title: questTitleOf(s.title), story: s, main: true,
+    ...storyRowArc(s.questName),
     next: t('quest.story.stalled', 'This step of the main story ended before the story could go on.') }));
   const ladders = (L.ladders ?? []).map((g) => ({ key: `g:${g.key}`, kind: 'ladder', title: questTitleOf(g.name), ladder: g,
     next: t('ql.journal.ladderRow', 'Your guild’s quests, rank by rank') }));
@@ -113,8 +135,8 @@ export function questBookModel(log, { clean = null, showHidden = false, store = 
   const groups = {
     active: [
       { id: 'reward', label: t('ql.journal.rewards', 'Rewards waiting'), rows: offers },
-      { id: 'main', label: t('quest.book.main', 'Main story'), rows: [...free.filter((q) => q.main), ...story] },
-      { id: 'side', label: t('quest.book.side', 'Side quests'), rows: free.filter((q) => !q.main) },
+      ...arcGroups([...free.filter((q) => q.arc), ...story]),
+      { id: 'side', label: t('quest.book.side', 'Side quests'), rows: free.filter((q) => !q.arc) },
       { id: 'hidden', label: t('pause.journal.hidden', 'Hidden'), rows: showHidden ? hidden : [] },
       { id: 'shelved', label: t('pause.journal.abandoned', 'Abandoned'), rows: shelved },
     ],

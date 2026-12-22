@@ -205,7 +205,7 @@ export function mapColours(value, fn) {
 
 const R = FRAME_ROLES;
 export const INK_ROOTS = Object.freeze([...new Set([...R.window, ...R.windowGround, ...R.panel, ...R.railRight, ...R.railLeft,
-  '.shell .detail'])]);
+  '.shell .detail', '.shell .tut-journal'])]);
 export const WOOD_ROOTS = Object.freeze([...new Set([...R.button, ...R.primary, ...R.warn, ...R.tile, ...R.chip, ...R.well,
   ...R.input, ...R.header, ...R.footer, ...R.tabs, ...R.chosen])]);
 const list = (sels, suffix = '') => sels.map((s) => `${s}${suffix}`).join(', ');
@@ -2067,8 +2067,12 @@ ${G} .port-win.size-narrow .port-head :is(h1, h2, h3, p, span), ${G} .sb-ask > .
 ${G} .port-win.size-narrow .port-head h2::first-letter { color: ${T.red}; }
 ${G} :is(.port-win.size-narrow, .sb-ask > .card) [data-grim-on]:not([data-grim-exit]) { color: ${T.ink} !important; text-shadow: 0 1px 0 rgba(255,240,205,0.4) !important; }
 ${G} :is(.port-win.size-narrow, .sb-ask > .card) [data-grim-on]:not([data-grim-exit]):is(:disabled, [disabled]) { color: ${T.inkSoft} !important; }
-${G} :is(.port-win.size-narrow, .sb-ask > .card) [data-grim-on].primary:not([data-grim-exit]) { color: ${T.red} !important; }
-${G} :is(.port-win.size-narrow, .sb-ask > .card) [data-grim-on]:not([data-grim-exit]):hover { color: ${T.redHi} !important; text-decoration: underline solid ${T.red}; text-underline-offset: 0.2em; }
+/* the one it is for stands on the red primary plate (PRIMARY above), so it keeps the plate's yellow letters: red ink on
+   that plate was unreadable (the guild hall's Join guild, UI audit 2026-12-22) */
+${G} :is(.port-win.size-narrow, .sb-ask > .card) [data-grim-on].primary:not([data-grim-exit]):not(:disabled):not([disabled]) { color: ${T.yellow} !important;
+  text-shadow: 1px 1px 0 #2a0000, 2px 2px 0 rgba(0,0,0,0.4) !important; }
+${G} :is(.port-win.size-narrow, .sb-ask > .card) [data-grim-on].primary:not([data-grim-exit]):not(:disabled):not([disabled]):hover { color: #fff27a !important; text-decoration: none; }
+${G} :is(.port-win.size-narrow, .sb-ask > .card) [data-grim-on]:not([data-grim-exit]):not(.primary):hover { color: ${T.redHi} !important; text-decoration: underline solid ${T.red}; text-underline-offset: 0.2em; }
 ${G} .rest-win > .px-body, ${G} .dlg-win > .px-body { background: none; border-color: transparent; box-shadow: none; }
 ${G} .rest-win h2 { color: ${T.ink} !important; text-shadow: none !important; text-align: center; font-size: 32px !important; line-height: 34px;
   padding-bottom: 4px; margin-bottom: 2px; ${RULE_UNDER} }

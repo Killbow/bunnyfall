@@ -16,6 +16,7 @@ files:
 routes: []
 tables: []
 related:
+  - story-arcs
   - questlines-arc-overview
   - quest-guide-show-on-map-and-marks
   - online-coop-party-quest-trade-and-ally-cast
@@ -25,6 +26,7 @@ invariants:
   - "A quest is fresh while its signature (entry count and objective states) differs from the one stored under the save key `QuestSeen`; opening its page marks it seen."
   - "The giver's face is the talk portrait open when the quest was accepted, kept under `QuestGivers` and pruned with the quest list. A face older than ten minutes is not used."
   - "Party progress comes from the existing `qo` objective words in `partyWire.js`; no new wire message."
+  - "The Active tab groups story quests by arc (`storyArcs.js`, card `story-arcs`): one group per arc in the arcs' order, rows by chapter, then Side quests. The page's kicker names the chapter."
 traps:
   - "In the grimoire themes the pause window is dressed as a book only through grimoireDress BOOK_WIN, which names `.px-body > .qb`; the list is stamped ink there so it reads as a page."
   - "Hooks are optional: each card (travel, party, giver) hides when its hook is missing or returns nothing."

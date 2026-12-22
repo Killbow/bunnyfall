@@ -14,12 +14,15 @@ const el = (t, cls, txt) => {
 
 export const TUTORIALS_STYLE_ID = 'dfo-tutorials-pane-style';
 const TUTORIALS_CSS = `
-.tut-pane { height: min(calc(100dvh - 200px), 780px); min-height: 320px; }
+/* The pane is a column and the book fills what is left of it, in the menu and in the pause menu alike, so each page
+   scrolls inside itself whatever the theme sets on the book (a parchment book is height: auto). */
+.tut-pane { height: min(calc(100dvh - 200px), 780px); min-height: 320px; display: flex; flex-direction: column; }
 .px-body > .tut-pane { height: 100%; min-height: 0; }
-.tut-pane .tut-journal { height: 100%; min-height: 0; }
+.tut-pane .tut-journal { height: 100%; min-height: 0; flex: 1 1 0; }
 .tut-pane .tut-rail { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
 .tut-pane .tut-list { flex: 1; overflow-y: auto; min-height: 0; padding-right: 4px; }
 .tut-pane .tut-detail { overflow-y: auto; }
+.tut-pane .tut-detail .px-qname h3 { color: var(--ui-heading); }
 .tut-pane .tut-search { font: inherit; font-size: 15px; width: 100%; box-sizing: border-box; padding: 8px 10px;
   background: rgba(10,12,17,0.6); color: #d8cfae; border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 45%, transparent); }
 .tut-pane .tut-search:focus { outline: none; border-color: var(--ui-mark); }
@@ -27,7 +30,13 @@ const TUTORIALS_CSS = `
 .tut-pane .tut-controls .acts { flex-wrap: wrap; }
 .tut-pane .tut-nav { margin-top: 18px; justify-content: space-between; }
 .tut-pane .px-qrow .tut-new { visibility: visible; }
-@media (max-width: 720px) { .tut-pane { height: auto; } .tut-pane .tut-list { max-height: 30vh; } }
+/* A phone stacks the two pages: the list above, the page below, each as wide as the screen. */
+@media (max-width: 720px) {
+  .tut-pane { height: auto; }
+  .tut-pane .tut-list { max-height: 30vh; }
+  :root .tut-pane .tut-journal.px-journal { flex-direction: column; height: auto; flex: 0 0 auto; }
+  :root .tut-pane .tut-journal.px-journal > .px-qrail, :root .tut-pane .tut-journal.px-journal > .px-qdetail { width: auto; max-width: none; min-width: 0; flex: 0 0 auto; }
+}
 `;
 function ensureStyle() {
   if (typeof document === 'undefined' || document.getElementById(TUTORIALS_STYLE_ID)) return;

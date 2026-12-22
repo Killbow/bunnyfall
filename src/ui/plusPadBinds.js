@@ -263,7 +263,7 @@ function render() {
     resetPlusPadLayout(store); resetPlusDpad(); setPlusStickSens('left', 1); setPlusStickSens('right', 1);
     note = t('pad.binds.resetDone', 'The Enhanced Plus layout is back.'); noteWarn = false; render();
   }));
-  foot.append(btn('primary', t('pad.binds.close', 'Close'), closePlusPadBinds));
+  foot.append(btn(null, t('pad.binds.close', 'Close'), closePlusPadBinds));
   card.append(foot);
   host.replaceChildren(card);
 }

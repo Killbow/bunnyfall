@@ -1,4 +1,4 @@
-import { isMainQuestName as isMainQuest } from '../systems/quest/questLists.js';
+import { storyArcOf } from '../systems/quest/storyArcs.js';
 import { dayNames, monthNames } from '../world/gameDate.js';
 import { localizedText, t } from './textManager.js';
 
@@ -106,6 +106,13 @@ export function questRail(log, readLines = journalLines) {
   return { active: active.filter((q) => !isHidden(q)), finished, hidden: active.filter(isHidden) };
 }
 
+// The story a row belongs to (storyArcs.js). `main` stays the classic main quest alone, which the tracker and the
+// herald name as such; `arc` is any story, which the quest book groups by.
+function arcFields(questName) {
+  const arc = storyArcOf(questName);
+  return { main: arc?.id === 'main', arc: arc?.id ?? null, arcLabel: arc?.label ?? null, arcStep: arc?.step ?? null, arcOrder: arc?.order ?? null, chapter: arc?.chapter ?? null };
+}
+
 function railRow(q, i, readLines, tag) {
   // Entries are read in walk order first, because each read updates the quest pronoun context.
   const read = (q.messages ?? []).map((message, j) => ({ step: q.steps?.[j] ?? null, message, lines: readLines(message, q.steps?.[j] ?? null, q) ?? [] }));
@@ -115,7 +122,7 @@ function railRow(q, i, readLines, tag) {
     id: q.id ?? null,
     name: q.name || `Quest ${i + 1}`,
     questName: q.questName ?? '',
-    main: isMainQuest(q.questName),
+    ...arcFields(q.questName),
     clockSeconds: Number.isFinite(q.clockSeconds) ? q.clockSeconds : null,
     entries: written.map((e) => e.lines),
     written,
@@ -126,7 +133,7 @@ function railRow(q, i, readLines, tag) {
 export function unloggedRail(log) {
   return (log?.unlogged ?? []).map((q, i) => ({
     key: `a:${q.id ?? `u${i}`}`, id: q.id ?? null, name: q.name || `Quest ${i + 1}`, questName: q.questName ?? '',
-    main: isMainQuest(q.questName), clockSeconds: null, entries: [], written: [], ql: q.ql ?? null,
+    ...arcFields(q.questName), clockSeconds: null, entries: [], written: [], ql: q.ql ?? null,
   }));
 }
 
