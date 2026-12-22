@@ -220,18 +220,18 @@ export function madeRulesLines(level) {
   if (r('mark') === 'refused') out.push(r('recall') === 'refused' ? t('madeRules.noMarkRecall', 'Mark and Recall do not work here.') : t('madeRules.noMark', 'Mark does not work here.'));
   if (r('portalStone') === 'refused') out.push(t('madeRules.noPortal', 'No Portal Stone.'));
   if (r('companions') === 'out') out.push(t('madeRules.companions', 'Companions wait outside.'));
-  if (r('potions') === 'counted') out.push(t('madeRules.potions', '{n} restoring potions a hall.', { n: EG_POTIONS_PER_HALL }));
+  if (r('potions') === 'counted') out.push(t('madeRules.potions', '{n} restoring potions per hall.', { n: EG_POTIONS_PER_HALL }));
   if (r('levitate') === 'banned') out.push(r('slowfall') === 'banned' ? t('madeRules.noFlightFall', 'No Levitate and no Slowfall.') : t('madeRules.noFlight', 'No Levitate.'));
   if (r('techFlight') === 'refused') out.push(t('madeRules.techFlight', 'A weapon technique cannot carry you over a gap.'));
   if (r('runLeap') === 'refused') out.push(t('madeRules.runLeap', 'No running leap: every gap is a plain jump.'));
-  if (r('avoidDeath') === 'refused') out.push(t('madeRules.avoidDeath', 'Stendarr\'s mercy does not reach here.'));
+  if (r('avoidDeath') === 'refused') out.push(t('madeRules.avoidDeath', 'Stendarr\'s protection from death does not work here.'));
   if (r('unstuck') === 'refused') out.push(t('madeRules.noUnstuck', 'No /unstuck.'));
   if (r('unstuck') === 'wayHome') out.push(t('madeRules.unstuckHome', '/unstuck takes you out by the way home.'));
   const death = r('death');
-  if (death === 'castOut') out.push(t('madeRules.castOut', 'A death casts you out before the gate.'));
+  if (death === 'castOut') out.push(t('madeRules.castOut', 'If you die, you are sent back outside the gate.'));
   // The text shows the server window less the page's slack, since the page stops offering a raise that early.
   if (death === 'final') out.push(t('madeRules.finalIn', 'Death is final in this Abyss Dungeon, unless a party member raises you within {s} seconds.', { s: (SD_REZ_MS - SD_REZ_PAGE_SLACK_MS) / 1000 }));
-  if (death === 'fall') out.push(t('madeRules.fallDown', 'A death lays you down for {s} seconds: a party member can raise you there. Past it, you fall.', { s: EG_DOWN_MS / 1000 }));
+  if (death === 'fall') out.push(t('madeRules.fallDown', 'When you die, you stay down for {s} seconds and a party member can raise you. After that, you fall.', { s: EG_DOWN_MS / 1000 }));
   if (r('deathPenalty') === 'none') out.push(t('madeRules.noPenalty', 'A death costs you no gold.'));
   return out;
 }

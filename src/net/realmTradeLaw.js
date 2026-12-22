@@ -145,7 +145,7 @@ export function settleRealmTrade(saveA, saveB, halfA, halfB) {
   return { ok: true, a, b, toA: { items: fromB, gold: halfB.give.gold }, toB: { items: fromA, gold: halfA.give.gold } };
 }
 
-export const TRADE_HELD_STRIKES = ' Holds add up: a third lasts a week even once the item is gone, and every third after that lasts a month.';
+export const TRADE_HELD_STRIKES = ' Holds add up: the third one lasts a week even after the item is gone, and each one after that lasts a month.';
 const HELD_LAW = 'Trading, gathering, and crafting are frozen while this character carries an item the game could not have made.';
 const HELD_LAW_NAMED = 'Trading, gathering, and crafting are frozen while this character carries a {name} the game could not have made.';
 export const TRADE_HELD_NOTICES = Object.freeze({

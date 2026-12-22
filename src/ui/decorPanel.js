@@ -321,7 +321,7 @@ export const decorPriceText = (price) => (price == null ? '...' : `${price} gold
  * @param {{ price: number|null, ready: boolean, gold: number, count: number, cap: number, yard?: boolean, hall?: boolean, camp?: boolean }} v
  */
 export function decorWhyNot({ price, ready, gold, count, cap, yard = false, hall = false, camp = false }) {
-  if (price == null) return ready ? t('decor.why.noSize', 'Its size cannot be read, so it has no price.') : t('decor.why.sizeReading', 'Its size is still being read.');
+  if (price == null) return ready ? t('decor.why.noSize', 'Its size couldn\'t be read, so it can\'t be priced.') : t('decor.why.sizeReading', 'Its size is still being read.');
   if (count >= cap && camp) return t('decor.why.campFull', 'Your camp already holds {cap} pieces.', { cap });
   if (count >= cap) return `${yard ? (hall ? t('decor.why.hallYard', 'The hall\'s yard') : t('decor.why.yourYard', 'Your yard')) : t('decor.why.thisRoom', 'This room')} already holds ${cap} pieces.`;
   if (price > gold) return `You need ${price - gold} more gold.`;
@@ -391,7 +391,7 @@ export function decorRowSub(entry, radius, dims = null) {
 export const honorPicture = (offer) => (offer.portrait ? `${offer.portrait}-0` : offer.id === 'wayfarer-lantern' ? 'wayfarer-lantern' : null);
 /** What each Honor reward does, in a line. */
 export function honorWhat(offer) {
-  if (offer.id === 'wayfarer-lantern') return t('decor.honor.what.lantern', 'In your online home or guild hall, marks it on your travel map. Travel there is free.');
+  if (offer.id === 'wayfarer-lantern') return t('decor.honor.what.lantern', 'Place it in your online home or guild hall to mark that place on your travel map. Travel there is free.');
   if (offer.id === 'party-map-table') return t('decor.honor.what.mapTable', 'A table map of the Bay that shows where your friends are.');
   if (offer.aura) return t('decor.honor.what.aura', 'A glow around your character, added to your wardrobe.');
   if (offer.id === 'fox-tea-maid') return t('decor.honor.what.teaMaid', 'A tea maid to stand in your home.');
@@ -887,7 +887,7 @@ export function createDecorPanel({
     const part = paintPart;
     const choice = part ? paintLook?.[part] ?? null : null;
     pickName.textContent = part ? HOME_LOOK_PART_NAMES[part] : t('decor.panel.paint.pickHouse', 'Choose a part of your house');
-    pickLine.textContent = part ? decorLookText(part, choice) : t('decor.panel.paint.houseLine', 'Walls, windows, roof and door can each take another look from the original game.');
+    pickLine.textContent = part ? decorLookText(part, choice) : t('decor.panel.paint.houseLine', 'Walls, windows, roof and door can each use a different look from the original game.');
     pickPrice.textContent = t('decor.panel.priceFree', 'Free');
     const set = (next) => { paintLook = { ...paintLook, [part]: next }; tryLook(); };
     const start = () => choice ?? decorLookStart(part);
@@ -914,7 +914,7 @@ export function createDecorPanel({
     const url = shape ? thumbs.get(thumbKeyOf(shape)) : null;
     if (url) previewImg.setAttribute('src', url); else previewImg.removeAttribute?.('src');
     if (preview.dataset.model !== '0') preview.dataset.model = '0';
-    pickWhy.textContent = differs ? t('decor.panel.paint.shown', 'Shown on your house. Paint it to keep it, for everyone to see.') : '';
+    pickWhy.textContent = differs ? t('decor.panel.paint.shown', 'This is a preview on your house. Paint it to keep the look and show it to everyone.') : '';
   }
   function rentRow(it) {
     const r = el('div', 'dfdecor-row');
@@ -961,7 +961,7 @@ export function createDecorPanel({
     const page = el('div', 'dfdecor-honor');
     const head = el('div', 'dfdecor-honor-head');
     head.append(el('div', 'dfdecor-honor-label', calling.name),
-      el('div', 'dfdecor-honor-how', t('decor.calling.how', 'Your Company\'s calling has a room of its own. Set its door against a wall of the hall: it is free, and the hall holds one.')));
+      el('div', 'dfdecor-honor-how', t('decor.calling.how', 'Your Company\'s calling has its own room. Place its door against a wall of the hall. It\'s free, and each hall holds one.')));
     const cards = el('div', 'dfdecor-honor-cards');
     for (const piece of calling.pieces) {
       const card = el('div', 'dfdecor-honor-card');
@@ -1030,7 +1030,7 @@ export function createDecorPanel({
       const on = loadDecorFavourites().has(e.key);
       const fav = el('button', 'dfdecor-btn dfdecor-mark dfdecor-fav', on ? '★' : '☆');
       fav.type = 'button';
-      fav.title = on ? t('decor.panel.unfav', 'Remove favorite') : t('decor.panel.favourite', 'Favourite');
+      fav.title = on ? t('decor.panel.unfav', 'Remove favourite') : t('decor.panel.favourite', 'Favourite');
       fav.setAttribute('aria-pressed', on ? 'true' : 'false');
       fav.setAttribute('aria-label', fav.title);
       fav.addEventListener('click', (ev) => { ev.stopPropagation?.(); toggleDecorFavourite(e.key); redraw(); });
@@ -1214,7 +1214,7 @@ export function createDecorPanel({
     const hotOn = markable && (view?.hot ?? []).includes(e.key);
     sideFav.disabled = !markable;
     sideHot.disabled = !markable;
-    sideFav.title = favOn ? t('decor.panel.unfav', 'Remove favorite') : t('decor.panel.favourite', 'Favourite');
+    sideFav.title = favOn ? t('decor.panel.unfav', 'Remove favourite') : t('decor.panel.favourite', 'Favourite');
     sideHot.title = hotOn ? t('decor.panel.unhot', 'Remove from hotbar') : t('decor.panel.hot', 'Add to hotbar');
     sideFav.setAttribute('aria-pressed', favOn ? 'true' : 'false');
     sideHot.setAttribute('aria-pressed', hotOn ? 'true' : 'false');
@@ -1325,7 +1325,7 @@ export function createDecorPanel({
     withdrawBtn.disabled = !it?.offer || (!it.offer.listed && !!it.offer.taken) || !!rent?.busy;
     collectBtn.textContent = decorRentDueText(rent?.due ?? 0);
     collectBtn.disabled = !(rent?.due > 0) || !!rent?.busy;
-    pickWhy.textContent = rent && !rent.loaded ? t('decor.panel.rent.asking', 'Asking the account service about your rooms...') : it?.offer?.taken ? t('decor.panel.rent.priceNote', 'A price changed now is what the next tenant pays.') : '';
+    pickWhy.textContent = rent && !rent.loaded ? t('decor.panel.rent.asking', 'Asking the account service about your rooms...') : it?.offer?.taken ? t('decor.panel.rent.priceNote', 'A new price applies from the next tenant.') : '';
   }
 
   function paintBaseSide() {
@@ -1459,7 +1459,7 @@ export function decorBarKeys(touch, sized = true) {
     ['Turn', t('decor.bar.keys.turn', 'wheel or Turn Left/Right (Shift for fine turns, or turn a picture halfway around to flip it)')], ['Raise/lower', t('decor.bar.keys.raise', 'Float Up/Down')],
     ['Nudge', t('decor.bar.keys.nudge', 'Numpad 4, 6, 8, and 2 (Shift or Ctrl for fine steps, or one grid step when the grid is on)')],
     ...(sized ? [['Size', '- and =']] : []), ['Grid', t('decor.bar.keys.grid', '/ (0.25 m, 15 degrees, 10%; hold Shift while dragging for fine)')], ['Place', t('decor.bar.keys.placeNow', 'Interact (or Enter while held)')],
-    ['Hold', t('decor.bar.keys.hold', 'click to hold it under the gizmo. Drag the gold arrows to slide, the teal one to raise, the violet ring to turn and the rune to size. Click the floor to move it. The right mouse looks around.')],
+    ['Hold', t('decor.bar.keys.hold', 'click to hold it under the gizmo. Drag the gold arrows to slide, the teal one to raise, the violet ring to turn and the rune to resize. Click the floor to move it. Use the right mouse button to look around.')],
     ['Back', t('decor.bar.keys.back', 'right click or Escape')]];
 }
 

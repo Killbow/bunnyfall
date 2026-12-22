@@ -79,7 +79,7 @@ export function homesGoneFrom(cache, held, { ownNow = () => false } = {}) {
   for (const name of gone) removePermanentScene(cache, name);
   return { own, gone: [...gone] };
 }
-export const homesGoneLine = (items) => ownBackLines(items, (n) => t('home.goneBack', '{n, plural, one {One of your things stood in a home your account no longer holds, and came back to your pack.} other {# of your things stood in a home your account no longer holds, and came back to your pack.}}', { n }));
+export const homesGoneLine = (items) => ownBackLines(items, (n) => t('home.goneBack', '{n, plural, one {One of your items was in a home your account no longer owns, so it\'s back in your pack.} other {# of your items were in a home your account no longer owns, so they\'re back in your pack.}}', { n }));
 
 export const homeRefund = (price) => Math.trunc((Number.isSafeInteger(price) && price > 0 ? price : 0) * DEED_SELL_MULT);
 
@@ -201,7 +201,7 @@ export const hallYourGuild = () => t('home.hall.yourGuild', 'your company');
 export const hallSaleLines = (home) => [
   t('home.hall.saleAsk', 'Sell the hall of {name} for {gold} gold, and half of what its placed pieces cost?', { name: home?.hall?.name ?? hallYourGuild(), gold: gold(Number.isSafeInteger(home?.refund) ? home.refund : 0) }),
   t('home.hall.saleTreasury', 'The gold goes to the company\'s treasury. The pieces go with the hall.'),
-  t('home.hall.saleVault', 'The company\'s vault stays the company\'s.'),
+  t('home.hall.saleVault', 'The company keeps its vault.'),
 ];
 export const hallSoldLine = (name, back) => t('home.hall.sold', 'You sold the hall of {name}. {gold} gold went to the company\'s treasury.', { name, gold: gold(Math.max(0, Number(back) || 0)) });
 export const hallOfferLabel = (price, guild) => `G: buy it for ${guild?.name ?? 'your guild'}: ${gold(guildHallPrice(price))} gold from the treasury`;

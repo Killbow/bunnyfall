@@ -41,6 +41,6 @@ export function martialRetiredRows(id) {
     t('martial.retired.title', 'Martial paths are retired'),
     '',
     t('martial.retired.path', 'Your martial path, {name}, is gone: weapon abilities replace martial paths. Your weapon skills stay mastered.', { name }),
-    t('martial.retired.seal', 'A free Psijic Seal is in your wallet. Master Celarus in the Bazaar Betwixt resets your character for it, if you want other masteries.'),
+    t('martial.retired.seal', 'A free Psijic Seal is in your wallet. If you want other masteries, Master Celarus in the Bazaar Betwixt will reset your character for it.'),
   ];
 }

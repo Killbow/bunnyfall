@@ -337,7 +337,7 @@ export function paneControls(body, { render = () => {} } = {}) {
   const intro = el('div', 'card ctl-intro');
   intro.append(el('h3', null, t('controls.page.title', 'Controls')));
   intro.append(el('p', 'meta',
-    t('controls.page.introBind', 'Click a binding, then press the key you want. Escape binds too. '
+    t('controls.page.introBind', 'Click a binding, then press the key you want. Escape can be bound too. '
     + 'For a combination, hold Ctrl, Shift or Alt and press the other key. A modifier pressed alone binds by itself. '
     + 'Right-click or press ✕ to clear one.')));
   intro.append(el('p', 'meta',
@@ -360,7 +360,7 @@ export function paneControls(body, { render = () => {} } = {}) {
     const defaults = el('button', 'act ctl-defaults', t('controls.page.defaults', 'Defaults'));
     defaults.onclick = act(() => { prompt = { kind: 'defaults' }; repaint(); });
     const mmo = el('button', 'act ctl-defaults ctl-mmo', t('controls.page.mmoLayout', 'MMO layout'));
-    mmo.title = t('controls.page.mmoTip', 'I inventory, P spellbook, C character sheet - the rest as Daggerfall');
+    mmo.title = t('controls.page.mmoTip', 'I: inventory, P: spellbook, C: character sheet. Other keys as in Daggerfall');
     mmo.onclick = act(() => { prompt = { kind: 'defaults', mmo: true }; repaint(); });
     const cont = el('button', 'act primary ctl-continue', CONFIRM_LABEL);
     cont.onclick = act(applyAndSave);
