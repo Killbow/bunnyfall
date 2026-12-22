@@ -6895,7 +6895,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
    *  (the next record says so). */
   function healFoe(f, n) {
     if (!(n > 0) || !f?.entity || f.dead) return;
-    const h = _runsFoe(f) && _sharedFoe(f) ? partyFoeHeals(f, n, fightN(f)) : n;
+    const h = _runsFoe(f) && _sharedFoe(f) && !f.entity.dutyBoss ? partyFoeHeals(f, n, fightN(f)) : n;
     f.entity.health = Math.min(f.entity.maxHealth ?? Infinity, f.entity.health + h);
   }
 

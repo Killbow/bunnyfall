@@ -5,7 +5,7 @@ import { DEX_TABLE_TEXT } from './dexTableText.js';
 import { MUDEX_TABLE_TEXT } from './mudexTableText.js';
 import { DEX_VENDOR, MUDEX_VENDOR, dexLoaded, mudexLoaded } from './dexSwitches.js';
 import { meanerMonstersEnabled } from '../../characters/meanerMonsters.js';
-import { classicCareers, readCareerTable, readEnemyTables, careerFromSpec, writeEnemyLine, readEncounterTables, addDefaultEncounterTables } from './dexTables.js';
+import { classicCareers, readCareerTable, readEnemyTables, careerFromSpec, writeEnemyLine, readEncounterTables, addDefaultEncounterTables, mendMudexTables } from './dexTables.js';
 import { createDexEncounterSelector } from './dexEncounters.js';
 import { ENCOUNTER_TABLES } from '../../characters/encounterTables.js';
 import { registerEncounterTableSelector } from '../../characters/encounterTableDoor.js';
@@ -60,7 +60,9 @@ function readMod(mudex, log) {
     classicName: (id) => enemyDisplayName(id),
     log,
   });
-  const encounters = addDefaultEncounterTables(readEncounterTables(dbAssets('.tdb.csv', mudex), log), (i) => ENCOUNTER_TABLES[i], log);
+  const tables = readEncounterTables(dbAssets('.tdb.csv', mudex), log);
+  if (mudex) mendMudexTables(tables);
+  const encounters = addDefaultEncounterTables(tables, (i) => ENCOUNTER_TABLES[i], log);
   return { careers, ...enemies, encounters };
 }
 

@@ -140,6 +140,8 @@ export const NO_MORE_SIDE_EFFECTS = 'No further side-effects may be enchanted in
 export const imprintedPiece = (item) => typeof item?.imprint === 'string' && !holdsTwoPowers(item);
 export const itemMakerRefuses = (item) => isAetheric(item) || isGilded(item) || imprintedPiece(item);
 export const AETHERIC_TAKES_NO_ENCHANTMENT = 'An Aetheric piece takes no enchantment.';
+export const GILDED_TAKES_NO_ENCHANTMENT = 'A Gilded piece takes no enchantment.';
+export const POWERS_OWN_TAKES_NO_ENCHANTMENT = 'That piece holds powers of its own and takes no enchantment.';
 export const IMPRINT_TAKES_NO_ENCHANTMENT = 'An imprinted piece holds its one power and takes no enchantment.';
 
 export function openPickerDecision(selectingPowers, { item = null, powers = [], sideEffects = [] } = {}) {
@@ -154,7 +156,9 @@ export function openPickerDecision(selectingPowers, { item = null, powers = [], 
 export function enchantDecision(item, powers = [], sideEffects = [], { gold = 0, discountPct = 0, souls = null } = {}) {
   if (!item) return { kind: 'noItem', text: ITEM_MUST_BE_SELECTED };
   if (imprintedPiece(item)) return { kind: 'refused', text: t('enchant.imprinted', IMPRINT_TAKES_NO_ENCHANTMENT) };
-  if (itemMakerRefuses(item)) return { kind: 'refused', text: AETHERIC_TAKES_NO_ENCHANTMENT };
+  if (itemMakerRefuses(item)) return { kind: 'refused', text: isGilded(item) ? GILDED_TAKES_NO_ENCHANTMENT : AETHERIC_TAKES_NO_ENCHANTMENT };
+  // A legendary or an enchanted piece whose rows cannot be kept is refused here, not only by the window's filter.
+  if (keptEnchantments(item) === null) return { kind: 'refused', text: POWERS_OWN_TAKES_NO_ENCHANTMENT };
   if (powers.length === 0 && sideEffects.length === 0) {
     return { kind: 'noEnchantments', text: localizedText('noEnchantments', NO_ENCHANTMENTS_PREPARED) };
   }

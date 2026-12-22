@@ -1,12 +1,12 @@
 // @ts-check
 import { cromwarkCombatRing } from './cromwark.js';
 export const CROMWARK_ROSTER = Object.freeze([
-  { id: 3136, key: 'judge', name: 'Judge', hp: 118, speed: 35, weight: 2, cooldown: 3, color: [1, .5, .95] },
-  { id: 3137, key: 'horror-mite', name: 'Horror Mite', hp: 100, speed: 65, weight: 1, cooldown: 2.2, color: [1, .35, .55] },
+  { id: 3136, key: 'judge', name: 'Judge', boneCorpse: true, hp: 118, speed: 35, weight: 2, cooldown: 3, color: [1, .5, .95] },
+  { id: 3137, key: 'horror-mite', name: 'Horror Mite', boneCorpse: true, hp: 100, speed: 65, weight: 1, cooldown: 2.2, color: [1, .35, .55] },
   { id: 3138, key: 'gazadar', name: 'Gazadar', boneCorpse: true, hp: 130, speed: 35, weight: 2, cooldown: 2.8, color: [1, .3, .8] },
-  { id: 3139, key: 'crystal-hulk', name: 'Crystal Hulk', hp: 300, speed: 30, weight: 1, cooldown: 2.6, color: [1, .6, .25] },
-  { id: 3140, key: 'bishop', name: 'Bishop', hp: 175, speed: 30, weight: 2, cooldown: 3.2, color: [.85, .5, 1] },
-  { id: 3141, key: 'pain', name: 'Pain', hp: 200, speed: 22, weight: 3, cooldown: 3.6, color: [1, .4, .65] },
+  { id: 3139, key: 'crystal-hulk', name: 'Crystal Hulk', boneCorpse: true, hp: 300, speed: 30, weight: 1, cooldown: 2.6, color: [1, .6, .25] },
+  { id: 3140, key: 'bishop', name: 'Bishop', boneCorpse: true, hp: 175, speed: 30, weight: 2, cooldown: 3.2, color: [.85, .5, 1] },
+  { id: 3141, key: 'pain', name: 'Pain', boneCorpse: true, hp: 200, speed: 22, weight: 3, cooldown: 3.6, color: [1, .4, .65] },
   { id: 3142, key: 'frozen', name: 'Frozen', boneCorpse: true, hp: 245, speed: 25, weight: 1, cooldown: 3.2, color: [.35, .85, 1] },
 ].map((p, i) => Object.freeze({ ...p, archive: 9940 + i,
   range: [14, 10, 24, 6, 22, 9, 20][i], scale: [1.15, .9, 1, 1.65, 1.2, 1.1, 1.5][i] })));

@@ -1,5 +1,6 @@
 // @ts-check
 import { farmWeek } from '../farmProgressLaw.js';
+import { FARM_SEEDS, seedGrowsIn } from './cropLaw.js';
 
 const HOUR = 3600;
 const r = (id, input, n, out, qty, hours) => Object.freeze({ id, in: input, n, out, qty, s: hours * HOUR });
@@ -43,7 +44,21 @@ export const PRODUCT_ORDERS = Object.freeze([
   Object.freeze({ key: 'food:honey', qty: 12, gold: 600 }),
 ]);
 const hash = (...xs) => { let h = 0x811c9dc5; for (const x of xs) { h = Math.imul(h ^ (x | 0), 0x01000193) >>> 0; h = Math.imul(h ^ (h >>> 13), 0x5bd1e995) >>> 0; } return (h ^ (h >>> 15)) >>> 0; };
-export const productOrder = (mapId, week) => PRODUCT_ORDERS[hash(mapId >>> 0, week, 4) % PRODUCT_ORDERS.length];
+const CROP_OF = new Map(FARM_SEEDS.filter((x) => x.material).map((x) => [x.material, x]));
+const inputGrows = (key, climate) => !CROP_OF.has(key) || seedGrowsIn(CROP_OF.get(key), climate);
+// An order is fillable when some workshop recipe makes it from nothing or from an input the farm's climate grows.
+export const orderFillable = (order, climate) => Object.values(WORKSHOPS)
+  .some((w) => w.recipes.some((x) => x.out === order.key && (!x.in || inputGrows(x.in, climate))));
+// The farm's climate decides the week's choices (never its greenhouse), so an order cannot change within a week.
+export const ordersFor = (climate) => {
+  const fit = Number.isFinite(climate) ? PRODUCT_ORDERS.filter((o) => orderFillable(o, climate)) : [];
+  return fit.length ? fit : PRODUCT_ORDERS;
+};
+/** @param {number} mapId @param {number} week @param {number|null} [climate] */
+export const productOrder = (mapId, week, climate = null) => {
+  const list = ordersFor(climate);
+  return list[hash(mapId >>> 0, week, 4) % list.length];
+};
 export const productOpen = (garden, nowS) => garden?.prodWeek !== farmWeek(nowS);
 
 export function validWorkshops(garden) {
@@ -63,11 +78,11 @@ function collectDone(next, id, nowS) {
   return { material: b.out, qty: b.qty };
 }
 
-export function stepFarmWorkshop(garden, { act, workshop, recipe, mapId = 0 }, nowS) {
+export function stepFarmWorkshop(garden, { act, workshop, recipe, mapId = 0, climate = null }, nowS) {
   const next = structuredClone(garden);
   if (act === 'order') {
     if (!productOpen(garden, nowS)) return { error: 'farm-order-week' };
-    const o = productOrder(mapId, farmWeek(nowS));
+    const o = productOrder(mapId, farmWeek(nowS), climate);
     next.prodWeek = farmWeek(nowS);
     return { garden: next, consume: { key: o.key, units: o.qty }, earn: o.gold, worked: [], order: o };
   }

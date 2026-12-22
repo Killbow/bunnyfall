@@ -244,6 +244,7 @@ export const MASONRY_RECIPES = Object.freeze(STONE_DECOR.map((d) => Object.freez
 
 /**
  * @typedef {{ id: string, name: string, templateIndex: number, tier: number, herb: number|null, herbName: string|null,
+ *   south?: { herb: number, herbName: string },
  *   inputs: readonly (readonly (string|number)[])[],
  *   effect: { stats?: Readonly<Record<string, number>>, stamina?: number, minutes: number, party?: boolean } }} Dish
  */
@@ -256,6 +257,8 @@ export const DISHES = Object.freeze([
     inputs: Object.freeze([Object.freeze(['food:fish', 2]), Object.freeze(['food:egg', 1])]),
     effect: Object.freeze({ stats: Object.freeze({ agility: 5 }), minutes: 120 }) }),
   Object.freeze({ id: 'tart', name: 'Orchard Tart', templateIndex: 687, tier: 2, herb: 17, herbName: 'Yellow Berries',
+    // Yellow Berries grow only in Woodlands, which no southern region has, so the southern tart takes Fig (tier 2 there).
+    south: Object.freeze({ herb: 31, herbName: 'Fig' }),
     inputs: Object.freeze([Object.freeze(['food:apple', 2]), Object.freeze(['food:egg', 1])]),
     effect: Object.freeze({ stamina: 20, minutes: 240 }) }),
   Object.freeze({ id: 'feast', name: 'Feast of the Hearth', templateIndex: 688, tier: 6, herb: null, herbName: null,
@@ -267,17 +270,17 @@ export const DISH_TEMPLATES = Object.freeze(DISHES.map((d) => d.templateIndex));
 export const dishOf = (what) => (typeof what === 'number' ? DISHES.find((d) => d.templateIndex === what)
   : typeof what === 'string' ? DISHES.find((d) => d.id === what || what.startsWith(`${d.id}:`)) : null) ?? null;
 /** @returns {Recipe} */
-function dishRecipe(d, suffix, herbKey, word) {
+function dishRecipe(d, suffix, herbKey, word, herbName = d.herbName) {
   return Object.freeze({
-    id: `${d.id}:${suffix}`, product: d.id, name: word ? `${d.name} (${word} ${d.herbName})` : d.name, kind: 'dish', family: 'dishes',
+    id: `${d.id}:${suffix}`, product: d.id, name: word ? `${d.name} (${word} ${herbName})` : d.name, kind: 'dish', family: 'dishes',
     profession: 'cooking', templateIndex: d.templateIndex, metal: null, material: 0, tier: d.tier, rank: TIER_RANKS[d.tier - 1],
-    pattern: d.name, madeOf: word ? `${word} ${d.herbName}` : '',
+    pattern: d.name, madeOf: word ? `${word} ${herbName}` : '',
     inputs: Object.freeze([...d.inputs, ...(herbKey ? [[herbKey, 1]] : [])].map(([key, n]) => Object.freeze({ key: String(key), n: Number(n) }))),
   });
 }
 /** @type {readonly Recipe[]} */
 export const COOKING_RECIPES = Object.freeze(DISHES.flatMap((d) => (d.herb == null ? [dishRecipe(d, 'hearth', null, null)]
-  : [dishRecipe(d, 'north', `p1:${d.herb}`, 'northern'), dishRecipe(d, 'south', `p2:${d.herb}`, 'southern')])));
+  : [dishRecipe(d, 'north', `p1:${d.herb}`, 'northern'), dishRecipe(d, 'south', `p2:${d.south?.herb ?? d.herb}`, 'southern', d.south?.herbName ?? d.herbName)])));
 export const COOK = 'cook', CHEF = 'chef', PROVISIONER = 'provisioner';
 export const CHEF_FEAST = 1.5;
 export const HAND_CHEF = 1, HAND_PROVISIONER = 2;
