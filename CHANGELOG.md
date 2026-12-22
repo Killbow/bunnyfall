@@ -5,8 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-22
 
-- New: Dusk Dungeons. Any Mages Guild sells a Dusk Amulet for 50 Dusk Tokens. Use it from your pack inside a dungeon, online, and it burns: the dungeon turns into a Dusk Dungeon for you and your party, with twice the enemies, harder foes, better loot, Dusk Cores from the elites, and three veins of Star Glass Ore that need Mining 90. Party members inside the same dungeon are asked to follow. You can burn four amulets a day.
-- New: Star Glass, a blue metal one step past Daedric. Smelt 2 Star Glass Ore with a Dusk Core into an ingot, and forge weapons and plate that hit and protect a little better than Daedric and last longer.
+- New: Dusk Dungeons. Any Mages Guild sells a Dusk Amulet for 50 Dusk Tokens. Use it from your pack inside a dungeon, online, and it burns: the dungeon turns into a Dusk Dungeon for you and your party, with twice the enemies, harder foes, better loot, Dusk Cores from the elites, and three veins of Duskglass Ore that need Mining 90. Party members inside the same dungeon are asked to follow. You can burn four amulets a day.
+- New: Duskglass, a blue metal one step past Daedric. Smelt 2 Duskglass Ore with a Dusk Core into an ingot, and forge weapons and plate that hit and protect a little better than Daedric and last longer.
 - New: The death screen lists the last three blows you took, such as "Elite Knight hits you for 22.", so you can see what killed you. The Combat tab now names elite enemies as Elite too.
 - Changed: In normal dungeons, human enemies such as Knights, Archers and Dark Slayers are no longer elite below encounter level 5. From level 5, and in Elite dungeons, they can be elite as before. Elite monsters are unchanged.
 - Changed: The Crystal Hulk's ground slam now shows its warning 1.6 seconds before it lands instead of about 1 second, long enough to walk out of it. Its attacks come a little less often as a result.
@@ -600,7 +600,7 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-02
 
 - Changed: Building is easier. Every piece has a real name and a group (Seating, Hearths and fires, Rugs and floor…), so searching "fire" finds the fireplaces, and the menu shows each piece's size. Click to hold a piece under a glowing gizmo: drag the gold arrows to slide it, the violet ring to turn it, the teal arrow to raise it and the rune to size it (E still places at once). The five royal pieces now come to houses too, and thirteen new pieces join them: a stone hearth you can cook at, a padded armchair, a round table, two woven rugs, a wall shelf with jars, a standing candelabra, a canopy bed you can sleep in, a potted fern, a reading lectern, a painted wardrobe, a banner and a footstool.
-- Changed: The Royal Caravan's dome is now glowing star glass, like the windows of Nyx's Nowhere Tavern, inside and out. Inside it showed a flat blue sky, and from outside you could see through the glass into the room.
+- Changed: The Royal Caravan's dome is now glowing duskglass, like the windows of Nyx's Nowhere Tavern, inside and out. Inside it showed a flat blue sky, and from outside you could see through the glass into the room.
 - Fixed: The Royal Caravan's wheels and steps now look like real wood, with the grain running along each spoke and round the rim. Before, flat planks with gold stripes ran straight across the whole wheel.
 - Added: The 3D world map now shows what the parchment map shows: the garrisons' attacks on Cromwark as moving arrows, the Sifrit dungeons with their spreading corruption, Cromwark's reach on the ground, bounty, gate and motherlode circles, mines, traders and lanterns, points of interest and other travellers. Each marker now stands on a stem pinned to its exact spot, drawn with the parchment map's own symbols.
 - Fixed: Desktop app updates that showed "did not install" and only installed after you closed the game now install before you play.

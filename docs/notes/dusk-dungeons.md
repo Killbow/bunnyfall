@@ -1,7 +1,7 @@
-# Dusk Dungeons and Star Glass
+# Dusk Dungeons and Duskglass
 
 Owner's design (2026-12-22): a Dusk Amulet costs 50 Dusk Tokens at any Mages Guild and is burned with an animation in
-any dungeon to turn it into a harder Dusk Dungeon with high-Mining Star Glass ore. Star Glass is a blue step past
+any dungeon to turn it into a harder Dusk Dungeon with high-Mining Duskglass ore. Duskglass is a blue step past
 Daedric and needs special drops from the Dusk Dungeons. Only the 50-token price came from the owner. Every other
 number below is a proposal for review.
 
@@ -19,12 +19,12 @@ number below is a proposal for review.
 | Elite foes | 4 | `DUSK_ELITE_FOES` |
 | Loot drop and quality | x1.4 each | `DUSK_LOOT_DROP_MULT`, `DUSK_LOOT_QUALITY_MULT` |
 | Respawn | the Elite dungeon timer | `dungeonRespawnMs` |
-| Star Glass veins per run | 3, each once per member, mining rank 90 | `STAR_VEINS`, `STAR_VEIN_TIER` |
+| Duskglass veins per run | 3, each once per member, mining rank 90 | `DUSK_VEINS`, `DUSK_VEIN_TIER` |
 | Dusk Cores | 1 per elite, 5% from any other foe, within 40 m | `DUSK_CORE_ELITE`, `DUSK_CORE_CHANCE` |
-| Star Glass ingot | 2 Star Glass Ore + 1 Dusk Core | `SMELT_RECIPES` |
-| Weapon step | +1 to the material modifier (to-hit and damage) | `STAR_GLASS_WEAPON_STEP` |
-| Plate step | +2 armour per piece; shields +1 | `STAR_GLASS_PLATE_STEP`, `STAR_GLASS_SHIELD_STEP` |
-| Condition / value | x1.25 / x1.5 of the Daedric piece | `STAR_GLASS_CONDITION`, `STAR_GLASS_VALUE` |
+| Duskglass ingot | 2 Duskglass Ore + 1 Dusk Core | `SMELT_RECIPES` |
+| Weapon step | +1 to the material modifier (to-hit and damage) | `DUSKGLASS_WEAPON_STEP` |
+| Plate step | +2 armour per piece; shields +1 | `DUSKGLASS_PLATE_STEP`, `DUSKGLASS_SHIELD_STEP` |
+| Condition / value | x1.25 / x1.5 of the Daedric piece | `DUSKGLASS_CONDITION`, `DUSKGLASS_VALUE` |
 | Bench stats | 31 points, 2 over the tier budget of 29 | `materialStats.js` |
 
 What a run is worth, by these numbers: 3 veins of 2 to 3 ore give about 7 or 8 ore, so 3 to 4 ingots, and the four
@@ -33,20 +33,20 @@ elites alone give 4 cores. A longsword takes 3 ingots, a cuirass 6, a full plate
 
 ## Decisions taken without the owner
 
-- Star Glass is Daedric (material 9) plus a recipe marker. A new classic material index would change every material
+- Duskglass is Daedric (material 9) plus a recipe marker. A new classic material index would change every material
   table and the saves, so it was left out. It sits at mining tier 7 (rank 90) instead of a new tier.
-- Star Glass is kept out of material upgrades and repair kits. Salvage gives Daedric ingots.
+- Duskglass is kept out of material upgrades and repair kits. Salvage gives Daedric ingots.
 - The amulet is bound, as Dusk Tokens are. Dusk Cores trade.
 - A party member joins only from inside the same dungeon: the burner's layout is the room's layout there.
 
 ## Not playtested
 
 Nobody has played a Dusk Dungeon. Tests cover the law, the service (burns, cap, members, veins) and the host, but not
-a live run with two clients. Unknowns: how the burner's exit and re-entry feels, whether three Star Glass veins find
+a live run with two clients. Unknowns: how the burner's exit and re-entry feels, whether three Duskglass veins find
 walls in every layout, and whether the foes are too hard at level 16.
 
 ## Known overlaps
 
-- "Starfall Glass" (`src/items/starglass.js`, Engine Fall) and the naval good "starglass" already exist; the new metal is
-  "Star Glass". A rename may read clearer.
+- The metal was first called "Star Glass". The owner renamed it Duskglass (2026-12-22), since "Starfall Glass"
+  (`src/items/starglass.js`) and the naval good "starglass" already exist.
 - Migration 0275 may clash with another branch using the same number; renumber on merge if so.

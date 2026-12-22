@@ -4,13 +4,13 @@
 import { mintExpeditionPiece } from './expeditionItems.js';
 import {
   recipeById, QUALITY_EFFECTS, TOOL_LIFE, MASTERWORK, REPAIR_KIT_TEMPLATE, KIT_REPAIR, FIELD_KIT_REPAIR, KIT_CEILING, kitReach, INGOT_MATERIAL, ARMOR_PLATE,
-  ARMOR_CHAIN, PROVENANCE_RE, makerMark, QUALITY_NAMES, STAR_GLASS,
+  ARMOR_CHAIN, PROVENANCE_RE, makerMark, QUALITY_NAMES, DUSKGLASS,
   jewelPoints, jewelPointsPct,
   jewelHandOk,
 } from '../net/recipeLaw.js';
 import { enchantmentRowCost } from '../magic/enchanting.js';
 import { clampArmorVariant } from '../items/armorMaterials.js';
-import { STAR_GLASS_CONDITION, STAR_GLASS_VALUE } from '../items/starGlassGear.js';
+import { DUSKGLASS_CONDITION, DUSKGLASS_VALUE } from '../items/duskglassGear.js';
 import { minedMaterial, WOODS } from '../net/professionLaw.js';
 import { weaponOfMaterial, armorOfMaterial, createWeapon } from '../combat/enemyEquipment.js';
 import { setItemFields, mintCondition, templateByIndex, registerItemUseHandler, conditionPercentage, conditionShare, mendOrder, itemBaseValue } from '../items/itemTemplates.js';
@@ -154,9 +154,9 @@ export function mintPiece({ recipe, quality, seed, maker = null, marked = false,
     if (q === MASTERWORK && mark) item.name = templateByIndex(r.templateIndex)?.name ?? item.name;
     if (r.kind === 'jewel') setJewel(item, r, hand);
   }
-  if (r.metal === STAR_GLASS && item.group !== 'UselessItems2') {
-    item.maxCondition = item.currentCondition = Math.max(1, Math.round(item.maxCondition * STAR_GLASS_CONDITION));
-    if (Number.isFinite(item.value)) item.value = Math.round(item.value * STAR_GLASS_VALUE);
+  if (r.metal === DUSKGLASS && item.group !== 'UselessItems2') {
+    item.maxCondition = item.currentCondition = Math.max(1, Math.round(item.maxCondition * DUSKGLASS_CONDITION));
+    if (Number.isFinite(item.value)) item.value = Math.round(item.value * DUSKGLASS_VALUE);
   }
   if ((r.kind === 'staff' || r.kind === 'bow') && typeof r.wood === 'string') item.woodName = WOOD_NAMES[r.wood.replace(/^plank:/, '')] ?? null;
   item.quality = q;

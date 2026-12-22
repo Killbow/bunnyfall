@@ -1,10 +1,10 @@
-// Dusk Dungeons and Star Glass: the shared law, the account service's runs and Star Glass veins, the copy of a
-// dungeon, the host's sale, burn and cores, and Star Glass gear one step past Daedric.
+// Dusk Dungeons and Duskglass: the shared law, the account service's runs and Duskglass veins, the copy of a
+// dungeon, the host's sale, burn and cores, and Duskglass gear one step past Daedric.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { d1Sqlite, seedPlayer } from './lib/d1Sqlite.mjs';
 import {
-  DUSK_AMULET_PRICE, DUSK_BURNS_DAY, DUSK_PARTY_MAX, STAR_VEINS, duskMembers, sveinKey, parseSveinKey, starVein, starVeins,
+  DUSK_AMULET_PRICE, DUSK_BURNS_DAY, DUSK_PARTY_MAX, DUSK_VEINS, duskMembers, sveinKey, parseSveinKey, duskVein, duskVeins,
   duskCoresOf, duskFoeLevel, DUSK_LEVEL_MIN, duskRunOpen, DUSK_RUN_LIFE_S,
 } from '../src/net/dusk/duskLaw.js';
 import { duskBurn, duskState, duskEnter, duskRunAdmits } from '../server-account/src/dusk.js';
@@ -27,10 +27,10 @@ test('law: members, vein keys, veins, cores and levels', () => {
   assert.equal(parseSveinKey('svein:42:3'), null, 'slot past the veins');
   assert.equal(parseSveinKey('svein:042:1'), null, 'one spelling only');
   assert.equal(parseSveinKey('svein:0:1'), null);
-  assert.equal(starVeins({ run: 7 }).length, STAR_VEINS);
-  assert.deepEqual(starVein({ run: 7, slot: 1 }), starVein({ run: 7, slot: 1 }), 'every client places a vein alike');
-  assert.notDeepEqual(starVein({ run: 7, slot: 1 }), starVein({ run: 8, slot: 1 }));
-  assert.equal(starVein({ run: 7, slot: 0 }).material, 'ore:starglass');
+  assert.equal(duskVeins({ run: 7 }).length, DUSK_VEINS);
+  assert.deepEqual(duskVein({ run: 7, slot: 1 }), duskVein({ run: 7, slot: 1 }), 'every client places a vein alike');
+  assert.notDeepEqual(duskVein({ run: 7, slot: 1 }), duskVein({ run: 8, slot: 1 }));
+  assert.equal(duskVein({ run: 7, slot: 0 }).material, 'ore:duskglass');
   assert.equal(duskCoresOf({ elite: true }, () => 0.99), 1);
   assert.equal(duskCoresOf({ elite: false }, () => 0.01), 1);
   assert.equal(duskCoresOf({ elite: false }, () => 0.5), 0);
@@ -64,7 +64,7 @@ test('service: a burn opens a run for the party, four a day, and members find it
   assert.ok((await duskBurn({ ...ctx, nowS: NOW + 86_400 }, me, { site: 1234 })).run, 'a new UTC day burns again');
 });
 
-test('service: a Star Glass vein is mined only by a run member, once each, at the top rank', async () => {
+test('service: a Duskglass vein is mined only by a run member, once each, at the top rank', async () => {
   const { db, sqlite } = d1Sqlite();
   sqlite.exec('PRAGMA foreign_keys = OFF');
   const ctx = { db, nowS: NOW, rand: () => 0.5, pick: () => 777 };
@@ -79,7 +79,7 @@ test('service: a Star Glass vein is mined only by a run member, once each, at th
   assert.deepEqual(await ask(me, sveinKey({ run: 778, slot: 0 }), 'rid-star-norun-001'), { error: 'no-node' });
   const ok = await ask(me, key, 'rid-star-ok-000001');
   assert.equal(ok.ok, true);
-  assert.equal(ok.material, 'ore:starglass');
+  assert.equal(ok.material, 'ore:duskglass');
   assert.deepEqual(await ask(me, key, 'rid-star-again-001'), { error: 'node-taken' });
   assert.equal((await ask(me, sveinKey({ run: 777, slot: 1 }), 'rid-star-two-00001')).ok, true);
   assert.deepEqual(await duskRunAdmits(db, 777, me.id, NOW + DUSK_RUN_LIFE_S + 60, 600).then((r) => !!r.run), true, 'the grace lets a late stroke land');
@@ -188,23 +188,23 @@ test('host: a party member in the source dungeon is asked in; elsewhere told whe
   assert.equal(away.log.toasts.length, 1, 'told once');
 });
 
-test('Star Glass: a step past Daedric on weapons, plate and shields; its own ingot needs a Dusk Core', async () => {
+test('Duskglass: a step past Daedric on weapons, plate and shields; its own ingot needs a Dusk Core', async () => {
   const { weaponItemModifier } = await import('../src/characters/weapons.js');
   const { itemArmorValue, ARMOR_MATERIAL } = await import('../src/items/armorMaterials.js');
   const { recipeById } = await import('../src/net/recipeLaw.js');
   const { SMELT_RECIPES } = await import('../src/net/professionLaw.js');
   const { upgradeTarget } = await import('../src/net/upgradeLaw.js');
   const sword = (recipe) => ({ group: 'Weapons', templateIndex: 120, material: 9, recipe });
-  assert.equal(weaponItemModifier(sword('longsword:starglass')), weaponItemModifier(sword('longsword:daedric')) + 1);
-  assert.equal(weaponItemModifier({ ...sword('longsword:starglass'), group: 'Armor' }), weaponItemModifier({ group: 'Weapons', material: 9 }));
+  assert.equal(weaponItemModifier(sword('longsword:duskglass')), weaponItemModifier(sword('longsword:daedric')) + 1);
+  assert.equal(weaponItemModifier({ ...sword('longsword:duskglass'), group: 'Armor' }), weaponItemModifier({ group: 'Weapons', material: 9 }));
   const plate = (recipe) => ({ group: 'Armor', templateIndex: 102, material: ARMOR_MATERIAL.Daedric, recipe });
-  assert.equal(itemArmorValue(plate('cuirass:starglass')), itemArmorValue(plate('cuirass:daedric')) + 2);
-  const r = recipeById('longsword:starglass');
-  assert.equal(r.name, 'Star Glass Longsword');
+  assert.equal(itemArmorValue(plate('cuirass:duskglass')), itemArmorValue(plate('cuirass:daedric')) + 2);
+  const r = recipeById('longsword:duskglass');
+  assert.equal(r.name, 'Duskglass Longsword');
   assert.equal(r.material, 9);
-  assert.equal(upgradeTarget('longsword:starglass'), null, 'no upgrade path past or into Star Glass');
-  const ingot = SMELT_RECIPES.find((x) => x.out === 'ingot:starglass' || x.output === 'ingot:starglass' || x.id === 'ingot:starglass');
-  assert.ok(ingot, 'Star Glass ingot recipe');
+  assert.equal(upgradeTarget('longsword:duskglass'), null, 'no upgrade path past or into Duskglass');
+  const ingot = SMELT_RECIPES.find((x) => x.out === 'ingot:duskglass' || x.output === 'ingot:duskglass' || x.id === 'ingot:duskglass');
+  assert.ok(ingot, 'Duskglass ingot recipe');
   assert.ok(JSON.stringify(ingot).includes('part:dusk-core'));
-  assert.ok(JSON.stringify(ingot).includes('ore:starglass'));
+  assert.ok(JSON.stringify(ingot).includes('ore:duskglass'));
 });

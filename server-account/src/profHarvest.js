@@ -27,7 +27,7 @@ import { CARRIED_MAX, heldOk, seenOk } from '../../src/net/bagLaw.js';
 import { PIXELS_READ_MAX, DUNGEONS_READ_MAX, asks, shut, trackView, trackStatement, originOf, withGold, storeStatement, carriedStatement, countFrom } from './profShared.js';
 import { clampStatements, todayStatement, todayFrom, writsStatement, madeStatement, madeFrom } from './profToday.js';
 import { focusFrom } from './profCraft.js';
-import { parseSveinKey, starVein } from '../../src/net/dusk/duskLaw.js';
+import { parseSveinKey, duskVein } from '../../src/net/dusk/duskLaw.js';
 import { duskRunAdmits, DUSK_HARVEST_GRACE_S } from './dusk.js';
 
 export async function profState({ db, nowS }, player, env, { character } = {}) {
@@ -179,7 +179,7 @@ export const NODE_HARVESTS = Object.freeze({
   boulder: Object.freeze({ kinds: Object.freeze(['stone']), profession: 'mining' }),
   dvein: Object.freeze({ kinds: Object.freeze(['ore']), profession: 'mining' }),
   cvein: Object.freeze({ kinds: Object.freeze(['ore']), profession: 'mining' }),
-  // BUNNYFALL (Dusk Dungeons): a Star Glass vein, mined once by each member of its run (dusk.js).
+  // BUNNYFALL (Dusk Dungeons): a Duskglass vein, mined once by each member of its run (dusk.js).
   svein: Object.freeze({ kinds: Object.freeze(['ore']), profession: 'mining' }),
   haul: Object.freeze({ kinds: Object.freeze(['fish']), profession: 'fishing' }),
 });
@@ -359,7 +359,7 @@ export async function harvestNode(ctx, player, env, body = {}) {
     }
   } else {
     const surveyed = n.kind === 'vein' && !confirmed && specs[100] === SURVEYOR;
-    const found = isCave ? cave : isStar ? starVein({ run: n.run, slot: n.slot }) : n.kind === 'vein' ? vein({ x: n.x, y: n.y, day, slot: n.slot, climate, region, confirmed, surveyed })
+    const found = isCave ? cave : isStar ? duskVein({ run: n.run, slot: n.slot }) : n.kind === 'vein' ? vein({ x: n.x, y: n.y, day, slot: n.slot, climate, region, confirmed, surveyed })
       : n.kind === 'boulder' ? boulder({ x: n.x, y: n.y, day, slot: n.slot, climate })
         : dungeonVein({ dungeon: n.dungeon, day, slot: n.slot, climate, confirmed });
     if (!found) return { error: 'bad-node' };

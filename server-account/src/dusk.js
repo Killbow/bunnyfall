@@ -1,7 +1,7 @@
 // @ts-check
 // BUNNYFALL: Dusk Dungeons on the account service (src/net/dusk/duskLaw.js, migration 0275). Burning a Dusk Amulet in
 // a dungeon opens a run for the burner's party: its number is the Dusk Dungeon's room, so the relay needs nothing new.
-// The run is what lets a member mine its Star Glass veins (profHarvest.js). A character burns at most DUSK_BURNS_DAY a
+// The run is what lets a member mine its Duskglass veins (profHarvest.js). A character burns at most DUSK_BURNS_DAY a
 // UTC day. Card: tools/codex/cards/dusk-dungeons.md.
 import { DUSK_BURNS_DAY, DUSK_RUN_LIFE_S, DUSK_RUN_MAX, duskDay, duskRunOk, duskSiteOk, duskMembers, duskBurnsLeft } from '../../src/net/dusk/duskLaw.js';
 import { SEAT_WHERE } from './progress.js';

@@ -1,6 +1,6 @@
 // @ts-check
 import { veins, boulders, nodeKey, VEIN_TABLES, dungeonVeins, dveinKey } from '../net/nodeLaw.js';
-import { starVeins, sveinKey } from '../net/dusk/duskLaw.js';
+import { duskVeins, sveinKey } from '../net/dusk/duskLaw.js';
 import { tierOpen, TIER_RANKS, PROF_RANK_MAX, pickAxeBand, minedMaterial, storesFullIn, goneIn, fullWordsIn, GROUND_WHERE, GROUND_WHERE_WORDS, SURVEYOR } from '../net/professionLaw.js';
 import { natureStandsAt, groundAt, insideRocks } from '../world/terrainNature.js';
 import { WORLD_MAP_TILE_DIM } from '../world/terrainTiles.js';
@@ -31,7 +31,7 @@ export const ORE_WASH = Object.freeze({
   'ore:adamantium': Object.freeze([1.35, 0.6, 1.85]),
   'ore:ebony': Object.freeze([0.32, 0.28, 0.42]),
   'ore:orichalcum': Object.freeze([0.7, 1.7, 0.5]),
-  'ore:starglass': Object.freeze([0.55, 1.15, 2.7]),
+  'ore:duskglass': Object.freeze([0.55, 1.15, 2.7]),
 });
 export const mineWash = (node) => (node.what === 'boulder' ? null : ORE_WASH[node.material] ?? null);
 export const ORE_DYE = 1;
@@ -215,11 +215,11 @@ export function standMotherlodes({ lodes, samples, tilemap, locationRect = null,
   return out;
 }
 export const DUNGEON_SKIP = Object.freeze(['inside', 'town', 'daylight', 'sea']);
-/** `dusk`: a Dusk Dungeon's run, whose Star Glass veins stand beside the dungeon's own (net/dusk/duskLaw.js).
+/** `dusk`: a Dusk Dungeon's run, whose Duskglass veins stand beside the dungeon's own (net/dusk/duskLaw.js).
  *  @param {{ dungeon: number, day: number, climate: number, confirmed?: boolean, dusk?: number|null, wall: (marker: number, bearing: number) => (number[]|null) }} p */
 export function standDungeonVeins({ dungeon, day, climate, confirmed = false, dusk = null, wall }) {
   const out = [];
-  for (const v of dusk ? starVeins({ run: dusk }) : []) {
+  for (const v of dusk ? duskVeins({ run: dusk }) : []) {
     const at = wall(v.marker, v.bearing);
     if (at) out.push({ key: sveinKey({ run: dusk, slot: v.slot }), what: 'dvein', slot: v.slot, tier: v.tier, material: v.material, local: at, lift: 0.4, reach: 2.5, star: true });
   }

@@ -7,8 +7,8 @@ export const DYE_COLORS = Object.freeze({
   Iron: 15, Steel: 16, Chain: 18, Unchanged: 18, SilverOrElven: 18,
   Silver: 18, Elven: 19, Dwarven: 20, Mithril: 21, Adamantium: 22,
   Ebony: 23, Orcish: 24, Daedric: 25,
-  // BUNNYFALL (Dusk Dungeons): Star Glass, a material of our own, drawn in the palette's blue band (0x60-0x6F).
-  StarGlass: 26,
+  // BUNNYFALL (Dusk Dungeons): Duskglass, a material of our own, drawn in the palette's blue band (0x60-0x6F).
+  Duskglass: 26,
 });
 export const DYE_TARGETS = Object.freeze({ Clothing: 0, WeaponsAndArmor: 1 });
 
@@ -210,7 +210,7 @@ export const METAL_TABLES = Object.freeze({
   253,
   254
  ],
- "StarGlass": [
+ "Duskglass": [
   96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111
  ],
  "None": [
@@ -233,7 +233,7 @@ export const METAL_TABLES = Object.freeze({
  ]
 });
 
-const METAL_BY_DYE = { 15: 'Iron', 16: 'Steel', 18: 'Silver', 19: 'Elven', 20: 'Dwarven', 21: 'Mithril', 22: 'Adamantium', 23: 'Ebony', 24: 'Orcish', 25: 'Daedric', 26: 'StarGlass' };
+const METAL_BY_DYE = { 15: 'Iron', 16: 'Steel', 18: 'Silver', 19: 'Elven', 20: 'Dwarven', 21: 'Mithril', 22: 'Adamantium', 23: 'Ebony', 24: 'Orcish', 25: 'Daedric', 26: 'Duskglass' };
 
 export function getDyeColorTable(dye, target) {
   if (target === DYE_TARGETS.Clothing) {

@@ -1,6 +1,6 @@
 // @ts-check
 // The Dusk Amulet: bought at a Mages Guild for Dusk Tokens, burned inside a dungeon to open a Dusk Dungeon
-// (systems/dusk/duskWiring.js). The classic amulet's picture, in Star Glass blue.
+// (systems/dusk/duskWiring.js). The classic amulet's picture, in Duskglass blue.
 import { registerCustomTemplates, setItemFields, mintCondition, registerItemUseHandler } from './itemTemplates.js';
 import { DYE_COLORS } from '../characters/dyes.js';
 import { t } from '../ui/textManager.js';
@@ -8,7 +8,7 @@ import { DUSK_AMULET_TEMPLATE, DUSK_AMULET_LAW_ROW } from './duskAmuletRow.js';
 
 export { DUSK_AMULET_TEMPLATE };
 export const duskAmuletName = () => t('dusk.amulet.name', 'Dusk Amulet');
-registerCustomTemplates([{ ...DUSK_AMULET_LAW_ROW, name: 'Dusk Amulet', worldTextureArchive: 254, worldTextureRecord: 56, iconDye: DYE_COLORS.StarGlass }]);
+registerCustomTemplates([{ ...DUSK_AMULET_LAW_ROW, name: 'Dusk Amulet', worldTextureArchive: 254, worldTextureRecord: 56, iconDye: DYE_COLORS.Duskglass }]);
 
 export const isDuskAmulet = (/** @type {any} */ item) => item?.templateIndex === DUSK_AMULET_TEMPLATE && item?.group === 'UselessItems2';
 export const mintDuskAmulet = () => Object.assign(mintCondition(setItemFields({ group: 'UselessItems2', templateIndex: DUSK_AMULET_TEMPLATE })), { stackCount: 1 });

@@ -10677,7 +10677,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
      *  (MapTableData.MapId & 0xfffff), its climate and region - or null for one a client's hash made, which grows no
      *  vein (nothing any other client, or the witnesses, could stand behind). */
     profIdentity() {
-      const dusk = duskProfIdentity(dfLocation);   // a Dusk Dungeon: its dungeon's own veins and its run's Star Glass (world/dusk/duskLocation.js)
+      const dusk = duskProfIdentity(dfLocation);   // a Dusk Dungeon: its dungeon's own veins and its run's Duskglass (world/dusk/duskLocation.js)
       if (dusk) return dusk;
       // AUDIT 29 D5: nor the Burning Court - every court is "dungeon 0" by its own record (gateArena.js), no dungeon's
       if (dfLocation?.spawned || isGateArena(dfLocation) || isArenaFloor(dfLocation) || !Number.isSafeInteger(dfLocation?.mapTableData?.mapId)) return null;

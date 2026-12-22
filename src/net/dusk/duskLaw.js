@@ -1,7 +1,7 @@
 // @ts-check
 // BUNNYFALL: Dusk Dungeons, shared by the client and the account service. A Dusk Amulet, bought at any Mages Guild for
 // Dusk Tokens, is burned inside a dungeon: the dungeon opens again as a Dusk Dungeon, a private copy for the burner's
-// party (its own room), harder, with Star Glass veins and Dusk Core drops. Pure: no DOM, no network, no clock.
+// party (its own room), harder, with Duskglass veins and Dusk Core drops. Pure: no DOM, no network, no clock.
 // Numbers for the owner's review: docs/notes/dusk-dungeons.md. Card: tools/codex/cards/dusk-dungeons.md.
 
 export const DUSK_AMULET_PRICE = 50;        // Dusk Tokens, at any Mages Guild
@@ -24,10 +24,10 @@ export const DUSK_ELITE_FOES = 4;
 export const DUSK_LOOT_DROP_MULT = 1.4;
 export const DUSK_LOOT_QUALITY_MULT = 1.4;
 
-// The rewards. Star Glass veins stand at the top mining tier (rank 90); each member mines each vein once.
-export const STAR_VEINS = 3;
-export const STAR_VEIN_TIER = 7;
-export const STAR_ORE = 'ore:starglass';
+// The rewards. Duskglass veins stand at the top mining tier (rank 90); each member mines each vein once.
+export const DUSK_VEINS = 3;
+export const DUSK_VEIN_TIER = 7;
+export const DUSK_ORE = 'ore:duskglass';
 export const DUSK_CORE_KEY = 'part:dusk-core';
 export const DUSK_CORE_ELITE = 1;           // cores each fighter near an elite gets when it falls
 export const DUSK_CORE_CHANCE = 0.05;       // a fighter's chance of a core from any other foe
@@ -52,7 +52,7 @@ export function duskMembers(list, burner) {
   return out.length <= DUSK_PARTY_MAX ? out : null;
 }
 
-// A Star Glass vein's key: `svein:<run>:<slot>`, one spelling, as the service keys a day's harvests by the string.
+// A Duskglass vein's key: `svein:<run>:<slot>`, one spelling, as the service keys a day's harvests by the string.
 export const sveinKey = ({ run, slot }) => `svein:${run}:${slot}`;
 const SVEIN_RE = /^svein:(\d{1,6}):(\d{1,2})$/;
 /** @param {unknown} s */
@@ -60,7 +60,7 @@ export function parseSveinKey(s) {
   const m = typeof s === 'string' ? SVEIN_RE.exec(s) : null;
   if (!m) return null;
   const run = Number(m[1]), slot = Number(m[2]);
-  return duskRunOk(run) && slot < STAR_VEINS && sveinKey({ run, slot }) === s ? { kind: 'svein', run, slot } : null;
+  return duskRunOk(run) && slot < DUSK_VEINS && sveinKey({ run, slot }) === s ? { kind: 'svein', run, slot } : null;
 }
 
 // Every client of a run places its veins alike: a hash of the run and the slot picks the marker share and the bearing.
@@ -69,13 +69,13 @@ const mix = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number
   h ^= h >>> 16; h = Math.imul(h, 0x7feb352d) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x846ca68b) >>> 0; h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 };
-/** A run's Star Glass vein in `slot`, in the shape of nodeLaw.js dungeonVein. @param {{ run: number, slot: number }} p */
-export function starVein({ run, slot }) {
-  if (!duskRunOk(run) || !Number.isInteger(slot) || slot < 0 || slot >= STAR_VEINS) return null;
-  return { slot, tier: STAR_VEIN_TIER, material: STAR_ORE, marker: mix(run, slot, 1), bearing: 2 * Math.PI * mix(run, slot, 2) };
+/** A run's Duskglass vein in `slot`, in the shape of nodeLaw.js dungeonVein. @param {{ run: number, slot: number }} p */
+export function duskVein({ run, slot }) {
+  if (!duskRunOk(run) || !Number.isInteger(slot) || slot < 0 || slot >= DUSK_VEINS) return null;
+  return { slot, tier: DUSK_VEIN_TIER, material: DUSK_ORE, marker: mix(run, slot, 1), bearing: 2 * Math.PI * mix(run, slot, 2) };
 }
 /** @param {{ run: number }} p */
-export const starVeins = ({ run }) => Array.from({ length: STAR_VEINS }, (_, slot) => starVein({ run, slot })).filter((v) => !!v);
+export const duskVeins = ({ run }) => Array.from({ length: DUSK_VEINS }, (_, slot) => duskVein({ run, slot })).filter((v) => !!v);
 
 /** A fighter's Dusk Cores from one fallen foe. @param {{ elite: boolean }} foe @param {() => number} [rolls] */
 export const duskCoresOf = ({ elite }, rolls = Math.random) => (elite ? DUSK_CORE_ELITE : rolls() < DUSK_CORE_CHANCE ? 1 : 0);

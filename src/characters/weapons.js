@@ -8,7 +8,7 @@ import { BALLISTA_TEMPLATE, BALLISTA_SPAN, GRAPPLE_TEMPLATE } from './heavyGearI
 import { customItemClass } from '../mods/rriItems.js';
 import { WEAPON_HANDS } from './equipRules.js';
 import { OFFENCE } from '../combat/balance/offence.js';
-import { starGlassWeaponStep } from '../items/starGlassGear.js';
+import { duskglassWeaponStep } from '../items/duskglassGear.js';
 
 export const WEAPONS = Object.freeze({
   Dagger: 113, Tanto: 114, Staff: 115, Shortsword: 116, Wakazashi: 117,
@@ -121,8 +121,8 @@ export function weaponSkillUsed(templateIndex) {
 export const WEAPON_MATERIAL_MODIFIER = Object.freeze([-1, 0, 0, 1, 2, 3, 3, 4, 5, 6]);
 export function weaponMaterialModifier(material) { return WEAPON_MATERIAL_MODIFIER[material] ?? 0; }
 export function weaponToHit(material) { return weaponMaterialModifier(material) * 10; }
-/** A weapon's own modifier: its material's, and a Star Glass piece's step over Daedric (items/starGlass.js). @param {any} weapon */
-export function weaponItemModifier(weapon) { return weaponMaterialModifier(weapon?.material) + starGlassWeaponStep(weapon); }
+/** A weapon's own modifier: its material's, and a Duskglass piece's step over Daedric (items/duskglass.js). @param {any} weapon */
+export function weaponItemModifier(weapon) { return weaponMaterialModifier(weapon?.material) + duskglassWeaponStep(weapon); }
 
 export function weaponDyeColor(material) {
   const M = WEAPON_MATERIALS, D = DYE_COLORS;

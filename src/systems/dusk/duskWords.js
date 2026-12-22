@@ -6,7 +6,7 @@ export const DUSK_TEXT = Object.freeze({
   row: (/** @type {number} */ price) => t('dusk.row', 'Dusk Amulet ({price} tokens)', { price }),
   offer: (/** @type {number} */ price, /** @type {number} */ held) => [
     t('dusk.offer1', 'A Dusk Amulet costs {price} Dusk Tokens. You have {held}.', { price, held }),
-    t('dusk.offer2', 'Burn it inside a dungeon and that dungeon becomes a Dusk Dungeon for you and your party. Expect harder foes, better loot and Star Glass to mine.'),
+    t('dusk.offer2', 'Burn it inside a dungeon and that dungeon becomes a Dusk Dungeon for you and your party. Expect harder foes, better loot and Duskglass to mine.'),
     t('dusk.offer3', 'Buy one?'),
   ],
   short: (/** @type {number} */ price) => t('dusk.short', 'You need {price} Dusk Tokens for a Dusk Amulet.', { price }),

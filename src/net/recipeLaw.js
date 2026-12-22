@@ -17,15 +17,15 @@ import { textCaught } from './nameFilter.js';
 export const INGOT_MATERIAL = Object.freeze({
   'ingot:iron': 0, 'ingot:steel': 1, 'ingot:silver': 2, 'ingot:moonstone': 3, 'ingot:dwarven': 4, 'ingot:mithril': 5,
   'ingot:adamantium': 6, 'ingot:ebony': 7, 'ingot:orichalcum': 8, 'ingot:daedric': 9, 'ingot:warforged': 7,
-  'ingot:starglass': 9,
+  'ingot:duskglass': 9,
 });
 const METAL_WORDS = Object.freeze(['Iron', 'Steel', 'Silver', 'Elven', 'Dwarven', 'Mithril', 'Adamantium', 'Ebony', 'Orcish', 'Daedric']);
 export const WARFORGED = 'ingot:warforged';
-// BUNNYFALL (Dusk Dungeons): Star Glass pieces stand on Daedric's material with one step more (items/starGlass.js).
-export const STAR_GLASS = 'ingot:starglass';
+// BUNNYFALL (Dusk Dungeons): Duskglass pieces stand on Daedric's material with one step more (items/duskglassGear.js).
+export const DUSKGLASS = 'ingot:duskglass';
 // Metals of our own, sitting on a classic material: never a repair kit's metal or a material upgrade's.
-export const OWN_METALS = Object.freeze([WARFORGED, STAR_GLASS]);
-const OWN_METAL_WORDS = Object.freeze({ [WARFORGED]: 'Warforged', [STAR_GLASS]: 'Star Glass' });
+export const OWN_METALS = Object.freeze([WARFORGED, DUSKGLASS]);
+const OWN_METAL_WORDS = Object.freeze({ [WARFORGED]: 'Warforged', [DUSKGLASS]: 'Duskglass' });
 export const ARMOR_LEATHER = 0x0000;
 export const ARMOR_CHAIN = 0x0100;
 export const ARMOR_PLATE = 0x0200;

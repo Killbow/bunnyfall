@@ -1,6 +1,6 @@
 ---
 slug: dusk-dungeons
-title: Dusk Dungeons and Star Glass
+title: Dusk Dungeons and Duskglass
 domain: combat
 kind: subcard
 files:
@@ -14,7 +14,7 @@ files:
   - src/ui/dusk/duskBurn.js
   - src/items/duskAmulet.js
   - src/items/duskAmuletRow.js
-  - src/items/starGlassGear.js
+  - src/items/duskglassGear.js
 routes:
   - /v1/dusk/state
   - /v1/dusk/burn
@@ -26,9 +26,9 @@ related:
 invariants:
   - "A run copies the dungeon the amulet was burned in, as built, with map id spawnedMapId(DUSK_SALT 41, run % 1000, floor(run / 1000)), so its relay room holds that party alone. dungeonSizeFor returns 'full' for it."
   - "The service counts DUSK_BURNS_DAY burns per character and UTC day in the INSERT itself; only listed members may enter or mine the run."
-  - "Star Glass veins (svein:<run>:<slot>) are mined once per member, need mining rank 90 and skip the vein day check; the service admits them DUSK_HARVEST_GRACE_S past the run's life."
+  - "Duskglass veins (svein:<run>:<slot>) are mined once per member, need mining rank 90 and skip the vein day check; the service admits them DUSK_HARVEST_GRACE_S past the run's life."
   - "Plain dusk foes take x3 health and x2 damage; elites take the elite scaling alone, so every foe stays under foeBounds' dungeon bound."
-  - "Star Glass gear is material 9 (Daedric) with a recipe ending ':starglass'. The step (weapon +1 modifier, plate +2, shield +1) is read from item.recipe, never from the material."
+  - "Duskglass gear is material 9 (Daedric) with a recipe ending ':duskglass'. The step (weapon +1 modifier, plate +2, shield +1) is read from item.recipe, never from the material."
   - "Dusk Cores are paid on each client, once per foe, to a player who saw it standing and is within DUSK_LOOT_REACH_M."
 traps:
   - "The dungeon session level is keyed 'dusk:<run>' (characters/dungeonLevel.js); the copy shares its source's locationId."
