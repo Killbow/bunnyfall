@@ -72,7 +72,10 @@ import { setForagingHost } from '../../professions/foragingInstall.js';
 import { spoilsLock } from '../../worldEvents/spoilsPool.js';
 import { standLooseFoe } from '../../magic/hostEnchant.js';
 import { TERRAIN_SIZE } from '../../world/terrainSampler.js';
-import { townBuildingLocal, townTierOn } from './questGuidance.js';
+import { townBuildingLocal } from './questGuidance.js';
+import { questWaypoint } from './questWaypoint.js';
+import { DOOR_TYPE } from '../../world/meshReader.js';
+import { doorWorldPosition } from '../../player/enterExit.js';
 import { makeBuildingKey } from '../../talk/talkTopics.js';
 import { vendorWaypoint } from '../../maps/vendorWaypoint.js';
 
@@ -465,14 +468,6 @@ export function createQuestsWorld(shared) {
     const tr = state.pixelTranslation(t.px, t.py);
     return [tr[0] + TERRAIN_SIZE / 2, tr[2] + TERRAIN_SIZE / 2];
   };
-  const questCompassMark = () => {
-    if (!marksOn() || (shared.modes?.mode ?? 'exterior') !== 'exterior') return null;
-    const find = questTracker.shown()?.target?.find;
-    const p = find ? questPixel(find) : null;
-    if (!p) return null;
-    const t = state.pixelTranslation(p.x, p.y);
-    return [t[0] + TERRAIN_SIZE / 2, t[2] + TERRAIN_SIZE / 2];
-  };
   let _townQuestAt = { key: '', at: null };
   /** The building's built door in scene coordinates (as travel/townGo.js doorLocal reads it), or null. */
   const doorScene = (key, px, py, buildingKey) => {
@@ -505,13 +500,35 @@ export function createQuestsWorld(shared) {
     const t = state.pixelTranslation(px, py);
     return [_townQuestAt.at[0] + t[0] + b.locOrigin[0], _townQuestAt.at[1] + t[2] + b.locOrigin[2]];
   };
-  const townQuestCompassMark = () => {
-    if (!townTierOn() || (shared.modes?.mode ?? 'exterior') !== 'exterior') return null;
-    const bld = questTracker.tracked()?.target?.building;
-    if (!bld) return null;
-    const px = playerTravelPixel();
-    return questBuildingScene(px.x, px.y, bld);
+  // A dungeon pixel's entrance nearest the player, once the pixel is built (cached per door generation).
+  let _entrance = { key: '', gen: -1, at: null };
+  const questEntranceAt = (key) => {
+    if (_entrance.key !== key || _entrance.gen !== shared.doorGeneration) {
+      const feet = enchantFeet();
+      let at = null, best = Infinity;
+      for (const e of shared.buildingDoors ?? []) {
+        if (e.pixelKey !== key || e.door?.doorType !== DOOR_TYPE.DUNGEON_ENTRANCE) continue;
+        const p = doorWorldPosition(shared.shiftedDoor(e));
+        const d = Math.hypot(p[0] - feet[0], p[2] - feet[2]);
+        if (d < best) { best = d; at = p; }
+      }
+      _entrance = { key, gen: shared.doorGeneration, at };
+    }
+    return _entrance.at;
   };
+  // The followed quest's outdoor mark and its name (questWaypoint.js): the one pinned with Track, else the latest
+  // started or updated, the same quest the quest book calls "On the compass".
+  const questMark = () => {
+    if (!marksOn() || (shared.modes?.mode ?? 'exterior') !== 'exterior') return null;
+    const view = questTracker.tracked();
+    const here = playerTravelPixel();
+    const w = view ? questWaypoint({
+      view, here, feet: enchantFeet(), pixelOf: questPixel, translation: (x, y) => state.pixelTranslation(x, y),
+      locationAt: (key) => locationIndex.get(key), entranceAt: questEntranceAt, buildingAt: (bld) => questBuildingScene(here.x, here.y, bld),
+    }) : null;
+    return w;
+  };
+  const questCompassMark = () => questMark()?.at ?? null;
   /**
    * The door a journey to this place goes on to: the building of a quest in it that the quest named (the followed
    * quest first). `door()` gives native world coordinates once the town is built, else null.
@@ -535,7 +552,7 @@ export function createQuestsWorld(shared) {
     };
   };
   return {
-    _questBoxHoldsFoes, _questLoc, _questStore, _regionFaction, giveReward, questCompassMark, questPixel,
-    questDoorOf, questShareSeam, raidAshore, showQuestBox, talkFullName, townQuestCompassMark, vendorCompassMark,
+    _questBoxHoldsFoes, _questLoc, _questStore, _regionFaction, giveReward, questCompassMark, questMark, questPixel,
+    questDoorOf, questShareSeam, raidAshore, showQuestBox, talkFullName, vendorCompassMark,
   };
 }
