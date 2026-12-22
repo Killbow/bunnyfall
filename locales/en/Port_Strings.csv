@@ -5816,7 +5816,7 @@ features.npcMarks.note,"With Morrowind People on, floating icons mark key townsf
 features.npcMarks.title,"Morrowind People Marks"
 features.questHerald.note,"Shows an on-screen notice when a quest starts or ends, adds a journal entry, or has less than a day left. When off, the journal updates without a notice."
 features.questHerald.title,"Quest news"
-features.questMarks.note,"Marks known quest destinations on your map and shows your tracked quest on the compass. When off, the map and compass show no quest markers."
+features.questMarks.note,"Marks known quest destinations on your map, and shows where your tracked quest leads on the compass and over the place itself, with its distance. When off, no quest markers show."
 features.questMarks.title,"Quest marks"
 features.questTracker.note,"A top-right card shows your tracked or most recently updated quest, including its latest entry, destination, and time left. When off, no quest card is shown."
 features.questTracker.title,"Quest tracker"

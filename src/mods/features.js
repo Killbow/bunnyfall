@@ -1128,7 +1128,7 @@ export const FEATURES = Object.freeze([
     id: 'quest-marks',
     group: 'interface',
     get title() { return t('features.questMarks.title', 'Quest marks'); },
-    get note() { return t('features.questMarks.note', 'Marks known quest destinations on your map and shows your tracked quest on the compass. When off, the map and compass show no quest markers.'); },
+    get note() { return t('features.questMarks.note', 'Marks known quest destinations on your map, and shows where your tracked quest leads on the compass and over the place itself, with its distance. When off, no quest markers show.'); },
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'questMarks', initial: true, online: 'player' }),
@@ -1137,9 +1137,9 @@ export const FEATURES = Object.freeze([
     id: 'quest-guidance',
     group: 'interface',
     title: 'Quest guidance',
-    note: 'Journal marks only places your map already knows. Town also circles the building your journal names, on the '
-      + 'Enhanced town map and your compass. Exact also marks a quest\u2019s item, person or foe in dungeons and buildings, '
-      + 'which can spoil the search.',
+    note: 'Journal marks only places your map already knows; your compass always leads to the place and building your '
+      + 'journal names. Town also circles that building on the Enhanced town map. Exact also marks a quest\u2019s item, '
+      + 'person or foe in dungeons and buildings, which can spoil the search.',
     effect: 'Takes effect at once.',
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'questGuidance', initial: 'journal', online: 'player', classic: 'journal', tiers: Object.freeze([['journal', 'Journal'], ['town', 'Town'], ['exact', 'Exact']]) }),
@@ -1149,7 +1149,7 @@ export const FEATURES = Object.freeze([
     group: 'interface',
     title: 'Objective line',
     note: 'Draw a red line on the ground toward the place your quest\u2019s compass mark points to: the place its latest '
-      + 'journal entry names, or with Town guidance the building in this town. In a dungeon it needs Exact guidance.',
+      + 'journal entry names, or the building in this town it names. In a dungeon it needs Exact guidance.',
     effect: 'Takes effect at once.',
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'questObjectiveLine', initial: false, online: 'player' }),

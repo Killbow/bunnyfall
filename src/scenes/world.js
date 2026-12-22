@@ -5179,6 +5179,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     window.__dutyRun = dutyProbe({ modes: () => modes, templates: _dutyTemplates });   // Duty Finder: into a run's dungeon (systems/duty/dutyWiring.js)
     window.__townGo = () => townGo;   // TOWN-GO: the click-to-go state, for probes
     window.__tvRouteTo = (x, y) => { const s = tvPlaceSummary(x, y); return s ? travelViewRouteTo(s) : false; };   // an Overworld trip to a place, for probes
+    window.__questMark = () => questMark();   // the tracked quest's outdoor mark this frame (questWaypoint.js)
     window.__objectiveLine = () => ({ pts: objectiveLine?.points() ?? null, goal: objectiveLine?.goal() ?? null });   // OBJECTIVE-LINE: the red line's points this frame
     window.__heightAt = (x, z) => heightAt(x, z, true);   // dry ground only: -Infinity over deep water
     // GRAND CITIES float audit (tools/lib/floatAudit.mjs): the ground as drawn, a raised top's slab or else the terrain
@@ -5668,10 +5669,11 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   });
   let renownQuestEnded = null;
   const {
-    _questBoxHoldsFoes, _questLoc, _questStore, _regionFaction, giveReward, questCompassMark, questPixel,
-    questDoorOf, questShareSeam, raidAshore, showQuestBox, talkFullName, townQuestCompassMark, vendorCompassMark,
+    _questBoxHoldsFoes, _questLoc, _questStore, _regionFaction, giveReward, questCompassMark, questMark, questPixel,
+    questDoorOf, questShareSeam, raidAshore, showQuestBox, talkFullName, vendorCompassMark,
   } = createQuestsWorld({
-    buildingDoors,
+    buildingDoors, shiftedDoor,
+    get doorGeneration() { return doorGeneration; },
     _foeInTownRect, _isPlayerInTownStrict, _makeEnemiesHostile, _mode, _musicInLocationRect, _musicLocationType,
     _questRegionIndex, _spawnGuards, _townOfMapId, actKeyWord, built, cam, cityGuards, collider, dropFeet,
     droppedLoot, duelEnemyNear, enchantFeet, etherSea, exteriorFoePool, exteriorFoes, foragingWait, keptBox,
@@ -7801,7 +7803,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   objectiveLine = createObjectiveLine({
     hidden: () => !playerSpawned || !!travelView?.active,
     feet: () => player.feetAt?.() ?? player.pos,
-    target: (feet) => objectiveTargetOf(modes?.mode ?? 'exterior', { outdoors: () => townQuestCompassMark() ?? questCompassMark(), dungeon: () => modes?.questLineMark?.(feet)?.at ?? null }),
+    target: (feet) => objectiveTargetOf(modes?.mode ?? 'exterior', { outdoors: () => questCompassMark(), dungeon: () => modes?.questLineMark?.(feet)?.at ?? null }),
     ground: (x, z) => surfaceAt(x, z),
     clear: (a, b) => kneeClear(csaModeCollider(), a, b),
     navMesh: () => modes?.dungeonCtx?.navMesh?.() ?? null,
@@ -9184,9 +9186,10 @@ const _pixelOrder = [];
     drawPeerNames, droppedTorches, duelMgr, dwLootTargets, egClient, enchantFeet, exteriorFoes, frame, gamePaused,
     gateCompassMark, gatePool, gateVeil, hcc, hoverPicks, magic, modes, mountRig, myGuildTag, navalCrewBars, navalCrewLines,
     navalOn, navalTags, palette, partyCompass, player, playerTravelPixel, pointerSurfaces, professionMarks,
-    profHoverOver, questCompassMark, queue, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, renderer,
+    profHoverOver, questMark, queue, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, renderer,
     rideOnTheRoad, riteHost, rrRidingContacts, sdCompassMark, serpentCompassMark, shipPortraits, shotMode,
-    sigilBroker, socialLink, springTargets, state, toggleTravelMap, townQuestCompassMark, townTalk,
+    sigilBroker, socialLink, springTargets, state, surfaceAt, toggleTravelMap, townTalk,
+    project: frameProject.behind,
     travelControlUI, travelJunctionMap, travellerOnRoad, upkeep, vendorCompassMark, walkMode, weaponRig,
     wildMarksFrame, yards,
     get _strangerRateNow() { return _strangerRateNow; },

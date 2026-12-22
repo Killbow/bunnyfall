@@ -139,6 +139,8 @@ export function entryTarget(message, where = {}) {
     onMap,
     here,
     find: onMap === true && !hereByName ? { regionIndex: site.regionIndex ?? 0, regionName: site.regionName ?? '', locationName: site.locationName } : null,
+    // The same place, kept while the player stands in it, so the compass can still lead to its entrance or building.
+    place: onMap === true || here ? { regionIndex: site.regionIndex ?? 0, regionName: site.regionName ?? '', locationName: site.locationName } : null,
   };
 }
 

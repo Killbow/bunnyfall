@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-22
 
+- Fixed: Quest markers are easier to follow. The compass now points to your tracked quest or, if you have not tracked one, the quest you last had news of. It shows the place's name and how far it is, and a gold diamond with the same words floats over the place itself when it is in front of you. The mark no longer disappears when you reach the quest's town or dungeon: in town it leads to the door of the building your journal names (no Town guidance needed), and at a dungeon to its entrance instead of the middle of the area.
 - Changed: A journey to a quest's town no longer stops at the edge of town. If the quest named a building (a house, a tavern, a shop), the journey carries on through the streets to its front door and tells you when you are there. The quest compass in town now points at that front door too, not at the middle of the building.
 - New: The death screen lists the last three blows you took, such as "Elite Knight hits you for 22.", so you can see what killed you. The Combat tab now names elite enemies as Elite too.
 - Changed: In normal dungeons, human enemies such as Knights, Archers and Dark Slayers are no longer elite below encounter level 5. From level 5, and in Elite dungeons, they can be elite as before. Elite monsters are unchanged.
