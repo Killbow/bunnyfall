@@ -14,6 +14,7 @@ files:
   - src/ui/marketTab.js
   - src/magic/mysticism.js
   - src/magic/enchantments.js
+  - src/magic/enchantRemoval.js
 routes: []
 tables: []
 replacesBible:
@@ -25,7 +26,8 @@ related:
   - professions-crafting-provenance-and-master-art
 invariants:
   - "`rareKeeps(item)` (`src/magic/enchanting.js`) admits an item into the Item Maker when `lootRarityOn()` is true, `rarity === 'rare'`, `isIdentified === true`, neither `magic` nor `artifact` is set, and non-maker rows hold one `RARE_FLAVOURS` affix plus at most the curse drawback."
-  - "`keptEnchantments` returns `null` for Legendaries and standard enchanted items so `itemMakerFilter` (`src/ui/itemMakerWindow.js`) excludes them."
+  - "`keptEnchantments` returns `null` for Legendaries and standard enchanted items so `itemMakerFilter` (`src/ui/itemMakerWindow.js`) excludes them; a piece whose every row the Item Maker laid (`makerOnly`) is admitted, and each kept row carries `at`, its index in `item.enchantments`."
+  - "`removeEnchantmentRow` (`src/magic/enchantRemoval.js`) removes one kept row for 200 gold, 100 at Enchanting rank 100, on a second press; it refuses curse rows (Lift Curse), forced soul rows, and a side effect whose points the other rows need. A Rare without its flavour row stays lawful (`itemLaw.js`) and loses `rareEnchantWorth` from its value (`holdsRareFlavour`)."
   - "Pre-existing Rare ladder rows receive `enchantCost = 0` (so curse drawbacks grant zero bonus points) while still counting toward the 10-row limit, whereas newly added rows carry `makerLaid` (`enchantCost` defined)."
   - "`liftCurse` (`src/items/lootCurse.js`) removes the last matching curse row lacking `makerLaid`, preserving forced soul-trap drawbacks."
   - "The item maker offers only souls the player carries in filled soul traps or Azura's Star (`enumerateFilledTraps`), and Soul Bound spends one through `removeFilledTrap`."
@@ -58,3 +60,7 @@ In `src/magic/enchanting.js`, `rareKeeps(item)` admits a Rare item into `itemMak
 
 - **Maker row budgeting (`src/magic/enchanting.js`, `src/items/itemLaw.js`):** Existing Rare ladder rows are seeded with `enchantCost = 0` so an innate curse grants zero bonus enchanting capacity, though those rows still count toward the 10-row slot cap. Newly added powers receive `makerLaid` with a defined `enchantCost`, and `makerFindings` (`src/items/itemLaw.js`) budgets only those newly laid rows.
 - **Temple curse lifting and Masterworks (`src/items/lootCurse.js`, `src/professions/smithItems.js`, `src/ui/marketTab.js`):** `liftCurse` strips the last matching curse row that lacks `makerLaid`, leaving intentional soul-trap drawbacks intact. Enchanting a Masterwork clears `asMinted` and shows `CHANGED_PIECE_WHY` on market listings.
+
+## Removing One Enchantment
+
+`src/magic/enchantRemoval.js` removes one kept row on a second press; see the invariants and `docs/notes/enchant-removal.md`.

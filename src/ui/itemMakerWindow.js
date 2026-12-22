@@ -24,7 +24,8 @@ import {
 import { deductGold, totalGoldAmount } from '../justice/court.js';
 import { splitStack } from '../items/inventory.js';
 import { enumerateFilledTraps } from '../magic/mysticism.js';
-import { localizedText } from './textManager.js';
+import { localizedText, t } from './textManager.js';
+import { removalDecision, removeEnchantmentRow, removalPrice } from '../magic/enchantRemoval.js';
 import { shownItemName } from '../items/itemInfo.js';
 import { isAmmunition } from '../items/itemTemplates.js';
 
@@ -60,6 +61,12 @@ export const ENCH_SCROLLER_STEP = 8;
 export const enchContentH = (list) => rowLayout(list).reduce((a, r) => Math.max(a, r.y + r.h + ROW_GAP), 0);
 export const SECONDARY_INDENT = '  ';
 export const FORCED_TEXT_COLOR = [186 / 255, 207 / 255, 125 / 255, 1];
+// A kept row pressed once, waiting for the second press that removes it.
+export const ARMED_TEXT_COLOR = [230 / 255, 120 / 255, 100 / 255, 1];
+export const rowWords = (e) => {
+  const sub = enchantmentParams(e.type).length > 0 && e.param !== PARAM_NONE ? enchantmentParamName(e.type, e.param) : '';
+  return sub ? `${enchantmentName(e.type)} (${sub})` : enchantmentName(e.type);
+};
 
 export function itemMakerFilter(item, tabPage, selected = null) {
   if (!item || item === selected) return false;
@@ -140,6 +147,7 @@ export class ItemMakerWindow {
     this.box = null;
     this.picker = null;
     this._pickerType = null;
+    this.armed = null;
     this._icon = makeIconDrawer(hooks.icons, () => hooks.entity);
   }
 
@@ -167,6 +175,7 @@ export class ItemMakerWindow {
 
   _deselect() {
     audio.playOneShot(SOUND.ButtonClick, 1);
+    this.armed = null;
     this.selected = null;
     this.powers = [];
     this.sideEffects = [];
@@ -184,6 +193,7 @@ export class ItemMakerWindow {
 
   _selectItem(item) {
     audio.playOneShot(SOUND.ButtonClick, 1);
+    this.armed = null;
     this.selected = item;
     this.powers = [];
     this.sideEffects = [];
@@ -256,12 +266,38 @@ export class ItemMakerWindow {
 
   _removeRow(entry) {
     audio.playOneShot(SOUND.ButtonClick, 1);
+    this.armed = null;
     this.powers = removeEnchantment(this.powers, entry);
     this.sideEffects = removeEnchantment(this.sideEffects, entry);
   }
 
+  removalPrice() { return removalPrice(this.masterEnchanter()); }
+  masterEnchanter() { return !!this.hooks.masterEnchanter?.(); }
+
+  // A row the piece already holds is removed for gold, on a second press (enchantRemoval.js).
+  _pressKept(entry) {
+    audio.playOneShot(SOUND.ButtonClick, 1);
+    const owner = this.hooks.player ?? this.hooks.entity;
+    const opts = { gold: this.gold(), master: this.masterEnchanter() };
+    const d = removalDecision(this.selected, entry.at, opts);
+    if (d.kind !== 'remove') { this.armed = null; this._say(d.text); return; }
+    const name = rowWords(entry);
+    if (this.armed !== entry.at) {
+      // The row itself asks (both faces draw it armed), so a second press on it is the answer, not a dismissal.
+      this.armed = entry.at;
+      return;
+    }
+    this.armed = null;
+    if ((this.selected.stackCount ?? 1) > 1) this.selected = splitStack(owner?.items ?? [], this.selected, 1) ?? this.selected;
+    removeEnchantmentRow(this.selected, entry.at, { owner, ...opts });
+    audio.playOneShot(SOUND.MakeItem, 1);
+    this._say(t('enchant.remove.done', 'Removed {name} for {gold} gold.', { name, gold: d.price }));
+    this.hooks.onEnchanted?.();
+  }
+
   _enchant() {
     audio.playOneShot(SOUND.ButtonClick, 1);
+    this.armed = null;
     const d = enchantDecision(this.selected, this.powers, this.sideEffects, { gold: this.gold(), discountPct: this.goldDiscountPct(), souls: this._souls });
     if (d.kind !== 'enchant') { this._say(d.text); return; }
     deductGold(this.hooks.player ?? this.hooks.entity, d.goldCost);
@@ -326,7 +362,8 @@ export class ItemMakerWindow {
       [ITEM_RECTS.sideEffectsList, shown.sideEffects, 'sideEffectsScroll']]) {
       if (!inRect(rect, vx, vy)) continue;
       const hit = rowLayout(list, this[scrollKey]).find((r) => vy >= rect[1] + r.y && vy < rect[1] + r.y + r.h);
-      if (hit && !hit.entry.kept && (hit.entry.parentEnchantment ?? 0) === 0) this._removeRow(hit.entry);
+      if (hit?.entry.kept) this._pressKept(hit.entry);
+      else if (hit && (hit.entry.parentEnchantment ?? 0) === 0) this._removeRow(hit.entry);
       return true;
     }
 
@@ -368,8 +405,9 @@ export class ItemMakerWindow {
       const scrolled = list.length > ROWS_VISIBLE;
       for (const row of rowLayout(list, this[scrollKey])) {
         if (row.y + row.h <= 0 || row.y >= rect[3]) continue;
-        const opts = row.entry.parentEnchantment !== 0 || row.entry.kept ? { color: FORCED_TEXT_COLOR } : undefined;
-        shadowText(renderer, font, enchantmentName(row.entry.type), m, rect[0], rect[1] + row.y + 2, opts);
+        const armed = row.entry.kept && row.entry.at === this.armed;
+        const opts = armed ? { color: ARMED_TEXT_COLOR } : row.entry.parentEnchantment !== 0 || row.entry.kept ? { color: FORCED_TEXT_COLOR } : undefined;
+        shadowText(renderer, font, armed ? t('enchant.remove.sure', 'Sure? Press again') : enchantmentName(row.entry.type), m, rect[0], rect[1] + row.y + 2, opts);
         const names = enchantmentParams(row.entry.type);
         if (names.length > 0 && row.entry.param !== PARAM_NONE) {
           shadowText(renderer, font, SECONDARY_INDENT + enchantmentParamName(row.entry.type, row.entry.param),

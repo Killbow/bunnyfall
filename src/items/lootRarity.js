@@ -1028,7 +1028,7 @@ export function repairUpgradeWorth(items) {
     const base = itemBaseValue(it);
     const gems = socketsOf(it).reduce((sum, g) => sum + gemWorthOf(g), 0);
     const rolled = affixesWorth(Array.isArray(it.affixes) ? it.affixes : [], it)
-      + (it.rarity === 'rare' && it.enchantments?.length ? rareEnchantWorth(it) : 0) + (it.exalted ? exaltedWorth(it) : 0) + gems;
+      + (holdsRareFlavour(it) ? rareEnchantWorth(it) : 0) + (it.exalted ? exaltedWorth(it) : 0) + gems;
     if (it.value - base < 2 * Math.max(1, rolled)) continue;
     it.value = base + rolled;
     n++;
@@ -1078,12 +1078,16 @@ function rareFlavour(list, rolls, fits = null) {
 }
 export const RARE_ENCHANT_WORTH = 600;
 export const rareEnchantWorth = (item) => Math.round(RARE_ENCHANT_WORTH * (isGarment(item) ? GARMENT_WORTH_SHARE : 1));
+// A Rare whose flavour row was removed at the Item Maker (enchantRemoval.js) no longer carries its worth. Item Maker
+// rows carry enchantCost and a curse row matches item.cursed, so neither counts as the flavour.
+export const holdsRareFlavour = (item) => item?.rarity === 'rare' && (Array.isArray(item.enchantments) ? item.enchantments : [])
+  .some((e) => e && e.enchantCost === undefined && !(isCursed(item) && e.type === item.cursed.type && e.param === item.cursed.param));
 // Rolled worth on a crafted, imbued or tempered piece is power, not price; counters take it off, so crafting makes no gold.
 // A tempered found piece carries its rolled worth in imbueWorth without the imbued mark.
 export function craftedRarityWorth(item) {
   const raised = item?.imbued === true || Number.isInteger(item?.imbueWorth);
   if ((typeof item?.provenance !== 'string' && !raised) || !ROLLED_TIERS.includes(item.rarity)) return 0;
-  const rolled = affixesWorth(Array.isArray(item.affixes) ? item.affixes : [], item) + (item.rarity === 'rare' ? rareEnchantWorth(item) : 0);
+  const rolled = affixesWorth(Array.isArray(item.affixes) ? item.affixes : [], item) + (holdsRareFlavour(item) ? rareEnchantWorth(item) : 0);
   return typeof item.provenance !== 'string' && Number.isInteger(item.imbueWorth) ? Math.min(rolled, Math.max(0, item.imbueWorth)) : rolled;
 }
 

@@ -430,6 +430,11 @@ export function enchantGoldPct() {
   const t = _provider?.book?.track?.('enchanting');
   return enchantDiscountPct(t?.rank ?? 0, t?.specs?.[50] ?? null);
 }
+// A Master Enchanter (Enchanting at its top rank) pays the lower price to remove an enchantment (enchantRemoval.js).
+export function enchantMaster() {
+  if (!profPagesShown()) return false;
+  return (_provider?.book?.track?.('enchanting')?.rank ?? 0) >= PROF_RANK_MAX;
+}
 const PARTLY = Object.freeze({});
 
 export function xpLine(track) {

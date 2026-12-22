@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-22
 
+- New: The item maker at the Mages Guild can remove a single enchantment a piece already has, including the random one a Rare piece comes with and side effects. Press the enchantment, then press it again to confirm. It costs 200 gold, or 100 gold for a Master Enchanter. A curse still has to be lifted with Lift Curse, and a side effect stays if the other enchantments need its points.
+- Changed: A piece you enchanted at the item maker can be brought back to it, to remove an enchantment or add another while it has points left.
 - New: The death screen lists the last three blows you took, such as "Elite Knight hits you for 22.", so you can see what killed you. The Combat tab now names elite enemies as Elite too.
 - Changed: In normal dungeons, human enemies such as Knights, Archers and Dark Slayers are no longer elite below encounter level 5. From level 5, and in Elite dungeons, they can be elite as before. Elite monsters are unchanged.
 - Changed: The Crystal Hulk's ground slam now shows its warning 1.6 seconds before it lands instead of about 1 second, long enough to walk out of it. Its attacks come a little less often as a result.
