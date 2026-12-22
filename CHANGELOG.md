@@ -3,6 +3,13 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-22
+
+- Fixed: In a party, Cromwark creatures in Sifrit's elite dungeons move and fight for everyone again. Before, only the player running the dungeon saw them move; the rest of the party saw them stand frozen until they were badly hurt.
+- Fixed: Staff event bosses with extra health, including Cromwark bosses, move and fight for everyone nearby again, not only for the player running them.
+- Fixed: A Duty Finder boss now gets its health from the players who are actually inside the run when the fight starts. Before, players who were matched but declined or had no runs left still counted, so a solo or duo run could face a boss built for four. Players who arrive after the fight starts don't change it.
+- Fixed: When one big hit pushes a boss through two phases at once, the helpers of both phases now appear. When the player running a Duty Finder fight leaves, the boss no longer calls the helpers of a phase it already played.
+
 ## 2026-12-21
 
 - Changed: The game is now called Campfire: Embertales. It has a new logo and app icon, and the new name shows in the menus, the browser tab, the website, the desktop app and its installer, the Terms of Service and Privacy Policy pages, and the Discord bot. The Bunnyfall Grimoire look is now called Embertales Grimoire. Your characters, saves, settings and account stay exactly as they were.

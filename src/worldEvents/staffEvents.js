@@ -1,5 +1,5 @@
 // @ts-check
-import { validStaffEvent, staffEventKey, staffEventIdOf, isAreaEvent, STAFF_EVENTS_MAX } from '../net/staffEvent/staffEventLaw.js';
+import { validStaffEvent, staffEventKey, staffEventIdOf, isAreaEvent, STAFF_EVENTS_MAX, staffBossBoundOf } from '../net/staffEvent/staffEventLaw.js';
 
 /** @typedef {{ staff: import('../net/staffEvent/staffEventLaw.js').StaffEvent, key: string, regionIndex: number, locationIndex: number, locationName: string, px: number, py: number, startMinute: number, endMinute: number, attackAmount: number, type: number, killed: number, struck: boolean, announced: boolean, cleansed: boolean, routed: boolean, bossFc: number, bossUp: 0|1, bossDown: 0|1, bossSaid: number, mine: number, fillS?: number, bossLostAt?: number, handSeen: number, midStood?: number, clearSince?: number, clearWait?: Set<any>, bossTries?: number, bossTriesFc?: number, bossTryAt?: number, bossSwapped?: 0|1 }} StaffRaid */
 
@@ -66,7 +66,7 @@ export const staffRaids = () => [..._raids.values()].filter((r) => !r.cleansed);
 export function staffBossBound(key, normal) {
   const r = staffRaids().find((x) => x.key === key);
   if (!r) return null;
-  return Math.max(r.staff.hp ?? 0, Math.round(normal * Math.min(100, Math.max(1, r.staff.bh ?? 10))));
+  return staffBossBoundOf(r.staff, normal);
 }
 export const staffRaidsEnded = () => [..._raids.values()].filter((r) => r.cleansed && !r.routed);
 /** @param {string} key */

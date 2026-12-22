@@ -138,3 +138,66 @@ test('a boss already dead when the player arrives pays nothing', () => {
   host.indoorFrame();
   assert.deepEqual(spoils, []);
 });
+
+function runnerWith({ slug = 'duty-weeping-bride', n = 4, present = 1 } = {}) {
+  const file = registry.bySlug(slug);
+  const top = file.body.health[1];
+  const boss = { entity: { dutyBoss: slug, health: dutyBossHealth(top, n), maxHealth: dutyBossHealth(top, n), kitPhase: 0 }, ai: { feet: [1, 0, 1], target: null }, dead: false };
+  const loc = dutyLocation({ duty: 'barrow', run: 9, n, template });
+  const spawned = [], who = { present, puppet: false };
+  const host = createDutyHost({
+    api: { state: async () => ({ ok: true, data: {} }) }, me: () => 'me', party: () => null, say: () => {}, ask: () => {},
+    enter: () => true, leave: () => true, inRun: () => loc,
+    ctx: () => ({ foes: [boss], isPuppetFoe: () => who.puppet, spawnLooseFoe: (type) => { spawned.push(type); return null; } }),
+    feet: () => [0, 0, 0], present: () => who.present, spoils: () => 0,
+    store: { get: () => null, set: () => {} }, nameOf: (s) => s, now: () => 0,
+  });
+  return { host, boss, top, spawned, who, file };
+}
+
+test('a duty boss pulled by one player of four matched takes one player\'s health, and keeps it for the fight', () => {
+  const { host, boss, top, who } = runnerWith({ n: 4, present: 1 });
+  host.indoorFrame();
+  assert.equal(boss.entity.maxHealth, dutyBossHealth(top, 4), 'unchanged before the pull');
+  boss.ai.target = {};
+  host.indoorFrame();
+  assert.equal(boss.entity.maxHealth, dutyBossHealth(top, 1));
+  assert.equal(boss.entity.health, dutyBossHealth(top, 1));
+  who.present = 4;
+  host.indoorFrame();
+  assert.equal(boss.entity.maxHealth, dutyBossHealth(top, 1), 'a late arrival does not change a pulled boss');
+});
+
+test('two players inside, two who declined: the boss is scaled for two, and a wound before the pull carries over', () => {
+  const { host, boss, top } = runnerWith({ n: 4, present: 2 });
+  boss.entity.health -= 50;
+  host.indoorFrame();
+  assert.equal(boss.entity.maxHealth, dutyBossHealth(top, 2));
+  assert.equal(boss.entity.health, dutyBossHealth(top, 2) - 50);
+});
+
+test('a hit that crosses two phases stands both phases\' adds', () => {
+  const { host, boss, spawned } = runnerWith({ n: 1, present: 1 });
+  boss.ai.target = {};
+  host.indoorFrame();
+  boss.entity.health = 1;
+  host.indoorFrame();
+  assert.equal(boss.entity.kitPhase, 2);
+  const adds = dutyOf('barrow').bosses.find((b) => b.slug === 'duty-weeping-bride').adds;
+  assert.deepEqual(spawned, adds.flatMap(([type, count]) => Array(count).fill(type)));
+});
+
+test('a copy handed over mid-fight keeps its health and does not replay the adds of a phase already played', () => {
+  const { host, boss, top, spawned, who } = runnerWith({ n: 2, present: 3 });
+  who.puppet = true;
+  host.indoorFrame();
+  boss.entity.health = Math.round(boss.entity.maxHealth * 0.6);
+  const before = boss.entity.maxHealth;
+  host.indoorFrame();
+  assert.equal(boss.entity.kitPhase, 1, 'the copy followed the runner into phase one');
+  who.puppet = false;
+  host.indoorFrame();
+  assert.equal(boss.entity.maxHealth, before, 'no rescale on hand-over');
+  assert.notEqual(before, dutyBossHealth(top, 3));
+  assert.deepEqual(spawned, [], 'phase one\'s adds were the old runner\'s');
+});

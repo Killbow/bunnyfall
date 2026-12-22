@@ -31,7 +31,7 @@ export function dutySpoilItems(duty, last, who, rolls = Math.random) {
 
 /**
  * @param {{ townTalk: any, playerEntity: any, modes: () => any, social: () => any, templates: Map<string, any> | null,
- *   feet: () => number[]|null, saved?: () => void }} w
+ *   feet: () => number[]|null, present?: () => number, saved?: () => void }} w
  */
 export function createDutyWiring(w) {
   const storage = appStorage();
@@ -64,6 +64,7 @@ export function createDutyWiring(w) {
     inRun: runLoc,
     ctx: () => (runLoc() ? w.modes()?.dungeonCtx ?? null : null),
     feet: w.feet,
+    present: w.present,
     spoils: (duty, last) => {
       const e = w.playerEntity, items = dutySpoilItems(duty, last, { level: e.level ?? 1, gender: e.gender ?? 0 });
       for (const it of items) addItem(e.items ??= [], it);
