@@ -1,6 +1,6 @@
 {
   "counts": ["literalColours","styleSites","legacyNames","rawZIndex","roundCorners","pxFontSizes","escapeListeners"],
-  "total": [3637,154,1076,328,274,1327,69],
+  "total": [3637,154,1076,327,274,1328,69],
   "frameSelectors": 465,
   "files": {
     "src/characters/chargenSession.js": [1,0,0,2,0,0,0],
@@ -143,7 +143,7 @@
     "src/ui/navalYardWindow.js": [2,1,0,0,0,3,1],
     "src/ui/noticeDoor.js": [0,0,0,1,0,0,0],
     "src/ui/noticeWindow.js": [0,1,0,0,0,0,1],
-    "src/ui/nyxWindow.js": [6,1,0,1,0,2,1],
+    "src/ui/nyxWindow.js": [6,1,0,1,0,3,1],
     "src/ui/ownerUpdate.js": [4,1,0,1,0,0,0],
     "src/ui/packLayout.js": [0,0,0,0,0,1,0],
     "src/ui/pageWindow.js": [4,1,8,1,3,1,1],
@@ -223,7 +223,7 @@
     "src/ui/tradeDoor.js": [0,0,0,1,0,0,0],
     "src/ui/tradeWindow.js": [0,1,1,1,0,2,1],
     "src/ui/travelPaceControls.js": [7,1,3,2,2,1,0],
-    "src/ui/tutorialPopup.js": [10,2,0,1,2,1,0],
+    "src/ui/tutorialPopup.js": [10,2,0,0,2,1,0],
     "src/ui/tutorialsPane.js": [2,1,0,0,0,1,0],
     "src/ui/uiCalmStyle.js": [46,1,0,0,0,21,0],
     "src/ui/upgradeSelect.js": [3,1,3,0,0,0,0],

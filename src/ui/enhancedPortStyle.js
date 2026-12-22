@@ -6,7 +6,7 @@ export const PORT_CSS = `
 .port-host { position: fixed; inset: 0; z-index: 13; font-family: ${PIXEL_STACK};
   -webkit-font-smoothing: none; font-variant-ligatures: none; font-feature-settings: 'liga' 0, 'clig' 0; color: #d8cfae; }
 .port-shell { display: flex; align-items: center; justify-content: center; padding: 24px; }
-.port-win.px-win { width: min(640px, 94vw); height: auto; max-height: min(92dvh, 780px); display: flex; flex-direction: column; }
+.port-win.px-win { width: min(640px, calc(94vw / var(--ui-wz, 1))); height: auto; max-height: min(calc(92dvh / var(--ui-wz, 1)), 780px); display: flex; flex-direction: column; }
 .port-win.size-narrow { width: min(420px, 94vw); }
 .port-win.size-wide { width: min(1000px, 96vw); }
 .port-inner { display: flex; flex-direction: column; min-height: 0; flex: 1; }
@@ -150,7 +150,7 @@ button.port-row:hover .port-rowmark, .port-row.on .port-rowmark { visibility: vi
 @media (max-width: 760px) { .port-cols { grid-template-columns: 1fr; } }
 
 /* ── PORT5: THE ENHANCED LIST ───────────────────────────────────── */
-.pick-shell .pick-win.px-win { width: min(460px, 92vw); max-height: min(80dvh, 640px); display: flex; flex-direction: column; }
+.pick-shell .pick-win.px-win { width: min(460px, calc(92vw / var(--ui-wz, 1))); max-height: min(calc(80dvh / var(--ui-wz, 1)), 640px); display: flex; flex-direction: column; }
 .pick-list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 6px; display: flex; flex-direction: column; }
 .pick-row { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 4px 12px; border: 0; background: none;
   font: inherit; font-size: var(--ui-fs-md, 16px); color: #d8cfae; text-align: left; cursor: pointer; text-shadow: 2px 2px 0 rgba(0,0,0,0.85); }

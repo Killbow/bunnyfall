@@ -40,13 +40,13 @@ export function createSentinelHost(deps) {
   const io = () => deps.io?.() ?? null;
 
   // ── THE BAR, AS THE SERVICE KEEPS IT ─────────────────────────────────────────
-  /** @type {{ pct: { stay: number, leave: number } | null, dark: boolean, over: boolean, outcome: string | null, daysLeft: number, today: number, cap: number, given: number, tokens: number, donorAt: number } | null} */
+  /** @type {{ pct: { stay: number, leave: number } | null, dark: boolean, over: boolean, outcome: string | null, daysLeft: number, endsAt: number, today: number, cap: number, given: number, tokens: number, donorAt: number } | null} */
   let status = null;
   let asking = false, nextAsk = 0, why = null;
   function heard(/** @type {any} */ r) {
     const d = r?.data ?? r;
     if (!r?.ok || !d) return;
-    status = { pct: d.pct ?? null, dark: !!d.dark, over: !!d.over, outcome: d.outcome ?? null, daysLeft: Number(d.daysLeft) || 0, today: Number(d.mine?.today) || 0, cap: Number(d.mine?.cap) || 0,
+    status = { pct: d.pct ?? null, dark: !!d.dark, over: !!d.over, outcome: d.outcome ?? null, daysLeft: Number(d.daysLeft) || 0, endsAt: Number(d.endsAt) || 0, today: Number(d.mine?.today) || 0, cap: Number(d.mine?.cap) || 0,
       given: Number(d.mine?.given) || 0, tokens: Number(d.mine?.tokens) || 0, donorAt: Number(d.mine?.donorAt) || SENTINEL_DONOR_PIECES };
     setSentinelOutcome(status.over ? status.outcome : null);
   }
@@ -235,7 +235,7 @@ export function createSentinelHost(deps) {
     },
     ours: (key) => key === KEY,
     /** The garrison's bar for the realm's notices (ui/worldEventsBoard.js): or null before it is heard. */
-    progress: () => (status ? { pct: status.pct, dark: status.dark, over: status.over, outcome: status.outcome, daysLeft: status.daysLeft } : null),
+    progress: () => (status ? { pct: status.pct, dark: status.dark, over: status.over, outcome: status.outcome, daysLeft: status.daysLeft, endsAt: status.endsAt } : null),
     ask: () => ask(),
   };
 }

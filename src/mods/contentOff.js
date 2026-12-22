@@ -93,6 +93,8 @@ export const CONTENT = Object.freeze({
   // Off: the Legend of the Bay's chapters (src/quests/files/LG*.js) do not load, so the Legend host starts none and no
   // Legend rank can be earned. On since 2026-12-10, with chapter 1.
   'quests.legend': true,
+  // Off: Embertales Chapter III (src/quests/files/ET*.js) does not load: no courier at Sentinel's post, no Last Watch.
+  'quests.embertales': true,
   // Off: the regional quests of the Daggerfall region (src/quests/files/RQDF*.js), ten givers in ten of its towns, are
   // not offered and do not load. One switch per region.
   'quests.daggerfall': true,
@@ -147,6 +149,8 @@ export const BESTIARY = Object.freeze({
   'bestiary.bosses': true,
   // the Duty Finder's bosses (net/duty/dutyLaw.js)
   'bestiary.duty-grave-warden': true, 'bestiary.duty-weeping-bride': true, 'bestiary.duty-ossric-unburied': true, 'bestiary.duty-gutrak-ironjaw': true, 'bestiary.duty-shaman-vrask': true, 'bestiary.duty-warlord-brugash': true, 'bestiary.duty-cinder-matron': true, 'bestiary.duty-ashen-seducer': true, 'bestiary.duty-kragh-lord-of-embers': true,
+  // the shadow hunts round Cromwark (systems/shadowHunts/): the three hunters and their shades
+  'bestiary.shadow-hunter-ysolde': true, 'bestiary.shadow-hunter-harrow': true, 'bestiary.shadow-hunter-maudrey': true, 'bestiary.lightless-shade': true,
 });
 /** @param {string} slug */
 export const bestiaryOn = (slug) => BESTIARY[`bestiary.${slug}`] !== false;

@@ -14,6 +14,10 @@ const JUDGE_DEADLINE_MS = 5000;
 const PICK_DEADLINE_MS = 15000;
 // A download with no progress for this long is canceled by the stall timers in main.cjs, which rearm on each step.
 const DOWNLOAD_STALL_MS = 45000;
+// A failed check or download is tried again after these waits, the last one repeating for as long as the app runs.
+// Five minutes at the end keeps a household inside GitHub's 60 unauthenticated API calls an hour.
+const RETRY_MS = Object.freeze([10000, 30000, 60000, 120000, 300000]);
+const retryDelay = (tries) => RETRY_MS[Math.max(0, Math.min(RETRY_MS.length - 1, Math.floor(Number(tries) || 0)))];
 
 const SOURCE_LABEL = Object.freeze({
   dfu: 'from Daggerfall Unity',
@@ -418,14 +422,16 @@ function viewOf(s) {
     v.detail = 'It finishes downloading while you play.';
   } else if (u.status === 'failed') {
     v.status = `Could not download v${u.version}`;
-    v.detail = 'The download stopped. This version plays as it is, and the update is tried again.';
+    v.detail = 'The download stopped. It starts again by itself - you can play while it does.';
+    v.statusActions = [{ id: 'retry-update', label: 'Try now' }];
   } else if (u.status === 'stuck') {
     v.status = `v${u.version} did not install`;
     v.detail = 'Play this version - it tries again when you quit. Or run the installer yourself: your saves, settings and game files stay where they are.';
     v.statusActions = [{ id: 'reinstall', label: 'Get the installer' }];
   } else if (u.status === 'offline') {
     v.status = 'Could not check for updates';
-    v.detail = 'GitHub did not answer. This version plays as it is, and the next launch asks again.';
+    v.detail = 'GitHub did not answer. It keeps asking by itself - you can play while it does.';
+    v.statusActions = [{ id: 'retry-update', label: 'Try now' }];
   } else if (u.status === 'skipped') {
     v.status = 'Update checks are off';
     v.detail = 'Turn them on under Updates to hear of new versions.';
@@ -450,7 +456,7 @@ function directPlay(argv, cfg) {
 }
 
 module.exports = {
-  CHECK_TIMEOUT_MS, RECHECK_MS, NEWS_MAX, INSTALL_NOTICE_MS, INSTALL_GIVEUP_MS, DOWNLOAD_STALL_MS, DETECT_DEADLINE_MS, JUDGE_DEADLINE_MS,
+  CHECK_TIMEOUT_MS, RECHECK_MS, RETRY_MS, retryDelay, NEWS_MAX, INSTALL_NOTICE_MS, INSTALL_GIVEUP_MS, DOWNLOAD_STALL_MS, DETECT_DEADLINE_MS, JUDGE_DEADLINE_MS,
   PICK_DEADLINE_MS, SOURCE_LABEL, PLAY_SWITCH, installAttemptFor, directPlay,
   initialState, reduce, nextStep, viewOf, canPlay, justUpdated, dateLabel, playerNotes, newsFrom, cachedNews, notArena2Detail,
   UPDATE_NAME_RE, updateOfName,

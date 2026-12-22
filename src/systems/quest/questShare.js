@@ -1,7 +1,8 @@
 // Each party member holds an independent copy of a shared quest, rebuilt from the sender's save envelope and kept
 // equal by resyncs while partied. The receiver mints its own uid, since uids come from each machine's counter.
 
-import { MEMBERSHIP_STATUS, isMainQuestName } from './questLists.js';
+import { MEMBERSHIP_STATUS } from './questLists.js';
+import { isUnshareableStoryQuest } from './storyArcs.js';
 import { TaskType } from './task.js';
 import { getInnerSymbolName } from './symbol.js';
 import { sharedActionMatches, takeLocalActions } from './shareActions.js';
@@ -32,7 +33,7 @@ export function prepareQuestShare(machine, uid) {
 
 export function prepareShareData(data) {
   if (!data) return { ok: false, reason: 'gone' };
-  if (isMainQuestName(data.questName)) return { ok: false, reason: 'mainQuest' };
+  if (isUnshareableStoryQuest(data.questName)) return { ok: false, reason: 'mainQuest' };
   if (lineStepOf(data.questName)) return { ok: false, reason: 'questline' };
   const slim = slimShareMarkers({ ...data, build: BUILD_TAG });
   const text = JSON.stringify(slim);
@@ -110,7 +111,7 @@ export function canReceiveSharedQuest(machine, questLists, questName, { membersh
   // A copy finished under a share is never received again this session, or its rewards would pay twice.
   if (shareId !== undefined ? machine.hasFinishedSharedCopy?.(questName, shareId) : machine.hasFinishedSharedQuestNamed?.(questName)) return { ok: false, reason: 'done' };
   if (lineStepOf(questName)) return { ok: false, reason: 'questline' };
-  if (isMainQuestName(questName)) return { ok: false, reason: 'mainQuest' };
+  if (isUnshareableStoryQuest(questName)) return { ok: false, reason: 'mainQuest' };
   if (isShelved(machine.sharedCandidateNamed?.(questName))) return { ok: false, reason: 'shelved' };
   if (machine.hasActiveQuestNamed(questName)) {
     // A resync updates only the same copy: a different known shareId keeps the receiver's own quest.

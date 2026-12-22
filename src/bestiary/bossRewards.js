@@ -7,15 +7,17 @@
 import { registry } from './registry.js';
 import { generateItems } from '../items/loot.js';
 import aldricSword from './hooks/aldricSword.js';
+import shadowHunts from './hooks/shadowHunts.js';
 
-/** Each reward hook by name: `item` mints the boss's item, `trophies` its trophies by key.
- *  @type {Readonly<Record<string, { item: (rolls?: () => number) => any, trophies: Readonly<Record<string, () => any>> }>>} */
-export const BOSS_REWARD_HOOKS = Object.freeze({ aldricSword });
+/** Each reward hook by name: `item` mints the boss's item (told which boss and whose body, for a hook several bosses
+ *  share), `trophies` its trophies by key.
+ *  @type {Readonly<Record<string, { item: (rolls?: () => number, who?: { slug: string, gender: string }) => any, trophies: Readonly<Record<string, () => any>> }>>} */
+export const BOSS_REWARD_HOOKS = Object.freeze({ aldricSword, shadowHunts });
 
 /**
  * The items a claim answer gives, minted (nothing is added here).
  * @param {{ boss?: string, spoils?: string, item?: string, trophy?: string }} d the service's answer
- * @param {{ level: number, gender?: number, rolls?: () => number }} who
+ * @param {{ level: number, gender?: string|number, rolls?: () => number }} who
  */
 export function bossSpoilItems(d, { level, gender = 0, rolls = Math.random }) {
   const f = typeof d?.boss === 'string' ? registry.bySlug(d.boss) : null;
@@ -23,7 +25,8 @@ export function bossSpoilItems(d, { level, gender = 0, rolls = Math.random }) {
   const out = generateItems(f.drops.table, { level: Math.max(1, level | 0), gender }, rolls);
   if (d.spoils === 'exclusive') {
     const hook = BOSS_REWARD_HOOKS[f.boss.rewards.item];
-    if (hook) out.push(hook.item(rolls));
+    const item = hook?.item(rolls, { slug: f.slug, gender: gender === 'female' ? 'female' : 'male' });
+    if (item) out.push(item);
     const trophy = hook?.trophies[f.boss.rewards.trophy];
     if (trophy) out.push(trophy());
   }

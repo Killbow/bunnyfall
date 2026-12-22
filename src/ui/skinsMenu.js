@@ -33,7 +33,7 @@ export function skinWindowFrame(doc, title) {
   const foot = mk('footer', 'ui-foot');
   const up = /** @type {HTMLAnchorElement} */ (mk('a', 'ui-btn', t('skins.menu.manage', 'Upload or manage skins')));
   up.href = selfSiteUrl('skins.html'); up.target = '_blank'; up.rel = 'noopener';
-  const close = /** @type {HTMLButtonElement} */ (mk('button', 'ui-btn ui-btn--primary', t('skins.menu.close', 'Close')));
+  const close = /** @type {HTMLButtonElement} */ (mk('button', 'ui-btn', t('skins.menu.close', 'Close')));
   close.type = 'button';
   head.append(mk('h2', 'ui-title', title));
   foot.append(up, close);

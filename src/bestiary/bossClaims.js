@@ -4,6 +4,10 @@
 // good, retried on a slow beat, and each answer told in a line. Card: tools/codex/cards/bestiary-boss-receipts.md.
 import { readBossReceipt } from '../net/bestiary/bossReceipt.js';
 import { t } from '../ui/textManager.js';
+import { registry } from './registry.js';
+
+/** The words for a kill that took nothing: a boss's own lock in hours, else the week. @param {string} slug @param {string} name */
+const noneText = (slug, name) => { const a = registry.bySlug(slug)?.boss?.rewards?.againS; return Number.isInteger(a) ? BOSS_CLAIM_TEXT.noneHours(name, Math.round(a / 3600)) : BOSS_CLAIM_TEXT.none(name); };
 
 export const BOSS_CLAIMS_KEY = 'bestiary.claims';
 export const BOSS_CLAIMS_MAX = 16;
@@ -15,6 +19,8 @@ export const BOSS_CLAIM_TEXT = Object.freeze({
   exclusive: (/** @type {string} */ name) => t('bestiary.claim.exclusive', 'Your first kill of {name}. Its rewards are yours.', { name }),
   ordinary: (/** @type {string} */ name) => t('bestiary.claim.ordinary', 'You killed {name} again. Its ordinary spoils are yours.', { name }),
   none: (/** @type {string} */ name) => t('bestiary.claim.none', '{name} gives you no spoils again until a week after your last.', { name }),
+  // a boss with its own repeat lock (its file's `rewards.againS`), in whole hours
+  noneHours: (/** @type {string} */ name, /** @type {number} */ hours) => t('bestiary.claim.noneHours', '{name} gives you no spoils again until {hours} hours after your last.', { name, hours }),
   guest: () => t('bestiary.claim.guest', 'Kill not kept. Add a username within a week to keep it.'),
 });
 
@@ -56,7 +62,7 @@ export function createBossClaims({ claim, me, store = null, say = () => {}, name
         try { answer = await claim(r); } catch { answer = { ok: false, error: 'offline' }; }
         const d = answer?.ok ? answer.data : null;
         if (d?.ok === true && !d.again) {
-          say(d.spoils === 'exclusive' ? BOSS_CLAIM_TEXT.exclusive(nameOf(c.b)) : d.spoils === 'ordinary' ? BOSS_CLAIM_TEXT.ordinary(nameOf(c.b)) : BOSS_CLAIM_TEXT.none(nameOf(c.b)));
+          say(d.spoils === 'exclusive' ? BOSS_CLAIM_TEXT.exclusive(nameOf(c.b)) : d.spoils === 'ordinary' ? BOSS_CLAIM_TEXT.ordinary(nameOf(c.b)) : noneText(c.b, nameOf(c.b)));
           try { onSpoils(d); } catch (e) { console.warn('[bestiary] spoils hook', e?.message ?? e); }
         } else if (d?.why === 'guest' && !guestSaid) { guestSaid = true; say(BOSS_CLAIM_TEXT.guest()); }
         if (bossClaimVerdict(answer) === 'done') keep(kept().filter((k) => k !== r));

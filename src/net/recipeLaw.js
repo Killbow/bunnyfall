@@ -126,6 +126,8 @@ export const STAFF_TEMPLATE = 115, SHORT_BOW_TEMPLATE = 129, LONG_BOW_TEMPLATE =
 export const ARROWS_STACK = 20;
 export const TWIGS_NORTH = 'p1:8', TWIGS_SOUTH = 'p2:8';
 export const RAM_KIT_TEMPLATE = 690;
+/** The expedition's pieces (Embertales Chapter III): the Cart Brace's own template, and the classic Lantern's. */
+export const CART_BRACE_TEMPLATE = 691, HOODED_LANTERN_TEMPLATE = 248;
 export const RAM_KIT_RANK = 60;
 const woodName = (id) => WOODS.find((w) => w.id === id)?.name ?? id;
 const woodTier = (id) => WOODS.find((w) => w.id === id)?.tier ?? 1;
@@ -157,6 +159,10 @@ export const CARPENTRY_RECIPES = Object.freeze([
   ...FURNITURE_WOODS.map(([w, i]) => carpentry({ id: `chair:${w}`, name: `${woodName(w)} Chair`, kind: 'furniture', family: 'furniture', templateIndex: 229 + i, wood: w, inputs: [[plank(w), 2]], pattern: 'Chair' })),
   ...BEDS.map(([p, name, t, w]) => carpentry({ id: `${p}:${w}`, name, kind: 'furniture', family: 'furniture', templateIndex: t, wood: w, inputs: [[plank(w), 8], [LINEN.key, 2]] })),
   carpentry({ id: 'basket:pine', name: 'Basket', kind: 'tool', family: 'tools', templateIndex: 1607, wood: 'pine', inputs: [[PINE_PLANK.key, 2]] }),
+  // BUNNYFALL (2026-12-22, Embertales Chapter III): the expedition's pieces (professions/expeditionItems.js). A Cart Brace
+  // braces the broken supply cart in The Last Watch; the Hooded Lantern is the shadow hunts' lantern (items/hoodedLantern.js).
+  carpentry({ id: 'cartbrace:pine', name: 'Cart Brace', kind: 'expedition', family: 'tools', templateIndex: CART_BRACE_TEMPLATE, wood: 'pine', inputs: [[PINE_PLANK.key, 2], [LINEN.key, 1]] }),
+  carpentry({ id: 'hoodedlantern:pine', name: 'Hooded Lantern', kind: 'expedition', family: 'tools', templateIndex: HOODED_LANTERN_TEMPLATE, wood: 'pine', inputs: [[PINE_PLANK.key, 1], ['ingot:iron', 1], [LINEN.key, 1]], madeOf: 'Iron and Linen' }),
   carpentry({ id: 'ramkit:oak', name: 'Ram Kit', kind: 'siege', family: 'siege', templateIndex: RAM_KIT_TEMPLATE, wood: 'oak', tier: 5, rank: RAM_KIT_RANK, inputs: [[plank('oak'), 40], ['ingot:iron', 20], [BEAR_HIDE.key, 4]] }),
 ]);
 
@@ -265,6 +271,11 @@ export const DISHES = Object.freeze([
     inputs: Object.freeze([Object.freeze(['food:meat', 4]), Object.freeze(['food:fish', 4]), Object.freeze(['food:apple', 2]),
       Object.freeze(['food:orange', 2]), Object.freeze(['food:mushroom', 2]), Object.freeze(['food:egg', 2])]),
     effect: Object.freeze({ stats: Object.freeze({ strength: 5, endurance: 5, willpower: 5 }), minutes: 1440, party: true }) }),
+  // BUNNYFALL (2026-12-22, Embertales Chapter III): the expedition's warming meal for the cold road at Sentinel's post
+  // (systems/embertales/). Eating it drinks a plain Resist Frost potion's effect (cookItems.js dishUse) besides its stamina.
+  Object.freeze({ id: 'watchstew', name: 'Watch Fire Stew', templateIndex: 689, tier: 1, herb: null, herbName: null,
+    inputs: Object.freeze([Object.freeze(['food:meat', 1]), Object.freeze(['food:mushroom', 1]), Object.freeze(['food:egg', 1])]),
+    effect: Object.freeze({ stamina: 10, resist: 'resistFrost', minutes: 120 }) }),
 ]);
 export const DISH_TEMPLATES = Object.freeze(DISHES.map((d) => d.templateIndex));
 export const dishOf = (what) => (typeof what === 'number' ? DISHES.find((d) => d.templateIndex === what)
@@ -312,7 +323,7 @@ export function dishEffectText(d, hand = null) {
   if (!d) return '';
   const m = dishMinutes(d, hand);
   const span = m === 1440 ? 'a day' : m === 2160 ? 'a day and a half' : `${m / 60} hours`;
-  if (d.effect.stamina) return `Stamina lasts a fifth longer for ${span}`;
+  if (d.effect.stamina) return `Stamina lasts a fifth longer for ${span}${d.effect.resist === 'resistFrost' ? ', and it resists frost like a Resist Frost potion' : ''}`;
   const names = Object.keys(d.effect.stats).map((k) => k[0].toUpperCase() + k.slice(1));
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
   return `${list} +${Object.values(d.effect.stats)[0]} for ${span}${d.effect.party ? ', for the whole party at your table' : ''}`;
@@ -464,7 +475,7 @@ export const QUALITY_EFFECTS = Object.freeze([
   Object.freeze({ condition: 1.3, weight: 0.9, rarity: 'rare' }),
 ]);
 export const TOOL_LIFE = Object.freeze([37, 50, 57, 65, 65]);
-export const takesQuality = (r) => r.kind !== 'kit' && r.kind !== 'arrows' && r.kind !== 'siege' && r.kind !== 'dish';
+export const takesQuality = (r) => r.kind !== 'kit' && r.kind !== 'arrows' && r.kind !== 'siege' && r.kind !== 'dish' && r.kind !== 'expedition';
 export const rollsQuality = (r) => takesQuality(r) || r?.kind === 'kit';
 export const carriesMark = (r, quality, spec100 = null) => quality === MASTERWORK || (r?.family === 'furniture' && spec100 === 'master-joiner');
 

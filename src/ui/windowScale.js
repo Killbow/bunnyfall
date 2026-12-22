@@ -82,7 +82,10 @@ export const WINDOW_ROOTS = Object.freeze([
 
 export const WINDOW_SCALE_CSS = `
 /* WINDOW-SCALE (ui/windowScale.js): Interface size, in every theme. */
-:where(${WINDOW_ROOTS.join(', ')}) { zoom: var(${WINDOW_SCALE_VAR}, 1); }
+/* --ui-wz is the zoom a window's contents sit under (1 outside the roots). Inside a zoomed root a vw or dvh length is
+   zoomed too, so a window's size cap divides it by --ui-wz to stay inside the screen. */
+:root { --ui-wz: 1; }
+:where(${WINDOW_ROOTS.join(', ')}) { zoom: var(${WINDOW_SCALE_VAR}, 1); --ui-wz: var(${WINDOW_SCALE_VAR}, 1); }
 :where(${WINDOW_ROOTS.join(', ')}) :where(${WINDOW_ROOTS.join(', ')}) { zoom: 1; }
 `;
 

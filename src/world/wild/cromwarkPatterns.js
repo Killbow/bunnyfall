@@ -10,8 +10,9 @@ export const CROMWARK_ORB_RADIUS = .22 * HIT_AREA;
 export function cromwarkPattern(id, origin, yaw, serial = 0, elite = false, aimDistance = 6) {
   const p = cromwarkProfile(id), marks = [], shots = [];
   const point = (r, a) => [origin[0] + Math.sin(a) * r, origin[1], origin[2] + Math.cos(a) * r];
-  const disc = (o, r, land, damage = .12, extra = {}) => marks.push({ kind: 'slam', origin: [...o], yaw: 0,
-    dim: { r, ahead: 0 }, start: Math.max(0, land - 1.2), land, damage, ...extra });
+  // `lead`: how long before it lands the disc is drawn, in pattern time (1.2 = 0.96 s after ATTACK_TIME).
+  const disc = (o, r, land, damage = .12, /** @type {Record<string, any>} */ { lead = 1.2, ...extra } = {}) => marks.push({ kind: 'slam', origin: [...o], yaw: 0,
+    dim: { r, ahead: 0 }, start: Math.max(0, land - lead), land, damage, ...extra });
   const lane = (o, a, len, halfW, land, damage, extra = {}) => marks.push({ kind: 'lunge', origin: [...o], yaw: a,
     dim: { len, halfW }, start: Math.max(0, land - 1), land, damage, ...extra });
   const ring = (rIn, rOut, land, damage = .12) => marks.push({ kind: 'ring', origin: [...origin], yaw: 0,
@@ -33,8 +34,9 @@ export function cromwarkPattern(id, origin, yaw, serial = 0, elite = false, aimD
       if (elite) { lane(origin, yaw - .32, 25, .5, 2.7, .13); lane(origin, yaw + .32, 25, .5, 2.7, .13); }
       break;
     case 'crystal-hulk':
-      disc(point(2.5, yaw), 3.2, 1.4, .2, { push: 10 });
-      if (elite || serial % 2 === 0) ring(3.8, 6.8, 2.9, .14);
+      // The disc is 4 m across its radius after HIT_AREA; a 1.6 s warning (lead 2) lets the slowest walker leave it.
+      disc(point(2.5, yaw), 3.2, 2.2, .2, { push: 10, lead: 2 });
+      if (elite || serial % 2 === 0) ring(3.8, 6.8, 3.7, .14);
       break;
     case 'bishop':
       { const center = point(aimDistance, yaw);

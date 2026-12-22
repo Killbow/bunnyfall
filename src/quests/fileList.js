@@ -71,6 +71,7 @@ import q_CUSTOM01 from './files/CUSTOM01.js';
 import q_ChopWoodQuest from './files/ChopWoodQuest.js';
 import q_D0B00Y00 from './files/D0B00Y00.js';
 import q_E0B00Y00 from './files/E0B00Y00.js';
+import q_ET01 from './files/ET01.js';
 import q_F0B00Y00 from './files/F0B00Y00.js';
 import q_FERRY01 from './files/FERRY01.js';
 import q_FODCOR01 from './files/FODCOR01.js';
@@ -500,6 +501,7 @@ export const FILE_LIST = Object.freeze([
   q_ChopWoodQuest,
   q_D0B00Y00,
   q_E0B00Y00,
+  q_ET01,
   q_F0B00Y00,
   q_FERRY01,
   q_FODCOR01,

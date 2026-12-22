@@ -4712,6 +4712,7 @@ export function createWorldModes(host) {
       if (merchantRepairDoorReady()) {
         let win = null;
         win = createMerchantRepairWindow({
+          title: interiorBuilding?.name || null,   // the shop's own name, not "Repair Shop" in a general store (UI audit)
           onRepair: () => openRepairService({}),
           onTalk: () => openStaticNpc(pn, { forceTalk: true }),
           onSell: () => openMerchantSell(),

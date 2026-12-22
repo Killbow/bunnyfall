@@ -32,7 +32,7 @@ export const bossFoundVersion = () => discoveryVersion();
 export function bossMapMarks({ files = () => registry.all(), name = (f) => kitEnemyName(f) ?? f.name } = {}) {
   const out = [];
   for (const f of files()) {
-    const at = registry.bossOn(f) ? f.boss.site?.wild?.at : null;
+    const at = registry.bossOn(f) && !f.boss.roams ? f.boss.site?.wild?.at : null;   // a roaming boss has no one place
     if (!at || !bossFound(f.slug)) continue;
     out.push({ x: at[0] / MAP_PIXEL, y: MAP_ROWS - at[1] / MAP_PIXEL, name: name(f), id: `boss:${f.slug}` });
   }

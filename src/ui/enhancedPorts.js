@@ -334,7 +334,7 @@ const spellMaker = {
         { type: 'stats', items: [['Gold', L.money], [t('enhancedPorts.itemMaker.goldCost', 'Gold cost'), L.goldCost], [t('enhancedPorts.spellMaker.spellPointCost', 'Spell point cost'), L.spellPointCost], [t('enhancedPorts.spellMaker.maxSpellPoints', 'Your max spell points'), L.maxSpellPoints]] },
         { type: 'cols', template: 'minmax(0, 3fr) minmax(0, 2fr)', cols: [
           [{ type: 'rows', title: 'Effects', key: 'fx', items: slots },
-            { type: 'actions', layout: 'row', items: [{ label: t('enhancedPorts.spellMaker.addEffect', 'Add effect'), primary: !full, disabled: full, act: at(w, R.addEffect) }] },
+            { type: 'actions', layout: 'row', items: [{ label: t('enhancedPorts.spellMaker.addEffect', 'Add effect'), disabled: full, act: at(w, R.addEffect) }] },
             { type: 'field', label: 'Name', value: w.name, placeholder: 'Unnamed', button: { label: t('enhancedPorts.spellMaker.nameSpell', 'Name spell'), act: at(w, R.nameSpell) } }],
           [{ type: 'chips', label: 'Target', items: TARGET_BUTTONS.map((k, i) => ({ label: SPELL_MAKER_TIPS[k], on: w.rangeType === i,
             disabled: !(w.allowedTargets & flagOfIndex(i)), act: at(w, R[k]) })) },

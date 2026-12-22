@@ -245,3 +245,13 @@ test('ward damage requires a live, nearby keeper for the same half and pack', ()
   assert.equal(cromwarkWardSource(member, [{ ...keeper, site: 'other camp' }]), null);
   assert.equal(cromwarkWardDamage(100), 10);
 });
+test('a Crystal Hulk disc warns long enough to walk out of from its centre, at any Speed', async () => {
+  const { walkSpeed } = await import('../src/player/motor.js');
+  for (const elite of [false, true]) {
+    const [disc, ring] = cromwarkPattern(3139, origin, 0, 0, elite).marks;
+    assert.equal(disc.kind, 'slam');
+    assert.ok(Math.abs(disc.land - disc.start - 1.6) < 1e-9, `warning ${disc.land - disc.start} s`);
+    assert.ok(walkSpeed(10) * (disc.land - disc.start) > disc.dim.r + .22, 'a Speed 10 walk leaves the disc from its centre');
+    assert.ok(ring.land - disc.land > .9, 'the ring still lands after the disc');
+  }
+});
