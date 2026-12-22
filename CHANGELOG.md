@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-22
 
+- Changed: A clarity pass over the game's own text. About 1,000 lines across windows, tooltips, refusals, NPC talk, the arena, mod settings and the forty regional quests now read more naturally and say plainly what to do. A few lines that disagreed with the game now match it, such as how long a shop theft ban lasts and how to climb down a ladder in the Mechanist's Trial.
 - New: The death screen lists the last three blows you took, such as "Elite Knight hits you for 22.", so you can see what killed you. The Combat tab now names elite enemies as Elite too.
 - Changed: In normal dungeons, human enemies such as Knights, Archers and Dark Slayers are no longer elite below encounter level 5. From level 5, and in Elite dungeons, they can be elite as before. Elite monsters are unchanged.
 - Changed: The Crystal Hulk's ground slam now shows its warning 1.6 seconds before it lands instead of about 1 second, long enough to walk out of it. Its attacks come a little less often as a result.
