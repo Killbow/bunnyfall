@@ -151,6 +151,8 @@ export const BESTIARY = Object.freeze({
   'bestiary.duty-grave-warden': true, 'bestiary.duty-weeping-bride': true, 'bestiary.duty-ossric-unburied': true, 'bestiary.duty-gutrak-ironjaw': true, 'bestiary.duty-shaman-vrask': true, 'bestiary.duty-warlord-brugash': true, 'bestiary.duty-cinder-matron': true, 'bestiary.duty-ashen-seducer': true, 'bestiary.duty-kragh-lord-of-embers': true,
   // the shadow hunts round Cromwark (systems/shadowHunts/): the three hunters and their shades
   'bestiary.shadow-hunter-ysolde': true, 'bestiary.shadow-hunter-harrow': true, 'bestiary.shadow-hunter-maudrey': true, 'bestiary.lightless-shade': true,
+  // the Breach's bosses (net/duty/dutyLaw.js `breach`)
+  'bestiary.breach-wall-warden': true, 'bestiary.breach-lampless-abbess': true, 'bestiary.breach-long-shadow': true,
 });
 /** @param {string} slug */
 export const bestiaryOn = (slug) => BESTIARY[`bestiary.${slug}`] !== false;

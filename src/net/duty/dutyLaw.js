@@ -53,6 +53,16 @@ export const DUTIES = Object.freeze([
       Object.freeze({ slug: 'duty-kragh-lord-of-embers', block: 4, adds: Object.freeze([Object.freeze([26, 2]), Object.freeze([27, 2])]) }),
     ]),
   }),
+  // The Breach (2026-12-22): behind the hole the Great Cannon's twenty shots opened in the sealed city's outer wall.
+  // Entered from the breach itself (systems/breach/) as well as the Hunters' Lodge. The last boss hunts by shadows.
+  Object.freeze({
+    key: 'breach', name: 'The Breach', type: 11, level: 15, blocks: 5, table: 'T',
+    bosses: Object.freeze([
+      Object.freeze({ slug: 'breach-wall-warden', block: 1, adds: Object.freeze([Object.freeze([17, 2])]) }),
+      Object.freeze({ slug: 'breach-lampless-abbess', block: 3, adds: Object.freeze([Object.freeze([18, 2]), Object.freeze([23, 1])]) }),
+      Object.freeze({ slug: 'breach-long-shadow', block: 4, adds: Object.freeze([]) }),
+    ]),
+  }),
 ]);
 
 /** @param {unknown} key @returns {Duty|null} */

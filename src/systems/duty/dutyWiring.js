@@ -31,7 +31,7 @@ export function dutySpoilItems(duty, last, who, rolls = Math.random) {
 
 /**
  * @param {{ townTalk: any, playerEntity: any, modes: () => any, social: () => any, templates: Map<string, any> | null,
- *   feet: () => number[]|null, present?: () => number, saved?: () => void }} w
+ *   feet: () => number[]|null, present?: () => number, peers?: () => any[] | null, saved?: () => void }} w
  */
 export function createDutyWiring(w) {
   const storage = appStorage();
@@ -65,6 +65,7 @@ export function createDutyWiring(w) {
     ctx: () => (runLoc() ? w.modes()?.dungeonCtx ?? null : null),
     feet: w.feet,
     present: w.present,
+    peers: w.peers,
     spoils: (duty, last) => {
       const e = w.playerEntity, items = dutySpoilItems(duty, last, { level: e.level ?? 1, gender: e.gender ?? 0 });
       for (const it of items) addItem(e.items ??= [], it);
@@ -77,10 +78,10 @@ export function createDutyWiring(w) {
   });
   return {
     host,
-    /** The Hunters' Lodge clerk's door. */
-    open() {
+    /** The Hunters' Lodge clerk's door, and The Breach's mouth, which opens on its own duty (`pick`). @param {{ pick?: string }} [o] */
+    open(o = {}) {
       if (!contentOn('dutyFinder')) return false;
-      openDutyFinderWindow({ host, party });
+      openDutyFinderWindow({ host, party, pick: o.pick });
       return true;
     },
     exteriorSim() { host.tick(); },

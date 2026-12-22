@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-22
 
+- New: The Breach, a dungeon for 1 to 4 players behind the hole the Great Cannon's shots broke in Cromwark's outer wall. Walk up to the broken wall south of the sealed city, or ask the Hunters' Lodge clerk, and it opens in the Duty Finder like the other duties, with drops every run. Three bosses wait inside. The last, the Long Shadow, sinks into the dark and rises at the end of someone's shadow, then charges back along it: when your shadow starts to move on its own, step sideways out of the purple strip. Standing nearer its cold light keeps your shadow short.
 - New: The death screen lists the last three blows you took, such as "Elite Knight hits you for 22.", so you can see what killed you. The Combat tab now names elite enemies as Elite too.
 - Changed: In normal dungeons, human enemies such as Knights, Archers and Dark Slayers are no longer elite below encounter level 5. From level 5, and in Elite dungeons, they can be elite as before. Elite monsters are unchanged.
 - Changed: The Crystal Hulk's ground slam now shows its warning 1.6 seconds before it lands instead of about 1 second, long enough to walk out of it. Its attacks come a little less often as a result.

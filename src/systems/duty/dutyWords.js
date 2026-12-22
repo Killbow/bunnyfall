@@ -7,11 +7,13 @@ export const dutyName = (key) => ({
   barrow: t('duty.name.barrow', 'The Sunken Barrow'),
   orcstone: t('duty.name.orcstone', 'Orcstone Hold'),
   ember: t('duty.name.ember', 'The Ember Vault'),
+  breach: t('duty.name.breach', 'The Breach'),
 })[key] ?? key;
 export const dutyBlurb = (/** @type {string} */ key) => ({
   barrow: t('duty.blurb.barrow', 'An old crypt the river took. Its warden still keeps the doors, and something older waits at the bottom.'),
   orcstone: t('duty.blurb.orcstone', 'An orc clan dug into the hills and stopped paying anyone. The Lodge wants the warlord and his captains gone.'),
   ember: t('duty.blurb.ember', 'A cult let Daedra into this temple. The fires below never went out, and their lord still sits on the altar.'),
+  breach: t('duty.blurb.breach', "The Great Cannon's shots broke a hole in Cromwark's outer wall. Its old warden still guards the passage behind it, and something deeper in hunts by shadow."),
 })[key] ?? '';
 
 export const DUTY_TEXT = Object.freeze({

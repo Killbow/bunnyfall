@@ -20,6 +20,7 @@ import { createNyxOverlay } from '../../ui/nyxWindow.js';
 import { createCannonHost } from '../../systems/naval/cannonHost.js';
 import { createSentinelHost } from './sentinelHost.js';
 import { createLastWatchHost } from '../../systems/embertales/lastWatchHost.js';
+import { createBreachMouth } from '../../systems/breach/breachMouth.js';
 import { noteAct } from '../../systems/questlines/qlActs.js';
 import { createWorldEventsBoard } from '../../ui/worldEventsBoard.js';
 import { markEventWaypoint, listWaypoints, removeWaypoint } from '../../maps/mapWaypoints.js';
@@ -48,6 +49,7 @@ export function createCromwarkHost(deps) {
   const cannon = createCannonHost(deps);
   const sentinel = createSentinelHost(deps);
   const watch = createLastWatchHost(deps);   // Embertales Chapter III, The Last Watch, around the envoy
+  const breach = createBreachMouth(deps);   // The Breach: the hole in the wall, the Duty Finder's door
   const board = createWorldEventsBoard({ cannon: () => cannon.progress(), askCannon: () => cannon.ask(), sentinel: () => sentinel.progress(), askSentinel: () => sentinel.ask(), ready: () => !!deps.boardReady?.() });
   let lastT = null, heartS = 0, inHeart = false;
   let hud = null, hudShown = false, hudText = '';
@@ -89,6 +91,7 @@ export function createCromwarkHost(deps) {
     try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); }
     try { sentinel.frame(); } catch (e) { console.warn('[sentinel]', e?.message ?? e); }
     try { watch.frame(); } catch (e) { console.warn('[last watch]', e?.message ?? e); }
+    try { breach.frame(); } catch (e) { console.warn('[breach]', e?.message ?? e); }
     try { board.frame(); } catch (e) { console.warn('[events board]', e?.message ?? e); }
     owedFrame(now);
   }
@@ -278,12 +281,12 @@ export function createCromwarkHost(deps) {
     openShop: () => { open(); return true; },
     /** Nyx's shard trade without her window (tests). */
     shardTrade: (/** @type {number} */ n) => trade(n),
-    cannonFrame() { try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); } try { sentinel.frame(); } catch (e) { console.warn('[sentinel]', e?.message ?? e); } try { watch.frame(); } catch (e) { console.warn('[last watch]', e?.message ?? e); } },
+    cannonFrame() { try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); } try { sentinel.frame(); } catch (e) { console.warn('[sentinel]', e?.message ?? e); } try { watch.frame(); } catch (e) { console.warn('[last watch]', e?.message ?? e); } try { breach.frame(); } catch (e) { console.warn('[breach]', e?.message ?? e); } },
     particles: () => cannon.particles(),
     batches: () => [...hold.batches(), ...camp.batches(), ...ferry.batches(), ...sentinel.batches(), ...watch.batches(), ...(deps.poiNpcs?.()?.batches() ?? [])],
-    draw(r = renderer) { return cannon.draw(r) + watch.draw(r); },
-    targets: () => [...hold.targets(), ...camp.targets(), ...ferry.targets(), ...cannon.targets(), ...sentinel.targets(), ...watch.targets(), ...(deps.poiNpcs?.()?.targets() ?? [])],
-    hoverName: (key) => hold.hoverName(key) ?? camp.hoverName(key) ?? ferry.hoverName(key) ?? cannon.hoverName(key) ?? sentinel.hoverName(key) ?? watch.hoverName(key) ?? deps.poiNpcs?.()?.hoverName(key),
+    draw(r = renderer) { return cannon.draw(r) + watch.draw(r) + breach.draw(r); },
+    targets: () => [...hold.targets(), ...camp.targets(), ...ferry.targets(), ...cannon.targets(), ...sentinel.targets(), ...watch.targets(), ...breach.targets(), ...(deps.poiNpcs?.()?.targets() ?? [])],
+    hoverName: (key) => hold.hoverName(key) ?? camp.hoverName(key) ?? ferry.hoverName(key) ?? cannon.hoverName(key) ?? sentinel.hoverName(key) ?? watch.hoverName(key) ?? breach.hoverName(key) ?? deps.poiNpcs?.()?.hoverName(key),
     activate(key, mode = 'grab') {
       if (hold.ours(key)) return hold.activate(mode);
       if (camp.ours(key)) return camp.activate(mode);
@@ -291,10 +294,11 @@ export function createCromwarkHost(deps) {
       if (cannon.ours(key)) return cannon.activate(key, mode);
       if (sentinel.ours(key)) return sentinel.activate(key, mode);
       if (watch.ours(key)) return watch.activate(key, mode);
+      if (breach.ours(key)) return breach.activate(key, mode);
       if (deps.poiNpcs?.()?.ours(key)) return deps.poiNpcs().activate(key, mode);
       return false;
     },
-    ours: (key) => hold.ours(key) || camp.ours(key) || ferry.ours(key) || cannon.ours(key) || sentinel.ours(key) || watch.ours(key) || !!deps.poiNpcs?.()?.ours(key),
+    ours: (key) => hold.ours(key) || camp.ours(key) || ferry.ours(key) || cannon.ours(key) || sentinel.ours(key) || watch.ours(key) || breach.ours(key) || !!deps.poiNpcs?.()?.ours(key),
     state: () => ({ haze: { on: clock.on, s: clock.seconds, mult: clock.mult }, owed, heart: heartS }),
     died() { clock.reset(); setHazeMult(1); setHazeWard(0); },
     get hazeOn() { return clock.on; },

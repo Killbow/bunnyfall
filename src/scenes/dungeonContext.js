@@ -9464,6 +9464,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
      *  or null. */
     corpseKeyOf: (f) => { const i = foes.indexOf(f); return i >= 0 && lootableBody(f) && f.entity?.items?.length ? `corpse:${i}` : null; },
     isPuppetFoe: (f) => isPuppetFoe(f),   // AUDIT PRE-MERGE 0928 O6: the frame's own puppet test, for a host that would move a foe (Come Sail Away's hull)
+    shadowTarget: (id) => (id === '.' ? foeDeps?.PLAYER_TARGET ?? null : peerCandidate(id)),   // BUNNYFALL: the player the Breach's Long Shadow marks becomes its target (systems/breach/longShadow.js)
     spawnQuestFoe,   // B1: CreateFoe's dungeon arm stands foes through the one build chain
     fateFor, chooseFate, companionFx,   // REVENANT-FATE: a kneeling revenant's choice; COMPANION-PORTAL: the place's portals
     removeLooseFoe,   // CREW-COMPANIONS: a companion out of the room with no corpse
