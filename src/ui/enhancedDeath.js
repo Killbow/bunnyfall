@@ -86,7 +86,7 @@ export function drawEnhancedDeath(screen, fade = 0) {
     w.replaceChildren(...lines.map((l, i) => el('p', i === 0 && screen.wild?.killer ? 'dth-wild-line dth-wild-claim' : 'dth-wild-line', l)));
     w.hidden = !lines.length;
     const b = node.querySelector('.dth-blows');
-    if (b instanceof HTMLElement) b.hidden = lines.length > 0 || !b.childElementCount;
+    if (b) /** @type {any} */ (b).hidden = lines.length > 0 || !b.childElementCount;
     const keys = node.querySelector('.dth-keys');
     if (keys) keys.hidden = lines.length > 0;
   }
