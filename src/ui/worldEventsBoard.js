@@ -10,6 +10,7 @@ import { hudArranging } from './hudLayout.js';
 import { t } from './textManager.js';
 import { h, openWindow, uiButton, uiChip, uiMeter, uiNote, uiPanel } from './kit/kit.js';
 import { featuredNotice, featuredUnseen, featuredWords, markFeaturedSeen } from './realmFeatured.js';
+import { realmPanelNodes, realmPanelsOpened } from './realmPanels.js';
 
 export const DISCORD_URL = 'https://discord.gg/eNGsgr8BZt';
 const ID = 'bf-events-board', TAB_ID = 'bf-events-tab', SEEN_KEY = 'bunnyfall.eventsBoard.shown';
@@ -127,7 +128,7 @@ export function createWorldEventsBoard(deps = {}) {
     const d = uiPanel({ className: 'discord' },
       h('div', { class: 't' }, h('b', null, t('events.notice.discordTitle', 'Join us on Discord')),
         uiNote(t('events.notice.discordBody', 'Event news first, groups for the Cromwark reach, trades, help, and the people you play with. Come say hello.'))), a);
-    board.replaceChildren(uiNote(t('events.notice.sub', 'News from around the Iliac Bay. Read on, then go and make your mark.')), ...(featured ? [featured] : []), notes, d);
+    board.replaceChildren(uiNote(t('events.notice.sub', 'News from around the Iliac Bay. Read on, then go and make your mark.')), ...(featured ? [featured] : []), ...realmPanelNodes(), notes, d);
   }
   function openBoard() {
     if (win) return;
@@ -147,6 +148,7 @@ export function createWorldEventsBoard(deps = {}) {
     offOverlay = registerOverlay(closeBoard);
     markFeaturedSeen(featuredNotice());
     try { deps.askCannon?.(); } catch { }
+    realmPanelsOpened();
     try { deps.askSentinel?.(); } catch { /* the board stands without the bar */ }
     render();
     tick = setInterval(render, 1500);
