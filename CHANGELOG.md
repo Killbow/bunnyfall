@@ -8,6 +8,7 @@ the last release (scripts/changelogNotes.mjs).
 - Fixed: In a party, Cromwark creatures in Sifrit's elite dungeons move and fight for everyone again. Before, only the player running the dungeon saw them move; the rest of the party saw them stand frozen until they were badly hurt.
 - Fixed: Staff event bosses with extra health, including Cromwark bosses, move and fight for everyone nearby again, not only for the player running them.
 - Fixed: A Duty Finder boss now gets its health from the players who are actually inside the run when the fight starts. Before, players who were matched but declined or had no runs left still counted, so a solo or duo run could face a boss built for four. Players who arrive after the fight starts don't change it.
+- Changed: Duty Finder bosses no longer get the general extra toughness for each player fighting them. Their health already grows with the number of players in the run, so bigger parties were paying for it twice.
 - Fixed: When one big hit pushes a boss through two phases at once, the helpers of both phases now appear. When the player running a Duty Finder fight leaves, the boss no longer calls the helpers of a phase it already played.
 - Fixed: Judges, Horror Mites, Crystal Hulks, Bishops and Pains leave a pile of bones when they die, like the other Cromwark creatures, instead of a dead green orc.
 - Fixed: Scamps from Enemy Expansion are no longer silent. They bark and attack with the Imp's sounds.
