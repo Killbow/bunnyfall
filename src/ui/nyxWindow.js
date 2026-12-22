@@ -34,7 +34,7 @@ const NYX_CSS = `
 #nyx-vendor .nyx-head { display: block; font-size: 15px; }
 `;
 
-/** @param {{ shards?: () => { held: number, tokens: number, per: number, lots: readonly number[], taken: number | null, max: number, online: boolean }, trade?: (n: number) => Promise<{ ok: boolean, text: string }>, purse: () => number, gear: () => Array<{ id: string, name: string, brief: string, price: number }>, garments: () => Array<{ id: string, name: string, price: number }>, titles: () => Array<{ id: string, key: string, kind?: string, name: string, price: number, owned: boolean, worn: boolean, locked?: string | null }>, buy: (id: string) => { ok: boolean, text?: string | null }, buyTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, wearTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, load?: (() => Promise<void>) | null, busy?: (() => boolean) | null, onClose?: (() => void) | null, }} deps */
+/** @param {{ shards?: () => { held: number, tokens: number, per: number, lots: readonly number[], taken: number | null, max: number, online: boolean }, trade?: (n: number) => Promise<{ ok: boolean, text: string }>, purse: () => number, gear: () => Array<{ id: string, name: string, brief: string, price: number }>, garments: () => Array<{ id: string, name: string, price: number }>, hunt?: () => Array<{ id: string, name: string, price: number }>, titles: () => Array<{ id: string, key: string, kind?: string, name: string, price: number, owned: boolean, worn: boolean, locked?: string | null }>, buy: (id: string) => { ok: boolean, text?: string | null }, buyTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, wearTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, load?: (() => Promise<void>) | null, busy?: (() => boolean) | null, onClose?: (() => void) | null, }} deps */
 export function createNyxOverlay(deps) {
   if (typeof document === 'undefined') return null;
   injectEnhancedStyle(); injectEnhancedFonts(); injectBrokerSkinStyle();
@@ -95,6 +95,13 @@ export function createNyxOverlay(deps) {
     const w = el('ul', 'broker-offers');
     for (const o of deps.garments()) w.append(row(o.name, t('nyx.garmentSub', 'Purple, bound to you'), coins(o.price), have >= o.price ? t('nyx.buy', 'Buy') : t('nyx.need', 'Need {n} more', { n: o.price - have }), () => say(deps.buy(o.id)), busy || have < o.price));
     body.append(w);
+    const hunt = deps.hunt?.() ?? [];
+    if (hunt.length) {
+      body.append(el('div', 'nyx-head', t('nyx.huntHead', 'For the shadow hunts')));
+      const h = el('ul', 'broker-offers');
+      for (const o of hunt) h.append(row(o.name, t('nyx.lanternSub', 'Light it on the roads round Cromwark at night, and a hunter comes for it'), coins(o.price), have >= o.price ? t('nyx.buy', 'Buy') : t('nyx.need', 'Need {n} more', { n: o.price - have }), () => say(deps.buy(o.id)), busy || have < o.price));
+      body.append(h);
+    }
     body.append(el('div', 'nyx-head', t('nyx.titleHead2', 'Titles and aura (kept by your account)')));
     const ti = el('ul', 'broker-offers');
     for (const o of deps.titles()) {

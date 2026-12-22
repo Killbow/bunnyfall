@@ -11,6 +11,7 @@ import { ARENA_FLOOR_M, NATIVE_PER_M } from '../../../src/bestiary/arena.js';
 import { mintBossReceipt, readBossReceipt, BOSS_RECEIPT_TTL_S, BOSS_RECEIPT_NAMES_MAX, BOSS_RECEIPT_NAME_MAX } from '../../../src/net/bestiary/bossReceipt.js';
 import { validBossOut } from '../../../src/net/bestiary/bossWire.js';
 import { bossRoomOk } from '../../../src/net/bestiary/bossRoom.js';
+import { bossSiteNow } from '../../../src/bestiary/roams.js';
 import { bossRelayGate } from '../relay.js';
 
 export { bossRoomOk };
@@ -22,12 +23,13 @@ export const BOSS_HIT_MAX = 100_000;               // one blow counts at most th
 export const BOSS_RC_PREFIX = 'bossrc:';           // receipts kept for an account that was not in the room
 export const BOSS_RC_KEEP = 8;
 export const BOSS_HEAL_EFFECT = 10;                // a spell's Heal effect (magic/spellEffects.js)
+export const BOSS_ROAM_REST_MS = 30 * 60 * 1000;   // a roaming boss (a shadow hunter) sleeps this long after its kill (placeholder)
 
 /** Metres from the arena's centre to a pose, in the room's frame (a dungeon's metres, a cell's native units); Infinity
- *  off its floor. @param {any} file @param {number[]|null} c a dungeon arena's centre @param {any} pose */
-export function bossPoseDistance(file, c, pose) {
+ *  off its floor. @param {any} file @param {number[]|null} c a dungeon arena's centre @param {any} pose
+ *  @param {any} [site] the site the fight stands at (a roaming boss's day's spot, kept from its wake) */
+export function bossPoseDistance(file, c, pose, site = file.boss.site) {
   if (!pose || !Number.isFinite(pose.x) || !Number.isFinite(pose.z)) return Infinity;
-  const site = file.boss.site;
   if (site.dungeon) {
     if (!c) return Infinity;
     if (Number.isFinite(pose.y) && Math.abs(pose.y - c[1]) > ARENA_FLOOR_M + 1) return Infinity;
@@ -85,9 +87,11 @@ export class BossPart {
     }
     if (m.w === 2) { if (rec && rec.owner === a.id) rec.seq = m.i; return; }
     if (rec) { this._bossSend(ws, { t: 'bw', s: m.s, why: 'awake', owner: rec.owner, ag: now - rec.at }); return; }
+    if (now < (this._bossRest?.get(m.s) ?? 0)) { this._bossSend(ws, { t: 'bw', s: m.s, why: 'asleep' }); return; }   // a roaming boss rests after its kill
     const c = file.boss.site.dungeon ? (m.c ?? null) : null;
-    if (bossPoseDistance(file, c, a.pose) > file.boss.arena.r + BOSS_FAR_SLACK_M) { this._bossSend(ws, { t: 'bw', s: m.s, why: 'far' }); return; }
-    const woke = { slug: m.s, owner: a.id, at: now, c, seq: null, fighters: new Map() };
+    const site = bossSiteNow(file, now);
+    if (bossPoseDistance(file, c, a.pose, site) > file.boss.arena.r + BOSS_FAR_SLACK_M) { this._bossSend(ws, { t: 'bw', s: m.s, why: 'far' }); return; }
+    const woke = { slug: m.s, owner: a.id, at: now, c, site, seq: null, fighters: new Map() };
     const own = this._bossFighter(woke, a);
     if (own) own.owner = true;
     this._bossMem().set(m.s, woke);
@@ -100,7 +104,7 @@ export class BossPart {
     for (const rec of mem.values()) {
       if (rec.owner !== owner || rec.seq == null || data.i !== rec.seq) continue;
       const file = registry.bySlug(rec.slug);
-      if (!file || bossPoseDistance(file, rec.c, a.pose) > file.boss.arena.r) continue;
+      if (!file || bossPoseDistance(file, rec.c, a.pose, rec.site) > file.boss.arena.r) continue;
       const f = this._bossFighter(rec, a), d = Number(data.dmg);
       if (f && d > 0) f.dealt += Math.min(BOSS_HIT_MAX, d);
     }
@@ -111,7 +115,7 @@ export class BossPart {
     if (!mem?.size || !a?.id || !data?.spell?.effects?.some?.((e) => e?.type === BOSS_HEAL_EFFECT)) return;
     for (const rec of mem.values()) {
       const file = registry.bySlug(rec.slug);
-      if (!file || bossPoseDistance(file, rec.c, a.pose) > file.boss.arena.r) continue;
+      if (!file || bossPoseDistance(file, rec.c, a.pose, rec.site) > file.boss.arena.r) continue;
       const f = this._bossFighter(rec, a);
       if (f) f.healed++;
     }
@@ -123,8 +127,9 @@ export class BossPart {
     if (!rec || rec.owner !== a.id) return;
     this._bossMem().delete(m.s);
     const file = registry.bySlug(m.s);
+    if (file?.boss?.roams) (this._bossRest ??= new Map()).set(m.s, now + BOSS_ROAM_REST_MS);
     const here = [...this._all()].map(([, b]) => b).filter((b) => b?.id);
-    const credited = bossCredited(rec, here, (b) => bossPoseDistance(file, rec.c, b.pose) <= file.boss.arena.r);
+    const credited = bossCredited(rec, here, (b) => bossPoseDistance(file, rec.c, b.pose, rec.site) <= file.boss.arena.r);
     const names = credited.map((f) => f.name).slice(0, BOSS_RECEIPT_NAMES_MAX);
     const key = await this._receiptKeyOf(), nowS = Math.floor(now / 1000);
     for (const f of credited) {

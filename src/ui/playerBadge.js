@@ -96,6 +96,9 @@ export const TITLE_TEXT = Object.freeze({
   serpenthunter: 'Serpent Hunter',
   deepbane: 'Bane of the Deep',
   lakewarden: 'Lakewarden',   // BUNNYFALL (the bestiary kit): the first kill of Sir Aldric the Drowned
+  lampwarden: 'Lampwarden',   // BUNNYFALL (the shadow hunts): the first kill of each of the Mageslayer's three
+  trailbreaker: 'Trailbreaker',
+  nightwatcher: 'Nightwatcher',
   furrowhand: 'Furrowhand',
   harvestwarden: 'Harvestwarden',
   sheafsovereign: 'Sovereign of the Sheaf',
@@ -278,6 +281,9 @@ export const TITLE_RGBA = Object.freeze({
   serpenthunter: Object.freeze([0.2, 0.835, 0.706, 1]),
   deepbane: Object.freeze([0.118, 0.353, 0.553, 1]),
   lakewarden: Object.freeze([0.33, 0.76, 0.72, 1]),   // BUNNYFALL: sea-green, the drowned knight's wash
+  lampwarden: Object.freeze([0.96, 0.78, 0.42, 1]),   // BUNNYFALL: the shadow hunts, lantern gold, road grey and dusk violet
+  trailbreaker: Object.freeze([0.62, 0.6, 0.55, 1]),
+  nightwatcher: Object.freeze([0.66, 0.55, 0.9, 1]),
   furrowhand: Object.freeze([0.376, 0.353, 0.188, 1]),
   harvestwarden: Object.freeze([0.871, 0.8, 0.165, 1]),
   sheafsovereign: Object.freeze([0.918, 0.918, 0.4, 1]),

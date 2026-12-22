@@ -8,6 +8,7 @@ import { registry } from './registry.js';
 import { wakingHolds } from './waking.js';
 import { inArena, atSite, phaseAt, hazardsDue } from './arena.js';
 import { addKitDraw } from './kitDraws.js';
+import { bossSiteNow } from './roams.js';
 import { t } from '../ui/textManager.js';
 
 export const BOSS_LOOK_MS = 10_000;    // a client at a site asks the relay for the boss's state this often while it knows none
@@ -52,7 +53,7 @@ export function createBossHost(deps) {
   // else an outdoor foe's (`seq`).
   const foeNumber = deps.foeNumber ?? ((f) => (Number.isInteger(f?._ownSeq) ? f._ownSeq : Number.isInteger(f?.seq) ? f.seq : null));
   /** @type {Map<string, { state: 'unknown'|'asleep'|'awake', owner: string|null, wokeAt: number, lookAt: number, wakeAt: number,
-   *   foe: any, standing: boolean, told: boolean, inside: boolean, hz: number, fellAt: number }>} */
+   *   foe: any, standing: boolean, told: boolean, inside: boolean, hz: number, fellAt: number, site: any }>} */
   const sites = new Map();
   let nextTick = 0;
   const cue = (event, file, at) => deps.show?.cue(event, file, at ?? null);
@@ -60,13 +61,15 @@ export function createBossHost(deps) {
   const centreOf = (file) => { const p = deps.place(); return p ? sceneAt(file, p) : null; };
   const siteOf = (slug) => {
     let s = sites.get(slug);
-    if (!s) sites.set(slug, s = { state: 'unknown', owner: null, wokeAt: 0, lookAt: -Infinity, wakeAt: -Infinity, foe: null, standing: false, told: false, inside: false, hz: 0, fellAt: -Infinity });
+    if (!s) sites.set(slug, s = { state: 'unknown', owner: null, wokeAt: 0, lookAt: -Infinity, wakeAt: -Infinity, foe: null, standing: false, told: false, inside: false, hz: 0, fellAt: -Infinity, site: null });
     return s;
   };
+  // A roaming boss's site moves each day (roams.js); a fight keeps the site it woke at until the boss sleeps.
+  const siteFor = (file) => { const s = sites.get(file.slug); return (s?.state === 'awake' && s.site) || bossSiteNow(file, now()); };
 
   /** Where a site stands in this scene, or null when it is not here. */
   function sceneAt(file, place) {
-    const site = file.boss.site;
+    const site = siteFor(file);
     if (site.dungeon) {
       if (place.mode !== 'dungeon' || place.mapId !== site.dungeon.mapId) return null;
       const o = place.blockOrigin?.(site.dungeon.block);
@@ -77,7 +80,7 @@ export function createBossHost(deps) {
 
   /** Where the player stands in a site's own frame: from its block's origin in a dungeon, the world's units outdoors. */
   function posAt(file, place, feet) {
-    const site = file.boss.site;
+    const site = siteFor(file);
     if (!site.dungeon) return place.toSite(feet);
     const o = place.blockOrigin?.(site.dungeon.block);
     return o ? { mapId: place.mapId ?? null, at: [feet[0] - o[0], feet[1] - o[1], feet[2] - o[2]] } : null;
@@ -97,6 +100,8 @@ export function createBossHost(deps) {
       const f = await deps.spawn(file.id, scene);
       // A boss's spoils come from its claim (bestiary/bossRewards.js), so its corpse is empty and a kill inside the week takes nothing.
       if (f?.entity) { f.entity.kitPhase = 0; f.entity.kitBoss = file.slug; f.entity.items = []; }
+      // Its health is its file's: a class base (a Knight, an Assassin) would otherwise roll it from the player's level.
+      if (f?.entity) { const [lo, hi] = file.body.health; f.entity.maxHealth = f.entity.health = lo + Math.floor(Math.random() * (hi - lo + 1)); }
       s.foe = f ?? null;
       s.told = false;
     } finally { s.standing = false; }
@@ -111,7 +116,7 @@ export function createBossHost(deps) {
       cue('falls', file, feet);
       s.fellAt = now();
       deps.say(BOSS_TEXT.falls(nameOf(file)));
-      s.foe = null; s.state = 'asleep'; s.owner = null;
+      s.foe = null; s.state = 'asleep'; s.owner = null; s.site = null;
       return;
     }
     if (!s.told) { const i = foeNumber(f); if (i != null && deps.send({ t: 'bw', s: file.slug, w: 2, i })) s.told = true; }   // the relay tallies hits on this number
@@ -159,8 +164,8 @@ export function createBossHost(deps) {
     for (const file of files()) {
       const scene = sceneAt(file, place);
       if (!scene) continue;
-      const s = siteOf(file.slug), b = file.boss, pos = posAt(file, place, feet);
-      const inside = inArena(b.site, b.arena, pos), here = atSite(b.site, b.arena, pos);
+      const s = siteOf(file.slug), b = file.boss, pos = posAt(file, place, feet), site = siteFor(file);
+      const inside = inArena(site, b.arena, pos), here = atSite(site, b.arena, pos);
       if (inside && !s.inside) { deps.found?.(file.slug); if (s.state === 'awake') deps.say(BOSS_TEXT.enter()); }
       s.inside = inside;
       if (s.state === 'unknown' && here && t - s.lookAt >= BOSS_LOOK_MS) { s.lookAt = t; deps.send(wakeWord(file, place, scene, 0)); }
@@ -184,6 +189,7 @@ export function createBossHost(deps) {
     if (m.t === 'bk') { if (s.state === 'awake') s.fellAt = t; return typeof m.rc === 'string' ? m.rc : null; }
     if (m.ok === true || m.why === 'awake') {
       const was = s.state;
+      if (was !== 'awake') s.site = bossSiteNow(file, t);
       s.state = 'awake'; s.owner = typeof m.owner === 'string' ? m.owner : null;
       s.wokeAt = t - (Number.isFinite(m.ag) ? Math.max(0, m.ag) : 0);
       s.hz = (t - s.wokeAt) / 1000;
@@ -192,7 +198,7 @@ export function createBossHost(deps) {
     } else if (m.st === 'asleep' || m.why === 'asleep') {
       // a fighter who did not own the boss sees it fall at the site when its kill put the site to sleep
       if (s.state === 'awake' && t - s.fellAt <= BOSS_FELL_MS) cue('falls', file, centreOf(file));
-      s.state = 'asleep'; s.owner = null; s.foe = null;
+      s.state = 'asleep'; s.owner = null; s.foe = null; s.site = null;
     } else if (m.why === 'off' || m.why === 'far') {
       s.state = s.state === 'unknown' ? 'asleep' : s.state;
     }

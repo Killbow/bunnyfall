@@ -5,7 +5,7 @@ import { createFerryHost } from './hopersFerry.js';
 import { CROMWARK_ON, cromwarkPeace, createHazeClock, setHazeMult, setHazeWard, HAZE_RING, hazeClockText, HAZE_CSS, nyxCoinChance, NYX_RING_LUCK, CROMWARK_CAMP_UV, blightHere, heartStayStep } from './cromwark.js';
 import { setCromwarkMaps } from './cromwarkTowns.js';
 import { setCourtMaps, courtPosts } from './cromwarkCourts.js';
-import { NYX_GEAR, NYX_GARMENTS, HEART_WARDEN_S, nyxSale, nyxCoinsHeld, giveNyxCoins, nyxCoinsText, spendNyxCoins } from './nyxShop.js';
+import { NYX_GEAR, NYX_GARMENTS, NYX_HUNT, HEART_WARDEN_S, nyxSale, nyxCoinsHeld, giveNyxCoins, nyxCoinsText, spendNyxCoins } from './nyxShop.js';
 import { wildMaskOf } from '../wildZone.js';
 import { INSIGNIA } from '../../net/insignia.js';
 import { nyxFound, nyxTotal, nyxExchange, buyInsignia, equipTitle, equipAura } from '../../net/accountClient.js';
@@ -162,7 +162,7 @@ export function createCromwarkHost(deps) {
     }));
   };
   function buy(id) {
-    const offer = [...NYX_GEAR, ...NYX_GARMENTS].find((o) => o.id === id);
+    const offer = [...NYX_GEAR, ...NYX_GARMENTS, ...NYX_HUNT].find((o) => o.id === id);
     const items = deps.items?.();
     if (!offer || !items) return { ok: false, text: t('nyx.gone', 'Nyx does not sell that.') };
     const r = nyxSale(offer, { items, gender: deps.gender?.() ?? 'male', canCarry: (it) => deps.canCarry?.(it) ?? true });
@@ -249,6 +249,7 @@ export function createCromwarkHost(deps) {
       purse: () => nyxCoinsHeld(deps.items?.() ?? []),
       gear: () => NYX_GEAR.map((g) => ({ id: g.id, name: g.name, brief: `${g.power.name}: ${g.power.brief}`, price: g.price })),
       garments: () => NYX_GARMENTS.map((g) => ({ id: g.id, name: g.name, price: g.price })),
+      hunt: () => NYX_HUNT.map((g) => ({ id: g.id, name: g.name, price: g.price })),
       titles: titleRows, buy, buyTitle, wearTitle, busy: () => busy,
       shards: () => ({ held: shardsHeld(deps.items?.() ?? []), tokens: nyxCoinsHeld(deps.items?.() ?? []), per: NYX_SHARDS_PER_TOKEN, lots: NYX_EXCHANGE_LOTS, taken: today?.taken ?? null, max: today?.max ?? NYX_EXCHANGE_DAY_MAX, online: !!deps.io?.() }),
       trade,
