@@ -21,7 +21,7 @@ export default {
   },
   pickup: { by: 'giver', who: '_ottilie_' },
   rumours: [
-    'Hamon Brack sat down to his name-day feast and never got up. Ottilie Brack says it was not his heart.',
+    'Hamon Brack sat down to his name-day feast and never got up. Ottilie Brack says it wasn\'t his heart.',
     'Ottilie Brack is asking at the Brack House for someone with sharp ears. She thinks someone poisoned her brother.',
     'Garrick Moss and Hamon Brack fought over the same customers for twenty years. Now Moss has them all.',
   ],
@@ -60,16 +60,16 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_ottilie_', text: 'Talk to _ottilie_' }],
       talk: {
         _ottilie_: [
-          { id: 'hello', by: '_ottilie_', say: 'My brother drank one cup at his name-day feast and was dead before the bread came round. The priest says his heart. My brother\'s heart was fine. His wine was not.', replies: [
+          { id: 'hello', by: '_ottilie_', say: 'My brother drank one cup at his name-day feast and was dead before the bread came round. The priest says his heart. My brother\'s heart was fine. His wine wasn\'t.', replies: [
             { text: 'Who touched the wine?', to: 'who' },
             { text: 'What did he look like, at the end?', gate: { skill: 'Medical', at: 35 }, to: 'signs', else: 'who' },
             { text: 'Leave it to the guard.' },
           ] },
-          { id: 'signs', by: '_ottilie_', say: 'His eyes. Black, all of them, no colour left. And he was talking to people who were not there.', replies: [
+          { id: 'signs', by: '_ottilie_', say: 'His eyes. Black, all of them, no colour left. And he was talking to people who weren\'t there.', replies: [
             { text: 'Datura. Thornapple. Someone put it in his cup.', to: 'who' },
           ] },
           { id: 'who', by: '_ottilie_', say: 'Three people touched that wine. His apprentice poured it. His rival sent it. His wife carried it in. Find out which.', replies: [
-            { text: 'I will ask them.', do: [{ choose: ['help', 'yes'] }] },
+            { text: 'I\'ll ask them.', do: [{ choose: ['help', 'yes'] }] },
             { text: 'Not my business.' },
           ] },
         ],
@@ -83,11 +83,11 @@ export default {
       objectives: [{ id: 'pell', kind: 'choose', ref: 'pell', text: 'Talk to _pell_ at _h1_' }],
       talk: {
         _pell_: [
-          { id: 'hello', by: '_pell_', say: 'I poured. That is all I did. Master Hamon tasted it first, the way he always did, and said it was the best Moss ever made. He laughed about that.', replies: [
+          { id: 'hello', by: '_pell_', say: 'I poured. That\'s all I did. Master Hamon tasted it first, the way he always did, and said it was the best Moss ever made. He laughed about that.', replies: [
             { text: 'Where did the wine come from?', to: 'cask' },
-            { text: 'You will have the brewery now, will you not?', gate: { skill: 'Streetwise', at: 35 }, to: 'brewery', else: 'cask' },
+            { text: 'You\'ll have the brewery now, won\'t you?', gate: { skill: 'Streetwise', at: 35 }, to: 'brewery', else: 'cask' },
           ] },
-          { id: 'brewery', by: '_pell_', say: 'Me? The widow has the brewery. She has already said she will sell it. I will be out on the road by spring.', replies: [
+          { id: 'brewery', by: '_pell_', say: 'Me? The widow has the brewery. She has already said she\'ll sell it. I\'ll be out on the road by spring.', replies: [
             { text: 'And the wine?', to: 'cask' },
           ] },
           { id: 'cask', by: '_pell_', say: 'A cask from Garrick Moss. A peace offering, the mistress said. She brought it up from the cellar herself.', replies: [
@@ -129,10 +129,10 @@ export default {
             { text: 'Did you open it?', to: 'open' },
             { text: 'You must be sleeping better, now.', gate: { skill: 'Etiquette', at: 40 }, to: 'slip', else: 'open' },
           ] },
-          { id: 'slip', by: '_wenna_', say: 'Better than in twenty years. He would snore, and drink, and I would lie there. He should have stopped drinking when I told him to. I told him and told him.', replies: [
+          { id: 'slip', by: '_wenna_', say: 'Better than in twenty years. He would snore, and drink, and I\'d lie there. He should have stopped drinking when I told him to. I told him and told him.', replies: [
             { text: 'I see.', to: 'open' },
           ] },
-          { id: 'open', by: '_wenna_', say: 'Open it? Moss\'s wax? I would not touch that man\'s wax with tongs. Ask him who he sent it with. Now leave me be.', replies: [
+          { id: 'open', by: '_wenna_', say: 'Open it? Moss\'s wax? I wouldn\'t touch that man\'s wax with tongs. Ask him who he sent it with. Now leave me be.', replies: [
             { text: 'Good day, Mistress Brack.', do: [{ choose: ['wenna', 'asked'] }] },
           ] },
         ],
@@ -152,11 +152,11 @@ export default {
             { text: 'Wenna. She cut the seal and put her own thornapple in it.', do: [{ choose: ['named', 'wenna'] }], to: 'right' },
             { text: 'I need more time.' },
           ] },
-          { id: 'right', by: '_ottilie_', say: 'Wenna. I knew it the day she wore blue to the burying. I will go to the guard. Here. It is not enough, but it is what Hamon left me.', replies: [
-            { text: 'I am sorry for your brother.', do: [{ gold: 350 }, { stage: 'success' }] },
+          { id: 'right', by: '_ottilie_', say: 'Wenna. I knew it the day she wore blue to the burying. I\'ll go to the guard. Here. It isn\'t enough, but it\'s what Hamon left me.', replies: [
+            { text: 'I\'m sorry for your brother.', do: [{ gold: 350 }, { stage: 'success' }] },
           ] },
-          { id: 'wrong', by: '_ottilie_', say: 'I will tell the guard. If you are wrong, may the Eight forgive you, because I will not.', replies: [
-            { text: 'I am sure.', do: [{ stage: 'failure' }] },
+          { id: 'wrong', by: '_ottilie_', say: 'I\'ll tell the guard. If you\'re wrong, may the Eight forgive you, because I won\'t.', replies: [
+            { text: 'I\'m sure.', do: [{ stage: 'failure' }] },
           ] },
         ],
       },

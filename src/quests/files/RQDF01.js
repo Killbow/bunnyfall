@@ -49,16 +49,16 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_maud_', text: 'Talk to _maud_' }],
       talk: {
         _maud_: [
-          { id: 'hello', by: '_maud_', say: 'You have a fisher\'s hands, or you could learn them. My Jory went into the bay a year ago with his ring on. I want it back. Not him. The bay can keep him. The ring.', replies: [
+          { id: 'hello', by: '_maud_', say: 'You have a fisher\'s hands, or you could have. My Jory went into the bay a year ago with his ring on. I want it back. Not him. The bay can keep him. The ring.', replies: [
             { text: 'Rings sink. What makes you think it can be found?', to: 'fish' },
             { text: 'You loved him.', gate: { skill: 'Etiquette', at: 30 }, to: 'love', else: 'fish' },
             { text: 'I have no time for fishing.' },
           ] },
           { id: 'love', by: '_maud_', say: 'Twenty years. He was a quiet man. Quiet men keep things to themselves, and the sea took the rest. The ring is all there is.', replies: [
-            { text: 'Then I will find it.', do: [{ choose: ['help', 'yes'] }] },
+            { text: 'Then I\'ll find it.', do: [{ choose: ['help', 'yes'] }] },
           ] },
           { id: 'fish', by: '_maud_', say: 'Fish eat anything that shines. Old Hobb pulled a silver spoon out of a perch last spring. Catch enough of them and one will have it.', replies: [
-            { text: 'I will catch them.', do: [{ choose: ['help', 'yes'] }] },
+            { text: 'I\'ll catch them.', do: [{ choose: ['help', 'yes'] }] },
             { text: 'Not today.' },
           ] },
         ],
@@ -80,21 +80,21 @@ export default {
       talk: {
         _maud_: [
           { id: 'back', by: '_maud_', say: 'You smell of fish. Did the bay give it up?', replies: [
-            { text: 'It did. Read what is cut inside the band.', do: [{ take: '_ring_' }, { choose: ['told', 'truth'] }], to: 'truth' },
-            { text: 'It did. Here. It is his. That is all that matters.', do: [{ take: '_ring_' }, { choose: ['told', 'kind'] }], to: 'kind' },
+            { text: 'It did. Read what\'s cut inside the band.', do: [{ take: '_ring_' }, { choose: ['told', 'truth'] }], to: 'truth' },
+            { text: 'It did. Here. It\'s his. That\'s all that matters.', do: [{ take: '_ring_' }, { choose: ['told', 'kind'] }], to: 'kind' },
             { text: 'No. The bay is keeping it.', do: [{ choose: ['told', 'lie'] }], to: 'lie' },
           ] },
           { id: 'truth', by: '_maud_', say: 'Ness. Ness Arden, at the mill. She came to the funeral and cried louder than I did. I wondered.', replies: [
-            { text: 'I am sorry.', to: 'truth-end' },
+            { text: 'I\'m sorry.', to: 'truth-end' },
           ] },
-          { id: 'truth-end', by: '_maud_', say: 'Do not be. A year I have been mending nets for a quiet man. Take the money. I am going to the mill to give a woman her ring.', replies: [
+          { id: 'truth-end', by: '_maud_', say: 'Don\'t be. A year I\'ve been mending nets for a quiet man. Take the money. I\'m going to the mill to give a woman her ring.', replies: [
             { text: 'Be kind to her.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
-          { id: 'kind', by: '_maud_', say: 'It is his. Too big for his finger, always. He kept it on with twine.', replies: [
+          { id: 'kind', by: '_maud_', say: 'It\'s his. Too big for his finger, always. He kept it on with twine.', replies: [
             { text: 'Rest easy, Maud.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
-          { id: 'lie', by: '_maud_', say: 'Then the bay is welcome to it. I will keep setting his cup.', replies: [
-            { text: 'I am sorry, Maud.', do: [{ stage: 'failure' }] },
+          { id: 'lie', by: '_maud_', say: 'Then the bay is welcome to it. I\'ll keep setting his cup.', replies: [
+            { text: 'I\'m sorry, Maud.', do: [{ stage: 'failure' }] },
           ] },
         ],
       },

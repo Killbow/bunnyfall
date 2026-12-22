@@ -18,7 +18,7 @@ export default {
   rumours: [
     'General Rashad lost at Betony and has been fighting the battle again on a game board ever since. The Old General\'s House, in Beraja.',
     'The old general wants somebody to play Kings\' Gambit for him. Not against him. For him. Strange old man.',
-    'They say General Rashad has found how Betony could have been won. The Queen has not asked him.',
+    'They say General Rashad has found how Betony could have been won. The Queen hasn\'t asked him.',
   ],
   messages: {
     1001: [
@@ -48,13 +48,13 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_rashad_', text: 'Talk to _rashad_' }],
       talk: {
         _rashad_: [
-          { id: 'hello', by: '_rashad_', say: 'Betony. Thirty years, and I have it now. The king behind two walls, the horse held back. I call it the Gate. But I cannot sit at a table, and anybody who plays me lets me win.', replies: [
+          { id: 'hello', by: '_rashad_', say: 'Betony. Thirty years, and I have it now. The king behind two walls, the horse held back. I call it the Gate. But I can\'t sit at a table, and anybody who plays me lets me win.', replies: [
             { text: 'You want it tested by a stranger.', to: 'yes' },
             { text: 'At Betony you lost the left flank, not the king.', gate: { skill: 'Etiquette', at: 35 }, to: 'flank', else: 'yes' },
-            { text: 'It is a board game, general.' },
+            { text: 'It\'s a board game, general.' },
           ] },
           { id: 'flank', by: '_rashad_', say: 'You read the histories. Yes, the flank, because I kept the horse with the king. The Gate holds the king with walls, so the horse is free. Will you play it?', replies: [
-            { text: 'I will play it.', to: 'yes' },
+            { text: 'I\'ll play it.', to: 'yes' },
           ] },
           { id: 'yes', by: '_rashad_', say: 'Two games. At a real table, against people who want your money. Take my notes. And tell me the truth after, whatever it is.', replies: [
             { text: 'Two games, with the Gate.', do: [{ give: '_map_' }, { choose: ['help', 'yes'] }] },
@@ -78,7 +78,7 @@ export default {
       objectives: [{ id: 'report', kind: 'choose', ref: 'word', text: 'Tell _rashad_ whether the Gate held' }],
       talk: {
         _rashad_: [
-          { id: 'back', by: '_rashad_', say: 'Well? Did it hold? Do not spare me. I was spared at Betony and it has cost me thirty years.', replies: [
+          { id: 'back', by: '_rashad_', say: 'Well? Did it hold? Don\'t spare me. I was spared at Betony and it has cost me thirty years.', replies: [
             { text: 'It held. Both games.', do: [{ choose: ['word', 'held'] }], to: 'held' },
             { text: 'I won, but not with the Gate. It broke on the first push.', do: [{ choose: ['word', 'broke'] }], to: 'broke' },
           ] },

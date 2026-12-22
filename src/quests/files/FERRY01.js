@@ -18,8 +18,8 @@ export default {
   pickup: { by: 'giver', who: '_edda_' },
   rumours: [
     'Three boats went out past the reeds at dusk, and only two came back. The lost one was the Wren, Edda Fenwick\'s boat. She lives by the north-west wall.',
-    'Edda Fenwick has not rowed since the Wren went down with her son. The Ferrywoman\'s House is by the north-west wall, if you want the story from her.',
-    'Hask Morrow takes every ferry fare in Wayrest now. A lucky thing for Hask, some say. Edda Fenwick does not say so.',
+    'Edda Fenwick hasn\'t rowed since the Wren went down with her son. The Ferrywoman\'s House is by the north-west wall, if you want the story from her.',
+    'Hask Morrow takes every ferry fare in Wayrest now. A lucky thing for Hask, some say. Edda Fenwick doesn\'t say so.',
   ],
   messages: {
     1010: [
@@ -41,21 +41,21 @@ export default {
           { id: 'hello', by: '_edda_', say: 'Three boats went out past the reeds at dusk. Two came back. The Wren didn\'t. My son was rowing her.', replies: [
             { text: 'Tell me about that night.', to: 'night' },
             { text: 'Someone on the water knows more than they say.', gate: { skill: 'Streetwise', at: 35 }, to: 'rival', else: 'night' },
-            { text: 'I am sorry. I cannot help.' },
+            { text: 'I\'m sorry. I can\'t help.' },
           ] },
-          { id: 'night', by: '_edda_', say: 'Flat water. No wind. Boats do not sink in flat water, not boats Tam rowed.', replies: [
+          { id: 'night', by: '_edda_', say: 'Flat water. No wind. Boats don\'t sink in flat water, not boats Tam rowed.', replies: [
             { text: 'Who else rows out of Wayrest?', to: 'rival' },
-            { text: 'I will think on it.' },
+            { text: 'I\'ll think on it.' },
           ] },
           { id: 'rival', by: '_edda_', say: '_hask_ runs the other ferry. Since the Wren went down, every fare in Wayrest is his. He keeps a shed down by the water.', replies: [
             { text: 'Did your son quarrel with him?', gate: { skill: 'Etiquette', at: 40 }, to: 'quarrel', else: 'ask' },
-            { text: 'I will look in that shed.', do: [{ choose: ['help', 'yes'] }] },
+            { text: 'I\'ll look in that shed.', do: [{ choose: ['help', 'yes'] }] },
           ] },
           { id: 'quarrel', by: '_edda_', say: 'Tam told him to his face he would row him out of business. _hask_ laughed. No one is laughing now.', replies: [
-            { text: 'I will look in that shed.', do: [{ choose: ['help', 'yes'] }] },
+            { text: 'I\'ll look in that shed.', do: [{ choose: ['help', 'yes'] }] },
           ] },
-          { id: 'ask', by: '_edda_', say: 'Ask him yourself, if you have the stomach. I do not.', replies: [
-            { text: 'I will look in that shed.', do: [{ choose: ['help', 'yes'] }] },
+          { id: 'ask', by: '_edda_', say: 'Ask him yourself, if you have the stomach. I don\'t.', replies: [
+            { text: 'I\'ll look in that shed.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
       },
@@ -81,7 +81,7 @@ export default {
     {
       id: 'judge',
       text: 'Decide what becomes of _hask_',
-      objectives: [{ id: 'fate', kind: 'choose', ref: 'fate', text: 'Spare _hask_, or hand him to the guard' }],
+      objectives: [{ id: 'fate', kind: 'choose', ref: 'fate', text: 'Find _hask_ at _shed_: spare him, or hand him to the guard' }],
       talk: {
         _hask_: [
           { id: 'caught', by: '_hask_', say: 'All right! I cut her rope. I only meant to set her drifting. The tide took her past the reeds. Nobody was meant to drown.', replies: [
@@ -107,8 +107,8 @@ export default {
           { id: 'kept', by: '_edda_', say: 'Then the water is honest again. Take this. Tam would have wanted the fare paid.', replies: [
             { text: 'Row safe.', do: [{ gold: 300 }, { stage: 'success' }] },
           ] },
-          { id: 'lost', by: '_edda_', say: 'Gone, and free. Then I will not row past those reeds again. Not ever.', replies: [
-            { text: 'I am sorry.', do: [{ stage: 'failure' }] },
+          { id: 'lost', by: '_edda_', say: 'Gone, and free. Then I won\'t row past those reeds again. Not ever.', replies: [
+            { text: 'I\'m sorry.', do: [{ stage: 'failure' }] },
           ] },
         ],
       },
@@ -120,8 +120,8 @@ export default {
       objectives: [{ id: 'told', kind: 'talk', ref: '_edda_', text: 'Go back to _edda_' }],
       talk: {
         _edda_: [
-          { id: 'again', by: '_edda_', say: 'Let go again? The first time someone let that man walk, I turned my boat over. It stays over.', replies: [
-            { text: 'I am sorry.', do: [{ stage: 'failure' }] },
+          { id: 'again', by: '_edda_', say: 'You let him go too? The first time someone let that man walk, I turned my boat over. It stays over.', replies: [
+            { text: 'I\'m sorry.', do: [{ stage: 'failure' }] },
           ] },
         ],
       },

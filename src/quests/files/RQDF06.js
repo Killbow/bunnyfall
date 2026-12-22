@@ -19,9 +19,9 @@ export default {
   },
   pickup: { by: 'giver', who: '_aldous_' },
   rumours: [
-    'The chapel bell of Charening used to ring for every boat that did not come home. Grave robbers took it in the spring. Brother Aldous has not stopped looking for it.',
-    'Brother Aldous of Stendarr keeps the Brother\'s House by the chapel. He says the drowned cannot rest without their bell.',
-    'There is a factor from the Merchants\' League in Charening buying old bronze. She asked about the chapel bell before it was stolen.',
+    'The chapel bell of Charening used to ring for every boat that didn\'t come home. Grave robbers took it in the spring. Brother Aldous hasn\'t stopped looking for it.',
+    'Brother Aldous of Stendarr keeps the Brother\'s House by the chapel. He says the drowned can\'t rest without their bell.',
+    'There\'s a factor from the Merchants\' League in Charening buying old bronze. She asked about the chapel bell before it was stolen.',
   ],
   messages: {
     1001: [
@@ -56,16 +56,16 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_aldous_', text: 'Talk to _aldous_' }],
       talk: {
         _aldous_: [
-          { id: 'hello', by: '_aldous_', say: 'Stendarr keep you. When a boat goes down off Charening, we ring the chapel bell, once for each soul, so they know their way home. We have not rung it since spring. Grave robbers took it.', replies: [
+          { id: 'hello', by: '_aldous_', say: 'Stendarr keep you. When a boat goes down off Charening, we ring the chapel bell, once for each soul, so they know their way home. We haven\'t rung it since spring. Grave robbers took it.', replies: [
             { text: 'Where did they take it?', to: 'where' },
             { text: 'Do you believe the drowned can hear a bell?', gate: { skill: 'Etiquette', at: 30 }, to: 'faith', else: 'where' },
             { text: 'Buy another bell.' },
           ] },
-          { id: 'faith', by: '_aldous_', say: 'I believe the widows can. Every name we ever rang is scratched inside it. It is the only stone most of them will ever have.', replies: [
-            { text: 'Then I will fetch it.', to: 'where' },
+          { id: 'faith', by: '_aldous_', say: 'I believe the widows can. Every name we ever rang is scratched inside it. It\'s the only stone most of them will ever have.', replies: [
+            { text: 'Then I\'ll fetch it.', to: 'where' },
           ] },
-          { id: 'where', by: '_aldous_', say: 'They went to ground in an old ruin. I know which one, but I am a priest, not a soldier. Bring it back, and Stendarr will not forget it.', replies: [
-            { text: 'I will bring it back.', do: [{ choose: ['help', 'yes'] }] },
+          { id: 'where', by: '_aldous_', say: 'They went to ground in an old ruin. I know which one, but I\'m a priest, not a soldier. Bring it back, and Stendarr won\'t forget it.', replies: [
+            { text: 'I\'ll bring it back.', do: [{ choose: ['help', 'yes'] }] },
             { text: 'Not my bell.' },
           ] },
         ],
@@ -95,7 +95,7 @@ export default {
           { id: 'buy', by: '_factor_', say: 'Old bronze, chapel weight. The foundry in Daggerfall pays by the pound, and I pay better. Five hundred, and nobody asks where it came from.', replies: [
             // The first party in the world to sell it silences Charening's chapel for everyone: a shared moment.
             { text: 'Sold.', party: true, do: [{ choose: ['bell', 'sold'] }, { moment: ['charening.bell-sold'], already: 'resold' }] },
-            { text: 'I will think about it.' },
+            { text: 'I\'ll think about it.' },
           ] },
         ],
       },

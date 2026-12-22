@@ -22,7 +22,7 @@ export default {
   rumours: [
     'Old Ottilie Grane sold every stick of furniture to pay her husband\'s debts, and now she remembers what she hid in it. The Grane House, on the green.',
     'Half of Blackbeth is sitting on the Grane furniture. Ottilie Grane would like a word with their drawers.',
-    'Ottilie Grane\'s husband gambled away the house twice. She won it back both times. Do not play cards with her.',
+    'Ottilie Grane\'s husband gambled away the house twice. She won it back both times. Don\'t play cards with her.',
   ],
   messages: {
     1001: [
@@ -33,7 +33,7 @@ export default {
       'The writing desk went to _h1_. There is a letter in the back of it, tied with blue thread.',
     ],
     1003: [
-      'The dresser went to _h2_. There is a locket taped under the bottom drawer.',
+      'The dresser went to _h2_. There is a locket pinned under the bottom drawer.',
     ],
     1004: [
       'The bed went to _h3_. There is a ring sewn into the corner of the mattress.',
@@ -58,13 +58,13 @@ export default {
         _ottilie_: [
           { id: 'hello', by: '_ottilie_', say: 'I sold it all to pay his debts, and the day after, I remembered. Forty years of hiding things in furniture, because he would sell anything he found. Three things.', replies: [
             { text: 'What three things?', to: 'what' },
-            { text: 'And you would rather the neighbours did not know you are searching their houses.', gate: { skill: 'Streetwise', at: 30 }, to: 'quiet', else: 'what' },
+            { text: 'And you would rather the neighbours didn\'t know you\'re searching their houses.', gate: { skill: 'Streetwise', at: 30 }, to: 'quiet', else: 'what' },
             { text: 'Ask the neighbours.' },
           ] },
           { id: 'quiet', by: '_ottilie_', say: 'If I ask, they look, and then they have them. Quietly, please. Nobody needs to know.', replies: [
             { text: 'Quietly.', to: 'what' },
           ] },
-          { id: 'what', by: '_ottilie_', say: 'A letter in the desk, a locket in the dresser, a ring in the bed. I know who bought each one. Bring them back, and I will pay you from the first thing I sell that is mine.', replies: [
+          { id: 'what', by: '_ottilie_', say: 'A letter in the desk, a locket in the dresser, a ring in the bed. I know who bought each one. Bring them back, and I\'ll pay you from the first thing I sell that\'s mine.', replies: [
             { text: 'A letter, a locket, a ring.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
@@ -103,10 +103,10 @@ export default {
             { text: 'Sell it. Buy your bed back.', do: [{ take: '_letter_' }, { take: '_locket_' }, { take: '_ring_' }, { choose: ['keep', 'sold'] }], to: 'sold' },
             { text: 'Keep it. You kept it from him for forty years.', do: [{ take: '_letter_' }, { take: '_locket_' }, { take: '_ring_' }, { choose: ['keep', 'kept'] }], to: 'kept' },
           ] },
-          { id: 'sold', by: '_ottilie_', say: 'My bed. Yes. I am too old for a milking stool. Here: half of what it will fetch, now, from what I have.', replies: [
+          { id: 'sold', by: '_ottilie_', say: 'My bed. Yes. I\'m too old for a milking stool. Here: half of what it\'ll fetch, now, from what I have.', replies: [
             { text: 'Sleep well, Ottilie.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
-          { id: 'kept', by: '_ottilie_', say: 'Forty years. Yes. I will keep it. I will sit on my stool and wear it. Here, what little I have.', replies: [
+          { id: 'kept', by: '_ottilie_', say: 'Forty years. Yes. I\'ll keep it. I\'ll sit on my stool and wear it. Here, what little I have.', replies: [
             { text: 'Wear it well.', do: [{ gold: 150 }, { stage: 'success' }] },
           ] },
         ],

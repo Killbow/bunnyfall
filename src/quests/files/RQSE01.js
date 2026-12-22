@@ -14,9 +14,9 @@ export default {
   },
   pickup: { by: 'giver', who: '_nadia_' },
   rumours: [
-    'Captain Yusuf at-Hassim died in his bed, which he always said he would not. His widow keeps his ashes at the Pilot\'s House and waits for a ship.',
-    'Old Yusuf wanted to go back into the sea at two harbours, not one. Nadia at-Hassim cannot sail, and nobody in Tsetotuus will take a dead man aboard.',
-    'Sailors say it is bad luck to carry ashes. Nadia at-Hassim says it is worse luck to refuse a captain.',
+    'Captain Yusuf at-Hassim died in his bed, which he always said he wouldn\'t. His widow keeps his ashes at the Pilot\'s House and waits for a ship.',
+    'Old Yusuf wanted to go back into the sea at two harbours, not one. Nadia at-Hassim can\'t sail, and nobody in Tsetotuus will take a dead man aboard.',
+    'Sailors say it\'s bad luck to carry ashes. Nadia at-Hassim says it\'s worse luck to refuse a captain.',
   ],
   messages: {
     1001: [
@@ -47,12 +47,12 @@ export default {
       talk: {
         _nadia_: [
           { id: 'hello', by: '_nadia_', say: 'Forty years at sea and he died in that bed, complaining. He made me promise. Two harbours, he said. One is a grave. Two is a voyage.', replies: [
-            { text: 'I have a ship. I will carry him.', to: 'yes' },
+            { text: 'I have a ship. I\'ll carry him.', to: 'yes' },
             { text: 'Why two?', gate: { skill: 'Etiquette', at: 25 }, to: 'why', else: 'yes' },
             { text: 'Find a sailor.' },
           ] },
           { id: 'why', by: '_nadia_', say: 'His father was buried in one harbour, the old way, and Yusuf said he never left it. A sailor goes in the sea at a beginning and an end, so the sea knows he went somewhere.', replies: [
-            { text: 'Then he will go somewhere.', to: 'yes' },
+            { text: 'Then he\'ll go somewhere.', to: 'yes' },
           ] },
           { id: 'yes', by: '_nadia_', say: 'Any two harbours of the Bay. A little at the first, the rest at the second. And you must really sail between them; he would know if you walked.', replies: [
             { text: 'Two harbours, by sea.', do: [{ choose: ['help', 'yes'] }] },
@@ -83,7 +83,7 @@ export default {
           { id: 'story', by: '_nadia_', say: 'Bareheaded. They never did that for him while he lived. Here. His last pay from the harbour office; he would want it spent on a sailor.', replies: [
             { text: 'Fair winds to him.', do: [{ take: '_ashes_' }, { choose: ['told', 'story'] }, { gold: 300 }, { stage: 'success' }] },
           ] },
-          { id: 'plain', by: '_nadia_', say: 'Properly. That is all he ever asked of anyone. Thank you. Take this, it was his.', replies: [
+          { id: 'plain', by: '_nadia_', say: 'Properly. That\'s all he ever asked of anyone. Thank you. Take this, it was his.', replies: [
             { text: 'Fair winds to him.', do: [{ take: '_ashes_' }, { choose: ['told', 'plain'] }, { gold: 250 }, { stage: 'success' }] },
           ] },
         ],
