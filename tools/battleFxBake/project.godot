@@ -1,0 +1,10 @@
+config_version=5
+
+[application]
+config/name="battleFxBake"
+run/main_scene="res://bake.tscn"
+config/features=PackedStringArray("4.8")
+
+[display]
+window/size/viewport_width=512
+window/size/viewport_height=512
