@@ -73,3 +73,18 @@ test('the machine runs The Last Watch to its end by the cover way and by the bra
   }
 });
 
+
+import { dispatchLine, dispatchDate, DISPATCH_ID } from '../src/systems/embertales/dispatchNotice.js';
+import { featuredNotice } from '../src/ui/realmFeatured.js';
+
+test('the dispatch gives the vote\'s real deadline, names no winner while it runs, and shows only with the switch', () => {
+  const ends = Date.UTC(2026, 11, 30, 9, 3) / 1000;
+  assert.equal(dispatchDate(ends, 'en-GB'), '30 December');
+  const open = dispatchLine({ over: false, outcome: null, endsAt: ends, pct: { stay: 56, leave: 44 } }, 'en-GB');
+  assert.match(open, /30 December/);
+  assert.doesNotMatch(open, /stay(s|ed)\b|went home|divided|56|44/i);
+  assert.equal(dispatchLine({ over: false, endsAt: 0 }), null, 'no deadline heard: no line');
+  assert.equal(dispatchLine(null), null);
+  assert.match(dispatchLine({ over: true, outcome: 'stay' }), /envoy/);
+  assert.equal(featuredNotice()?.id === DISPATCH_ID, CONTENT['quests.embertales'] === true);
+});

@@ -27,9 +27,9 @@ export const VOLLEY_LEASH_M = 45;
  *  turning east), warned `warn` seconds before it lands. `aim`: 'cart' lands through the cart and hurts no one (the
  *  first, the lesson); 'player' is laid through where the player stands when its warning starts. */
 export const VOLLEY = Object.freeze([
-  Object.freeze({ at: 2.5, warn: 2.5, aim: 'cart', len: 26, halfW: 2.2, harmless: true }),
-  Object.freeze({ at: 7, warn: 2, aim: 'player', len: 26, halfW: 2.2, harmless: false }),
-  Object.freeze({ at: 10.5, warn: 2, aim: 'player', len: 26, halfW: 2.2, harmless: false }),
+  Object.freeze({ at: 2.5, warn: 2.5, aim: 'cart', len: 18, halfW: 2.2, harmless: true }),
+  Object.freeze({ at: 7, warn: 2, aim: 'player', len: 18, halfW: 2.2, harmless: false }),
+  Object.freeze({ at: 10.5, warn: 2, aim: 'player', len: 18, halfW: 2.2, harmless: false }),
 ]);
 /** When the volley is over, in seconds after the bell. */
 export const VOLLEY_END_S = 13;

@@ -22,6 +22,7 @@ import { trs } from '../../world/mat4.js';
 import { RAY_DISTANCE, STATIC_NPC_ACTIVATION_DISTANCE } from '../../player/activate.js';
 import { t } from '../../ui/textManager.js';
 import { lastWatchModels } from './lastWatchMeshes.js';
+import './dispatchNotice.js';   // the chapter's featured note on Notices of the Realm
 import {
   LAST_WATCH_SLUG, WATCH_ACTS, WATCH_SPOTS, VOLLEY, VOLLEY_END_S, VOLLEY_LEASH_M, laneThrough, strikeHarm, strikeYaw, watchWayOf,
 } from './lastWatchLaw.js';
@@ -30,7 +31,6 @@ const SWITCH = 'quests.embertales';
 const SEEN_M = 400, START_M = 14, NPC_H = 1.8, FOLLOW_M = 1.6;
 const KEY = Object.freeze({ courier: 'watch:courier', bell: 'watch:bell', cart: 'watch:cart', crate: 'watch:crate', survivor: 'watch:survivor' });
 const WHO = Object.freeze({ courier: MOBILE_TYPES.Rogue, survivor: MOBILE_TYPES.Archer });
-const STRIKE_COLOR = Object.freeze([0.35, 0.3, 0.55, 0.85]);
 
 const store = {
   get(/** @type {string} */ k) { try { return globalThis.localStorage?.getItem(k) ?? null; } catch { return null; } },
@@ -101,7 +101,7 @@ export function createLastWatchHost(deps) {
       const v = VOLLEY[struck], yaw = strikeYaw(struck);
       const aim = v.aim === 'cart' ? spotAt(origin, 'cart') : me;
       const lane = laneThrough(aim[0], aim[2], yaw, v.len);
-      zones.add(/** @type {any} */ ({ shape: 'line', at: [lane.x, lane.z], yaw, len: v.len, halfW: v.halfW, color: STRIKE_COLOR, show: 0, land: v.warn, harmless: v.harmless }), aim[1]);
+      zones.add(/** @type {any} */ ({ shape: 'line', at: [lane.x, lane.z], yaw, len: v.len, halfW: v.halfW, show: 0, land: v.warn, harmless: v.harmless }), aim[1]);
       struck++;
     }
     if (s >= VOLLEY_END_S) { volleyAt = -1; noteAct(WATCH_ACTS.bell); }
@@ -259,7 +259,7 @@ export function createLastWatchHost(deps) {
   const probe = /** @type {{ origin: number[] | null }} */ ({ origin: null });
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('shot')) {
     globalThis.__lastWatch = { spot: (/** @type {any} */ name) => (probe.origin ? spotAt(probe.origin, name) : null), stage: () => stageNow(), way: () => way(), ring: () => ring(performance.now()),
-      press: (/** @type {keyof typeof KEY} */ name) => activate(KEY[name]) };
+      press: (/** @type {keyof typeof KEY} */ name) => activate(KEY[name]), qs: () => { const q = running(); return q ? JSON.stringify(q.qs) : null; } };
   }
   const KEYS = /** @type {string[]} */ (Object.values(KEY));
   const ours = (/** @type {string} */ key) => KEYS.includes(key);
