@@ -142,7 +142,7 @@ export function createTavernServiceHud(options = {}) {
         lines.push(t('tavern.chore.waiting', 'To clean: {tables} tables, {spills} spills', { tables, spills }));
       }
       if (state.room) lines.push(tavernRoomMood(state.room));
-      if (tavernRoomAvailable(state)) lines.push(t('tavern.room.available', 'Your last customer has an opening: Work the room.'));
+      if (tavernRoomAvailable(state)) lines.push(t('tavern.room.available', 'Talk to your last customer to work the room.'));
       lines.push(t('tavern.service.streak', 'Perfect service streak: {n}', { n: state.streak ?? 0 }));
       if (state.phase === 'mix' || state.phase === 'carry') lines.push(t('tavern.service.patience', 'Customer patience: {s}s', { s: Math.max(0, Math.ceil(tavernPatienceSeconds(state.room) - (Date.now() / 1000 - state.orderAt))) }));
       paintEnhanced();

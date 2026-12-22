@@ -90,7 +90,7 @@ export function createTavernServiceHost(deps) {
       }
       if (r.refused) {
         deps.say(t('tavern.service.patronSays', '{name}: {line}', { name: name(tavernOrder(state)?.patron), line: tavernRefusedLine(state.mistakes ?? 0) }));
-        deps.say(t('tavern.service.wrong', 'That is not the drink I ordered. Return to the innkeeper and discard it.'));
+        deps.say(t('tavern.service.wrong', 'That\'s not the drink I ordered. Take it back to the innkeeper and discard it.'));
       }
       if (state?.phase === 'done') deps.say(t('tavern.service.complete', 'Your service has ended. Completed orders: {n}. Earned: {gold} gold.', { n: state.index, gold: state.earned }));
     } catch { deps.say(t('tavern.service.retry', 'That action could not be confirmed. Interact again to retry it.')); }

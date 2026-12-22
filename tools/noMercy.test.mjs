@@ -83,5 +83,5 @@ test('while it is on, the HUD status row gets a warning tile with a tip; off, no
   assert.equal(tile.glyph, 'wild');
   const tip = statusTip(tile, {});
   assert.equal(tip.title, 'No Mercy');
-  assert.match(tip.lines[0], /will not calm/);
+  assert.match(tip.lines[0], /won't calm/);
 });

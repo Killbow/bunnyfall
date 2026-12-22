@@ -104,12 +104,12 @@ const NEED_LINES = Object.freeze({
   temp: 'How hot or cold you feel. Clothing, shelter and a fire change it.',
   stiff: `A rough night left you stiff: Speed and Agility are ${STIFF_PENALTY} lower until it wears off.`,
   drunk: 'Lowers Agility, Intelligence, Willpower and Speed, and makes you a little friendlier.',
-  get vitae() { return t('vampire.tip.vitae', 'Your Vitae is running low and the Beast is rising. Feed in Steal mode: on townsfolk, or on a sleeper through their bed. Starving, you cannot rest.'); },
+  get vitae() { return t('vampire.tip.vitae', 'Your Vitae is running low and the Beast is rising. Feed in Steal mode: on townsfolk, or on a sleeper through their bed. While Starving, you cannot rest.'); },
 });
 function boonLines(id) {
   if (id === 'hearth') return [t('status.tip.hearth', 'A lit fire close by gives back fatigue while you are awake.')];
   if (id === 'vitae') return [t('vampire.tip.sated', 'The Beast is quiet. You pass for mortal.')];
-  if (id === 'blood') return [t('vampire.tip.blood', 'The last blood you drank still sings in you, a gift by its kind. Better blood reaches a higher tier; it fades with the days.')];
+  if (id === 'blood') return [t('vampire.tip.blood', 'The last blood you drank still sings in you and grants a gift based on its kind. Better blood gives a higher tier. The gift fades as the days pass.')];
   if (id === 'meal') return [t('survival.boon.mealTip', 'A hearty tavern meal keeps you fed and holds off thirst while it lasts.')];
   const b = BOON[id];
   if (!b) return [];
@@ -142,7 +142,7 @@ export function statusTip(tile, entity, extra = {}) {
     return { title, meta: 'Zone', lines, foot: tile.foot ? `Ring ${tile.foot}` : null };
   }
   if (tile.key === 'nomercy') {
-    lines.push(t('status.tip.noMercy', 'Your language skills will not calm the enemies you meet. Its key (Controls > Combat, No Mercy) switches it off.'));
+    lines.push(t('status.tip.noMercy', 'Your language skills won\'t calm the enemies you meet. Press its key (Controls > Combat > No Mercy) to switch it off.'));
     return { title, meta: t('status.tip.noMercyMeta', 'Combat'), lines, foot: null };
   }
   if (tile.key === 'rules') {

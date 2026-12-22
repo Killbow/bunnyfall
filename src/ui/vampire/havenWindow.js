@@ -27,7 +27,7 @@ const dutyWord = (d) => (d === DUTIES.Follow ? t('haven.duty.follow', 'following
 const roleWord = (r) => (r === 'innkeeper' ? t('thrall.role.innkeeper', 'innkeeper') : r === 'guard' ? t('thrall.role.guard', 'watchman') : t('thrall.role.merchant', 'merchant'));
 const roleGlyph = (r) => (r === 'innkeeper' ? 'lure' : r === 'guard' ? 'bastion' : 'courtCommand');
 const perkWord = (r) => (r === 'innkeeper' ? t('haven.perk.innkeeper', 'No one in their town sees you feed on a sleeper.')
-  : r === 'guard' ? t('haven.perk.guard', 'Once a day in their town, they hush a bite someone saw.')
+  : r === 'guard' ? t('haven.perk.guard', 'Once a day in their town, they cover up a bite someone saw.')
     : t('haven.perk.merchant', 'Sends provisions and vials of Vitae by courier, wherever you are.'));
 const errandWord = (k) => (k === 'forage' ? t('haven.errand.forageShort', 'Forage') : k === 'market' ? t('haven.errand.marketShort', 'Market') : t('haven.errand.scoutShort', 'Scout'));
 const errandTip = (k) => (k === 'forage' ? t('haven.errand.forage', 'Forage: food for your prisoners') : k === 'market' ? t('haven.errand.market', 'Market: sell and bring back gold') : t('haven.errand.scout', 'Scout: mark fine blood for your next feed'));
@@ -135,7 +135,7 @@ export function openHavenWindow({ entity, now, onClose }) {
               b.prepend(art(disciplineGlyph(errandGlyph(k), '#c9b2ac', 14)));
               acts.append(b);
             }
-            acts.append(button(kitOpen === s.id ? t('haven.kitClose', 'Close kit') : t('haven.kit', 'Its kit'), () => { kitOpen = kitOpen === s.id ? null : s.id; api.rerender(); }));
+            acts.append(button(kitOpen === s.id ? t('haven.kitClose', 'Close kit') : t('haven.kit', 'Kit'), () => { kitOpen = kitOpen === s.id ? null : s.id; api.rerender(); }));
             acts.append(button(t('haven.releaseServant', 'Release them'), () => { confirm = s.id; api.rerender(); }, { kind: 'warn' }));
           }
           card.append(acts);
