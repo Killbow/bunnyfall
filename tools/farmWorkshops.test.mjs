@@ -78,7 +78,7 @@ test('the workshop handler spends gold and Stores exactly once, pays one product
   assert.equal(f.sql.prepare("SELECT qty FROM guild_prof_stores WHERE material='food:ale'").get().qty, 5);
   assert.equal(f.sql.prepare('SELECT farm_work FROM players').get().farm_work, 10, 'Collecting is no extra work');
   assert.equal((await go({ act: 'collect', workshop: 'brewery' }, ready + 12 * 3600)).error, 'farm-workshop-nothing', 'Ale is credited once');
-  const week = farmWeek(ready), o = productOrder(42, week);
+  const week = farmWeek(ready), o = productOrder(42, week, 223);
   assert.equal((await go({ act: 'order' }, ready)).error, 'farm-workshop-nostock');
   f.sql.prepare("INSERT INTO guild_prof_stores VALUES ('guild1',?,'','',?,'t',1) ON CONFLICT (guild_id,material,dep_player,dep_char) DO UPDATE SET qty=?").run(o.key, o.qty + 5, o.qty + 5);
   const before = f.sql.prepare('SELECT treasury FROM guilds').get().treasury;

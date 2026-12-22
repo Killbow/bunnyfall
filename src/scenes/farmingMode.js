@@ -427,7 +427,8 @@ export function createFarmingMode(deps) {
     shelfCrops: () => site?.farmstead?.base ?? null,
   });
   const workshops = createWorkshopActs({
-    garden: () => garden, now, mapId: () => farm?.mapId ?? 0, mayManage: () => mayManage, busy: () => busy, say: notice,
+    garden: () => garden, now, mapId: () => farm?.mapId ?? 0, climate: () => (farm ? deps.farms()?.climateOf?.(farm.mapId) ?? null : null),
+    mayManage: () => mayManage, busy: () => busy, say: notice,
     ask: (lines, yes) => { if (!deps.show) return; deps.show(new ChoiceWindow({ lines, options: [
       { code: 'KeyY', label: t('farm.stead.yes', 'Y: yes'), action: yes },
       { code: 'KeyN', label: t('farm.stead.no', 'N: no'), action: () => {} },

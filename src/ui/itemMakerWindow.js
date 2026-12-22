@@ -26,6 +26,7 @@ import { splitStack } from '../items/inventory.js';
 import { enumerateFilledTraps } from '../magic/mysticism.js';
 import { localizedText } from './textManager.js';
 import { shownItemName } from '../items/itemInfo.js';
+import { isAmmunition } from '../items/itemTemplates.js';
 
 export const TAB_PAGES = Object.freeze(['WeaponsAndArmor', 'MagicItems', 'ClothingAndMisc', 'Ingredients']);
 
@@ -66,7 +67,7 @@ export function itemMakerFilter(item, tabPage, selected = null) {
   if (itemMakerRefuses(item)) return false;
   if (item.potionRecipe !== undefined && item.potionRecipe !== null) return false;
   const isWeaponOrArmor = (item.group === 'Weapons' || item.group === 'Armor')
-    && !(item.group === 'Weapons' && item.name === 'Arrow');
+    && !isAmmunition(item);
   switch (tabPage) {
     case 'WeaponsAndArmor': return isWeaponOrArmor;
     case 'MagicItems': return false;

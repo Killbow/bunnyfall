@@ -1059,9 +1059,11 @@ function rareFlavour(list, rolls, fits = null) {
 }
 export const RARE_ENCHANT_WORTH = 600;
 export const rareEnchantWorth = (item) => Math.round(RARE_ENCHANT_WORTH * (isGarment(item) ? GARMENT_WORTH_SHARE : 1));
-// Rolled worth on a crafted or imbued piece is power, not price; counters take it off, so crafting makes no gold.
+// Rolled worth on a crafted, imbued or tempered piece is power, not price; counters take it off, so crafting makes no gold.
+// A tempered found piece carries its rolled worth in imbueWorth without the imbued mark.
 export function craftedRarityWorth(item) {
-  if ((typeof item?.provenance !== 'string' && item?.imbued !== true) || !ROLLED_TIERS.includes(item.rarity)) return 0;
+  const raised = item?.imbued === true || Number.isInteger(item?.imbueWorth);
+  if ((typeof item?.provenance !== 'string' && !raised) || !ROLLED_TIERS.includes(item.rarity)) return 0;
   const rolled = affixesWorth(Array.isArray(item.affixes) ? item.affixes : [], item) + (item.rarity === 'rare' ? rareEnchantWorth(item) : 0);
   return typeof item.provenance !== 'string' && Number.isInteger(item.imbueWorth) ? Math.min(rolled, Math.max(0, item.imbueWorth)) : rolled;
 }

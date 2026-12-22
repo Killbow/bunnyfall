@@ -15,6 +15,7 @@ files:
   - server-account/src/farmProgress.js
   - src/world/farmGardenSite.js
   - src/world/farm/farmstead.js
+  - src/net/farm/workshopLaw.js
 routes:
   - /v1/farms/garden
 tables: []
@@ -24,6 +25,7 @@ related:
 invariants:
   - "`FARM_UPGRADES` in `farmProgressLaw.js` is the one table of prices and thresholds; the tier counts, `FARM_TOOL_AREAS` and the validation of saved levels all derive from it, so adding a tier adds no other code."
   - "The service checks `farmToolArea` (1, 3, 5 or 9 beds) on every action; the client picks the beds, the service never trusts the pick beyond that count."
+  - "The weekly product order (`productOrder` in `src/net/farm/workshopLaw.js`) is picked from `ordersFor(climate)`: only orders some workshop recipe makes from nothing or from a crop the farm's climate grows. The service passes `company_farms.climate`, the page `farmBook.climateOf`; a greenhouse never changes the pick, so an order holds all week."
   - "Bed addresses are indexes into `site.beds`: `farmGardenSite` adds the 16 legacy beds of the first field first, and `validGarden` accepts ids below `FARM_BEDS` or a 16-entry legacy array."
 traps:
   - "The farming HUD does not test the theme: its Grimoire font comes from grimoireDress faceCss."
