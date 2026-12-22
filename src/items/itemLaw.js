@@ -48,6 +48,7 @@ import '../professions/profTemplates.js';
 import '../systems/survival/items.js';
 import './crossbow.js';
 import '../systems/heavyGear.js';
+import '../systems/gadgets/gadgetItems.js';
 import '../systems/scrolls/spellScrolls.js';
 import '../worldEvents/gateSpoils.js';
 import './ayleidStones.js';

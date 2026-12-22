@@ -1,5 +1,6 @@
 // The player-cast engine every host shares: readied spells, the four range arms, landings, bursts, and missiles.
 
+import { shiftGadgets } from '../systems/gadgets/gadgetWorld.js';
 import { spellBurst } from './spellBursts.js';
 import { drawMechs } from '../party/mechDraw.js';
 import { combatAbilityBusy } from '../combat/abilities/rig.js';
@@ -273,6 +274,7 @@ export function createPlayerMagic({
     lairHere: (at) => { try { return lairHere?.(at) ?? null; } catch { return null; } },
     isPuppet: (f) => !!f?.puppet || (typeof isPuppet === 'function' && !!isPuppet(f)),
     fx: (recipe, at, o) => { try { fx.technique(recipe, at, o); } catch {} },
+    flat: (archive, at, o) => impacts.showFlyingFlat(archive, at, o),   // a moving world flat (systems/gadgets/)
   });
   function allyMarksFor(sp, free = readiedFree) {
     if (!allyMarks || !castAtAlly || !sp || free || !allyCastable(sp)) return [];
@@ -1236,6 +1238,7 @@ export function createPlayerMagic({
       for (const m of peerCandleMounts.values()) m.offsetAll(offset);
       impacts.offsetAll(offset);
       shiftSparks(offset); fx.shift(offset); flair.shift(offset);
+      shiftGadgets(offset);
       bunny.shift(offset);
       for (const m of missiles) {
         if (m.dead) continue;

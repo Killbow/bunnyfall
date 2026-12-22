@@ -198,6 +198,11 @@ export function arrowAimDirection(casterTransform, aimPoint, { targetIsPlayer = 
 const targetHealth = (c, playerEntity) =>
   (isPlayerTarget(c) ? (c.health ?? playerEntity?.health ?? 1) : (c.entity?.health ?? 0));
 
+/** @type {((self: any) => boolean) | null} */
+let _lure = null;
+/** Sets the one lure test runTargetMachine asks of every foe it steps; null clears it. */
+export function setTargetLure(/** @type {((self: any) => boolean) | null} */ fn) { _lure = typeof fn === 'function' ? fn : null; }
+
 export function runTargetMachine(self, candidates, playerFeet, classicDt, {
   noTargetMode = false,
   dropLocal = false,
@@ -207,6 +212,8 @@ export function runTargetMachine(self, candidates, playerFeet, classicDt, {
   playerBout = _playerBout,
 } = {}) {
   const ai = self.ai;
+  // A lure (a dancing decoy doll, systems/gadgets/) makes this foe forget the local player while it holds.
+  if (_lure?.(self)) { dropLocal = true; if (isLocalPlayerTarget(ai.target)) ai.target = null; }
   ai.classicTargetUpdateTimer = (ai.classicTargetUpdateTimer ?? 0) + classicDt / SYSTEM_TIMER_UPDATES_DIVISOR;
   if (ai.target && targetHealth(ai.target, playerEntity) <= 0) ai.target = null;
   if (noTargetMode || !ai.isHostile) {

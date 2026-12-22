@@ -142,6 +142,7 @@ import { playerMeleeCanHit } from '../combat/playerWeapon.js';
 import { playerPainVoice, playPlayerVoice } from '../combat/hostCombat.js';
 import { playerTradeReady } from '../ui/playerTradeDoor.js';
 import { poseFx } from './peerFx.js';
+import { gadgetPose, createGadgetPeers } from '../systems/gadgets/gadgetRuntime.js';
 import { PostBox, postNoticeText } from './serverPost.js';
 import { projectToScreen } from '../player/tapRay.js';
 import {
@@ -1582,11 +1583,14 @@ export function createOnlineWorld(shared) {
   const peerFxFrame = () => {
     _peerFxHp = playerEntity?.health ?? null;
     if (!shared.online) return;
+    shared.gadgetPeers ??= createGadgetPeers({ toScene: (q) => shared.onlineToScene(q) });
     for (const p of shared.online.peers.values()) {
-      if (!p?.shown || !shared.online.visible(p) || !gateCrowd.shows(p.id) || !peerRange.shows(p.id)) { shared.peerFxPlayer.forget(p?.id); continue; }
+      if (!p?.shown || !shared.online.visible(p) || !gateCrowd.shows(p.id) || !peerRange.shows(p.id)) { shared.peerFxPlayer.forget(p?.id); shared.gadgetPeers.forget(p?.id); continue; }
       shared.peerFxPlayer.update(p.id, p.shown, shared.onlineToScene(p.shown), shared.peerBodies?.heightOf?.(p.id) || 0);
+      shared.gadgetPeers.update(p.id, p.shown, shared.onlineToScene(p.shown));
     }
     shared.peerFxPlayer.frame();
+    shared.gadgetPeers.frame();
   };
   const openPeerMenu = () => {
     if (!shared.social || gamePaused() || !socialMenuCanOpen()) return false;
@@ -1817,6 +1821,7 @@ export function createOnlineWorld(shared) {
       ...(shared.gatherHost?.poseAct() ?? {}),
       ...climbPoseOf(player),
       ...shared.peerConjured.out(),
+      ...gadgetPose((q) => shared.sceneToOnline(q)),
     };
     if (seated) { arm.st = seated.st; ownGroundPose.stand(); }   // RP5: a chair ends a ground pose
     else if (ownGroundPose.step({ pos: player.pos, an: arm.an, cn: arm.cn, ar: arm.ar, hp: playerEntity.health, room: key, riding, climbing: !!arm.cl })) Object.assign(arm, ownGroundPose.poseField());   // RP5
@@ -1947,7 +1952,7 @@ export function createOnlineWorld(shared) {
     if (_castSeen.size > (shared.online?.peers.size ?? 0) + 16) for (const [id, v] of _castSeen) if (v.frame !== shared._castFrame) _castSeen.delete(id);
   }
   const peerGrow = (f) => { const e = shared.travelView?.active ? shared.travelView.eye : null; return e ? tvOwnGrow(Math.hypot(e[0] - f[0], e[1] - f[1], e[2] - f[2])) : 1; };
-  const drawPeerBodies = (proj, view, eye, face = null) => { if (shared.peerBodies) shared.peerBodies.draw(canvas, { proj, view, eye, flashOf: peerFlashOf, grow: face ? peerGrow : null, up: face?.up ?? null }); shared.peerWalkers?.drawLanterns(); (_mode() === 'interior' ? shared.familyRoom : _mode() === 'exterior' ? shared.familyStreet : null)?.draw(canvas, { proj, view, eye }); };
+  const drawPeerBodies = (proj, view, eye, face = null) => { if (shared.peerBodies) shared.peerBodies.draw(canvas, { proj, view, eye, flashOf: peerFlashOf, grow: face ? peerGrow : null, up: face?.up ?? null, scaleOf: (id) => shared.gadgetPeers?.scaleOf(id) ?? 1 }); shared.peerWalkers?.drawLanterns(); (_mode() === 'interior' ? shared.familyRoom : _mode() === 'exterior' ? shared.familyStreet : null)?.draw(canvas, { proj, view, eye }); };
 
   const drawVeiledPeerBodies = () => { shared.peerBodies?.drawVeiled(); drawAuras(); shared.effectVfx.draw(); shared.nodeGlintPass.draw(shared.travelView?.active ? null : nodeMarksAt(enchantFeet())); shared.partyPing?.draw(renderer); shared.objectiveLine?.draw(renderer); fallenBeacon.draw(renderer); };
   // FALLEN BEACON: a raisable party mate's body under a golden column and a skull (src/party/fallenBeacon.js).

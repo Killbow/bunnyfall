@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-22
 
+- New: Traversal toys. Carpenters and outfitters can make a Glider Cloak (press Jump while falling to glide; point down to gain speed, up to slow and climb), Spring Boots (wind them, and your next jump throws you about five metres up), a Zipline Kit (fire a line at what you look at, then jump onto it to ride down), a Slope Board for riding down hills, a Rolling Barrel to climb into and roll about in, Blink Stones (throw one and appear where it lands), Gust Bombs (a blast of wind that knocks enemies away and throws you up if it lands at your feet), Decoy Dolls (enemies near one forget you until you hit them) and Fireworks.
+- New: Rare finds in dungeons: the Silkwing Glider (glides further and faster), Thunderstep Boots (higher spring, shorter wait) and the Homing Blink Stone (never used up, recharges in 20 seconds), plus the Shrink Potion, which makes you small for a minute so you can slip through gaps.
+- New: Other players see you glide, ride, hang from a zipline, sit in a barrel or shrink, and see your fireworks, blinks, gusts and decoys.
 - New: The death screen lists the last three blows you took, such as "Elite Knight hits you for 22.", so you can see what killed you. The Combat tab now names elite enemies as Elite too.
 - Changed: In normal dungeons, human enemies such as Knights, Archers and Dark Slayers are no longer elite below encounter level 5. From level 5, and in Elite dungeons, they can be elite as before. Elite monsters are unchanged.
 - Changed: The Crystal Hulk's ground slam now shows its warning 1.6 seconds before it lands instead of about 1 second, long enough to walk out of it. Its attacks come a little less often as a result.

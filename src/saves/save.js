@@ -43,6 +43,7 @@ import '../professions/profTemplates.js';
 import '../systems/survival/restItems.js';
 import '../items/crossbow.js';
 import '../systems/heavyGear.js';
+import '../systems/gadgets/gadgetItems.js';
 import '../systems/scrolls/spellScrolls.js';
 import { repairPartsWeights } from '../systems/naval/comeSailAwayItems.js';
 import { repairRarityNames, repairRarityBases, repairCraftedNames, repairUpgradeWorth } from '../items/lootRarity.js';
