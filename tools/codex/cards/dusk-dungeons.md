@@ -39,4 +39,4 @@ tags:
   - crafting
 ---
 
-Any Mages Guild sells a Dusk Amulet for 50 Dusk Tokens (A row in the guild window). Using it from the pack inside an online dungeon plays the burn and opens the run; party members inside the same dungeon are asked to follow. Numbers for review are in docs/notes/dusk-dungeons.md.
+Any Mages Guild sells a Dusk Amulet for 50 Dusk Tokens (A row in the guild window). Using it from the pack inside an online dungeon plays the burn and opens the run; party members inside the same dungeon are asked to follow. The numbers, approved by the owner, are in docs/notes/dusk-dungeons.md.

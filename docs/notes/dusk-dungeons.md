@@ -2,10 +2,10 @@
 
 Owner's design (2026-12-22): a Dusk Amulet costs 50 Dusk Tokens at any Mages Guild and is burned with an animation in
 any dungeon to turn it into a harder Dusk Dungeon with high-Mining Duskglass ore. Duskglass is a blue step past
-Daedric and needs special drops from the Dusk Dungeons. Only the 50-token price came from the owner. Every other
-number below is a proposal for review.
+Daedric and needs special drops from the Dusk Dungeons. Only the 50-token price came from the owner. The other
+numbers below were proposed with the build and approved by the owner on 2026-12-22.
 
-## Numbers for review
+## Numbers
 
 | What | Value | Where |
 | --- | --- | --- |

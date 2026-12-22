@@ -2,7 +2,7 @@
 // BUNNYFALL: Dusk Dungeons, shared by the client and the account service. A Dusk Amulet, bought at any Mages Guild for
 // Dusk Tokens, is burned inside a dungeon: the dungeon opens again as a Dusk Dungeon, a private copy for the burner's
 // party (its own room), harder, with Duskglass veins and Dusk Core drops. Pure: no DOM, no network, no clock.
-// Numbers for the owner's review: docs/notes/dusk-dungeons.md. Card: tools/codex/cards/dusk-dungeons.md.
+// Numbers (approved by the owner): docs/notes/dusk-dungeons.md. Card: tools/codex/cards/dusk-dungeons.md.
 
 export const DUSK_AMULET_PRICE = 50;        // Dusk Tokens, at any Mages Guild
 export const DUSK_PARTY_MAX = 4;

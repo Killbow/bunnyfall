@@ -3,7 +3,7 @@
 // every classic table reads it) made from a `:duskglass` recipe (net/recipeLaw.js DUSKGLASS), with one step more:
 // +1 to the weapon's material modifier, +2 armour on plate, +1 on a shield, a quarter more condition, half again the
 // worth, and the blue band (characters/dyes.js Duskglass). A leaf module: the combat and armour tables import it.
-// Numbers for the owner's review: docs/notes/dusk-dungeons.md.
+// Numbers (approved by the owner): docs/notes/dusk-dungeons.md.
 
 export const DUSKGLASS_RECIPE_TAIL = ':duskglass';
 export const DUSKGLASS_WEAPON_STEP = 1;
