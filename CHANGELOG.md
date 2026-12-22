@@ -6,6 +6,8 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-21
 
 - Changed: The game is now called Campfire: Embertales. It has a new logo and app icon, and the new name shows in the menus, the browser tab, the website, the desktop app and its installer, the Terms of Service and Privacy Policy pages, and the Discord bot. The Bunnyfall Grimoire look is now called Embertales Grimoire. Your characters, saves, settings and account stay exactly as they were.
+- Fixed: On screens larger than 1080p, the Firmament star tree in the Growth tab picks the star under your pointer again. Hovering or clicking had picked a star further right and down unless the tree was in Full screen. The Captain's stars had the same fault and are fixed too.
+- Fixed: The laurel, letter and hourglass at the top right of the pause menu sit in one row beside your profile again. On screens larger than 1080p each one stood lower and further left than the one before.
 - Changed: Nyx now sells Welkynd Shards for Dusk Tokens instead of buying them: 1 Dusk Token gets you 5 Welkynd Shards, up to 100 tokens a day for each account. The day turns at midnight UTC. Her window says plainly that you give tokens and get shards.
 
 ## 2026-12-20
