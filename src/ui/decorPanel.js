@@ -1459,7 +1459,7 @@ export function decorBarKeys(touch, sized = true) {
     ['Turn', t('decor.bar.keys.turn', 'wheel or Turn Left/Right (Shift for fine turns, or turn a picture halfway around to flip it)')], ['Raise/lower', t('decor.bar.keys.raise', 'Float Up/Down')],
     ['Nudge', t('decor.bar.keys.nudge', 'Numpad 4, 6, 8, and 2 (Shift or Ctrl for fine steps, or one grid step when the grid is on)')],
     ...(sized ? [['Size', '- and =']] : []), ['Grid', t('decor.bar.keys.grid', '/ (0.25 m, 15 degrees, 10%; hold Shift while dragging for fine)')], ['Place', t('decor.bar.keys.placeNow', 'Interact (or Enter while held)')],
-    ['Hold', t('decor.bar.keys.hold', 'click to hold it under the gizmo. Drag the gold arrows to slide, the teal one to raise, the violet ring to turn and the rune to resize. Click the floor to move it. Use the right mouse button to look around.')],
+    ['Hold', t('decor.bar.keys.hold', 'click to hold it under the gizmo. Drag the gold arrows to slide, the teal one to raise, the violet ring to turn and the rune to resize. Click the floor to move it. Right mouse button: look around.')],
     ['Back', t('decor.bar.keys.back', 'right click or Escape')]];
 }
 

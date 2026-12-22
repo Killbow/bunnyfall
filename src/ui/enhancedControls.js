@@ -337,7 +337,7 @@ export function paneControls(body, { render = () => {} } = {}) {
   const intro = el('div', 'card ctl-intro');
   intro.append(el('h3', null, t('controls.page.title', 'Controls')));
   intro.append(el('p', 'meta',
-    t('controls.page.introBind', 'Click a binding, then press the key you want. Escape can be bound too. '
+    t('controls.page.introBind', 'Click a binding, then press the key you want. Escape works too. '
     + 'For a combination, hold Ctrl, Shift or Alt and press the other key. A modifier pressed alone binds by itself. '
     + 'Right-click or press ✕ to clear one.')));
   intro.append(el('p', 'meta',

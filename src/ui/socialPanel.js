@@ -1432,7 +1432,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     const mine = F.mine();
     if (!mine) return [el('div', 'dfsocial-empty', 'Reading the farms...')];
     const out = [el('div', 'dfsocial-sec', `Your farms, ${mine.farms.length} of ${mine.max}`)];
-    out.push(el('div', 'dfsocial-note', t('farm.mode.companyHelp', 'Each farm adds to the Company Stores every day. Enter Farming Mode at its farmhouse door. Working three different beds earns your daily care bonus, and harvested crops also go into the Company Stores. If your territory stops reaching a farm, the farm is lost.')));
+    out.push(el('div', 'dfsocial-note', t('farm.mode.companyHelp', 'Each farm supplies the Company Stores daily. Enter Farming Mode at its farmhouse door. Working three different beds earns your daily care bonus, and harvested crops also go into the Stores. A farm your territory no longer reaches is lost.')));
     for (const f of mine.farms) {
       const crop = cropOf(f.crop);
       const lastGot = f.last?.got ? Object.values(f.last.got).reduce((a, n) => a + n, 0) : 0;

@@ -388,7 +388,7 @@ export function unlocksOf(track) {
 }
 const PRACTISED = Object.freeze(['herbalism', 'mining', 'hunting', 'fishing', 'logging', 'smithing', 'building', 'outfitting', 'provisioning', 'enchanting']);
 export const FISHING_HOW = 'Carry a Fishing-Net to fish in water or from a ship. Hold and release the use key to cast, then press it when the floats dip. Hold to raise the band and release to lower it, keeping the weight inside.';
-const GATHER_HOW_HERBALISM = 'Press the use key at a wilderness herb patch. Common herbs need no tool, but others need a Sickle in your pack, hotbar, or quick slots. A Basket finds food. Used from your pack, a tool only shows where it works.';
+const GATHER_HOW_HERBALISM = 'Press the use key at a wilderness herb patch. Common herbs need no tool, but others need a Sickle in your pack, hotbar, or quick slots. A Basket finds food. In your pack, a tool only shows where it works.';
 const GATHER_HOW_MINING = 'Press the use key at a boulder or vein in the wilderness, or a vein in a dungeon. You need a Pick-Axe in your pack, hotbar, or quick slots. Used from your pack, the pick only shows where it works.';
 const GATHER_HOW_LOGGING = 'Press the use key at a wilderness tree with a Wood-Axe in your pack, hotbar, or quick slots. Only some trees in each area can be felled each day. Used from your pack, the axe only shows where it works.';
 export const GATHER_HOW = Object.freeze({ herbalism: GATHER_HOW_HERBALISM, mining: GATHER_HOW_MINING, logging: GATHER_HOW_LOGGING });

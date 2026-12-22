@@ -135,7 +135,7 @@ export function seasonBookModel(/** @type {any} */ src) {
       lead: null,
       rows: [
         { id: 'cakes', name: t('season.book.cakes.name', 'Soul Cakes'),
-          about: t('season.book.cakes.about', 'Most often found on foes, the undead and summoned creatures, and also through gathering, crafting, looting and sailing. Spend them with the Wyrd Sister outside any tavern. Finds count double on 31 October (UTC) and on in-game nights when the dead walk.') },
+          about: t('season.book.cakes.about', 'Found most on foes, the undead and the summoned, and in gathering, crafting, looting and at sea. Spend them with the Wyrd Sister outside any tavern. Finds count double on 31 October (UTC) and on in-game nights when the dead walk.') },
         { id: 'starfall', name: t('season.book.starfall.name', 'The Starfall'),
           about: t('season.book.starfall.about', 'Every in-game night, about once a real hour, one coven pulls three stars down near its region\'s towns. Hold the crater against the waves.') },
       ].map((r) => ({ ...r, standing: null, door: null })),

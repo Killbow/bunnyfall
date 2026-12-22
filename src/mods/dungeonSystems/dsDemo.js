@@ -157,7 +157,7 @@ export function buildDemo(systems, env, host) {
   S.addAttackTrigger(handle('Reliquary outer handle', [-2.7, 1.5, 51.6]), 'reliquary-outer', { action: release, condition: () => !cooldown.state.running, name: t('dsdemo.reliquaryHandle', 'Reliquary handle') });
   S.addAttackTrigger(handle('Reliquary inner handle', [-2.7, 1.5, 52.5], root, 180), 'reliquary-inner', { action: release, condition: () => !cooldown.state.running, name: t('dsdemo.reliquaryHandle', 'Reliquary handle') });
   lamp([-2.7, 2.1, 51.6], () => (cooldown.state.running ? 'lampRed' : 'lampGreen'));
-  plaque(t('dsdemo.seal.t', 'THE EIGHT-SECOND SEAL'), t('dsdemo.seal', 'Use or strike the brass handle. The door rises, waits eight seconds, then closes. After each opening the handle rests for two seconds, so repeated strikes do not restart it at once. The inside handle opens it too, and the door will not close on anyone standing in the doorway.'), [-5.85, 1.6, 47], 270);
+  plaque(t('dsdemo.seal.t', 'THE EIGHT-SECOND SEAL'), t('dsdemo.seal', 'Use or strike the brass handle. The door rises, waits eight seconds, then closes. The handle then rests two seconds. The inside handle opens it too, and the door won\'t close on anyone in the doorway.'), [-5.85, 1.6, 47], 270);
   for (const x of [-4, 4]) { block('Guardian plinth', x, 0.25, 58, 1.6, 0.5, 1.6, 'alt'); block('Guardian', x, 1.9, 58, 0.9, 2.8, 0.7, 'alt'); block('Guardian head', x, 3.5, 58, 0.55, 0.5, 0.55, 'main'); }
   block('Reliquary altar', 0, 0.65, 58, 2.8, 1.3, 1.1, 'alt'); block('Reliquary altar top', 0, 1.4, 58, 3, 0.2, 1.3, 'main');
   const chest = part('Reliquary reward', [0, 1.75, 58], [1.1, 0.5, 0.7], 'crate');

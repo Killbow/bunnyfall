@@ -168,12 +168,12 @@ const daysOf = (days) => (Number.isSafeInteger(days) && days > 0 ? days : 0);
 export function probationWords(days, kind = 'expel', online = false) {
   if (kind === 'ends') return t('guild.probation.ends', 'On probation: it ends at your next review, at the guild\'s hall.');
   if (kind === 'skills') {
-    return t('guild.probation.skills', 'On probation: your guild skills are below a member’s. Your review is {days, plural, =0 {at your next visit to the guild\'s hall} one {at the guild\'s hall in # day or later} other {at the guild\'s hall in # days or later}}. If your standing is below {expel}, you’re expelled. Probation only ends once one skill reaches {high}, a second reaches {low}, and your standing is 0 or more.',
+    return t('guild.probation.skills', 'On probation: your guild skills are below a member’s. Your review is {days, plural, =0 {at your next visit to the guild\'s hall} one {at the guild\'s hall in # day or later} other {at the guild\'s hall in # days or later}}. Standing below {expel} means expulsion. It ends once one skill reaches {high}, a second reaches {low}, and your standing is 0 or more.',
       { days: daysOf(days), high: RANK_REQ_SKILL_HIGH[0], low: RANK_REQ_SKILL_LOW[0], expel: GUILD_EXPEL_BELOW });
   }
   return daysOf(days) > 0
-    ? t('guild.probation.in', 'On probation. Your review is at the guild’s hall in {days, plural, one {# day} other {# days}} or later{online, select, yes {, or sooner if you earn the next rank} other {}}. If your standing is below {expel} then, you’re expelled; below 0, probation lasts {renew} more days; at 0 or more, it ends.', { days, online: online ? 'yes' : 'no', expel: GUILD_EXPEL_BELOW, renew: DAYS_BETWEEN_RANK_CHANGES })
-    : t('guild.probation.due', 'On probation. Your review is at your next visit to the guild’s hall. If your standing is below {expel} then, you’re expelled; below 0, probation lasts {renew} more days; at 0 or more, it ends.', { expel: GUILD_EXPEL_BELOW, renew: DAYS_BETWEEN_RANK_CHANGES });
+    ? t('guild.probation.in', 'On probation. Your review is at the guild’s hall in {days, plural, one {# day} other {# days}} or later{online, select, yes {, or sooner if you earn the next rank} other {}}. Then, standing below {expel} gets you expelled, below 0 adds {renew} more days, and 0 or more ends it.', { days, online: online ? 'yes' : 'no', expel: GUILD_EXPEL_BELOW, renew: DAYS_BETWEEN_RANK_CHANGES })
+    : t('guild.probation.due', 'On probation. Your review is at your next visit to the guild’s hall. Then, standing below {expel} gets you expelled, below 0 adds {renew} more days, and 0 or more ends it.', { expel: GUILD_EXPEL_BELOW, renew: DAYS_BETWEEN_RANK_CHANGES });
 }
 
 export function reviewWarnings(entity, guild, book, store, ctx = null) {
