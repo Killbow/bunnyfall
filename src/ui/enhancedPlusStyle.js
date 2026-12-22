@@ -319,7 +319,7 @@ body .dfchat-form .dfchat-close { min-width: 32px; padding: 4px 8px; }
    space before Stop. The vitals line sat on the button; now the rest reads top to bottom as a card: the mode as the
    window's heading, the hours in a large brass readout, a sunk meter with a banded brass fill, the vitals as three
    small stats, and Stop on its own band under an engraved rule. Tints only - every theme keeps its own stone. */
-.rest-shell .px-win { width: min(460px, 92vw); max-height: min(480px, 84dvh); }
+.rest-shell .px-win { width: min(460px, calc(92vw / var(--ui-wz, 1))); max-height: min(480px, calc(84dvh / var(--ui-wz, 1))); }
 .rest-shell .card h2 { margin: 0 0 16px; text-align: center; font-size: 20px; letter-spacing: 0.18em; text-indent: 0.18em;
   text-transform: uppercase; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge), 2px 2px 0 rgba(0,0,0,0.5); }
 .rest-shell .meter { margin: 0 0 6px; }

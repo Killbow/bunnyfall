@@ -1841,12 +1841,12 @@ ${badgeCss()}
    reference: Skyrim's journal), whole pixels throughout: 2px border,
    corner gems, a tab strip whose active tab wears the classic gold
    pair. The window scrolls its body; the scrim keeps the foot. */
-.px-win { position: relative; width: min(920px, 94vw); height: min(620px, 74dvh);
+.px-win { position: relative; width: min(920px, calc(94vw / var(--ui-wz, 1))); height: min(620px, calc(74dvh / var(--ui-wz, 1)));
   display: flex; flex-direction: column;
   background: rgba(10,12,17,0.72); border: 2px solid var(--ui-edge-mid); }   /* PX4: slight transparency, per the reference */
 /* The wide page leaves the profile mark (top, 58px) and the clock (bottom, 56px) their own strips of scrim, as the
    narrow page does: at 100dvh - 64px it stood under both, and the clock and the mark were drawn over its frame. */
-.px-win.px-win-pause-wide { width: min(1320px, 96vw); height: min(860px, calc(100dvh - 136px)); }
+.px-win.px-win-pause-wide { width: min(1320px, calc(96vw / var(--ui-wz, 1))); height: min(860px, calc((100dvh - 136px) / var(--ui-wz, 1))); }
 /* Each gem CENTERS on its corner: the core is 2px with 4px shadow
    arms, so a translate by half its own size puts the diamond's heart
    exactly on the frame's corner point. SCOPED under .px-win because
@@ -2266,7 +2266,7 @@ ${badgeCss()}
   .px-tabs button { font-size: 13px; letter-spacing: 0.02em; text-indent: 0.02em; padding: 6px 4px; }
 }
 @media (max-width: 480px) {
-  .px-win { width: 100vw; height: calc(100dvh - 48px); border-left: 0; border-right: 0; }
+  .px-win { width: calc(100vw / var(--ui-wz, 1)); height: calc((100dvh - 48px) / var(--ui-wz, 1)); border-left: 0; border-right: 0; }
   /* PX4: the journal stacks - the rail is a strip of rows across the
      top, the detail beneath, both still whole pixels. */
   .px-journal { flex-direction: column; }
@@ -2534,7 +2534,7 @@ ${SUPPORT_MARKS_CSS}
    menu no longer draws there, so it was a short box that scrolled; its three presses were two huge ones and Close alone
    on a row under them; and its ground was a fixed near-black in every theme. It stands under the menu's head now and
    takes the height, on the theme's own surface, and its presses stand two to a row at a button's ordinary size. */
-.px-win.px-acctwin { height: auto; max-height: min(760px, calc(100dvh - clamp(84px, 13vh, 130px) - 32px)); width: min(520px, 92vw);
+.px-win.px-acctwin { height: auto; max-height: min(760px, calc((100dvh - clamp(84px, 13vh, 130px) - 32px) / var(--ui-wz, 1))); width: min(520px, calc(92vw / var(--ui-wz, 1)));
   background: var(--ui-surface); align-self: start; }
 .px-win.px-acctwin .card.acct .acts.acts { display: flex !important; flex-wrap: wrap; gap: 8px !important; margin-top: 16px; }
 .px-win.px-acctwin .card.acct .acts.acts > .act { flex: 1 1 40%; min-width: 0 !important; min-height: 42px; padding: 8px 12px;
@@ -2578,7 +2578,7 @@ ${SUPPORT_MARKS_CSS}
    key left and its value right - under the plate that keeps the window's one axis. */
 .px-win.px-acctwin:has(.card.acct.acctin) { max-height: min(760px, calc(100dvh - clamp(84px, 13vh, 130px) - 32px)); }
 /* AUDIT PROFILE-MENU P2: wide only for two columns - a profile with one has nothing to stand beside it */
-.px-win.px-acctwin:has(.acctgrid2) { width: min(820px, 94vw); }
+.px-win.px-acctwin:has(.acctgrid2) { width: min(820px, calc(94vw / var(--ui-wz, 1))); }
 /* AUDIT PROFILE-MENU P1: A SHORT SCREEN GIVES IT THE HEIGHT, as SHORT-TOUCH gives the sign-in window - the stage drops its
    deep top padding there, but the rule above still took the 270px it no longer has: a landscape phone (844x390) drew a
    window 36px tall, and 740x360 one of 6 */
@@ -2697,7 +2697,7 @@ ${SUPPORT_MARKS_CSS}
    filter's press (680px to 469 at 1280x800) and centred again: the bar moved off the pointer, a second press fell on Close
    or the scrim and shut it. And the whole body scrolled, so the bar went up with the rows (1,185px off the top in a long
    raid day). The window stands at its height whatever it shows, its head and bar stand still, and the list alone scrolls. */
-.px-win.px-timerswin { height: min(680px, 86dvh); max-height: min(680px, 86dvh); width: min(560px, 94vw); background: #0a0c11; }
+.px-win.px-timerswin { height: min(680px, calc(86dvh / var(--ui-wz, 1))); max-height: min(680px, calc(86dvh / var(--ui-wz, 1))); width: min(560px, calc(94vw / var(--ui-wz, 1))); background: #0a0c11; }
 .px-win.px-timerswin .px-body { padding: 20px 24px 22px; display: flex; flex-direction: column; overflow: hidden; }
 .px-timerswin .tm-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .px-timerswin .tm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -2788,7 +2788,7 @@ ${SUPPORT_MARKS_CSS}
 @keyframes pm-nudge { 0%, 70%, 100% { transform: rotate(0deg); } 80% { transform: rotate(-8deg); } 90% { transform: rotate(8deg); } }
 .px-postmark.waiting .px-envelope { animation: pm-nudge 2.4s steps(6) infinite; }
 @media (prefers-reduced-motion: reduce) { .px-postmark.waiting .px-envelope { animation: none; } }
-.px-win.px-postwin { height: auto; max-height: min(680px, 86dvh); width: min(560px, 94vw); background: #0a0c11; }
+.px-win.px-postwin { height: auto; max-height: min(680px, calc(86dvh / var(--ui-wz, 1))); width: min(560px, calc(94vw / var(--ui-wz, 1))); background: #0a0c11; }
 .px-win.px-postwin .px-body { padding: 20px 24px 22px; overflow-y: auto; }
 .px-postwin .pm-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .px-postwin .pm-title { margin: 0; font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ui-text); }
@@ -2875,7 +2875,7 @@ ${SUPPORT_MARKS_CSS}
 .px-laurel { display: block; width: 36px; height: 36px; image-rendering: pixelated; filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.8));
   background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'><rect x='2' y='0' width='1' height='1' fill='%23f3cf86'/><rect x='9' y='0' width='1' height='1' fill='%23f3cf86'/><rect x='1' y='1' width='2' height='1' fill='%23f3cf86'/><rect x='3' y='1' width='1' height='1' fill='%23c08a3e'/><rect x='8' y='1' width='1' height='1' fill='%23c08a3e'/><rect x='9' y='1' width='2' height='1' fill='%23f3cf86'/><rect x='0' y='2' width='2' height='1' fill='%23f3cf86'/><rect x='2' y='2' width='1' height='1' fill='%23c08a3e'/><rect x='9' y='2' width='1' height='1' fill='%23c08a3e'/><rect x='10' y='2' width='2' height='1' fill='%23f3cf86'/><rect x='0' y='3' width='1' height='1' fill='%23f3cf86'/><rect x='1' y='3' width='1' height='1' fill='%23c08a3e'/><rect x='2' y='3' width='1' height='1' fill='%23d8cfae'/><rect x='9' y='3' width='1' height='1' fill='%23d8cfae'/><rect x='10' y='3' width='1' height='1' fill='%23c08a3e'/><rect x='11' y='3' width='1' height='1' fill='%23f3cf86'/><rect x='0' y='4' width='2' height='1' fill='%23f3cf86'/><rect x='2' y='4' width='1' height='1' fill='%23c08a3e'/><rect x='9' y='4' width='1' height='1' fill='%23c08a3e'/><rect x='10' y='4' width='2' height='1' fill='%23f3cf86'/><rect x='0' y='5' width='1' height='1' fill='%23f3cf86'/><rect x='1' y='5' width='1' height='1' fill='%23c08a3e'/><rect x='2' y='5' width='1' height='1' fill='%23d8cfae'/><rect x='9' y='5' width='1' height='1' fill='%23d8cfae'/><rect x='10' y='5' width='1' height='1' fill='%23c08a3e'/><rect x='11' y='5' width='1' height='1' fill='%23f3cf86'/><rect x='0' y='6' width='2' height='1' fill='%23f3cf86'/><rect x='2' y='6' width='1' height='1' fill='%23c08a3e'/><rect x='9' y='6' width='1' height='1' fill='%23c08a3e'/><rect x='10' y='6' width='2' height='1' fill='%23f3cf86'/><rect x='1' y='7' width='1' height='1' fill='%23f3cf86'/><rect x='2' y='7' width='1' height='1' fill='%23c08a3e'/><rect x='3' y='7' width='1' height='1' fill='%23d8cfae'/><rect x='8' y='7' width='1' height='1' fill='%23d8cfae'/><rect x='9' y='7' width='1' height='1' fill='%23c08a3e'/><rect x='10' y='7' width='1' height='1' fill='%23f3cf86'/><rect x='1' y='8' width='2' height='1' fill='%23f3cf86'/><rect x='3' y='8' width='2' height='1' fill='%23c08a3e'/><rect x='7' y='8' width='2' height='1' fill='%23c08a3e'/><rect x='9' y='8' width='2' height='1' fill='%23f3cf86'/><rect x='2' y='9' width='2' height='1' fill='%23f3cf86'/><rect x='4' y='9' width='4' height='1' fill='%23c08a3e'/><rect x='8' y='9' width='2' height='1' fill='%23f3cf86'/><rect x='4' y='10' width='4' height='1' fill='%23b8322b'/><rect x='3' y='11' width='2' height='1' fill='%23b8322b'/><rect x='7' y='11' width='2' height='1' fill='%23b8322b'/></svg>") center / contain no-repeat; }
 .px-seasonmark:hover .px-laurel, .px-seasonmark:focus-visible .px-laurel { transform: translateY(-2px); transition: transform 160ms steps(2); }
-.px-win.px-seasonwin { height: auto; max-height: min(700px, 88dvh); width: min(660px, 94vw); background: #0a0c11; }   /* wider than the timers': a row's line on it wraps less */
+.px-win.px-seasonwin { height: auto; max-height: min(700px, calc(88dvh / var(--ui-wz, 1))); width: min(660px, calc(94vw / var(--ui-wz, 1))); background: #0a0c11; }   /* wider than the timers': a row's line on it wraps less */
 .px-win.px-seasonwin .px-body { padding: 20px 24px 22px; overflow-y: auto; }
 .px-seasonwin .sb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .px-seasonwin .sb-title { margin: 0; font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ui-text); }
@@ -4489,7 +4489,7 @@ ${paceControlsCss('tview')}
 .trade-shell { display: flex; align-items: center; justify-content: center; }
 /* Interface size zooms the trade window (windowScale.js), and a vw or dvh length inside a zoomed box is zoomed with it:
    divided by the scale, the window still fits the screen at any size, its lists scrolling inside (UI audit 2026-12-22). */
-.trade-shell .px-win { width: min(960px, calc(96vw / var(--ui-window-scale, 1))); height: min(640px, calc(86dvh / var(--ui-window-scale, 1))); }
+.trade-shell .px-win { width: min(960px, calc(96vw / var(--ui-wz, 1))); height: min(640px, calc(86dvh / var(--ui-wz, 1))); }
 .trade-shell .sb-top { display: grid; grid-template-columns: 1fr auto 1fr;
   align-items: center; padding: 12px 16px;
   border-bottom: 2px solid color-mix(in srgb, var(--ui-edge-mid) 35%, transparent); }
@@ -4614,13 +4614,13 @@ ${paceControlsCss('tview')}
 .tavern-shell { display: flex; align-items: center; justify-content: center; }
 /* AUDIT ENH-NOTICE3 B1: with the words on the notice panel the click-catcher is THE SCREEN, not the window's rectangle - DFU's ClickAnywhereToClose takes the press anywhere, and the panel stands at the right edge, outside a centred window. */
 .tavern-shell .sb-ask.sb-screen { position: fixed; inset: 0; }
-.tavern-shell .px-win { width: min(460px, 92vw); height: auto; max-height: min(560px, 82dvh); }
+.tavern-shell .px-win { width: min(460px, calc(92vw / var(--ui-wz, 1))); height: auto; max-height: min(560px, calc(82dvh / var(--ui-wz, 1))); }
 /* PARTY-REST DROP (2026-09-22): the enhanced rest window (ui/enhanced/enhancedRest.js) - a small centred dialog in the
    tavern panel's own size class, never the generic .px-win default (min(920px,94vw) x min(620px,74dvh) - most of
    the screen, pinned top-left, the same missing-shell bug the tavern and merchant panels shipped with); the hours
    field big and centred, not the gold field's small left-aligned one; the vitals line under the meter (REST-VITALS1). */
 .rest-shell { display: flex; align-items: center; justify-content: center; }
-.rest-shell .px-win { width: min(420px, 92vw); height: auto; max-height: min(420px, 80dvh); }
+.rest-shell .px-win { width: min(420px, calc(92vw / var(--ui-wz, 1))); height: auto; max-height: min(420px, calc(80dvh / var(--ui-wz, 1))); }
 .rest-shell .selection-acts { flex-direction: column; align-items: stretch; }   /* AUDIT PARTY-REST: the four choices as a column, not a wrapped row */
 .rest-shell .hours-field { display: block; width: 140px; margin: 4px auto 22px; font-family: inherit;
   font-size: 34px; text-align: center; background: #0e1013; color: var(--bone, var(--ui-text));
@@ -4675,14 +4675,14 @@ ${paceControlsCss('tview')}
    Reuses .tavern-shell's whole frame - centring, header, button-list
    styling - just narrower: three or four short labels need nowhere
    near the tavern's 460px. */
-.merchant-shell .px-win { width: min(320px, 88vw); }
+.merchant-shell .px-win { width: min(320px, calc(88vw / var(--ui-wz, 1))); }
 
 /* ── PX24: THE CHRONICLE ────────────────────────────────────────
    The spellbook's frame with a reading column instead of a card: the
    notes and messages are ENTRIES, each under its own numbered
    divider, and the history is one page of prose rather than the
    classic's four-lines-and-a-Next-button. */
-.cr-shell .px-win { width: min(920px, 94vw); height: min(620px, 86dvh); }
+.cr-shell .px-win { width: min(920px, calc(94vw / var(--ui-wz, 1))); height: min(620px, calc(86dvh / var(--ui-wz, 1))); }
 .cr-shell .cr-prose p, .cr-shell .cr-entry p { margin: 0 0 10px; font-size: 15px;
   line-height: 1.65; color: #d8cfae; text-shadow: 2px 2px 0 rgba(0,0,0,0.8);
   overflow-wrap: anywhere; }

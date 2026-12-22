@@ -104,6 +104,8 @@ function injectDeathStyle(doc = document) {
 export const DEATH_CSS = `
 .dth { --dth-fade: 0; position: fixed; inset: 0; z-index: 18; pointer-events: none; overflow: hidden;
   display: grid; place-items: center; }
+/* Notices sit above every window (z 31); while the death screen is up they would cover its title. */
+body:has(> .dth) .notice-stack { visibility: hidden; }
 /* The world drains: a cold desaturating veil, and the edges closing in,
    both riding the sequence's own fade. */
 /* DEATH4 ("the whole screen black in the background"): the veil goes to

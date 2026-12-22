@@ -20,6 +20,8 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: The main menu explains plainly why online play needs an account (a username and a password, no email), and its button reads "Sign in or create an account".
 - Changed: Nyx's terms are shown once above her goods instead of under every item, and the account vault no longer shows an empty "by" line.
 - Fixed: "You cannot save now" and other empty-page notes sit in the middle of the page.
+- Fixed: With a large Interface size on a smaller screen, the pause menu, the Growth page, the account box and other windows fit on the screen again. Before, they ran off the edges and some tabs could not be reached.
+- Fixed: A message box at the side of the screen no longer covers "You Died" on the death screen.
 - Changed: The skill respec, looks, gamepad buttons and spellmaker windows now highlight only one button each, so the main action stands out.
 - Changed: Once Sentinel's garrison has made its choice, the Notices of the Realm, the envoy and the map say what it means for the road at the edge of Cromwark: a shield line if they stayed, an empty camp with a guide if they went home, or a rear guard and a scout if they split. The envoy still trades your Garrison Tokens.
 - Changed: The Great Cannon's notice now says how many times the realm has fired on Cromwark.
