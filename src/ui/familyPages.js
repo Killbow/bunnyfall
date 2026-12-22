@@ -146,7 +146,7 @@ export const modelLine = (m) => (m === MODELS.bloodline
 export function personChips(family, p, livedNow) {
   const out = [];
   if (!p) return out;
-  if (p.died) out.push({ cls: 'dead', text: p.died.cause === 'years' ? t('legacy.family.diedOfYears', 'Died of years') : p.died.cause === 'gone' ? t('legacy.family.goneRealm', 'Gone from the realm') : t('legacy.family.fallen', 'Fallen') });
+  if (p.died) out.push({ cls: 'dead', text: p.died.cause === 'years' ? t('legacy.family.diedOfYears', 'Died of old age') : p.died.cause === 'gone' ? t('legacy.family.goneRealm', 'Gone from the realm') : t('legacy.family.fallen', 'Fallen') });
   const rest = p.died ? (family.remains ?? []).find((r) => r.of === p.id) : null;
   if (rest?.state === 'rested') out.push({ cls: '', text: t('legacy.family.atPeace', 'At peace') });
   else if (rest) out.push({ cls: 'dead', text: rest.state === 'taken' ? t('legacy.family.carriedHome', 'Carried home') : t('legacy.family.lieUnclaimed', 'Lies unclaimed') });
@@ -595,7 +595,7 @@ export function drawHousePage(detail, rerender, { el, divider } = /** @type {any
     const list = el('div', 'fam-hall');
     for (const p of fallen) {
       const row = el('div', 'fam-hallrow');
-      const how = p.died.cause === 'years' ? t('legacy.family.diedOfTheirYears', 'died of their years') : p.died.cause === 'slain' ? `was slain${p.died.by ? ` by ${p.died.by}` : ''}` : `fell${p.died.by ? ` to ${p.died.by}` : ''}`;
+      const how = p.died.cause === 'years' ? t('legacy.family.diedOfTheirYears', 'died of old age') : p.died.cause === 'slain' ? `was slain${p.died.by ? ` by ${p.died.by}` : ''}` : `fell${p.died.by ? ` to ${p.died.by}` : ''}`;
       row.append(el('div', 'fam-kin', `${fullNameOf(p.given, p.surname)} - ${identityLine(p)}${p.kind === 'member' ? '' : t('legacy.family.wedIntoParen', ' (wed into the house)')}`),
         el('div', 'fam-sub', [how, p.died.place?.loc ? `at ${p.died.place.loc}` : '', prov.date ? `on ${prov.date(p.died.at)}` : ''].filter(Boolean).join(' ')));
       list.append(row);

@@ -60,7 +60,7 @@ export function openWritingWindow(deps) {
         <button type="button" data-act="bind">${t('written.desk.bind', 'Bind the book')}</button></div>
     </section>
     <section data-pane="copy" hidden>
-      <p class="wd-note">${t('written.desk.copyHow', 'Copy a player-written book you carry into this journal. The scribe\'s work is the journal itself.')}</p>
+      <p class="wd-note">${t('written.desk.copyHow', 'Copy a player-written book you carry into this journal. The journal itself becomes the copy.')}</p>
       <ul data-books></ul>
       <div class="wd-row"><span class="wd-grow"></span><button type="button" class="wd-quiet" data-act="close">${t('written.desk.close', 'Close')}</button></div>
     </section>

@@ -518,9 +518,9 @@ export function townEconNews() {
 export const TOWN_ECON_NEWS_DAYS = 3;
 
 const tradeRows = () => [
-  [t('lw.trade.a', 'They say {city} is paying well for {good}.'), t('lw.trade.a2', 'A cart of it would not go amiss there.')],
+  [t('lw.trade.a', 'They say {city} is paying well for {good}.'), t('lw.trade.a2', 'A cartload wouldn\'t go amiss there.')],
   [t('lw.trade.b', 'I hear {good} is fetching a fine price in {city}.'), t('lw.trade.b2', 'Someone will get rich on that.')],
-  [t('lw.trade.c', 'A carter says {city} cannot get enough {good}.'), t('lw.trade.c2', 'Then it is a good time to be hauling it.')],
+  [t('lw.trade.c', 'A carter says {city} can\'t get enough {good}.'), t('lw.trade.c2', 'Then it\'s a good time to be hauling it.')],
 ];
 /** @type {Readonly<ReadonlyArray<ReadonlyArray<string>>> | null} */
 let _tradeNews = null;

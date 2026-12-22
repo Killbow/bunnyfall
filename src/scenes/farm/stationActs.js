@@ -36,15 +36,15 @@ export function createStationActs(d) {
       const post = postIndexOf(target.id); if (post < 0 || d.busy()) return;
       const e = entryAt(post);
       if (e) {
-        if (!mine(e)) { d.say(t('farm.beast.notYours', '{name} stands here, kept by another of the Company.', { name: e.name })); return; }
-        d.ask([t('farm.beast.recallAsk', 'Call {name} back from its post?', { name: e.name }), t('farm.beast.recallMore', 'It will walk at your heel again, or wait away if your companions are full.')],
+        if (!mine(e)) { d.say(t('farm.beast.notYours', '{name} stands here. It belongs to another Company member.', { name: e.name })); return; }
+        d.ask([t('farm.beast.recallAsk', 'Call {name} back from its post?', { name: e.name }), t('farm.beast.recallMore', 'It will follow you again, or wait elsewhere if you have no room for another companion.')],
           () => d.act({ op: 'recall', revenantId: e.revenantId }));
         return;
       }
       const r = candidate();
-      if (!r) { d.say(revenantsWithYou().length ? t('farm.beast.noBeast', 'None of the sworn at your side is a beast fit to stand at a post.') : t('farm.beast.noneWith', 'Walk a sworn beast to the post first: a wolf, a bear, a boar, a spider, a bat...')); return; }
+      if (!r) { d.say(revenantsWithYou().length ? t('farm.beast.noBeast', 'None of the sworn companions with you is a beast that can stand at a post.') : t('farm.beast.noneWith', 'Walk a sworn beast to the post first: a wolf, a bear, a boar, a spider, a bat...')); return; }
       d.ask([t('farm.beast.stationAsk', 'Station {name} the {kind} at this post?', { name: r.name, kind: kindWord(r.mobileType) }),
-        t('farm.beast.stationMore', 'It will stand here, {work}, and never leave you. It does not count as a companion at your side.', { work: roleWord(r.mobileType) })],
+        t('farm.beast.stationMore', 'It will stand here, {work}, until you call it back. It does not count as one of your companions.', { work: roleWord(r.mobileType) })],
       () => d.act({ op: 'station', post, revenantId: r.id, kind: r.mobileType, name: r.name, rank: r.rank, art: artOf(r) ?? null }));
     },
     done(action, data) {
@@ -53,13 +53,13 @@ export function createStationActs(d) {
         const r = swornRevenants().find((x) => x.id === action.revenantId);
         // A read may already have marked the station (reconcileStations), so the record is written only once.
         if (r && r.companion?.state !== 'station') stationRevenant(action.revenantId, farm.mapId, Math.floor(d.now()));
-        d.say(t('farm.beast.chained', '{name} sniffs the post, and lies down.', { name: action.name }));
+        d.say(t('farm.beast.chained', '{name} sniffs the post and lies down.', { name: action.name }));
         return true;
       }
       if (action.op === 'recall') {
         const place = recallStationed(action.revenantId);
         const name = data?.recalled?.name ?? '';
-        d.say(place === 'away' ? t('farm.beast.recalledAway', '{name} comes off its post, and will wait until there is room at your side.', { name }) : t('farm.beast.recalled', '{name} shakes off the chain and comes to your heel.', { name }));
+        d.say(place === 'away' ? t('farm.beast.recalledAway', '{name} leaves its post and will wait until you have room for it.', { name }) : t('farm.beast.recalled', '{name} shakes off the chain and comes to your heel.', { name }));
         return true;
       }
       return false;

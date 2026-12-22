@@ -102,7 +102,7 @@ export function gambitWords(online = false) {
     { term: t('cards.kingsGambit.words.blunder.term', 'Blunder'), meaning: t('cards.kingsGambit.words.blunder.meaning', 'A careless move a regular makes now and then. Lower-ranked regulars blunder more often.') },
     { term: t('cards.kingsGambit.words.leastStake.term', 'Minimum stake'), meaning: t('cards.kingsGambit.words.leastStake.meaning', 'The smallest stake a regular will play for.') },
     { term: t('cards.kingsGambit.words.stake.term', 'Stake'), meaning: t('cards.kingsGambit.words.stake.meaning', 'The gold you bet. The table holds it until the game ends.') },
-    { term: t('cards.kingsGambit.words.forFun.term', 'For fun'), meaning: t('cards.kingsGambit.words.forFun.meaning', 'A game with no gold at stake. It covers games at no-gold tables, online games against regulars, and games against regulars who have reached their payout limit for tonight.') },
+    { term: t('cards.kingsGambit.words.forFun.term', 'For fun'), meaning: t('cards.kingsGambit.words.forFun.meaning', 'A game with no gold at stake. This includes games at no-gold tables, online games against regulars, and games against regulars who have reached their payout limit for tonight.') },
     { term: t('cards.kingsGambit.words.crown.term', 'Crown'), meaning: t('cards.kingsGambit.words.crown.meaning', 'The kingdom whose King leads your army.') },
     { term: t('cards.kingsGambit.words.king.term', 'King'), meaning: t('cards.kingsGambit.words.king.meaning', 'Your most important piece. If your king falls, you lose.') },
     { term: t('cards.kingsGambit.words.army.term', 'Army'), meaning: t('cards.kingsGambit.words.army.meaning', 'The units you take into the game.') },
@@ -122,7 +122,7 @@ export function gambitWords(online = false) {
     { term: t('cards.kingsGambit.words.ground.term', 'Wall, Pillar, and Water'), meaning: t('cards.kingsGambit.words.ground.meaning', 'Cells no piece can walk on. Walls and pillars also block shots. Water does not.') },
     { term: t('cards.kingsGambit.words.layout.term', 'Layout'), meaning: t('cards.kingsGambit.words.layout.meaning', 'The shape of the board, chosen at random each game.') },
     { term: t('cards.kingsGambit.words.reach.term', 'Reach'), meaning: t('cards.kingsGambit.words.reach.meaning', 'The cells a piece can move to now.') },
-    { term: t('cards.kingsGambit.words.range.term', 'Range and Target'), meaning: t('cards.kingsGambit.words.range.meaning', 'The cells a piece can strike, and an enemy it can strike right now.') },
+    { term: t('cards.kingsGambit.words.range.term', 'Range and Target'), meaning: t('cards.kingsGambit.words.range.meaning', 'Range is the cells a piece can strike. A target is an enemy it can strike right now.') },
     { term: t('cards.kingsGambit.words.fallen.term', 'Fallen'), meaning: t('cards.kingsGambit.words.fallen.meaning', 'The pieces a side has lost.') },
     { term: t('cards.kingsGambit.words.forfeit.term', 'Forfeit'), meaning: t('cards.kingsGambit.words.forfeit.meaning', 'You give up the game and lose your stake.') },
   ];
@@ -346,7 +346,7 @@ export function barkEnd(/** @type {boolean} */ regularWon, /** @type {number} */
     return k === 1 ? t('cards.kingsGambit.bark.won2', 'Better luck next time.') : t('cards.kingsGambit.bark.won3', 'The board is mine tonight.');
   }
   if (k === 0) return t('cards.kingsGambit.bark.lost1', 'Well played.');
-  return k === 1 ? t('cards.kingsGambit.bark.lost2', 'You got the better of me tonight.') : t('cards.kingsGambit.bark.lost3', 'One more game, and I will beat you.');
+  return k === 1 ? t('cards.kingsGambit.bark.lost2', 'You got the better of me tonight.') : t('cards.kingsGambit.bark.lost3', 'One more game, and I\'ll beat you.');
 }
 
 export const stakedSaveRefusal = () => t('cards.kingsGambit.save.staked', 'You cannot save with gold staked on the table.');

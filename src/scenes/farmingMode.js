@@ -343,9 +343,9 @@ export function createFarmingMode(deps) {
         if(action.op==='workshop'){notice(workshops.done(action,r.data));return;}
         if(action.op==='burn'){notice(t('farm.stead.burnt','The seed is burnt; its place on the shelf is free.'));return;}
         if(action.op==='prowl'){notice(t('farm.threat.prowlChased','You shout and swing a lantern. The wolf slinks back into the dark.'));return;}
-        if(action.op==='pull'){notice(t('farm.threat.pulled','You pull the sick plants. The bed is clear, and the blight goes no further from it.'));return;}
+        if(action.op==='pull'){notice(t('farm.threat.pulled','You pull the sick plants. The bed is clear, and the blight will not spread from it.'));return;}
         if(action.op==='birds'){notice(r.data.chased?t('farm.game.birdsGone','The birds scatter and wheel away over the fields.'):t('farm.game.birdsStay','The birds hop back to the rows. Try again.'));return;}
-        if(action.game&&r.data.played&&!r.data.played.full)notice(t('farm.game.noBonus','Done - but you have had your fill of that game today, so no bonus care.'));
+        if(action.game&&r.data.played&&!r.data.played.full)notice(t('farm.game.noBonus','Done. You have already had today\'s bonus from this game.'));
         if(action.op==='haul'){carried=carried.filter(id=>!action.sacks.includes(id));notice(t('farm.stead.hauled','You load the sacks onto the wagon: {n} crops for this week\'s orders.',{n:r.data.hauled}));deps.sound?.('haul');return;}
         notice(r.data.reward?t('farm.progress.reward','Order filled. Company treasury: +{gold} gold, +{argents} Argents.',r.data.reward):r.data.upgraded?t('farm.progress.installed','Farm improvement installed for everyone.'):r.data.harvested ? t(r.data.blighted ? 'farm.threat.harvestedBlight' : 'farm.mode.harvestedGrade', r.data.blighted ? '{n} harvested into Company Stores. Blighted: poor and thin ({grade}).' : '{n} harvested into Company Stores ({grade}).', { n: r.data.harvested, grade: gradeName(Math.max(0, ...(r.data.grades ?? [0]))) }) : t('farm.mode.worked', 'Done. Your work is saved.'));
         deps.sound?.(tool);
@@ -354,7 +354,7 @@ export function createFarmingMode(deps) {
         notice((action.op === 'burn' && r?.error === 'farm-rank' ? t('farm.stead.burnRank', 'Only the Captain and the Officers may burn seed.') : null) ?? progressError(r?.error) ?? (r?.error === 'farm-bed-version' ? t('farm.mode.changed', 'A friend changed the bed. Refreshing the farm...') : t('farm.mode.wrongTool', 'This bed is not ready for that action.')));
         nextRead = 0;
       }
-    } catch { if (token === epoch) { notice(t('farm.mode.uncertain', 'The answer was lost. Refreshing before another action.')); nextRead = 0; } }
+    } catch { if (token === epoch) { notice(t('farm.mode.uncertain', 'The server\'s reply was lost. Refreshing the farm before your next action.')); nextRead = 0; } }
     finally { if (token === epoch) { busy = false; if (!nextRead) read(); } }
   }
   function progressError(error) {
@@ -373,7 +373,7 @@ export function createFarmingMode(deps) {
       'farm-prowl-gone':t('farm.threat.prowlDone','Someone has already driven it off.'),
       'farm-birds-none':t('farm.game.birdsNone','The birds have already flown.'),
       'farm-birds-gone':t('farm.game.birdsChased','Someone has already chased them off.'),
-      'farm-game-bad':t('farm.game.bad','That did not take. Try it again.'),
+      'farm-game-bad':t('farm.game.bad','That did not work. Try again.'),
       'farm-strain-bad':t('farm.stead.strainBad','That seed is not on the shelf any more.'),
       'farm-herd-done':t('farm.herd.done','That is already done for today.'),
       'farm-herd-nofeed':t('farm.herd.noFeed','The Company Stores hold no feed for her. Grain or corn for cows and horses; any food for the rest.'),
@@ -387,7 +387,7 @@ export function createFarmingMode(deps) {
       'farm-station-post':t('farm.beast.postTaken','Another beast already stands at that post.'),
       'farm-station-limit':t('farm.beast.limit','You already have four beasts stationed at the Company\'s farms.'),
       'farm-station-none':t('farm.beast.none','That beast is not at the farm any more.'),
-      'farm-station-theirs':t('farm.beast.theirs','That beast is another\'s to call.'),
+      'farm-station-theirs':t('farm.beast.theirs','That beast belongs to someone else.'),
       'farm-station-bad':t('farm.beast.bad','The farm will not take that beast.'),
       'farm-plough-none':t('farm.beast.noPlough','No ploughing beast is stationed here.'),
       'farm-rank':t('farm.progress.rankNeeded','Only the Captain and the Officers may spend farm funds.'),
@@ -461,7 +461,7 @@ export function createFarmingMode(deps) {
       entering = true;
       try { await art.prepare(); await stead.prepare(); await sacks.prepare(); await birds.prepare(); await herdArt.prepare(); } catch { deps.say(t('farm.mode.noTextures', 'The farm textures could not be loaded. Please try again.')); return; } finally { entering = false; }
       if (disposed || !deps.available()) return;
-      if (!holdThird(true)) { holdThird(false); deps.say(t('farm.mode.noBody', 'Your third-person character must be ready before entering Farming Mode.')); return; }
+      if (!holdThird(true)) { holdThird(false); deps.say(t('farm.mode.noBody', 'Your character is not ready for the third-person view yet. Try again in a moment.')); return; }
       heldBody = true;
       if (farm?.mapId !== value.mapId) { clear(); farm = value; site = found; }
       else { farm = value; site = found; }
@@ -559,7 +559,7 @@ export function createFarmingMode(deps) {
             t('farm.mode.hours', '{n}h to harvest', { n: Math.max(1, Math.ceil((bedSeconds(bed) - gardenGrowth(bed, now())) / (3600*(bed.rate??1)))) });
         label = `${farmToolName(tool)} · ${bed?.crop ? farmCropName(bed.crop) : info}${bed?.crop ? ` · ${info}` : ''}`;
         if (bed?.crop) label += ` · ${gradeName(gradeOf(clampCare(bed.care ?? 0)))}`;
-        if (bedBlighted(bed)) label += ` · ${t('farm.threat.blightLabel', 'Blight! Hoe pulls the sick plants')}`;
+        if (bedBlighted(bed)) label += ` · ${t('farm.threat.blightLabel', 'Blight! Use the hoe to pull the sick plants')}`;
         if (bed?.crop && bedWeedy(bed, now(), stage === 'ripe')) label += ` · ${t('farm.mode.weedy', 'Weeds! Hoe them out')}`;
         if (growing && tool === 'plant') label = t('farm.mode.alreadyPlanted', 'This bed is already planted.');
       }

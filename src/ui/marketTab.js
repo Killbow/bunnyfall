@@ -335,7 +335,7 @@ export function createMarketTab(m, ui) {
     }
     if (st.view === 'crafted') {
       row.append(select([['0', t('market.sift.anyQuality', 'Any quality')], ...QUALITY_NAMES.slice(1).map((n, i) => [String(i + 1), i + 1 === MASTERWORK ? n : t('prof.work.comm.orBetter', '{quality} or better', { quality: n })])],
-        String(st.quality), (v) => { st.quality = Math.max(0, Math.min(MASTERWORK, Math.floor(Number(v)) || 0)); refilter(); }, t('market.sift.qualityLabel', 'Least quality')));
+        String(st.quality), (v) => { st.quality = Math.max(0, Math.min(MASTERWORK, Math.floor(Number(v)) || 0)); refilter(); }, t('market.sift.qualityLabel', 'Minimum quality')));
     }
     const sorts = /** @type {Record<string, ReadonlyArray<string>>} */ (MARKET_SORTS)[st.view] ?? null;
     if (sorts) row.append(select(sorts.map((k) => [k, sortWord(k)]), st.sort ?? sorts[0], (v) => { st.sort = v; refilter(); }, t('market.sift.sortLabel', 'Order')));
@@ -352,7 +352,7 @@ export function createMarketTab(m, ui) {
     find.oninput = () => { st.find = find.value; typed(); };
     return find;
   }
-  const sortWord = (k) => (k === 'dear' ? t('market.sift.dear', 'Dearest first') : k === 'new' ? t('market.sift.new', 'Newest first')
+  const sortWord = (k) => (k === 'dear' ? t('market.sift.dear', 'Priciest first') : k === 'new' ? t('market.sift.new', 'Newest first')
     : k === 'quality' ? t('market.sift.quality', 'Best quality first') : k === 'ending' ? t('market.sift.ending', 'Ending soonest') : t('market.sift.cheap', 'Cheapest first'));
   function pagerNode() {
     const total = Number(st.data?.total);
@@ -774,7 +774,7 @@ export function createMarketTab(m, ui) {
       b.textContent = `Fill ${n} from the Stores`;
       b.disabled = ui.busy() || have < 1 || pay == null || pay < 1;
       says.textContent = `${haveText} - ${c == null ? `the couriers do not know the road to ${m.regionNameOf(o.region)} yet`
-        : pay < 1 ? (c ? `the courier to ${m.regionNameOf(o.region)} would take all it pays` : t('market.fill.paysNothing', 'after the tax it pays nothing. Fill more at once')) : `pays you ${marksText(pay)}${c ? ` after ${c} courier and tax` : t('market.fill.afterTax', ' after tax')}`}`;
+        : pay < 1 ? (c ? `the courier to ${m.regionNameOf(o.region)} would take all it pays` : t('market.fill.paysNothing', 'after tax this pays nothing. Fill more units at once')) : `pays you ${marksText(pay)}${c ? ` after ${c} courier and tax` : t('market.fill.afterTax', ' after tax')}`}`;
     };
     inp.oninput = () => { st.fills[o.id] = intOf(inp.value, 1, most); refresh(); };
     refresh();
@@ -815,7 +815,7 @@ export function createMarketTab(m, ui) {
     if (auctions.length) {
       box.append(el('h4', null, t('market.mine.auctions', 'Your auctions')));
       const al = el('ul', 'market-list');
-      const said = { sold: (a) => `sold for ${marksText(a.high)}`, unsold: () => t('market.auction.unsold', 'no bid came, and it is on its way back'), cancelled: () => 'cancelled', removed: () => t('market.auction.removed', 'removed by a moderator') };
+      const said = { sold: (a) => `sold for ${marksText(a.high)}`, unsold: () => t('market.auction.unsold', 'no one bid, and it is on its way back'), cancelled: () => 'cancelled', removed: () => t('market.auction.removed', 'removed by a moderator') };
       for (const a of auctions) {
         const li = el('li', `market-listing state-${a.state}`);
         li.append(el('b', null, m.pieceName(a.piece)), el('span', 'market-price', standing(a)),

@@ -26,7 +26,7 @@ export function floorWords(tier) {
 }
 
 export function rewardWords(tier) {
-  return t('ql.journal.reward', 'Finish it to choose one of {n} pieces of gear fitted to you ({floor}), beside its own reward.', { n: REWARD_CHOICES, floor: floorWords(tier) });
+  return t('ql.journal.reward', 'Finish it to choose one of {n} pieces of gear fitted to you ({floor}), on top of its own reward.', { n: REWARD_CHOICES, floor: floorWords(tier) });
 }
 
 // The classic pause has no Quests tab, so its wording goes through Controls and then Escape.
@@ -149,7 +149,7 @@ export const lineStateWords = (state) => ({
   retry: t('ql.journal.lineRetry', 'Its last step failed: it will be offered again'),
   shelved: t('ql.journal.lineShelved', 'Its step is set aside in your journal'),
   done: t('ql.journal.lineDone', 'Finished'),
-  offered: t('ql.journal.lineOffered', 'On offer: nothing comes until you take it up'),
+  offered: t('ql.journal.lineOffered', 'On offer: it starts when you take it up'),
 })[state] ?? state;
 
 export const linePostWords = (post) => ({
@@ -210,7 +210,7 @@ export function qlLineDetail(doc, line, { titleText = (k) => k } = {}) {
     const words = titleText(line.honour);
     box.append(el(doc, 'p', 'px-qobj-reward', line.state !== 'done'
       ? t('ql.journal.lineTitle', 'Finish it to earn the title {title}, held by your account.', { title: words })
-      : unseen ? t('ql.journal.lineTitleWaits', 'The title {title} waits until the account service has seen every deed this questline asks.', { title: words })
+      : unseen ? t('ql.journal.lineTitleWaits', 'The title {title} waits until the account service has recorded every deed this questline asks for.', { title: words })
         : t('ql.journal.lineTitleEarned', 'This questline earns the title {title}, held by your account.', { title: words })));
   }
   return box;
