@@ -89,13 +89,20 @@ export function eliteRng(seed) {
   };
 }
 
+/** A normal dungeon makes class enemies elite only at this encounter level or above (none can then take a full
+ *  health bar in one blow at x2, by the enemy datasets). */
+export const DUNGEON_ELITE_CLASS_MIN_LEVEL = 5;
 /**
- * The level the elite pick reads for class enemies in a dungeon. Offline it is the level they are built at. Online
- * their level follows each player, so no level is shared: an Elite or Super dungeon counts them all, a normal dungeon
- * none, so a new player never meets an elite copy of a class enemy built at their own low level.
+ * The level the elite pick reads for class enemies in a dungeon. They are built at the encounter level, so a normal
+ * dungeon below DUNGEON_ELITE_CLASS_MIN_LEVEL counts them out. Online an Elite or Super dungeon counts them all, so
+ * every client's pick agrees there; in a normal dungeon each client picks by its own build level.
  * @param {{ online?: boolean, eliteTier?: boolean, buildLevel?: number }} o
  */
-export const dungeonEliteClassLevel = ({ online = false, eliteTier = false, buildLevel = 1 } = {}) => (online ? (eliteTier ? Infinity : 0) : buildLevel);
+export const dungeonEliteClassLevel = ({ online = false, eliteTier = false, buildLevel = 1 } = {}) => {
+  if (online && eliteTier) return Infinity;
+  if (!eliteTier && buildLevel < DUNGEON_ELITE_CLASS_MIN_LEVEL) return 0;
+  return buildLevel;
+};
 
 export function pickDungeonElites(enemies, key, { elite = true, count = null, classLevel = Infinity } = {}) {
   if (!Array.isArray(enemies) || !enemies.length) return 0;

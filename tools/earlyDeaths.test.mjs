@@ -1,9 +1,9 @@
-// Early deaths: the death screen's last blows, and no elite class enemies in a normal dungeon online.
+// Early deaths: the death screen's last blows, and no elite class enemies in a low-level normal dungeon.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hurtPlayer } from '../src/characters/playerEntity.js';
 import { takeDeathBlows, setDeathBlowsClock, DEATH_BLOWS_KEPT, DEATH_BLOWS_WINDOW_MS } from '../src/ui/deathBlows.js';
-import { pickDungeonElites, dungeonEliteClassLevel } from '../src/characters/eliteFoes.js';
+import { pickDungeonElites, dungeonEliteClassLevel, DUNGEON_ELITE_CLASS_MIN_LEVEL } from '../src/characters/eliteFoes.js';
 import { isClassEnemyId } from '../src/characters/enemyBasics.js';
 
 const player = () => ({ isPlayer: true, health: 100, maxHealth: 100, _oneShotAt: 0 });
@@ -33,20 +33,20 @@ test('a peer\'s hurt never lands in this player\'s list', () => {
 const CLASS_ID = 144;
 const roster = () => Array.from({ length: 40 }, () => ({ mobileType: CLASS_ID }));
 
-test('online, a normal dungeon never makes a class enemy elite; an Elite dungeon and offline play keep their rules', () => {
+test('a normal dungeon spares low levels elite class enemies; from level 5, and in an Elite dungeon, they come back', () => {
   assert.ok(isClassEnemyId(CLASS_ID));
-  let normal = 0, eliteTier = 0;
-  for (let k = 0; k < 200; k++) {
-    const a = roster(), b = roster();
-    normal += pickDungeonElites(a, `d${k}`, { elite: false, classLevel: dungeonEliteClassLevel({ online: true, eliteTier: false, buildLevel: 1 }) });
-    eliteTier += pickDungeonElites(b, `d${k}`, { elite: true, classLevel: dungeonEliteClassLevel({ online: true, eliteTier: true, buildLevel: 1 }) });
+  const picks = (o, elite = false) => {
+    let n = 0;
+    for (let k = 0; k < 200; k++) n += pickDungeonElites(roster(), `d${k}`, { elite, classLevel: dungeonEliteClassLevel(o) });
+    return n;
+  };
+  for (const online of [true, false]) {
+    for (let lv = 1; lv < DUNGEON_ELITE_CLASS_MIN_LEVEL; lv++) assert.equal(picks({ online, buildLevel: lv }), 0, `level ${lv}, online ${online}`);
+    assert.ok(picks({ online, buildLevel: DUNGEON_ELITE_CLASS_MIN_LEVEL }) > 10, `level 5, online ${online}`);
   }
-  assert.equal(normal, 0);
-  assert.ok(eliteTier >= 600, `elite tier picks ${eliteTier}`);
-  assert.equal(dungeonEliteClassLevel({ online: false, buildLevel: 7 }), 7);
-  let offline = 0;
-  for (let k = 0; k < 200; k++) offline += pickDungeonElites(roster(), `d${k}`, { elite: false, classLevel: dungeonEliteClassLevel({ online: false, buildLevel: 7 }) });
-  assert.ok(offline > 10, `offline level-7 picks ${offline}`);
+  assert.ok(picks({ online: true, buildLevel: 1, eliteTier: true }, true) >= 600, 'an Elite dungeon online, any level');
+  assert.ok(picks({ online: false, buildLevel: 3, eliteTier: true }, true) >= 600, 'an Elite dungeon offline keeps its level-3 floor');
+  assert.equal(dungeonEliteClassLevel({ online: true, eliteTier: true, buildLevel: 1 }), Infinity, 'an Elite dungeon online: every client agrees');
 });
 
 test('a blow line names an elite as the target frame does', async () => {
