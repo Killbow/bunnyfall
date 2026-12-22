@@ -36,6 +36,9 @@ export function noteTown(mapId, locBlocks) {
   return chosen.get(id) ?? null;
 }
 
+/** The town's magical tavern as chosen when its pixel was built, or null (not built yet, or none). @param {number} mapId */
+export const magicTavernKeyIn = (mapId) => (magicTavernsOn() && mapId ? chosen.get(mapId >>> 0) ?? null : null);
+
 /**
  * @param {number} mapId
  * @param {number} buildingKey

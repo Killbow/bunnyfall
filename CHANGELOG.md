@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-22
 
+- New: A new character now steps out of Nyx's portal into the city of Daggerfall, by the Nowhere Tavern, with a letter for the Adventurers Guild. The first quest, "A Name in the Ledger", takes you to the Guild's recruiter, then into Privateer's Hold for a pirate captain's telescope, and ends with some pay and a short guide to what to do next. To start inside Privateer's Hold as before, turn on "Classic Start In Privateer's Hold" on the New character page before you begin.
 - New: The death screen lists the last three blows you took, such as "Elite Knight hits you for 22.", so you can see what killed you. The Combat tab now names elite enemies as Elite too.
 - Changed: In normal dungeons, human enemies such as Knights, Archers and Dark Slayers are no longer elite below encounter level 5. From level 5, and in Elite dungeons, they can be elite as before. Elite monsters are unchanged.
 - Changed: The Crystal Hulk's ground slam now shows its warning 1.6 seconds before it lands instead of about 1 second, long enough to walk out of it. Its attacks come a little less often as a result.

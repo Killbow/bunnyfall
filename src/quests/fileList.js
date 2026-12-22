@@ -223,6 +223,7 @@ import q_O0B2XY04 from './files/O0B2XY04.js';
 import q_O0B2XY08 from './files/O0B2XY08.js';
 import q_O0B2XY09 from './files/O0B2XY09.js';
 import q_O0B2XY10 from './files/O0B2XY10.js';
+import q_OPEN01 from './files/OPEN01.js';
 import q_P0A01L00 from './files/P0A01L00.js';
 import q_P0B00L01 from './files/P0B00L01.js';
 import q_P0B00L03 from './files/P0B00L03.js';
@@ -653,6 +654,7 @@ export const FILE_LIST = Object.freeze([
   q_O0B2XY08,
   q_O0B2XY09,
   q_O0B2XY10,
+  q_OPEN01,
   q_P0A01L00,
   q_P0B00L01,
   q_P0B00L03,

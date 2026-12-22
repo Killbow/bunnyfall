@@ -60,7 +60,7 @@ export const LIVE = Object.freeze({
   'Controls/InvertMouseVertical': 'src/ui/lookSettings.js',
   'Startup/StartCellX': 'src/scenes/world.js',
   'Startup/StartCellY': 'src/scenes/world.js',
-  'Startup/StartInDungeon': 'src/scenes/world.js',
+  'Startup/StartInDungeon': 'src/quests/openingLaw.js',
   'Video/FieldOfView': 'src/ui/viewSettings.js',
   'ChildGuard/PlayerNudity': 'src/systems/quest/questBridge.js',
   'Enhancements/GuildQuestListBox': 'src/systems/quest/questBridge.js',
@@ -147,6 +147,8 @@ export const PORT_DEFAULTS = Object.freeze({
   Controls: Object.freeze({ WeaponSwingMode: '2', AllowMagicRepairs: 'True', InstantRepairs: 'True', BowDrawback: 'True', MovementAcceleration: 'True' }),
   // Videos have always drawn Point here; DFU ships Bilinear (1).
   GUI: Object.freeze({ VideoFilterMode: '0' }),
+  // BUNNYFALL: a new character starts at Daggerfall's Nowhere Tavern with the opening quest; True is the classic Hold.
+  Startup: Object.freeze({ StartInDungeon: 'False' }),
 });
 
 export const defaultOf = (section, key) => PORT_DEFAULTS[section]?.[key] ?? DEFAULTS[section]?.[key];
