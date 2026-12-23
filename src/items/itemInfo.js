@@ -288,6 +288,13 @@ function maskedItemName(name) {
   return shown;
 }
 
+// A name the player chose (Bards' Guild bardName over item maker ownName), starred like any player words. Shown as
+// typed: no maker prefix, material word or house.
+export function givenItemName(item) {
+  const raw = typeof item?.bardName === 'string' && item.bardName ? item.bardName : typeof item?.ownName === 'string' && item.ownName ? item.ownName : null;
+  return raw && itemIsIdentified(item) ? maskedItemName(raw) : null;
+}
+
 export function resolveItemName(item) {
   const templateName = templateText(templateByIndex(item?.templateIndex));
   const wagon = wagonItemName(item);
@@ -302,6 +309,7 @@ export function resolveItemName(item) {
 
 export function itemLongName(item, opts) {
   const long = itemLongNameBare(item, opts);
+  if (givenItemName(item)) return long;
   return typeof item?.woodName === 'string' && item.woodName && !long.endsWith(`, ${item.woodName}`) ? `${long}, ${item.woodName}` : long;
 }
 function itemLongNameBare(item, opts) {
@@ -320,7 +328,7 @@ function withholdsMaterialPrefix(item) {
 export function itemNameParts(item, opts = {}) {
   const parts = namePartsOf(item, opts);
   const house = item?.heirloom?.house;
-  if (typeof house !== 'string' || !house || !itemIsIdentified(item)) return parts;
+  if (typeof house !== 'string' || !house || !itemIsIdentified(item) || givenItemName(item)) return parts;
   const bare = withholdsMaterialPrefix(item);
   const whole = parts.material && !bare ? `${parts.material} ${parts.name}` : parts.name;
   return { name: house.startsWith('of ') ? `${whole} of the house ${house}` : `${house}'s ${whole}`, material: bare ? parts.material : '' };
@@ -335,7 +343,8 @@ const rareOrBetter = (item) => RARE_OR_BETTER.has(item?.rarity) || !!item?.legen
 const saysWithheldMaterial = (item) => !item?.artifact && (itemIsIdentified(item) || rareOrBetter(item));
 export const itemSaysMaterial = (item) => !!gearMaterialText(item) && (!withholdsMaterialPrefix(item) || saysWithheldMaterial(item));
 function namePartsOf(item, { getQuest = null, differentiatePlantIngredients = true } = {}) {
-  if (typeof item?.bardName === 'string' && item.bardName && itemIsIdentified(item)) return { name: maskedItemName(item.bardName), material: '' };
+  const given = givenItemName(item);
+  if (given) return { name: given, material: '' };
   const base = resolveItemName(item);
   if (withholdsMaterialPrefix(item)) {
     const material = saysWithheldMaterial(item) ? gearMaterialText(item) : '';
@@ -359,7 +368,7 @@ export function expandItemInfo(text, item, { name = null, soul = null, potion = 
   const identified = itemIsIdentified(item);
   const itemName = !identified ? templateText(t)
     : item?.group === 'Books' ? (bookTitle(item?.message ?? -1) ?? name ?? shownItemName(item) ?? templateText(t))
-      : (name ?? shownItemName(item) ?? templateText(t)) + soulTrapNameSuffix(item, shownSoulName);
+      : (name ?? givenItemName(item) ?? shownItemName(item) ?? templateText(t)) + soulTrapNameSuffix(item, shownSoulName);
   const soulName = soul ?? (item?.trappedSoulType != null ? shownSoulName(item.trappedSoulType) : null);
   const potionMacro = potion ?? potionMacroName(item);
   const authorMacro = bookAuthor ?? _bookAuthors.get(item?.message) ?? null;

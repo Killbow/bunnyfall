@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-23
 
+- New: You can now really name your items at the Item Enchanter in any Mages Guild. Pick the item, press Rename, type a name (up to 31 characters) and press Save name. It is free when you add no new powers. The item then shows exactly your name: crafted pieces lose the "Nim Camoran's Daedric" part in front, and the item card still says who made it. Items you renamed before this still show the maker in front: rename them once more (your old name is filled in for you). Leave the name empty to go back to the original name.
 - Changed: Axe and Blunt Weapon past 100 now also add a little damage outside their half of a fight (Axe on healthy foes, Blunt on wounded ones), so over a whole fight they pay about as much as Long Blade and Archery do. Their bonus on their own half is unchanged.
 - Changed: Prospector (Mining 50) now finds gems half again as often, up from a tenth more often.
 - Changed: Charcoal Burner (Logging 100) now burns a log into 3 Charcoal instead of 2, and trees give you Resin twice as often.
