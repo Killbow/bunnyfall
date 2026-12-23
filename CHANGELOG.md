@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-23
 
+- Fixed: The menu you get by clicking another player no longer runs off the bottom of a short window. When it has more rows than fit, it scrolls.
 - New: Vampires can turn another player who agrees. Stand within 5 m of them, open their player menu and pick Offer the Embrace. They get a prompt naming your bloodline and have a minute to accept. If they do, they catch the fever with your bloodline already chosen, so they don't need to visit a Court: after the usual few days they die and wake as a vampire of your clan. A temple can still cure the fever before then. They must be level 2 or higher and not already a vampire or carrying another curse.
 - Changed: Axe and Blunt Weapon past 100 now also add a little damage outside their half of a fight (Axe on healthy foes, Blunt on wounded ones), so over a whole fight they pay about as much as Long Blade and Archery do. Their bonus on their own half is unchanged.
 - Changed: Prospector (Mining 50) now finds gems half again as often, up from a tenth more often.

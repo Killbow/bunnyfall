@@ -27,6 +27,32 @@ export const EMBRACE_PAIR_EDITS = Object.freeze([{ file: 'src/net/onlineWorld.js
   ['    say: (l) => tradeSay(l), saved: () => saveSoon.changed(),', '    say: (l) => { (window.__embraceSaid ??= []).push(l); tradeSay(l); }, saved: () => saveSoon.changed(),'],
 ] }]);
 
+// The name window and the day's notices cover the peer menu: answer the first, close the second.
+async function clear(page) {
+  await page.evaluate(async () => { const { playerEntity } = await import('/src/characters/playerEntity.js'); const { setNames } = await import('/src/characters/names.js'); setNames(playerEntity, 'Probe', 'Embrace'); });
+  for (let i = 0; i < 12; i++) {
+    // A click straight on the DOM, past Playwright's checks, which time out on these windows.
+    const clicked = await page.evaluate(() => {
+      const b = [...document.querySelectorAll('button')].find((x) => /^\s*(Done|To the road)\s*$/i.test(x.textContent ?? '') && x.offsetParent);
+      if (!b) return null;
+      b.click();
+      return `${b.textContent?.trim()}${b.disabled ? ' (disabled)' : ''}`;
+    });
+    if (clicked) { console.log(`   clicked ${clicked}`); await sleep(1000); continue; }
+    const done = page.locator('button', { hasText: /^\s*Done\s*$/i });
+    if (await done.count()) {
+      const inputs = page.locator('input[type="text"], input:not([type])');
+      if (await inputs.count() >= 2) { await inputs.nth(0).fill('Probe'); await inputs.nth(1).fill(`Embrace${i}`); }
+      await done.first().click({ timeout: 3000 }).catch(() => {}); await sleep(800); continue;
+    }
+    const road = page.locator('button', { hasText: /To the road/i });
+    if (await road.count()) { await road.first().click({ timeout: 3000 }).catch(() => {}); await sleep(800); continue; }
+    const up = await settleInput(page);
+    if (!up) return;
+    console.log(`   still up: ${up}`);
+  }
+}
+
 async function main() {
   mkdirSync(SHOTS, { recursive: true });
   const pair = await standPair({ root: ROOT, port: PORT, svcPort: SVC_PORT, size: [960, 540], edits: [{ name: 'embrace-pair-probe', table: EMBRACE_PAIR_EDITS }] });
@@ -39,10 +65,11 @@ async function main() {
     const ids = { a: await ev(a, () => window.__embraceProbe.me()), b: await ev(b, () => window.__embraceProbe.me()) };
     await until(a.page, (id) => window.__embraceProbe.peers().some((p) => p.id === id), ids.b, { what: 'the first sees the second', timeout: 300000 });
     await until(b.page, (id) => window.__embraceProbe.peers().some((p) => p.id === id), ids.a, { what: 'the second sees the first', timeout: 300000 });
-    for (const p of [a, b]) { const up = await settleInput(p.page); if (up) console.log(`   ${p.label}: still up: ${up}`); }
+    for (const p of [a, b]) { await clear(p.page); await p.page.screenshot({ path: `${SHOTS}/cleared-${p.label}.png` }); }
     check(await ev(a, () => window.__embraceProbe.ready()), 'the relay routes the Embrace');
     const at = await ev(a, () => window.__embraceProbe.pos());
-    await ev(b, (p) => window.__warpTo([p[0] + 1.5, p[1], p[2]], 0), at);
+    await ev(a, () => window.__look(0, 0));
+    await ev(b, (p) => window.__warpTo([p[0], p[1], p[2] + 2], Math.PI), at);
     await sleep(3000);
     // The second must be level 2 to be turned (classic rule); a fresh guest is level 1.
     await ev(b, async () => { const { playerEntity } = await import('/src/characters/playerEntity.js'); playerEntity.level = Math.max(2, playerEntity.level | 0); });
@@ -51,6 +78,7 @@ async function main() {
     await ev(a, (id) => window.__embraceProbe.menu(id), ids.b);
     await sleep(500);
     check(!(await a.page.locator('.dfpeer-btn[data-row="embrace"]').count()), 'a mortal has no Embrace row');
+    await ev(a, () => { const c = document.querySelector('.dfpeer-card'); if (c) c.scrollTop = c.scrollHeight; });
     await a.page.screenshot({ path: `${SHOTS}/menu-before.png` });
     await a.page.keyboard.press('Escape');
 
@@ -60,10 +88,14 @@ async function main() {
       const { createVampirismCurse } = await import('/src/afflictions/vampirism.js');
       return !!createVampirismCurse(playerEntity, 150);
     });
+    // Becoming a vampire brings the Clan Elder's letter, which covers the screen until read.
+    await sleep(4000);
+    await clear(a.page);
     await ev(a, (id) => window.__embraceProbe.menu(id), ids.b);
     await sleep(500);
     const row = a.page.locator('.dfpeer-btn[data-row="embrace"]');
     check(await row.count() === 1 && !(await row.isDisabled()), 'a vampire sees Offer the Embrace, enabled');
+    await ev(a, () => { const c = document.querySelector('.dfpeer-card'); if (c) c.scrollTop = c.scrollHeight; });
     await a.page.screenshot({ path: `${SHOTS}/menu-after.png` });
     await row.click();
     const asked = await until(b.page, () => document.querySelector('.dfduel-toast.third')?.dataset.up === '1', null, { what: 'the prompt on the second', timeout: 60000 }).catch(() => false);

@@ -13,7 +13,9 @@ ${PIXELIFY_FIVE_FACE}
 .dfpeer[data-state="open"] { display: block; }
 /* the CARD takes the pointer, not the root - ui/chatPanel.js's own split, so a gap around the box is still the world's */
 .dfpeer-card { pointer-events: auto; background: rgba(14, 16, 19, .9); border: 1px solid var(--iron, var(--ui-line)); border-radius: 6px;
-  backdrop-filter: blur(4px); padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+  backdrop-filter: blur(4px); padding: 8px; display: flex; flex-direction: column; gap: 4px;
+  /* The card starts just under the crosshair, so a long list scrolls instead of running off the bottom of a short window. */
+  max-height: calc(48vh - 12px); overflow-y: auto; overscroll-behavior: contain; }
 .dfpeer-card:focus { outline: none; }
 .dfpeer-name { font-size: 15px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; padding: 0 2px 4px;
   border-bottom: 1px solid var(--iron, var(--ui-line)); margin-bottom: 2px; }

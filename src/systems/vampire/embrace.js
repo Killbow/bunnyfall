@@ -37,7 +37,6 @@ export function takeEmbrace(entity, clan, { day = 0, regionIndex = -1 } = {}) {
     ?? startInfection(entity, INFECTION.Vampirism, { day, regionIndex });
   if (!fever) return 'cursed';
   fever.chosenClan = clan;
-  fever.embracedBy = true;
   return null;
 }
 
