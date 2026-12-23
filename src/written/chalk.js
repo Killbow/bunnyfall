@@ -69,7 +69,7 @@ export function createChalk({ renderer, api, now = () => Date.now(), art = chalk
         keep.delete(d.id);
         if (was && was.text === d.text) { Object.assign(was, { hidden: d.hidden, mine: d.mine, name: d.name }); next.push(was); continue; }
         if (was) free(was);
-        next.push({ ...d, batch: null, tex: null, size2: null, asked: false, quad: null, drawn: null });
+        next.push({ ...d, batch: null, tex: null, size2: null, asked: false, quad: null, drawn: null, near: false });
       }
       for (const m of keep.values()) free(m);
       marks = next;
@@ -97,14 +97,17 @@ export function createChalk({ renderer, api, now = () => Date.now(), art = chalk
     return { centre: [at[0] + n[0] * LIFT, at[1] + n[1] * LIFT, at[2] + n[2] * LIFT], n, right, up };
   }
 
-  function draw1(/** @type {any} */ m, /** @type {any} */ q) {
+  // `rise` lifts a mark on the ground over the snow layer, which writes depth (as the foes' telegraphs are lifted).
+  function draw1(/** @type {any} */ m, /** @type {any} */ q, rise = 0) {
     if (!m.tex || !m.size2) return;
     if (!m.batch) { try { m.batch = renderer.createDecalBatch(1); } catch { m.batch = null; return; } }
-    const key = `${q.centre.map((v) => v.toFixed(3)).join(',')}`;
+    const lift = q.n[1] > 0.7 ? rise : 0;
+    const key = `${q.centre.map((v) => v.toFixed(3)).join(',')}:${lift.toFixed(3)}`;
     if (m.drawn === key) return;
     m.drawn = key;
     const floats = new Float32Array(DECAL_FLOATS);
-    writeDecalQuad(floats, 0, { pos: q.centre, size: m.size2.h, stretch: m.size2.w / m.size2.h, right: q.right, up: q.up, wet: 0 });
+    const at = [q.centre[0], q.centre[1] + lift, q.centre[2]];
+    writeDecalQuad(floats, 0, { pos: at, size: m.size2.h, stretch: m.size2.w / m.size2.h, right: q.right, up: q.up, wet: 0 });
     renderer.writeDecalSlot?.(m.batch, 0, floats);
   }
 
@@ -126,12 +129,18 @@ export function createChalk({ renderer, api, now = () => Date.now(), art = chalk
       if (d <= CHALK_DRAW_M) near.push({ m, d }); else if (m.batch || m.tex) free(m);
     }
     near.sort((a, b) => a.d - b.d);
-    near.forEach(({ m }, i) => { if (i >= CHALK_DRAWN_MAX) { free(m); return; } paint(m); draw1(m, m.quad); });
+    for (const m of marks) m.near = false;
+    near.forEach(({ m }, i) => { if (i >= CHALK_DRAWN_MAX) { free(m); return; } paint(m); m.near = true; });
   }
 
   function draw(/** @type {any} */ r) {
+    const rise = Number(r._snowRise) > 0 ? Number(r._snowRise) : 0;   // this frame's snow layer (renderer.js drawSnow)
     let n = 0;
-    for (const m of marks) if (m.batch && m.tex && m.drawn) { (r.drawDecalPicture ?? r.drawDecals).call(r, m.batch, m.tex); n++; }
+    for (const m of marks) {
+      if (!m.near || !m.quad) continue;
+      draw1(m, m.quad, rise);
+      if (m.batch && m.tex && m.drawn) { (r.drawDecalPicture ?? r.drawDecals).call(r, m.batch, m.tex); n++; }
+    }
     return n;
   }
 
