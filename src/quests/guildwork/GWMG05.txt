@@ -1,0 +1,116 @@
+Quest: GWMG05
+DisplayName: The Echo Lens
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        Long before the guild, someone built wards into
+<ce>        the walls of __lab_. We want a record of them
+<ce>        before they fade. It needs a member who can
+<ce>        handle trouble. Pays _gold_ gold. Interested?
+
+RefuseQuest:  [1001]
+<ce>        The wards have waited centuries. They can wait
+<ce>                   for someone else.
+
+AcceptQuest:  [1002]
+<ce>        Take this lens. Go to __lab_, in ____lab_, and
+<ce>        use the lens once you're inside. It records
+<ce>        what it sees. Something may still guard the
+<ce>        place, so be ready. Then bring the lens back.
+<ce>                    You have =2lab_ days.
+
+QuestFail:  [1003]
+<ce>        The wards in __lab_ have faded. Whatever they
+<ce>               said, it's gone now. Pity.
+
+QuestComplete:  [1004]
+<ce>        Look at this. Wards from before the Second Era,
+<ce>        and you caught every line. Here's _gold_ gold.
+
+RumorsDuringQuest:  [1005]
+The Mages Guild is poking around __lab_ again. Can't leave old things alone.
+<--->
+They say the walls in __lab_ glow when nobody's looking.
+
+RumorsPostfailure:  [1006]
+Whatever was written in __lab_, it's gone. The Mages Guild came too late.
+
+RumorsPostsuccess:  [1007]
+The Mages Guild found something old in __lab_. They're very excited about it.
+
+QuestorPostsuccess:  [1008]
+<ce>        The scholars are still reading your record.
+
+QuestorPostfailure:  [1009]
+<ce>        Centuries of work, gone because you were slow.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Mages Guild of ___qgiver_ gave me a lens to
+ record old wards in __lab_, in ____lab_. I need
+ to go inside and use the lens there, then bring
+ it back. I have =2lab_ days.
+
+Message:  1011
+<ce>        You raise the lens. Lines of light crawl across
+<ce>        the walls, and the lens takes them in. Then the
+<ce>        stones grind, and something steps out of them.
+
+Message:  1013
+%qdt:
+ The lens has the wards on record. Something
+ guarding them woke up. I should get the lens
+ back to the Mages Guild in ___qgiver_.
+
+Message:  1014
+<ce>        Use the lens inside __lab_ first, then come back.
+
+QBN:
+Item _gold_ gold
+Item _lens_ telescope
+
+Person _qgiver_ group Questor
+
+Place _lab_ remote dungeon
+
+Clock _2lab_ 00:00 0 flag 17 range 0 2
+
+Foe _guardian_ is Iron_atronach
+
+--	Quest start-up:
+	start timer _2lab_
+	reveal _lab_
+	log 1010 step 0
+	get item _lens_
+	pc at _lab_ set _inside_
+
+variable _inside_
+
+_2lab_ task:
+	say 1003
+	end quest
+
+_armed_ task:
+	when _inside_
+	_lens_ used do _recorded_
+
+_recorded_ task:
+	say 1011
+	stop timer _2lab_
+	log 1013 step 1
+	create foe _guardian_ every 1 minutes 1 times with 100% success
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _recorded_
+	say 1014
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	when _qgclicked_ and _recorded_
+	take _lens_ from pc
+	give pc _gold_
+	end quest

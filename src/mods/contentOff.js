@@ -134,6 +134,9 @@ export const CONTENT = Object.freeze({
   // Off: Forts of Daggerfall's quests (src/quests/files/FOD*.js, mods/forts/quests/) do not load: no Marshal stands in a
   // palace, no fort quest joins a giver's pool and Duke Vocco has no work. Needs the mod's Enabled setting as well.
   'quests.fortsofdaggerfall': true,
+  // Off: the guild jobs written for this game (src/quests/files/GW*.js, src/quests/guildwork/) do not load, and the
+  // classic guilds hand out only Daggerfall's own quests at every rank.
+  'quests.guildwork': true,
   // Off: no critters wander the wilderness, and none can be fed (world/critters/critterHost.js).
   critters: true,
   // Off: no critter asks to come along, none is out, and no harvest gets a companion's help (world/critters/pals.js).

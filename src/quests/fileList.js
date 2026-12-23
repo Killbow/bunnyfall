@@ -119,6 +119,36 @@ import q_ForageFoodQuest from './files/ForageFoodQuest.js';
 import q_ForageSummerPlantsQuest from './files/ForageSummerPlantsQuest.js';
 import q_ForageWinterPlantsQuest from './files/ForageWinterPlantsQuest.js';
 import q_G0B00Y00 from './files/G0B00Y00.js';
+import q_GWDB01 from './files/GWDB01.js';
+import q_GWDB02 from './files/GWDB02.js';
+import q_GWDB03 from './files/GWDB03.js';
+import q_GWDB04 from './files/GWDB04.js';
+import q_GWFG01 from './files/GWFG01.js';
+import q_GWFG02 from './files/GWFG02.js';
+import q_GWFG03 from './files/GWFG03.js';
+import q_GWFG04 from './files/GWFG04.js';
+import q_GWFG05 from './files/GWFG05.js';
+import q_GWFG06 from './files/GWFG06.js';
+import q_GWHO01 from './files/GWHO01.js';
+import q_GWHO02 from './files/GWHO02.js';
+import q_GWHO03 from './files/GWHO03.js';
+import q_GWHO04 from './files/GWHO04.js';
+import q_GWHO05 from './files/GWHO05.js';
+import q_GWKO01 from './files/GWKO01.js';
+import q_GWKO02 from './files/GWKO02.js';
+import q_GWKO03 from './files/GWKO03.js';
+import q_GWMG01 from './files/GWMG01.js';
+import q_GWMG02 from './files/GWMG02.js';
+import q_GWMG03 from './files/GWMG03.js';
+import q_GWMG04 from './files/GWMG04.js';
+import q_GWMG05 from './files/GWMG05.js';
+import q_GWMG06 from './files/GWMG06.js';
+import q_GWTG01 from './files/GWTG01.js';
+import q_GWTG02 from './files/GWTG02.js';
+import q_GWTG03 from './files/GWTG03.js';
+import q_GWTG04 from './files/GWTG04.js';
+import q_GWTG05 from './files/GWTG05.js';
+import q_GWTG06 from './files/GWTG06.js';
 import q_GraveRobbingCNQuest from './files/GraveRobbingCNQuest.js';
 import q_GraveRobbingCNQuestWeak from './files/GraveRobbingCNQuestWeak.js';
 import q_GraveRobbingCNQuestWeaker from './files/GraveRobbingCNQuestWeaker.js';
@@ -590,6 +620,36 @@ export const FILE_LIST = Object.freeze([
   q_ForageSummerPlantsQuest,
   q_ForageWinterPlantsQuest,
   q_G0B00Y00,
+  q_GWDB01,
+  q_GWDB02,
+  q_GWDB03,
+  q_GWDB04,
+  q_GWFG01,
+  q_GWFG02,
+  q_GWFG03,
+  q_GWFG04,
+  q_GWFG05,
+  q_GWFG06,
+  q_GWHO01,
+  q_GWHO02,
+  q_GWHO03,
+  q_GWHO04,
+  q_GWHO05,
+  q_GWKO01,
+  q_GWKO02,
+  q_GWKO03,
+  q_GWMG01,
+  q_GWMG02,
+  q_GWMG03,
+  q_GWMG04,
+  q_GWMG05,
+  q_GWMG06,
+  q_GWTG01,
+  q_GWTG02,
+  q_GWTG03,
+  q_GWTG04,
+  q_GWTG05,
+  q_GWTG06,
   q_GraveRobbingCNQuest,
   q_GraveRobbingCNQuestWeak,
   q_GraveRobbingCNQuestWeaker,

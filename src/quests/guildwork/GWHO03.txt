@@ -1,0 +1,106 @@
+Quest: GWHO03
+DisplayName: The Stolen Relic
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        A cult broke into our reliquary and took a holy
+<ce>        relic. They mean to use it in some foul rite.
+<ce>        We need it back before they do. The temple
+<ce>             will pay _gold_ gold. Will you?
+
+RefuseQuest:  [1001]
+<ce>        Then we'll pray someone braver comes along.
+
+AcceptQuest:  [1002]
+<ce>        They've taken it to __shrine_, in ____shrine_,
+<ce>        an old temple they've defiled. Their leader
+<ce>        carries the relic. Get it back from him. You
+<ce>                  have =2shrine_ days.
+
+QuestFail:  [1003]
+<ce>        The rite is done and the relic is ruined. May
+<ce>                the Divines forgive us.
+
+QuestComplete:  [1004]
+<ce>        You found it, and it's whole. The Divines are
+<ce>         good. Here's _gold_ gold, with our blessing.
+
+RumorsDuringQuest:  [1005]
+Chanting at night from __shrine_. Nobody's prayed there in a hundred years.
+<--->
+The temple lost a relic, they say. Thieves in robes.
+
+RumorsPostfailure:  [1006]
+Something terrible happened at __shrine_. The temple is holding a mourning service.
+
+RumorsPostsuccess:  [1007]
+The temple got its relic back. The cultists at __shrine_ won't be chanting again.
+
+QuestorPostsuccess:  [1008]
+<ce>        The relic is back on the altar where it belongs.
+
+QuestorPostfailure:  [1009]
+<ce>        That relic was older than this temple.
+
+QuestLogEntry:  [1010]
+%qdt:
+ A cult stole a relic from the temple in ___qgiver_
+ and took it to __shrine_, in ____shrine_. Their
+ leader carries it. I need to get it back. I have
+ =2shrine_ days.
+
+Message:  1011
+<ce>        The cult leader falls, and the relic tumbles
+<ce>                   from his robes.
+
+Message:  1012
+%qdt:
+ I have the relic. I should take it back to the
+ temple in ___qgiver_.
+
+Message:  1013
+<ce>        The relic is still out there. Please hurry.
+
+QBN:
+Item _gold_ gold
+Item _relic_ Holy_relic
+
+Person _qgiver_ group Questor
+
+Place _shrine_ remote dungeon4
+
+Clock _2shrine_ 00:00 0 flag 17 range 0 2
+
+Foe _leader_ is Sorcerer
+Foe _undead_ is 2 Zombie
+
+--	Quest start-up:
+	start timer _2shrine_
+	reveal _shrine_
+	log 1010 step 0
+	give item _relic_ to _leader_
+	place foe _leader_ at _shrine_
+	place foe _undead_ at _shrine_
+
+_2shrine_ task:
+	say 1003
+	end quest
+
+_leaderdead_ task:
+	killed 1 _leader_ saying 1011
+	stop timer _2shrine_
+	log 1012 step 1
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _leaderdead_
+	say 1013
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	toting _relic_ and _qgiver_ clicked
+	give pc _gold_
+	end quest

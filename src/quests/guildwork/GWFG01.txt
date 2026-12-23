@@ -1,0 +1,137 @@
+Quest: GWFG01
+DisplayName: Hold the Road
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        A wool trader is stuck in ___tavern_. Bandits
+<ce>        have hit every wagon that left town this week,
+<ce>        and he won't move without a guild blade. Pays
+<ce>                 _gold_ gold. Will you go?
+
+RefuseQuest:  [1001]
+<ce>          Fine. Someone else can earn his coin.
+
+AcceptQuest:  [1002]
+<ce>        His name is _merchant_. He's waiting at
+<ce>        _tavern_ in ___tavern_. Talk to him first,
+<ce>        then walk out with him. The bandits will show
+<ce>        themselves once you're on the street. You have
+<ce>                 =2road_ days to get there.
+
+QuestFail:  [1003]
+<ce>        _merchant_ got tired of waiting and hired
+<ce>          someone else. The guild looks slow now.
+
+QuestComplete:  [1004]
+<ce>        _merchant_ sent word. His wagons are moving
+<ce>        again, and here's your _gold_ gold. Good work.
+
+RumorsDuringQuest:  [1005]
+Nobody's taking wagons out of ___tavern_ these days. Bandits.
+<--->
+A wool trader is stuck at _tavern_, waiting for a sword to walk him out.
+
+RumorsPostfailure:  [1006]
+The bandits near ___tavern_ took another wagon. The trader gave up and sold at a loss.
+
+RumorsPostsuccess:  [1007]
+Somebody from the Fighters Guild cut down the bandits who were stopping the wagons out of ___tavern_.
+
+QuestorPostsuccess:  [1008]
+<ce>        _merchant_ asked for you by name. Keep that up.
+
+QuestorPostfailure:  [1009]
+<ce>        We lost a paying client because you dawdled.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Fighters Guild of ___qgiver_ sent me to
+ _tavern_ in ___tavern_ to meet a trader named
+ _merchant_. Bandits are waiting for him on the
+ street. I have =2road_ days to get there.
+
+Message:  1011
+<ce>        "Guild? Finally." _merchant_ gets up and grabs
+<ce>        his coat. "They watch the door. Step outside
+<ce>             and they'll come. Keep me breathing."
+
+Message:  1012
+<ce>        _merchant_ catches his breath. "That's all of
+<ce>        them. I can make it from here. I'll send the
+<ce>        guild its fee. Tell them I said thanks."
+
+Message:  1013
+%qdt:
+ I met _merchant_. The bandits will come for us
+ once we step out of _tavern_.
+
+Message:  1014
+%qdt:
+ The bandits are dead. I should go back to the
+ Fighters Guild in ___qgiver_ for my pay.
+
+Message:  1015
+<ce>          Come back once those bandits are dead.
+
+QBN:
+Item _gold_ gold
+
+Person _qgiver_ group Questor
+Person _merchant_ face 1 group Resident2 male
+
+Place _tavern_ remote tavern
+
+Clock _2road_ 00:00 0 flag 17 range 0 2
+
+Foe _leader_ is Barbarian
+Foe _bandits_ is 2 Rogue
+
+--	Quest start-up:
+	start timer _2road_
+	place npc _merchant_ at _tavern_
+	log 1010 step 0
+	pc at _tavern_ set _inside_
+
+variable _inside_
+
+_2road_ task:
+	say 1003
+	end quest
+
+_metmerchant_ task:
+	clicked npc _merchant_ say 1011
+	add _merchant_ face
+	hide npc _merchant_
+	log 1013 step 1
+	stop timer _2road_
+
+_ambush_ task:
+	when _metmerchant_ and not _inside_
+	create foe _leader_ every 1 minutes 1 times with 100% success
+	create foe _bandits_ every 1 minutes 1 times with 100% success
+
+_leaderdead_ task:
+	killed 1 _leader_
+
+_banditsdead_ task:
+	killed 2 _bandits_
+
+_cleared_ task:
+	when _leaderdead_ and _banditsdead_
+	say 1012
+	drop _merchant_ face
+	log 1014 step 2
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _cleared_
+	say 1015
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	when _qgclicked_ and _cleared_
+	give pc _gold_
+	end quest

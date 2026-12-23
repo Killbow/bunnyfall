@@ -1,0 +1,100 @@
+Quest: GWDB04
+DisplayName: The Old Blood
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        A vampire elder has been feeding on the
+<ce>        families of our clients. The Night Mother has
+<ce>        named him. Only a Speaker or better may take
+<ce>        this. The fee comes from our own hoard. Yes?
+
+RefuseQuest:  [1001]
+<ce>        Wise, perhaps. He's very old.
+
+AcceptQuest:  [1002]
+<ce>        He sleeps in __haunt_, in ____haunt_. He's
+<ce>        older than this city and twice as hard to kill.
+<ce>        End him and return. You have =2haunt_ days.
+
+QuestFail:  [1003]
+<ce>        He's moved on. The Night Mother is not pleased.
+
+QuestComplete:  [1004]
+<ce>        The Night Mother is pleased. Take this from our
+<ce>                    hoard. Wear it well.
+
+RumorsDuringQuest:  [1005]
+People keep going missing near __haunt_. Always at night.
+<--->
+They say something ancient sleeps in __haunt_. Even the bandits avoid it.
+
+RumorsPostfailure:  [1006]
+The disappearances near __haunt_ stopped. Then they started again, two towns over.
+
+RumorsPostsuccess:  [1007]
+They say nobody goes missing near __haunt_ anymore. Whatever lived there is dead.
+
+QuestorPostsuccess:  [1008]
+<ce>        Even the Black Hand speaks your name now.
+
+QuestorPostfailure:  [1009]
+<ce>        The Night Mother does not ask twice.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Dark Brotherhood wants me to kill a vampire
+ elder sleeping in __haunt_, in ____haunt_. I have
+ =2haunt_ days.
+
+Message:  1011
+<ce>        The elder crumbles to ash and old bones.
+
+Message:  1012
+%qdt:
+ The vampire elder is dead. I should report to the
+ Dark Brotherhood.
+
+Message:  1013
+<ce>        He still walks. Go.
+
+QBN:
+Item _reward_ magic_item
+
+Person _qgiver_ group Questor
+
+Place _haunt_ remote dungeon8
+
+Clock _2haunt_ 00:00 0 flag 17 range 0 2
+
+Foe _elder_ is Ancient_vampire
+Foe _thralls_ is 2 Vampire
+
+--	Quest start-up:
+	start timer _2haunt_
+	reveal _haunt_
+	log 1010 step 0
+	place foe _elder_ at _haunt_
+	place foe _thralls_ at _haunt_
+
+_2haunt_ task:
+	say 1003
+	end quest
+
+_dead_ task:
+	killed 1 _elder_ saying 1011
+	stop timer _2haunt_
+	log 1012 step 1
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _dead_
+	say 1013
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	when _qgclicked_ and _dead_
+	give pc _reward_
+	end quest

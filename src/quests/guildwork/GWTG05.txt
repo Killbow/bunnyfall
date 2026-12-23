@@ -1,0 +1,136 @@
+Quest: GWTG05
+DisplayName: The Counting House
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        The bank in ___bank_ keeps a strongbox of gold
+<ce>        bars in the back room, waiting for the coach.
+<ce>        One night, one box. Your cut is _gold_ gold. Interested?
+
+RefuseQuest:  [1001]
+<ce>        Banks make you nervous? Fair enough.
+
+AcceptQuest:  [1002]
+<ce>        The bank is _bank_ in ___bank_. Go in after
+<ce>        dark, when there's only one night watchman.
+<ce>        Take it in daylight and you'll have the whole
+<ce>        bank on you. Bring the box here. You have
+<ce>                   =2bank_ days.
+
+QuestFail:  [1003]
+<ce>        The bank moved its gold. Somebody talked, or
+<ce>                    you took too long.
+
+QuestComplete:  [1004]
+<ce>        Look at that. Gold bars, still stamped. Here's
+<ce>                   your _gold_ gold.
+
+RumorsDuringQuest:  [1005]
+The bank at ___bank_ is fat this season. They say the coach comes every morning.
+<--->
+Two night watchmen at the bank, they say, and both of them asleep half the time.
+
+RumorsPostfailure:  [1006]
+The bank in ___bank_ doubled its guard. Someone must have been sniffing around.
+
+RumorsPostsuccess:  [1007]
+Someone cleaned out the bank in ___bank_ in the dead of night. Took a whole strongbox.
+
+QuestorPostsuccess:  [1008]
+<ce>        The bank is offering a reward for you. Isn't
+<ce>                      that sweet?
+
+QuestorPostfailure:  [1009]
+<ce>        An empty strongbox is worth nothing to us.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Thieves Guild wants a strongbox of gold bars
+ from _bank_ in ___bank_. I should take it after
+ dark, when only one watchman is on duty. I have
+ =2bank_ days.
+
+Message:  1011
+<ce>        In broad daylight? Half the bank saw that. Every
+<ce>              guard in the place is coming.
+
+Message:  1012
+<ce>        A lone night watchman looks up from his lamp.
+<ce>                      "Oi! You!"
+
+Message:  1013
+%qdt:
+ I have the strongbox. I should take it back to
+ the Thieves Guild in ___qgiver_.
+
+Message:  1014
+<ce>        Where's my strongbox?
+
+QBN:
+Item _gold_ gold
+Item _box_ gold_bar
+
+Person _qgiver_ group Questor
+
+Place _bank_ remote bank
+
+Clock _2bank_ 00:00 0 flag 17 range 0 2
+
+Foe _watch_ is Warrior
+Foe _clerks_ is 3 Warrior
+
+--	Quest start-up:
+	start timer _2bank_
+	reveal _bank_
+	log 1010 step 0
+	place item _box_ at _bank_
+	have _box_ set _taken_
+
+variable _taken_
+
+_2bank_ task:
+	say 1003
+	end quest
+
+_late_ task:
+	daily from 21:00 to 23:59
+
+_early_ task:
+	daily from 00:00 to 05:00
+
+_daygrab_ task:
+	when _taken_ and not _late_ and not _early_ and not _nightgrab_
+	say 1011
+	stop timer _2bank_
+	log 1013 step 1
+	legal repute -4
+	create foe _clerks_ every 1 minutes 1 times with 100% success
+
+_lategrab_ task:
+	when _taken_ and _late_ and not _daygrab_
+	start task _nightgrab_
+
+_earlygrab_ task:
+	when _taken_ and _early_ and not _daygrab_
+	start task _nightgrab_
+
+_nightgrab_ task:
+	say 1012
+	stop timer _2bank_
+	log 1013 step 1
+	legal repute -1
+	create foe _watch_ every 1 minutes 1 times with 100% success
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _taken_
+	say 1014
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	toting _box_ and _qgiver_ clicked
+	give pc _gold_
+	end quest
