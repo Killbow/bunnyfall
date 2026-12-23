@@ -8,7 +8,7 @@ import { pageOfNote, pageRefusalText } from '../net/journalPage.js';
 import { t } from './textManager.js';
 import { diaryBook } from '../systems/diary/diaryHost.js';
 import { DIARY_KINDS } from '../systems/diary/diaryLaw.js';
-import { entryText, dayHeading, dayKey, timeText, placeName, kindLabel, kindHint, diaryPlainText } from '../systems/diary/diaryWords.js';
+import { entryText, entryArt, entryArtUrl, dayHeading, dayKey, timeText, placeName, kindLabel, kindHint, diaryPlainText } from '../systems/diary/diaryWords.js';
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -213,7 +213,17 @@ function diaryPage(detail, entries) {
       rm.setAttribute('aria-label', t('diary.removeTitle', 'Remove this entry'));
       rm.onclick = () => { book.remove(e.id); };
       top.append(rm);
-      card.append(top, el('p', null, entryText(e)));
+      const body = el('div', 'cr-dbody');
+      const art = entryArt(e);
+      if (art) {
+        const img = el('img', 'cr-dart');
+        img.src = entryArtUrl(art);
+        img.alt = '';
+        img.onerror = () => img.remove();
+        body.append(img);
+      }
+      body.append(el('p', null, entryText(e)));
+      card.append(top, body);
       box.append(card);
     }
     detail.append(box);

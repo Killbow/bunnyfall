@@ -219,3 +219,17 @@ test('a new game with no town reached starts where the player stands', () => {
   assert.ok(start);
   assert.match(entryText(start), /Privateer's Hold/);
 });
+
+test('every kind of entry has its picture on disk', async () => {
+  const { entryArt } = await import('../src/systems/diary/diaryWords.js');
+  const { existsSync } = await import('node:fs');
+  const samples = [
+    { k: 'fight', why: 'elite' }, { k: 'fight', why: 'close' }, { k: 'first' }, { k: 'death' }, { k: 'quest', ok: true }, { k: 'quest' },
+    { k: 'growth', ev: 'level' }, { k: 'growth', ev: 'renown' }, { k: 'growth', ev: 'skill' }, { k: 'growth', ev: 'skill', title: 'Master' },
+    { k: 'travel', ev: 'town' }, { k: 'travel', ev: 'found' }, { k: 'travel', ev: 'start' },
+    { k: 'people', ev: 'party' }, { k: 'people', ev: 'friend' }, { k: 'people', ev: 'trade' }, { k: 'people', ev: 'duel' }, { k: 'people', ev: 'draw' },
+  ];
+  const names = new Set(samples.map(entryArt));
+  assert.equal(names.size, 16);
+  for (const n of names) assert.ok(existsSync(new URL(`../public/art/bunnyfall-diary/${n}.png`, import.meta.url)), n);
+});

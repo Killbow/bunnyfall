@@ -5,6 +5,7 @@
 import { t } from '../../ui/textManager.js';
 import { SKILL_NAMES } from '../../characters/skills.js';
 import { dateFromClassicMinutes, dayName, monthName, daySuffix } from '../../world/gameDate.js';
+import { APP_ROOT } from '../../platform/appRoot.js';
 
 /** @param {(() => string)[]} list @param {number} seed */
 const pick = (list, seed) => list[Math.abs(seed | 0) % list.length]();
@@ -219,6 +220,23 @@ function firstText(e) {
     () => t('diary.first.2', 'I faced my first {kind} {where}. It did not survive.', v),
   ], e.s);
 }
+
+/** The ink picture beside an entry (public/art/bunnyfall-diary), by what the entry tells. @param {any} e */
+export function entryArt(e) {
+  switch (e?.k) {
+    case 'fight': return e.why === 'close' ? 'close' : 'kill';
+    case 'first': return 'kill';
+    case 'death': return 'death';
+    case 'quest': return e.ok ? 'quest-done' : 'quest-taken';
+    case 'growth': return e.ev === 'level' ? 'level' : e.ev === 'renown' ? 'renown' : e.title ? 'title' : 'skill';
+    case 'travel': return e.ev === 'found' ? 'dungeon' : e.ev === 'start' ? 'road' : 'town';
+    case 'people': return e.ev === 'party' ? 'party' : e.ev === 'friend' ? 'friend' : e.ev === 'trade' ? 'trade' : 'duel';
+    default: return null;
+  }
+}
+
+/** The picture's address. @param {string} name */
+export const entryArtUrl = (name, root = APP_ROOT ?? globalThis.document?.baseURI ?? 'http://localhost/') => new URL(`art/bunnyfall-diary/${name}.png`, root).href;
 
 /** The words of an entry. @param {any} e */
 export function entryText(e) {

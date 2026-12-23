@@ -4791,6 +4791,9 @@ ${paceControlsCss('tview')}
 .cr-shell .cr-dopt span { color: var(--ui-text-dim); font-size: var(--ui-fs-xs); line-height: 1.5; }
 .cr-shell .cr-dkind { flex: none; color: var(--ui-text-dim); font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.1em; text-transform: uppercase; }
 .cr-shell .cr-dday { margin-top: 6px; }
+.cr-shell .cr-dbody { display: flex; align-items: flex-start; gap: 14px; }
+.cr-shell .cr-dbody p { flex: 1; min-width: 0; }
+.cr-shell .cr-dart { flex: none; width: 56px; height: 56px; object-fit: contain; image-rendering: auto; pointer-events: none; }
 @media (pointer: coarse) { .cr-shell .cr-dbar .act { min-height: 44px; } }
 
 /* AUDIT UI: the settings row's own controls, sized for a thumb wherever
