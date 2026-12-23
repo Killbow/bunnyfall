@@ -33,6 +33,9 @@ elites alone give 4 cores. A longsword takes 3 ingots, a cuirass 6, a full plate
 
 ## Decisions taken without the owner
 
+- Owner's rule (2026-12-23): small dungeons (`dungeonSizeClass` 'small', the size the label shows) refuse the amulet;
+  medium and large ones take it.
+
 - Duskglass is Daedric (material 9) plus a recipe marker. A new classic material index would change every material
   table and the saves, so it was left out. It sits at mining tier 7 (rank 90) instead of a new tier.
 - Duskglass is kept out of material upgrades and repair kits. Salvage gives Daedric ingots.
