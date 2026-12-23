@@ -127,6 +127,7 @@ import { modSetting } from '../mods/modSettings.js';
 import { auraVisualIntensity } from '../magic/spellVisualSettings.js';
 import { mwViewBodyBones, mwViewSpriteFacing, mwViewSpriteFigure, mwViewThirdPerson } from '../player/mwView.js';
 import { noteFirstUse } from '../ui/tutorials.js';
+import { createEmbraceHost } from '../systems/vampire/embraceHost.js';
 import { openPeers, peerIdOfKey, peerRelationText, pickPeerInFront, SOCIAL_REACH } from '../player/socialPick.js';
 import { ownAura, ownNameAsAt } from '../characters/ownGlyphs.js';
 import { packTradeRefusal } from '../trade/tradePack.js';
@@ -694,6 +695,8 @@ export function createOnlineWorld(shared) {
       if (act.k === 'emote.wheel') { emoteWheel?.show({ peerId: act.peer, name: peerName(act.peer) ?? 'Someone' }); return; }
       if (act.k === 'page.read') { readPage(act.peer); return; }
       if (act.k === 'coop.throw') { coopThrow().throwAt(act.peer); return; }
+      if (act.k === 'embrace.offer') { embrace().offer(act.peer); return; }
+      if (act.k === 'embrace.accept') { embrace().accept(act.peer); return; }
       if (act.k === 'profile.inspect') { inspectPeer(act.peer); return; }
       if (act.k === 'duel.accept') { const r = shared.duelMgr.accept(act.peer); if (!r.ok) tradeSay(r.why === 'try again' ? TRY_AGAIN_TEXT : `You cannot accept: ${r.why}.`); return; }
       if (act.k === 'duel.decline') { shared.duelMgr.decline(act.peer); return; }
@@ -766,10 +769,18 @@ export function createOnlineWorld(shared) {
     say: (l) => townTalk.say(l), sound: (kind) => playCoopSound(kind), now: () => performance.now() / 1000,
     mates: () => (peersNear() ?? []).filter((p) => isPartyMate(p.id)), entity: playerEntity,
   }));
+  // The Embrace (systems/vampire/embraceHost.js): a vampire's offer to turn a willing player, over the coop frame.
+  let _embrace = null;
+  const embrace = () => (_embrace ??= createEmbraceHost({
+    online: () => shared.online, entity: playerEntity, myFeet: () => player.feetAt(),
+    peerFeet: (id) => peersNear()?.find((p) => p.id === id)?.feet ?? null, name: (id) => peerName(id) ?? 'Someone',
+    say: (l) => tradeSay(l), saved: () => saveSoon.changed(), regionIndex: () => _questLoc()?.regionIndex ?? -1, doc: document,
+  }));
   const coopStanceBits = () => stanceBits({ crouching: !!player.crouching, guardUp: guardState().up, shield: heldShield(playerEntity)?.templateIndex ?? null });
   const coopFrame = () => {
     const s = shared.online;
-    if (s && !s.onCoop) s.onCoop = (id, d) => { coopThrow().receive(id, d); };
+    if (s && !s.onCoop) s.onCoop = (id, d) => { if (!embrace().receive(id, d)) coopThrow().receive(id, d); };
+    _embrace?.frame((id) => !!s?.reachesPeer?.(id));
     // C3: the jump asks the springboard first (motor.js multiplies its jumpBoost into the launch); wrapped once
     if (!player._coopJump) { const base = player.jumpBoost; player.jumpBoost = () => (base ? base() : 1) * (shared.online ? coopThrow().springBoost() : 1); player._coopJump = true; }
     // C2: party mates' shields cover me; a covered blow goes to its holder
@@ -804,7 +815,7 @@ export function createOnlineWorld(shared) {
       default: return tradeNear(peerId) ? { canTrade: true } : far;
     }
   };
-  const peerActsFor = (peerId) => ({ ...shared.social.actionsFor(peerId), ...tradeActionsFor(peerId), canInspect: true, canReadPage: !!pageOffers.get(peerId), canEmote: !!emoteWheel, ...duelActionsFor(peerId), ...coopThrow().actionsFor(peerId) });
+  const peerActsFor = (peerId) => ({ ...shared.social.actionsFor(peerId), ...tradeActionsFor(peerId), canInspect: true, canReadPage: !!pageOffers.get(peerId), canEmote: !!emoteWheel, ...duelActionsFor(peerId), ...coopThrow().actionsFor(peerId), ...embrace().actionsFor(peerId) });
   const tradeFrame = () => {
     const s = shared.tradeMgr.session;
     if (s && (!shared.online || !shared.online.reachesPeer(s.peer))) shared.tradeMgr.peerGone(s.peer, 'left');

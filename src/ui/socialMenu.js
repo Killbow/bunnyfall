@@ -38,7 +38,7 @@ export function injectSocialMenuStyle(doc = document) {
   (doc.head ?? doc.body)?.append(s);
 }
 
-export function socialMenuRows({ peerId, canFriend = false, canInvite = false, whyNotFriend = null, whyNotInvite = null, canTrade, whyNotTrade = null, tradeLabel = null, canInspect, canReadPage, duelRow = null, canDeclineDuel = false, canEmote = false, throwRow = null } = {}) {
+export function socialMenuRows({ peerId, canFriend = false, canInvite = false, whyNotFriend = null, whyNotInvite = null, canTrade, whyNotTrade = null, tradeLabel = null, canInspect, canReadPage, duelRow = null, canDeclineDuel = false, canEmote = false, throwRow = null, embraceRow = null } = {}) {
   const rows = [
     { key: 'friend', label: t('social.menu.addFriend', 'Add friend'), enabled: !!canFriend, why: canFriend ? null : (whyNotFriend ?? null), act: { k: 'friend.request', peer: peerId } },
     { key: 'invite', label: t('social.menu.inviteParty', 'Invite to party'), enabled: !!canInvite, why: canInvite ? null : (whyNotInvite ?? null), act: { k: 'party.invite', peer: peerId } },
@@ -49,6 +49,8 @@ export function socialMenuRows({ peerId, canFriend = false, canInvite = false, w
   if (duelRow && typeof duelRow.label === 'string' && typeof duelRow.k === 'string') rows.push({ key: 'duel', label: duelRow.label, enabled: !!duelRow.enabled, why: duelRow.enabled ? null : (duelRow.why ?? null), act: { k: duelRow.k, peer: peerId } });
   // C4: throw a party mate forward (net/coopThrowHost.js); offered only for party mates
   if (throwRow) rows.push({ key: 'throw', label: t('social.menu.throw', 'Throw forward'), enabled: !!throwRow.enabled, why: throwRow.enabled ? null : (throwRow.why ?? null), act: { k: 'coop.throw', peer: peerId } });
+  // A vampire's offer to turn this player, or the answer to theirs (src/systems/vampire/embrace.js)
+  if (embraceRow && typeof embraceRow.label === 'string' && typeof embraceRow.k === 'string') rows.push({ key: 'embrace', label: embraceRow.label, enabled: !!embraceRow.enabled, why: embraceRow.enabled ? null : (embraceRow.why ?? null), act: { k: embraceRow.k, peer: peerId } });
   if (canDeclineDuel) rows.push({ key: 'duel-decline', label: t('social.menu.declineDuel', 'Decline duel'), enabled: true, why: null, act: { k: 'duel.decline', peer: peerId } });
   if (canEmote) rows.unshift({ key: 'emotes', label: 'Emotes', enabled: true, why: null, act: { k: 'emote.wheel', peer: peerId } });
   rows.push({ key: 'cancel', label: 'Cancel', enabled: true, why: null, act: null });
