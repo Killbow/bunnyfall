@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-23
 
+- New: Chalk. Look at a wall or the ground within a few steps and type /chalk followed by your words, like /chalk Beware the cellar. Everyone in the same town, wilderness, building or dungeon sees the writing on that surface for a week. Put a colour first (white, red, blue, yellow, green or pink) and big for larger letters, like /chalk red big X marks the spot. It costs nothing. You can have 30 pieces of chalk out at once; a 31st rubs out your oldest. Look at chalk and type /chalk who to see who wrote it, /chalk rub to rub out your own, or /chalk report to report someone else's. It needs a registered account and does not work in Duty Finder or Dusk Dungeon runs.
+- Fixed: Notes left with /note now show up in the world for everyone in the room, and can be read with the activate key. Before, the note was saved but never drawn, so nobody could find it.
 - Changed: Axe and Blunt Weapon past 100 now also add a little damage outside their half of a fight (Axe on healthy foes, Blunt on wounded ones), so over a whole fight they pay about as much as Long Blade and Archery do. Their bonus on their own half is unchanged.
 - Changed: Prospector (Mining 50) now finds gems half again as often, up from a tenth more often.
 - Changed: Charcoal Burner (Logging 100) now burns a log into 3 Charcoal instead of 2, and trees give you Resin twice as often.

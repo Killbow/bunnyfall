@@ -6191,6 +6191,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get profileWin() { return profileWin; }, set profileWin(v) { profileWin = v; },
     get questBridge() { return questBridge; },
     get remotePlayers() { return remotePlayers; },
+    get written() { return written; },   // WRITTEN WORLD: the online frame ticks the notes and the chalk (set by onlineStart)
     get renownQuestEnded() { return renownQuestEnded; }, set renownQuestEnded(v) { renownQuestEnded = v; },
     get renownSaid() { return renownSaid; }, set renownSaid(v) { renownSaid = v; },
     get renownXp() { return renownXp; }, set renownXp(v) { renownXp = v; },

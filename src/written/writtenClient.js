@@ -6,6 +6,7 @@ import { appStorage } from '../platform/appStorage.js';
 import { contentOn } from '../mods/contentOff.js';
 import { t } from '../ui/textManager.js';
 import { WRITTEN_PAGE_MAX, WRITTEN_TITLE_MAX, NOTE_TEXT_MAX, NOTE_PER_PLAYER, NOTE_PER_ROOM, WRITTEN_BINDS_PER_DAY } from '../net/writtenLaw.js';
+import { CHALK_TEXT_MAX } from '../net/chalkLaw.js';
 
 export const writtenOn = () => contentOn('writtenWorld');
 
@@ -43,6 +44,10 @@ export const writtenApi = Object.freeze({
   reportContent: (/** @type {'book'|'note'|'poi'|'adventure'} */ kind, /** @type {number|string} */ id) => post('/v1/written/content/report', { kind, id }),
   rumours: (/** @type {number} */ region, /** @type {string|null} */ character) => post('/v1/rumours', { region, ...(character ? { character } : {}) }),
   optOut: (/** @type {string} */ character, /** @type {boolean} */ out) => post('/v1/rumours/optout', { character, out }),
+  chalkHere: (/** @type {string[]} */ rooms, /** @type {number[]} */ pos) => post('/v1/chalk/here', { rooms, pos }),
+  chalkWrite: (/** @type {{ room: string, pos: number[], n: number[], turn: number, colour: number, size: number, text: string, name: string }} */ b) => post('/v1/chalk/write', b),
+  chalkRub: (/** @type {number} */ id) => post('/v1/chalk/rub', { id }),
+  chalkReport: (/** @type {number} */ id) => post('/v1/chalk/report', { id }),
 });
 
 const REFUSALS = {
@@ -67,6 +72,14 @@ const REFUSALS = {
   'note-as-teller': () => t('written.refusal.noteAsTeller', 'Only storytellers can sign a note with another name.'),
   'note-as-name': () => t('written.refusal.noteAsName', 'That name is not allowed on a note.'),
   'staff-only': () => t('written.refusal.staff', 'That is for staff.'),
+  'chalk-room': () => t('written.refusal.chalkRoom', 'You cannot write in chalk here.'),
+  'chalk-spot': () => t('written.refusal.chalkSpot', 'Look at a wall or the ground close by to write there.'),
+  'chalk-text': () => t('written.refusal.chalkText', 'Chalk holds up to {max} characters.', { max: CHALK_TEXT_MAX }),
+  'chalk-name': () => t('written.refusal.chalkName', 'Your character needs a name to write in chalk.'),
+  'chalk-filtered': () => t('written.refusal.chalkFiltered', 'That has a word the filter does not allow.'),
+  'chalk-soon': () => t('written.refusal.chalkSoon', 'Wait a moment before you write again.'),
+  'chalk-gone': () => t('written.refusal.chalkGone', 'That chalk is already gone.'),
+  'chalk-not-yours': () => t('written.refusal.chalkNotYours', 'That is not your chalk. You can report it instead.'),
   'rumour-character': () => t('written.refusal.rumourCharacter', 'That is not your character.'),
   'rumour-region': () => t('written.refusal.rumourRegion', 'No one here has heard anything.'),
 };

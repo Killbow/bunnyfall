@@ -70,6 +70,7 @@ import { storageRoutes } from './routes/storageRoutes.js';
 import { rpRoutes, RP_SAVE_PATH } from './routes/rpRoutes.js';   // BUNNYFALL RP suite: who you are
 import { RP_BODY_BYTES } from '../../src/net/rpProfileLaw.js';
 import { writtenRoutes } from './routes/writtenRoutes.js';   // WRITTEN WORLD
+import { chalkRoutes } from './routes/chalkRoutes.js';   // BUNNYFALL CHALK
 import { storytellerRoutes } from './routes/storytellerRoutes.js';   // BUNNYFALL RP: storyteller grants and scene beacons
 import { momentRoutes } from './routes/momentRoutes.js';   // BUNNYFALL quest files: shared moments
 import { venueRoutes } from './routes/venueRoutes.js';   // BUNNYFALL RP: venues (venues.js)
@@ -366,6 +367,7 @@ const service = {
       { const res = await mailRoutes({ request, env, held, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
       { const res = await rpRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
       { const res = await writtenRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }   // WRITTEN WORLD
+      { const res = await chalkRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }   // BUNNYFALL CHALK
       { const res = await storytellerRoutes({ request, env, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
       { const res = await momentRoutes({ request, env, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
       { const res = await venueRoutes({ request, nowS, origin, path, ctx, body, who }); if (res !== NEXT) return res; }
