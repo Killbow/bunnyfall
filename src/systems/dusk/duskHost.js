@@ -15,6 +15,7 @@ import { DUSK_TEXT, duskRefusalText } from './duskWords.js';
 export function createDuskHost(d) {
   const now = d.now ?? (() => Date.now());
   let burning = false, lastPoll = -Infinity, polling = false;
+  /** @type {any} */ let lastHere = null, askedIn = null;
   /** Runs this client has been told of, so a member is asked once. */
   const told = new Set();
   /** Foes seen standing; each pays its cores once, when it falls near me. */
@@ -73,27 +74,42 @@ export function createDuskHost(d) {
     } finally { burning = false; }
   }
 
-  /** A party member's client: an open run it belongs to and has not been told of yet. */
+  /** An open run this client belongs to: a member far away is told where it is, once; anyone standing in its source
+   *  dungeon (the burner coming back too) is asked in, once each time they walk into that dungeon. */
   async function poll() {
     if (polling || !d.online() || !d.api.me()) return;
     polling = true;
     try {
       const r = await d.api.state().catch(() => null);
       const run = r?.ok ? r.data?.run : null;
-      if (!run || told.has(run.id) || run.burner === d.api.me()) return;
+      if (!run) return;
       const here = d.here();
-      if (isDuskRun(here) && here.dusk.run === run.id) { told.add(run.id); return; }
-      if (!here || (here.mapTableData?.mapId >>> 0) !== run.site || isDuskRun(here)) {
+      if (isDuskRun(here)) { if (here.dusk.run === run.id) told.add(run.id); return; }
+      const atSite = !!here && (here.mapTableData?.mapId >>> 0) === run.site;
+      if (!atSite) {
+        if (!told.has(run.id) && run.burner !== d.api.me()) d.toast(DUSK_TEXT.joinFar());
         told.add(run.id);
-        d.toast(DUSK_TEXT.joinFar());
         return;
       }
+      if (askedIn === here) return;
+      askedIn = here;
+      const back = told.has(run.id) || run.burner === d.api.me();
       told.add(run.id);
-      if (!(await d.ask(DUSK_TEXT.joinAsk()))) return;
+      if (!(await d.ask(back ? DUSK_TEXT.backAsk() : DUSK_TEXT.joinAsk()))) return;
       const e = await d.api.enter(run.id).catch(() => null);
       if (!e?.ok) { d.toast(duskRefusalText(e?.error ?? 'dusk-run', DUSK_BURNS_DAY)); return; }
-      if ((d.here()?.mapTableData?.mapId >>> 0) === run.site && d.enterRun(run.id, run.members?.length ?? 1)) d.toast(DUSK_TEXT.turned());
+      if (d.here() === here && d.enterRun(run.id, run.members?.length ?? 1)) d.toast(DUSK_TEXT.turned());
     } finally { polling = false; }
+  }
+
+  /** Where the player stands changed: into a dungeon, ask the service now; out of a run, say how to come back. */
+  function placeStep() {
+    const here = d.here();
+    if (here === lastHere) return;
+    const was = lastHere;
+    lastHere = here;
+    if (isDuskRun(was) && !isDuskRun(here)) d.toast(DUSK_TEXT.left());
+    if (here && !isDuskRun(here)) { lastPoll = now(); void poll(); }
   }
 
   /** Inside a run, every frame: a foe that falls near me gives its cores. */
@@ -116,8 +132,9 @@ export function createDuskHost(d) {
   }
 
   return {
-    row, useAmulet, burn, poll, runFrame, refusal,
+    row, useAmulet, burn, poll, runFrame, refusal, placeStep,
     tick() {
+      placeStep();
       runFrame();
       if (now() - lastPoll >= DUSK_POLL_MS) { lastPoll = now(); void poll(); }
     },

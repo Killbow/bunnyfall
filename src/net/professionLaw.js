@@ -82,11 +82,15 @@ export function respecLockUntil(row, nowS) {
   return Number.isSafeInteger(at) && at > nowS ? at : null;
 }
 export const SURVEYOR = 'stonebreaker';
+export const RUNECASTER = 'runecaster';
+export const SOULBINDER = 'soulbinder';
+// Soulbinder's share is kept beside its stamp (net/soulStamp.js), which the item law reads.
+export { SOULBINDER_PCT } from './soulStamp.js';
 const spec = (id, name, text, later = null) => Object.freeze(later ? { id, name, text, later } : { id, name, text });
 const pair = (a, b) => Object.freeze([a, b]);
 const OWN_CHOICES = Object.freeze({
   mining: Object.freeze({
-    50: pair(spec('prospector', 'Prospector', "Surface veins within 500 m are marked on the compass (a dungeon’s within 200 m), and each vein on the Overworld by its ore. Gems come a tenth more often."),
+    50: pair(spec('prospector', 'Prospector', "Surface veins within 500 m are marked on the compass (a dungeon’s within 200 m), and each vein on the Overworld by its ore. Gems come half again as often."),
       spec('deep-delver', 'Deep Delver', 'Dungeon veins yield double, and every vein in the dungeon is marked on the compass.')),
     100: pair(spec('motherlode-sense', 'Motherlode Sense', "The day’s Motherlodes are marked on your map from the day’s start, and warnings come 30 minutes ahead instead of 10."),
       spec(SURVEYOR, 'Surveyor', "You witness the ground yourself: unwitnessed veins can hold any ore of their land for you (a region's own ore still needs the other players). Quarrying yields Cut Stone directly.")),
@@ -94,7 +98,7 @@ const OWN_CHOICES = Object.freeze({
   logging: Object.freeze({
     50: pair(spec('lumberjack', 'Lumberjack', 'Two chops fewer a tree (three at least).'),
       spec('forester', 'Forester', 'Heartwood chance x2.')),
-    100: pair(spec('charcoal-burner', 'Charcoal Burner', 'A log burns to 2 Charcoal, not 1.'),
+    100: pair(spec('charcoal-burner', 'Charcoal Burner', 'A log burns to 3 Charcoal, not 1, and trees give Resin twice as often.'),
       spec('timberwright', 'Timberwright', 'A log saws to 3 planks, not 2.')),
   }),
   herbalism: Object.freeze({
@@ -104,7 +108,7 @@ const OWN_CHOICES = Object.freeze({
       spec('apothecarys-friend', "Apothecary's Friend", 'Every herb you pick counts as unbruised.')),
   }),
   hunting: Object.freeze({
-    50: pair(spec('tracker', 'Tracker', 'Animals within 100 m are marked.'),
+    50: pair(spec('tracker', 'Tracker', 'Animals within 100 m are marked, and the skinning trace is 50% wider.'),
       spec('tanner', 'Tanner', 'Hides cure 1:1, not 2:1.')),
     100: pair(spec('trophy-hunter', 'Trophy Hunter', 'A clean pelt of a grade 5 or 6 body gives a mounted trophy of the beast.'),
       spec('butcher', 'Butcher', 'Meat x2, and it spoils half as fast.')),
@@ -118,7 +122,7 @@ const OWN_CHOICES = Object.freeze({
   smithing: Object.freeze({
     50: pair(spec('weaponsmith', 'Weaponsmith', 'Weapons +1 quality step.'),
       spec('armoursmith', 'Armoursmith', 'Armor +1 quality step.')),
-    100: pair(spec('masterwright', 'Masterwright', 'Masterwork chance +5%.'),
+    100: pair(spec('masterwright', 'Masterwright', 'Masterwork chance +15%.'),
       spec('quartermaster', 'Quartermaster', 'Ingots and repair kits x2.')),
   }),
   outfitting: Object.freeze({
@@ -135,21 +139,21 @@ const OWN_CHOICES = Object.freeze({
   }),
   masonry: Object.freeze({
     50: pair(spec('quarryman', 'Quarryman', 'Rough Stone cuts 1:1, not 2:1.'),
-      spec('builder', 'Builder', 'Fortification projects need 10% less stone.')),
+      spec('builder', 'Builder', 'Fortification projects need 25% less stone.')),
     100: pair(spec('fortifier', 'Fortifier', "Once a Season a seat's Walls skip their drop on capture."),
       spec('sculptor', 'Sculptor', 'Stone decor pieces.')),
   }),
   alchemy: Object.freeze({
     50: pair(spec('brewer', 'Brewer', '3 potions a brew at Journeyman.'),
-      spec('distiller', 'Distiller', 'Potent chance +10%.')),
+      spec('distiller', 'Distiller', 'Potent chance +25%.')),
     100: pair(spec('master-alchemist', 'Master Alchemist', 'Potent is +40%, not +25%.'),
       spec('transmuter', 'Transmuter', 'Two of a metal and a Mercury make one of the next metal up.')),
   }),
   enchanting: Object.freeze({
-    50: pair(spec('efficient', 'Efficient', 'A further -5% cost.'),
+    50: pair(spec('efficient', 'Efficient', 'A further -15% cost.'),
       spec('disenchanter', 'Disenchanter', 'Arcane Essence x2.')),
-    100: pair(spec('soulbinder', 'Soulbinder', 'Filled soul gems give +10% points.'),
-      spec('runecaster', 'Runecaster', "A Masterwork's property chosen from three.")),
+    100: pair(spec(SOULBINDER, 'Soulbinder', 'A soul you bind at the item maker gives 10% more points.'),
+      spec(RUNECASTER, 'Runecaster', "A Masterwork's property chosen from three.")),
   }),
   cooking: Object.freeze({
     50: pair(spec('cook', 'Cook', '+1 serving a dish.'),
@@ -160,7 +164,7 @@ const OWN_CHOICES = Object.freeze({
   jewelcrafting: Object.freeze({
     50: pair(spec('gemcutter', 'Gemcutter', 'A set gem adds +10% enchantment points.'),
       spec('goldsmith', 'Goldsmith', 'Silver jewelry you make has the enchantment points and worth of Gold.')),
-    100: pair(spec('master-jeweller', 'Master Jeweler', 'Jewelry Masterwork chance +5%.'),
+    100: pair(spec('master-jeweller', 'Master Jeweler', 'Jewelry Masterwork chance +15%.'),
       spec('lapidary', 'Lapidary', 'Siege-cracked Gems set as any gem.')),
   }),
 });
@@ -537,7 +541,7 @@ export const strikesFor = (tier) => (tier <= 2 ? 4 : tier <= 4 ? 5 : 7);
 export const MINE_ACT = Object.freeze({ points: 5, glintS: 1.2, masterGlintS: 2.0, radiusDeg: 2.5, swingS: 0.45, spreadYawDeg: 7, spreadPitchDeg: 4 });
 export const glintsMax = (tier) => Math.ceil(strikesFor(tier) / 2);
 export const GEM_CHANCE = 0.03;
-export const PROSPECTOR_GEM = 1.1;
+export const PROSPECTOR_GEM = 1.5;
 export const DEEP_DELVER_MULT = 2;
 export const CUT_RATIO = 2;
 export const pickAxeBand = ({ intelligence, agility }) => actBand(Math.trunc((intelligence + agility) / 2));
@@ -550,13 +554,16 @@ export const woodAxeBand = ({ intelligence, strength }) => actBand(Math.trunc((i
 export const HEARTWOOD_CHANCE = 0.02;
 export const FORESTER_MULT = 2;
 export const RESIN_CHANCE = 0.25;
+export const CHARCOAL_BURNER_RESIN = 2;
+export const CHARCOAL_BURNER_PER = 3;
 
 export const TRACE_ACT = Object.freeze({
   minPoints: 5, maxPoints: 9, spanYawDeg: 14, spanPitchDeg: 3, startDeg: 2.5, tolDeg: 3, masterWiden: 0.5,
-  stepDeg: 0.25, minS: 0.6, maxS: 6, clean: 0.8, torn: 0.4, gentleS: 1.2,
+  stepDeg: 0.25, minS: 0.6, maxS: 6, clean: 0.8, torn: 0.4, gentleS: 1.2, tracker: 1.5,
 });
 export const tracePoints = (tier) => Math.max(TRACE_ACT.minPoints, Math.min(TRACE_ACT.maxPoints, 4 + (tier | 0)));
-export const traceTolerance = (rank, band = 1) => TRACE_ACT.tolDeg * band * (1 + TRACE_ACT.masterWiden * Math.max(0, Math.min(100, rank)) / 100);
+export const traceTolerance = (rank, band = 1, tracker = false) => TRACE_ACT.tolDeg * band * (tracker ? TRACE_ACT.tracker : 1)
+  * (1 + TRACE_ACT.masterWiden * Math.max(0, Math.min(100, rank)) / 100);
 export const knifeBand = ({ intelligence, agility }) => actBand(Math.trunc((intelligence + agility) / 2));
 
 export const SMELT_MAX = 100;
@@ -587,7 +594,7 @@ export const SMELT_RECIPES = Object.freeze([
   ingot('ingot:duskglass', [['ore:duskglass', 2], [DUSK_CORE.key, 1, true]]),
 ]);
 export const BURN_RECIPES = Object.freeze(LOGS.map((l) => recipe(`burn:${woodOf(l.key)}`, CHARCOAL.key, [[l.key, 1]],
-  { more: Object.freeze({ profession: 'logging', spec: 'charcoal-burner', per: 2 }), xp: null })));
+  { more: Object.freeze({ profession: 'logging', spec: 'charcoal-burner', per: CHARCOAL_BURNER_PER }), xp: null })));
 export const SAW_RECIPES = Object.freeze(LOGS.map((l) => recipe(`saw:${woodOf(l.key)}`, `plank:${woodOf(l.key)}`, [[l.key, 1]],
   { station: 'workbench', per: 2, more: Object.freeze({ profession: 'logging', spec: 'timberwright', per: 3 }), xp: null })));
 export const CURE_RECIPES = Object.freeze(HIDES.filter((h) => h.cures).sort((a, b) => a.tier - b.tier || Number(a === BEAR_HIDE) - Number(b === BEAR_HIDE)).map((h) => recipe(`cure:${h.key.slice('hide:'.length)}`, /** @type {string} */ (h.cures), [[h.key, 2]],
@@ -642,7 +649,7 @@ export function craftLimitOf(tracks, profession) {
 }
 export const creditedXp = (earned, room) => Math.max(0, Math.min(Number(earned) || 0, room));
 
-export const BUILDER_STONE_OFF_PCT = 10;
+export const BUILDER_STONE_OFF_PCT = 25;
 export const isBuilder = (specs) => specs?.[50] === 'builder';
 export function fortificationStone(need, builder = false) {
   if (!Number.isSafeInteger(need) || need <= 0) return 0;

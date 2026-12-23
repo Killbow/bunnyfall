@@ -15,6 +15,9 @@ import { healthShare } from '../combat/healthShare.js';
 
 export const WEAPON_POTENCY_PER_POINT = SCHOOL_POTENCY_PER_POINT;
 export const WEAPON_HALF_PER_POINT = 2 * WEAPON_POTENCY_PER_POINT;
+// Axe and Blunt also pay a smaller share outside their half of the foe's health, so over a whole fight their climb
+// pays about what Long Blade's does (+41% against +40% at the top) instead of +29%.
+export const WEAPON_OFF_HALF_PER_POINT = 0.4 * WEAPON_POTENCY_PER_POINT;
 export const WEAPON_HALF_LINE = 0.5;
 
 const SKILL_OF_FAMILY = Object.freeze({
@@ -39,7 +42,7 @@ export function weaponPastPct(weapon, attacker, target, opts = {}) {
     case SKILLS.Axe: case SKILLS.BluntWeapon: {
       const share = shareOf(target);
       if (share === null) return climb * (WEAPON_POTENCY_PER_POINT * 100);
-      return (skill === SKILLS.Axe ? share < WEAPON_HALF_LINE : share >= WEAPON_HALF_LINE) ? climb * (WEAPON_HALF_PER_POINT * 100) : 0;
+      return climb * ((skill === SKILLS.Axe ? share < WEAPON_HALF_LINE : share >= WEAPON_HALF_LINE) ? WEAPON_HALF_PER_POINT : WEAPON_OFF_HALF_PER_POINT) * 100;
     }
     default: return 0;
   }

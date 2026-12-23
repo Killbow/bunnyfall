@@ -759,6 +759,34 @@ export function createProfBook({ door, storage = null, character = () => null, n
       })();
       return m.promise;
     },
+    // Runecaster (Enchanting 100): the character's Masterworks waiting for a rune, and the pick of one.
+    async runes() {
+      const c = character();
+      if (!c) return { ok: false, error: 'prof-character' };
+      const origin = slot();
+      const r = await ask(() => door.runes(c), origin);
+      if (!r?.ok) shutBy(r);
+      return r;
+    },
+    async rune(provenance, pick) {
+      const c = character();
+      if (!c) return { ok: false, error: 'prof-character' };
+      const origin = slot();
+      const r = await ask(() => door.rune(c, provenance, pick), origin);
+      if (origin !== slot()) return { ...r, elsewhere: true };
+      if (!r?.ok) shutBy(r);
+      return r;
+    },
+    // Soulbinder (Enchanting 100): the account service's stamp for a soul bound to the piece with this uid.
+    async soulbind(uid, soul) {
+      const c = character();
+      if (!c) return { ok: false, error: 'prof-character' };
+      const origin = slot();
+      const r = await ask(() => door.soulbind(c, uid, soul), origin);
+      if (origin !== slot()) return { ...r, elsewhere: true };
+      if (!r?.ok) shutBy(r);
+      return r;
+    },
     async reforge(tier, selection) {
       const c = character();
       if (!c) return { ok: false, error: 'prof-character' };

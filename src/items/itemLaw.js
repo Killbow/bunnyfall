@@ -21,6 +21,7 @@ import { BROKER_PRICES } from '../worldEvents/sigilBroker.js';
 import { ENCHANTMENT_TYPES } from '../formats/magicDef.js';
 import { enchantmentSettings, forcedEnchantments, hasItemMakerFlag, ITEM_MAKER_FLAGS, ENCHANTMENT_EXCLUSIONS, SOUL_COUNT, retiredMakerPick, isUsedLeech, usedLeechFits } from '../magic/enchantmentCatalogue.js';
 import { itemEnchantmentPower, craftedJewelRecipe, MAX_ENCHANTMENTS } from '../magic/enchanting.js';
+import { soulStampFits, soulbinderCost } from '../net/soulStamp.js';
 import { isStackable, ARROW_TEMPLATE, GOLD_TEMPLATE, GLASS_BOTTLE_TEMPLATE, LETTER_OF_CREDIT_TEMPLATE } from './inventory.js';
 import { setItemLaw, LOOT_STACK_MAX, ITEM_GROUP_NAME_BY_CLASS } from './loot.js';
 import { CREATE_ITEM_ROWS, MENS_PLAIN_ROBES, WOMENS_PLAIN_ROBES } from './createItemRows.js';
@@ -70,7 +71,9 @@ import '../trade/overland/landGoods.js'; // BUNNYFALL: overland trade goods
 // alone, and an Item Maker row laid from law 18 never joins an imprint (EQP-06). Older imprints and rows keep their pairs.
 // A two-handed melee weapon (lootRarity.js holdsTwoPowers) holds an imprint and Item Maker rows together at any law: the
 // rule was relaxed for it, not tightened, so no version step was needed.
-export const ITEM_LAW_VERSION = 18;
+// 19: a Soulbinder's soul (Enchanting 100): a SoulBound row laid from law 19 may carry a stamp (`bind`, net/soulStamp.js)
+// naming its piece's uid and its soul, and then counts SOULBINDER_PCT more points. A stamp anywhere else is a finding.
+export const ITEM_LAW_VERSION = 19;
 
 const T = ENCHANTMENT_TYPES;
 const TYPE_KEY = Object.freeze(Object.fromEntries(Object.entries(T).map(([k, v]) => [v, k])));
@@ -425,8 +428,9 @@ function makerFindings(/** @type {any} */ item, /** @type {any[]} */ rows, /** @
     const row = key ? enchantmentSettings(key, e.param, { parent }) : null;
     if (!row || !rowLawOk(e)) return ['enchantments'];
     if (rowLaw(e) >= MAKER_ERA_LEECH && !parent && retiredMakerPick(key, e.param)) return ['enchantments'];
+    if (e.bind !== undefined && (key !== 'SoulBound' || parent || !soulStampFits(item, e))) return ['enchantments'];
     if (parent) forcedBy.set(parent, [...(forcedBy.get(parent) ?? []), { key, param: e.param }]);
-    else chosen.push({ key, param: e.param, cost: row.enchantCost });
+    else chosen.push({ key, param: e.param, cost: e.bind !== undefined ? soulbinderCost(row.enchantCost) : row.enchantCost });
   }
   for (const [parent, got] of forcedBy) {
     const m = /^SoulBound:(-?\d+)$/.exec(parent);

@@ -266,7 +266,8 @@ export function drawCraftWindow(detail, rerender, p, station, toOld, away = fals
   head.append(h('div', 'cw-title', S.name), h('div', 'cw-sub', `${prof[0].toUpperCase()}${prof.slice(1)} rank ${rank}${fee ? ` · fee 10% of the piece, up to ${fee} gold` : ''} · ${p.purse?.() ?? 0} gold carried`));
   root.append(head);
   const tabs = h('div', 'cw-tabs');
-  const shown = TABS.filter(([id]) => id !== 'stores' && (!away || id === 'craft' || options.workshop)).filter(([id]) => id !== 'upgrade' || S.temper || S.upgrade).filter(([id]) => id !== 'refine' || S.refine().length);
+  const runes = typeof p.runeOffers === 'function' ? p.runeOffers(rerender) : [];
+  const shown = TABS.filter(([id]) => id !== 'stores' && (!away || id === 'craft' || options.workshop)).filter(([id]) => id !== 'upgrade' || S.temper || S.upgrade || runes.length > 0).filter(([id]) => id !== 'refine' || S.refine().length);
   if (!shown.some(([id]) => id === _cw.tab)) _cw.tab = 'craft';
   for (const [id, word] of shown) tabs.append(button(`cw-tab${_cw.tab === id ? ' cw-on' : ''}`, word, () => { if (_cw.act) return; _cw.tab = id; _cw.word = null; rerender(); }));
   root.append(tabs);
@@ -275,7 +276,7 @@ export function drawCraftWindow(detail, rerender, p, station, toOld, away = fals
   const run = async (fn) => { if (_cw.busy) return; _cw.busy = true; rerender(); try { const r = await fn(); say(r?.text ?? t('craftWindow.done', 'Done.')); } catch { say(t('craftWindow.tryAgain', 'That did not go through. Try again.')); } };
 
   if (_cw.tab === 'craft') (S.prof === 'cooking' ? drawCraftOld : drawCraft)(root, rerender, p, station, run, away, options.workshop === true);
-  else if (_cw.tab === 'upgrade') drawUpgrade(root, p, station, run);
+  else if (_cw.tab === 'upgrade') drawUpgrade(root, p, station, run, runes);
   else if (_cw.tab === 'salvage') drawSalvage(root, p, run);
   else if (_cw.tab === 'refine') drawRefine(root, rerender, p, station, run);
 
@@ -799,11 +800,25 @@ function actOptions(kind, r, rank, p) {
   return {};
 }
 
-function drawUpgrade(root, p, station, run) {
+function drawUpgrade(root, p, station, run, runes = []) {
   const S = CW_STATIONS[station];
   const book = p.book;
   const fee = feeOf(p, station);
   const purse = p.purse?.() ?? 0;
+  if (runes.length) {
+    root.append(h('div', 'cw-label', t('craftWindow.runeHead', 'Runecaster: choose the property of each Masterwork you made. Until you choose, it keeps the first.')));
+    for (const o of runes) {
+      root.append(h('div', 'cw-label', o.name));
+      o.choices.forEach((c, i) => {
+        const line = h('div', 'cw-line');
+        const main = h('div', 'cw-line-main');
+        main.append(h('b', null, c.name));
+        for (const l of c.lines) main.append(h('span', 'cw-state', l));
+        line.append(main, button('cw-btn cw-primary', t('craftWindow.runePick', 'Choose'), () => run(() => p.pickRune(o, i)), _cw.busy));
+        root.append(line);
+      });
+    }
+  }
   if (S.temper && typeof p.temperable === 'function') {
     root.append(h('div', 'cw-label', t('craftWindow.raiseQuality', 'Raise quality: Crude, Standard, Fine, Superior, Masterwork. It never fails, and your rank sets the top.')));
     const pieces = p.temperable(S.temper);

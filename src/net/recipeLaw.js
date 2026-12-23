@@ -460,7 +460,7 @@ export const QUALITY_ROWS = Object.freeze([
   Object.freeze({ upTo: 44, odds: Object.freeze([0, 20, 50, 28, 2]) }),
   Object.freeze({ upTo: Infinity, odds: Object.freeze([0, 0, 40, 52, 8]) }),
 ]);
-export const MASTERWRIGHT_POINTS = 5;
+export const MASTERWRIGHT_POINTS = 15;
 export function qualityOdds(margin, { masterwright = false } = {}) {
   const odds = [...QUALITY_ROWS.find((r) => Math.max(0, margin) <= r.upTo).odds];
   if (masterwright) {

@@ -5,7 +5,7 @@ import { dice } from './unitRoll.js';
 import { utcDay } from '../../src/net/marksLaw.js';
 import { rankOfXp, xpForRank, specsAt, trackOf, STORES_MAX, WITHDRAW_MAX, PROF_OPS_MAX, PROF_OPS_WINDOW_S, PROF_XP_MAX, smeltRecipe, SMELT_MAX, smeltXp, stockOf, STOCK_MAX, withdrawable, workPer, workSpecRank, workOpen, workSpecOk, workEmbers } from '../../src/net/professionLaw.js';
 import { recipeById, recipeOpen, qualityOdds, rollQuality, qualitySteps, craftQuality, rollsQuality, craftXp, craftCount, makerMark, counterMade, firstCraftKin, recipeInputs, takesHeartwood, carriesMark, dyeOk, JUDGED_CLOTH, firstCraftXp, workFirstXp, FIRST_MAKE_FLOOR, masonXp, cookXp, dishHand, jewelHand, takesCracked, masterworkSpec, LAPIDARY, PROVENANCE_RE } from '../../src/net/recipeLaw.js';
-import { mintProductRecord, readProductRecord, craftMintVersion } from '../../src/net/productRecord.js';
+import { mintProductRecord, readProductRecord, craftMintVersion, runeRecipe, RUNE_PENDING } from '../../src/net/productRecord.js';
 import { temperableRecipe, temperFrom, temperCost, temperXp, temperCap } from '../../src/net/temperLaw.js';
 import { signingKey } from './signing.js';
 import { lookOk } from '../../src/net/productRecord.js';
@@ -16,7 +16,7 @@ import { firmStatsOf } from './firmament.js';
 import { xpPct, scaleXp } from '../../src/net/firmament/firmamentLaw.js';
 import { stationSteps } from '../../src/net/fortLaw.js';
 import { fortTiersOf } from './seatForts.js';
-import { RAM_KIT } from '../../src/net/professionLaw.js';
+import { RAM_KIT, RUNECASTER } from '../../src/net/professionLaw.js';
 import { SIEGE_GEM } from '../../src/net/professionLaw.js';
 import { sawGrades } from '../../src/net/timberLaw.js';   // BUNNYFALL (2026-11-26, caverns): timber grades
 import { CARRIED_MAX, DEPOSIT_MAX, DEPOSIT_ORDERS, heldOk, seenOk, depositOrderOk, looseOrder, LOOSE_ORIGIN } from '../../src/net/bagLaw.js';
@@ -432,7 +432,9 @@ export async function craftCore(ctx, player, env, { character, recipe: id, clean
   const insp = Number.isSafeInteger(inspired) ? Math.max(0, Math.min(24, inspired)) : 0;
   const m4 = plan && MOD_KINDS.includes(r.kind) ? craftModsOf(plan, dice(rand), inspirationOf(insp, workPartsOf(plan)), (await inCraftwork(db, player.id, character, craft)) ? CRAFTWORK_SWING : CRAFT_SWING) : null;
   const mods = m4 ? [m4.h, m4.t, m4.l, m4.a] : null;
-  const records = await Promise.all(provs.map((p) => mintProductRecord({ p, s: player.id, h: character, r: r.id, q: quality, m: maker, c: seed, a: marked === 1 && maker !== null, u, f: hand, v: craftMintVersion(mint), x: plan && lookOk(r, look) ? look : null, g: mods }, key, { subtle, nowS })));
+  // A Runecaster (Enchanting 100) picks its Masterwork's property from three afterwards (/v1/prof/rune).
+  const rune = runeRecipe(r, quality) && specsAt(tracks.find((t) => t.profession === 'enchanting'), nowS)[100] === RUNECASTER ? RUNE_PENDING : null;
+  const records = await Promise.all(provs.map((p) => mintProductRecord({ p, s: player.id, h: character, r: r.id, q: quality, m: maker, c: seed, a: marked === 1 && maker !== null, u, f: hand, v: craftMintVersion(mint), x: plan && lookOk(r, look) ? look : null, g: mods, z: rune }, key, { subtle, nowS })));
   const nonce = mintId(rand);
   const pct = craftworkPct(xpPct(await firmStatsOf(db, player, env, character), craft), await inCraftwork(db, player.id, character, craft));
   const xp = scaleXp(r.kind === 'dish' ? cookXp(rank, { clean: clean === true, steps: halls }) : plan ? craftValueXp(plan, inputs, rank, true) : craftXp(r.tier, rank), pct);
@@ -545,7 +547,7 @@ export async function temperPiece(ctx, player, env, { character, recipe: id, qua
     const c = readProductRecord(p.record);
     if (!c) return { error: 'prof-temper' };
     // The look (`x`) and the craft mods (`g`) travel with the piece, or the market re-mints it plainer (EQP-13).
-    record = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: quality + 1, m: c.m, c: c.c, a: c.a === 1, u: c.u ?? null, f: c.f ?? null, v: c.v ?? null, x: c.x ?? null, g: c.g ?? null }, await signingKey(env, subtle), { subtle, nowS });
+    record = await mintProductRecord({ p: c.p, s: c.s, h: c.h, r: c.r, q: quality + 1, m: c.m, c: c.c, a: c.a === 1, u: c.u ?? null, f: c.f ?? null, v: c.v ?? null, x: c.x ?? null, g: c.g ?? null, z: c.z ?? null }, await signingKey(env, subtle), { subtle, nowS });
   }
   const cost = temperCost(r, quality);
   const cap = String(PROF_XP_MAX);

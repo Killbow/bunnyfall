@@ -3,7 +3,7 @@ import { upgradeSelect } from './upgradeSelect.js';
 // @ts-check
 import { clampCarried, carriedTotal, DEPOSIT_MAX, BAG_WORDS } from '../net/bagLaw.js';
 import {
-  PROFESSIONS, SPECIALISATIONS, SPEC_RANKS, RESPEC, xpForRank, rankName, PROF_RANK_MAX, TIER_RANKS, specTrialShown,
+  PROFESSIONS, SPECIALISATIONS, SPEC_RANKS, RESPEC, xpForRank, rankName, PROF_RANK_MAX, TIER_RANKS, specTrialShown, SOULBINDER,
   MATERIAL_FAMILIES, HIGH_HIDES_PER_DAY, WITHDRAW_MAX, professionName, SMELT_RECIPES, SMELT_MAX, FORGE_FEE,
   withdrawable, stockOf, STOCK_MAX, BURN_RECIPES, SAW_RECIPES, WORKBENCH_FEE, WOODS, workPer, workSpecRank, CURE_RECIPES,
   WEAVE_RECIPES, SPIN_RECIPES, LINEN, LOOM_FEE, WEAVERS_STOCK, STANDARD_SILK,
@@ -434,6 +434,16 @@ export function enchantGoldPct() {
 export function enchantMaster() {
   if (!profPagesShown()) return false;
   return (_provider?.book?.track?.('enchanting')?.rank ?? 0) >= PROF_RANK_MAX;
+}
+// Soulbinder (Enchanting 100): the item maker counts a bound soul's points higher and asks the account service to sign
+// each bind (net/soulStamp.js). The answer is { ok, stamp } or { ok: false, text }.
+export const enchantSoulbinder = () => profPagesShown() && _provider?.book?.track?.('enchanting')?.specs?.[100] === SOULBINDER;
+export async function soulbindStamp(/** @type {string} */ uid, /** @type {number} */ soul) {
+  const book = _provider?.book;
+  if (!enchantSoulbinder() || typeof book?.soulbind !== 'function') return { ok: false, text: accountRefusalText('prof-soulbinder') };
+  const r = await book.soulbind(uid, soul);
+  if (r?.elsewhere) return { ok: false, text: t('enchant.soulbind.moved', 'Your character changed while binding. Try again.') };
+  return r?.ok && typeof r.data?.stamp === 'string' ? { ok: true, stamp: r.data.stamp } : { ok: false, text: accountRefusalText(r?.error) };
 }
 // The character the account service checks a Master Enchanter's rank on.
 export const enchantCharacter = () => _provider?.book?.state?.character ?? null;

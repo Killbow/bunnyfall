@@ -1,4 +1,5 @@
 // Account service routes: POI storage, cloud saves, and the realm.
+import { identityPublicKey } from '../signing.js';
 import { accountKind } from '../accounts.js';
 import { SAVE_MAX_BYTES, SHOT_MAX_BYTES } from '../service.js';
 import {
@@ -150,7 +151,7 @@ export async function storageRoutes({
         let summary = null;
         try { summary = JSON.parse(request.headers.get('x-realm-summary') || 'null'); } catch { summary = null; }
         // A refused sequence returns the service's seq so a tab can resync; a write still needs the lease.
-        const r = await checkpointRealm(rctx, me, {
+        const r = await checkpointRealm({ ...rctx, soulKey: () => identityPublicKey(env, ctx.subtle) }, me, {
           id: realmSlot.id, lease: request.headers.get('x-realm-lease'), seq: Number(request.headers.get('x-realm-seq')), summary,
           session: who.session?.id ?? null,
         }, raw, raw.byteLength);
