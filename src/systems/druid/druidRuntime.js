@@ -19,7 +19,7 @@ import { registerModSaveData } from '../../saves/modSaveData.js';
 import { worldMinutes } from '../../world/worldTick.js';
 import { shrunk } from '../gadgets/gadgetMotion.js';
 import { t } from '../../ui/textManager.js';
-import { DRUID_BOOK_ID, BARK, ENTANGLE, FORM, FORMS, ART, formCode, formOfCode, isFormKind } from './druidIds.js';
+import { DRUID_BOOK_ID, DRUID_RECORDS, BARK, ENTANGLE, FORM, FORMS, ART, druidIndexOf, formCode, formOfCode, isFormKind } from './druidIds.js';
 import { druidKindOf, knownDruidKinds, teachDruidKit } from './druidSpells.js';
 import { formStep, formNow, formMods, endDruidBundle, endOtherForms, druidActive, ratSpares, noteStruck, resetForms } from './druidForms.js';
 import { bloomAt, zonesStep } from './druidZones.js';
@@ -33,6 +33,24 @@ export const DRUID_TEXT = Object.freeze({
   learned: (/** @type {number} */ n) => t('druid.book.learned', 'The words stay with you. {n} druid spells are now in your spellbook.', { n }),
   known: () => t('druid.book.known', 'You already know every working in this book.'),
 });
+
+/**
+ * Keeps a live entry under the druid spell's index. A classic slot whose effect is already running (Free Action from
+ * Spore Bloom, a stock Levitate) renews that entry instead of starting one, and the shape would then go unseen, so a
+ * marker entry with the spell's own length stands in. @param {any} entity @param {string} kind @param {any} spell
+ */
+function holdDruidEntry(entity, kind, spell) {
+  if (druidActive(entity, kind)) return;
+  const e = spell?.effects?.[0];
+  if (!e) return;
+  const per = Math.max(1, e.durationPerLevel | 0);
+  const rounds = (e.durationBase | 0) + (e.durationMod | 0) * Math.max(1, Math.floor(Math.max(1, entity.level ?? 1) / per));
+  if (!(rounds > 0)) return;
+  const name = DRUID_RECORDS[/** @type {keyof typeof DRUID_RECORDS} */ (kind)]?.name ?? kind;
+  const entry = assignModBundle(entity, { name, kind: 'druidMark', rounds });
+  entry.bundleSpellIndex = druidIndexOf(kind);
+  entry.bundleIcon = DRUID_RECORDS[/** @type {keyof typeof DRUID_RECORDS} */ (kind)]?.icon ?? 0;
+}
 
 /** The release of a druid spell (after its classic effects landed). @param {any} entity @param {any} spell @param {number} cost */
 function onCast(entity, spell, cost) {
@@ -49,9 +67,11 @@ function onCast(entity, spell, cost) {
       return;
     }
     endOtherForms(entity, kind);
+    holdDruidEntry(entity, kind, spell);
     if (kind === 'bear') { R.bearPool = FORM.bear.pool.base + FORM.bear.pool.perLevel * Math.max(1, entity.level ?? 1); R.bearRegenS = 0; }
     return;
   }
+  if (kind === 'bark') holdDruidEntry(entity, kind, spell);
   const feet = playerDoor()?.feet?.() ?? m?.pos ?? null;
   if (kind === 'spores' && feet) bloomAt(feet, entity.level ?? 1);
   else if (kind === 'commune' && feet) growFlower(feet, playerDoor()?.lookDirection?.() ?? null);

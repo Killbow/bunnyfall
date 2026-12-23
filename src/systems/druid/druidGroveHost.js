@@ -179,6 +179,12 @@ export function createDruidGroves(w) {
     },
   });
 
+  // Screenshot runs (?shot) can find a grove from the console.
+  if (typeof location !== 'undefined' && /[?&]shot(&|=|$)/.test(location.search)) /** @type {any} */ (globalThis).__druidGroves = {
+    nearest: nearestGrove, live, ready: w.ready, here: w.here,
+    sites: () => { const h = w.here(); return h ? grovesNear(h, GROVE.checkMetres).map((s) => ({ cell: s.cell, metres: Math.round(Math.hypot(s.x - h.x, s.z - h.z) / NATIVE_PER_METRE), ok: siteOk(s), why: groveProbePoints(s).map(([nx, nz]) => { const p = w.sceneOf(nx, nz); return p ? (w.inTown(p) ? 'town' : w.wet(nx, nz, p[1]) ? 'wet' : Math.round(p[1])) : 'unbuilt'; }).join(' ') })) : null; },
+  };
+
   return {
     /** @param {any[]} batches @param {any} _canvas @param {any} _fr @param {number} dt */
     exteriorPeople(batches, _canvas, _fr, dt) {

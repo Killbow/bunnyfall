@@ -13,6 +13,7 @@ import { PORT_BOOKS } from '../src/items/portBooks.js';
 import { getRandomBookID } from '../src/items/books.js';
 import { tellBookRead } from '../src/items/bookRead.js';
 import { tellSpellLanded } from '../src/magic/spellPower.js';
+import { tellPlayerCast } from '../src/magic/playerCasts.js';
 import { playerEntity, playerDamageMods } from '../src/characters/playerEntity.js';
 import { validPose } from '../src/net/wire.js';
 
@@ -172,4 +173,19 @@ test('groves are the same for everyone, spread out, and laid out inside their ce
   assert.equal(parts.filter((p) => p.part === 'keeper').length, 1);
   assert.equal(parts.filter((p) => p.part === 'stone').length, GROVE.stones);
   assert.equal(groveProbePoints(site).length, 9);
+});
+
+test('a shape still counts when its classic effect was already running from another spell', () => {
+  const was = playerEntity.activeEffects, lv = playerEntity.level;
+  // Spore Bloom's Free Action is running; the bear's Free Action would renew it instead of starting its own entry.
+  playerEntity.activeEffects = [{ kind: 'freeAction', bundleSpellIndex: druidIndexOf('spores'), bundleId: 1, roundsRemaining: 3 }];
+  playerEntity.level = 2;
+  try {
+    tellPlayerCast(playerEntity, druidSpell('bear'), 0);
+    const mark = playerEntity.activeEffects.find((a) => a.bundleSpellIndex === druidIndexOf('bear'));
+    assert.ok(mark, 'bear entry');
+    assert.equal(mark.roundsRemaining, 3 + 2 - 1);
+    assert.equal(wornForm(playerEntity), 'bear');
+    assert.ok(_druidRuntimeForTests.bearPool > 0);
+  } finally { playerEntity.activeEffects = was; playerEntity.level = lv; _druidRuntimeForTests.bearPool = 0; }
 });
