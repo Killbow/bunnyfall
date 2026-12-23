@@ -16,7 +16,8 @@ import { liveStat } from '../../characters/statMods.js';
 import { addPileLootExtras, DUNGEON_LOOT_KEYS, generateItems } from '../../items/loot.js';
 import { dungeonRarityTier, pileSource, rollLootRarity, stampWonWeapons } from '../../items/lootRarity.js';
 import { WOD_LOOT_LOCATION_INDEX } from '../wodSpawner.js';
-import { ACTIVE_METRES, KINDS, NATIVE_PER_METRE, findsNear, outcomeOf, readTaken, rollsOf, signRoads, weekOf } from './waysideLaw.js';
+import { createWaysideArt } from './waysideArt.js';
+import { ACTIVE_METRES, KINDS, WAYSIDE_ARCHIVE, NATIVE_PER_METRE, findsNear, outcomeOf, readTaken, rollsOf, signRoads, weekOf } from './waysideLaw.js';
 import { WAYSIDE_TEXT, dirName, noteOf } from './waysideWords.js';
 
 export const WAYSIDE_VENDOR = 'Wayside';
@@ -45,20 +46,22 @@ export function _waysideTakenForTest(rec = {}, week = NaN) { taken = readTaken(r
  *   townAt: (px: number, py: number) => (string | null), hint: (text: string) => void, say?: (text: string) => void,
  *   seedPile: (items: any[], scenePos: number[], icon: { archive: number, record: number }, pixelKey: string) => void,
  *   spawn: (mobileType: number, feet: number[]) => Promise<any>, saved: () => void,
- *   day?: () => number, minute?: () => number, on?: () => boolean,
+ *   day?: () => number, minute?: () => number, on?: () => boolean, art?: any,
  * }} w
  */
 export function createWayside(w) {
   const on = w.on ?? (() => contentOn('wayside'));
   const day = w.day ?? (() => Math.floor(worldMinutes() / 1440));
   const minute = w.minute ?? (() => worldMinutes() % 1440);
+  const art = w.art ?? createWaysideArt({ renderer: w.renderer });
   /** @type {Map<string, { size: { w: number, h: number } | null, wait: Promise<void> | null }>} */
   const sizes = new Map();
-  /** @type {Map<string, { f: import('./waysideLaw.js').Find, parts: Array<{ archive: number, record: number, dx: number, dz: number, batch: any }>, at: number[] | null, aabb: { min: number[], max: number[] } }>} */
+  /** @type {Map<string, { f: import('./waysideLaw.js').Find, parts: Array<{ archive: number, record: number | string, after: number | string | null, dx: number, dz: number, batch: any }>, at: number[] | null, aabb: { min: number[], max: number[] } }>} */
   const live = new Map();
   let refresh = 0;
 
-  function sizeOf(/** @type {number} */ archive, /** @type {number} */ record) {
+  function sizeOf(/** @type {number} */ archive, /** @type {number | string} */ record) {
+    if (archive === WAYSIDE_ARCHIVE) return art.size(String(record));
     const k = `${archive}_${record}`;
     let e = sizes.get(k);
     if (!e) {
@@ -66,9 +69,10 @@ export function createWayside(w) {
       const entry = e;
       sizes.set(k, e);
       entry.wait = w.getTexture(archive).then((t) => {
-        if (!t || record >= t.recordCount) return;
-        w.uploadRecord(archive, record);
-        entry.size = billboardSize(t, record);
+        const r = Number(record);
+        if (!t || r >= t.recordCount) return;
+        w.uploadRecord(archive, r);
+        entry.size = billboardSize(t, r);
       }).catch(() => {});
     }
     return e.size;
@@ -87,7 +91,8 @@ export function createWayside(w) {
       if (live.has(f.id)) continue;
       const p = w.sceneOf(f.x, f.z);
       if (!p || w.inTown(p) || w.wet(f.x, f.z, p[1])) continue;
-      const parts = KINDS[f.kind].pieces.map(([archive, record, dx, dz]) => ({ archive, record, dx, dz, batch: null }));
+      const pieces = /** @type {Array<[number, number | string, number, number, string?]>} */ (KINDS[f.kind].pieces);
+      const parts = pieces.map(([archive, record, dx, dz, after]) => ({ archive, record, after: after ?? null, dx, dz, batch: null }));
       live.set(f.id, { f, parts, at: null, aabb: { min: [0, 0, 0], max: [0, 0, 0] } });
     }
     const keep = KEEP_METRES * NATIVE_PER_METRE;
@@ -104,13 +109,17 @@ export function createWayside(w) {
       const p = w.sceneOf(e.f.x, e.f.z);
       e.at = p;
       if (!p) continue;
+      const done = taken.has(e.f.id);
       e.parts.forEach((part, i) => {
-        const size = sizeOf(part.archive, part.record);
+        // A cairn opened or a grave tended shows its other picture from then on.
+        const record = done && part.after != null ? part.after : part.record;
+        const size = sizeOf(part.archive, record);
         if (!size) return;
         // Pieces stand east and north of the spot by their metres, each on its own ground.
         const g = i ? w.sceneOf(e.f.x + part.dx * NATIVE_PER_METRE, e.f.z + part.dz * NATIVE_PER_METRE) : p;
         if (!g) return;
-        if (!part.batch) { part.batch = w.renderer.createBillboardBatch(part.archive, part.record, size, [[0, 0, 0]]); part.batch.origin = [0, 0, 0]; }
+        if (part.batch && part.batch.record !== record) { w.renderer.destroyBillboardBatch?.(part.batch); part.batch = null; }
+        if (!part.batch) { part.batch = w.renderer.createBillboardBatch(part.archive, record, size, [[0, 0, 0]]); part.batch.origin = [0, 0, 0]; part.batch.record = record; }
         const b = part.batch;
         b.origin[0] = g[0]; b.origin[1] = g[1]; b.origin[2] = g[2];
         if (b.bounds) b.bounds[3] = Math.hypot(size.w, size.h) * 0.5;
@@ -205,7 +214,7 @@ export function createWayside(w) {
       people(batches, Number(dt) || 0);
     },
     indoorFrame() { if (live.size) clear(); },
-    dispose() { clear(); removeTargets(); },
+    dispose() { clear(); removeTargets(); art.dispose(); },
     /** For tests and the console. */
     _live: live, _use: use,
   };

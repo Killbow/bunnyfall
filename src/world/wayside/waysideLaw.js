@@ -29,14 +29,20 @@ export const PIXEL_KM = 0.8192;
 export const KEEP_WEEKS = 3;
 export const TAKEN_MAX = 512;
 
-/** The pieces of each kind: [archive, record, east m, north m] about the find's spot, the first piece being the one you press. */
+/** The archive the finds' own pictures are uploaded under (waysideArt.js), each record a picture's name. */
+export const WAYSIDE_ARCHIVE = 900750;
+const A = WAYSIDE_ARCHIVE;
+/**
+ * The pieces of each kind: [archive, record, east m, north m, record once taken?]. The first piece is the one you press;
+ * the rest are classic flats about it.
+ */
 export const KINDS = Object.freeze({
-  wreck: Object.freeze({ weight: 25, act: 'search', pieces: [[205, 27, 0, 0], [211, 15, 1.6, 1.1], [205, 18, -1.4, 0.9], [205, 24, -1.9, -0.8], [205, 19, 0.9, -1.3]] }),
-  fallen: Object.freeze({ weight: 20, act: 'search', pieces: [[206, 35, 0, 0], [205, 17, 1.1, 0.4], [206, 30, -1.2, -0.6]] }),
-  camp: Object.freeze({ weight: 20, act: 'search', pieces: [[210, 1, 0, 0], [211, 12, 0.1, 0.05], [205, 20, 1.6, 0.6], [205, 29, -1.4, 0.8], [211, 56, -0.9, -1.5]] }),
-  cache: Object.freeze({ weight: 15, act: 'open', pieces: [[205, 21, 0, 0], [205, 38, 0.8, 0.4], [205, 37, -0.7, 0.5]] }),
-  grave: Object.freeze({ weight: 20, act: 'respects', pieces: [[206, 19, 0, 0], [205, 40, 0.7, -0.4]] }),
-  sign: Object.freeze({ weight: 0, act: 'read', pieces: [[211, 30, 0, 0]] }),
+  wreck: Object.freeze({ weight: 25, act: 'search', pieces: [[A, 'cart', 0, 0], [205, 18, -1.9, 0.9], [205, 24, -2.4, -0.8], [205, 19, 1.8, -1.3]] }),
+  fallen: Object.freeze({ weight: 20, act: 'search', pieces: [[A, 'cloaked', 0, 0], [205, 17, 1.6, 0.6]] }),
+  camp: Object.freeze({ weight: 20, act: 'search', pieces: [[A, 'camp-cold', 0, 0], [205, 29, -2, 0.9], [211, 56, -1.3, -1.7]] }),
+  cache: Object.freeze({ weight: 15, act: 'open', pieces: [[A, 'cairn', 0, 0, 'cairn-open'], [205, 38, 1.5, 0.5], [205, 37, -1.4, 0.6]] }),
+  grave: Object.freeze({ weight: 20, act: 'respects', pieces: [[A, 'grave', 0, 0, 'grave-tended'], [205, 40, 1.4, -0.4]] }),
+  sign: Object.freeze({ weight: 0, act: 'read', pieces: [[A, 'signpost', 0, 0]] }),
 });
 /** @typedef {keyof typeof KINDS} Kind */
 const ROLLED = /** @type {Kind[]} */ (Object.keys(KINDS).filter((k) => KINDS[/** @type {Kind} */ (k)].weight > 0));

@@ -8,7 +8,7 @@ export const WAYSIDE_TEXT = Object.freeze({
     wreck: () => t('wayside.name.wreck', 'Broken cart'),
     fallen: () => t('wayside.name.fallen', 'Fallen traveller'),
     camp: () => t('wayside.name.camp', 'Abandoned camp'),
-    cache: () => t('wayside.name.cache', 'Half-buried chest'),
+    cache: () => t('wayside.name.cache', 'Stone cairn'),
     grave: () => t('wayside.name.grave', 'Roadside grave'),
     sign: () => t('wayside.name.sign', 'Waymarker'),
   }),
@@ -23,7 +23,7 @@ export const WAYSIDE_TEXT = Object.freeze({
   found: () => t('wayside.found', 'You find something worth taking.'),
   nothing: () => t('wayside.nothing', 'Someone has been here before you. Nothing is left.'),
   ambush: () => t('wayside.ambush', 'It was bait. Bandits come out of hiding!'),
-  guarded: () => t('wayside.guarded', 'Whoever buried this left guards. They are coming for you!'),
+  guarded: () => t('wayside.guarded', 'Whoever hid this left guards. They are coming for you!'),
   ghost: () => t('wayside.ghost', 'The air turns cold. Something rises from the grave!'),
   signNone: () => t('wayside.signNone', 'The waymarker is too weathered to read.'),
   signLine: (/** @type {string} */ dir, /** @type {string} */ town, /** @type {number} */ km) => t('wayside.signLine', '{dir}: {town}, {km} km', { dir, town, km }),
@@ -60,8 +60,8 @@ const NOTES = Object.freeze({
     () => t('wayside.note.camp.3', 'Hunters camped here. Their snares are empty, but they forgot a sack.'),
   ],
   cache: [
-    () => t('wayside.note.cache.0', 'A smuggler\'s mark is cut into the lid. They meant to come back for this.'),
-    () => t('wayside.note.cache.1', 'The chest is wrapped in oilcloth and buried just under the roots.'),
+    () => t('wayside.note.cache.0', 'A smuggler\'s mark is scratched on the top stone. They meant to come back for this.'),
+    () => t('wayside.note.cache.1', 'A box wrapped in oilcloth is wedged in among the stones.'),
     () => t('wayside.note.cache.2', 'Someone hid their savings here, far from any town and any tax collector.'),
   ],
   grave: [

@@ -133,6 +133,7 @@ test('the host stands a find, names it and marks it searched once', async () => 
     sceneOf: (nx, nz) => [nx / NM, 0, nz / NM], inTown: () => false, wet: () => false, hasLocation: () => false, townAt: () => null,
     hint: (l) => said.push(l), say: (l) => said.push(l), seedPile: (items) => piles.push(items), spawn: async () => null, saved() {},
     day: () => 0, minute: () => 720, on: () => true,
+    art: { size: () => ({ w: 2, h: 1.5 }), dispose() {} },
   });
   host.exteriorPeople([], null, null, 1);
   await new Promise((r) => setTimeout(r, 0));
@@ -148,5 +149,29 @@ test('the host stands a find, names it and marks it searched once', async () => 
   host._use(host._live.get(find.id));
   assert.equal(piles.length, 1);
   assert.ok(said.at(-1).includes('Nothing is left'));
+  host.dispose();
+});
+
+test('an opened cairn shows its opened picture', async () => {
+  const [x, y] = roadPixels.find(([px, py]) => findsInPixel(net, px, py, 0).some((f) => f.kind === 'cache'));
+  const find = findsInPixel(net, x, y, 0).find((f) => f.kind === 'cache');
+  _waysideTakenForTest({}, 0);
+  const made = [];
+  const tex = { recordCount: 99, getSize: () => ({ width: 40, height: 30 }), getScale: () => ({ width: 0, height: 0 }) };
+  const host = createWayside({
+    renderer: { createBillboardBatch: (a, r) => { made.push(r); return { origin: [0, 0, 0] }; }, destroyBillboardBatch() {} },
+    getTexture: async () => tex, uploadRecord() {}, ready: () => true, here: () => ({ x: find.x, z: find.z }), roads: () => net,
+    sceneOf: (nx, nz) => [nx / NM, 0, nz / NM], inTown: () => false, wet: () => false, hasLocation: () => false, townAt: () => null,
+    hint() {}, say() {}, seedPile() {}, spawn: async () => null, saved() {},
+    day: () => 0, minute: () => 720, on: () => true,
+    art: { size: () => ({ w: 2, h: 1.5 }), dispose() {} },
+  });
+  host.exteriorPeople([], null, null, 1);
+  await new Promise((r) => setTimeout(r, 0));
+  host.exteriorPeople([], null, null, 0.1);
+  assert.ok(made.includes('cairn') && !made.includes('cairn-open'));
+  host._use(host._live.get(find.id));
+  host.exteriorPeople([], null, null, 0.1);
+  assert.ok(made.includes('cairn-open'));
   host.dispose();
 });
