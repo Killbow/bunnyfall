@@ -17,6 +17,13 @@ export const STREET = Object.freeze({
     duesBase: 4, duesPerQuality: 2, daysHeld: 7, most: 6,
     informBase: 8, informPerExtra: 4, informFreeRackets: 2,
   }),
+  // A street job that works pays about what a quest pays at the player's level: the classic quest gold roll,
+  // `low`..`high` times (level / levelStep + 1, at most `most`). Only `perDay` jobs a day (UTC) pay that much; after
+  // that each job pays its small amount (the purse, dues and prices below). `wealth` scales a victim's or buyer's pay.
+  pay: Object.freeze({
+    low: 150, high: 200, levelStep: 2, most: 10, perDay: 3,
+    wealth: Object.freeze({ rich: 1.25, trade: 1, common: 0.75 }),
+  }),
   sugar: Object.freeze({
     price: Object.freeze({ rich: Object.freeze([35, 60]), trade: Object.freeze([25, 45]), common: Object.freeze([15, 30]) }),
     peddleSeen: 25, peddlePerWitness: 15, giddyMinutes: 120, spikeCaught: 20, purseLift: Object.freeze([4, 15]), pocketFind: 0.1,
@@ -59,6 +66,17 @@ export function muggingChance({ level, targetLevel = null, strength = 50, giddy 
 export function purseOf(job, level, rng) {
   const p = STREET.purse[wealthOf(job)];
   return rollBetween(rng, p.low, p.high) + p.perLevel * Math.max(0, Math.floor(num(level, 1)));
+}
+
+/**
+ * A quest's worth of gold at a level, as the classic quest gold roll (quest/item.js _createGold, no guild).
+ * @param {number} level @param {() => number} rng @param {string|null} [job] scales by the payer's wealth when given
+ */
+export function questPay(level, rng, job = undefined) {
+  const p = STREET.pay;
+  const step = Math.min(p.most, Math.floor(Math.max(1, num(level, 1)) / p.levelStep) + 1);
+  const gold = rollBetween(rng, p.low * step, p.high * step);
+  return job === undefined ? gold : Math.round(gold * p.wealth[wealthOf(job)]);
 }
 
 /** @param {boolean} night */
@@ -113,7 +131,7 @@ export const peddleReportChance = (witnesses) => (witnesses > 0
   ? Math.min(STREET.report.max, STREET.sugar.peddleSeen + STREET.sugar.peddlePerWitness * (Math.floor(witnesses) - 1))
   : 0);
 
-// Save shape: { v: 1, rackets: [[key, name, quality, sugar, since, last], ...], spiked: [[key, day], ...] }.
+// Save shape: { v: 1, rackets: [[key, name, quality, sugar, since, last], ...], spiked: [[key, day], ...], big: [utcDay, n] }.
 const KEY_RE = /^\d{1,10}:\d{1,10}$/;
 const NAME_MAX = 60;
 
@@ -140,7 +158,23 @@ export function createStreetBook(record = null) {
       if (typeof key === 'string' && KEY_RE.test(key) && Number.isSafeInteger(day)) spiked.set(key, day);
     }
   }
+  // Quest-sized paydays used on one UTC day.
+  let bigDay = -1;
+  let bigUsed = 0;
+  if (ok && Array.isArray(record.big)) {
+    const [bd, bn] = record.big;
+    if (Number.isSafeInteger(bd) && Number.isSafeInteger(bn)) { bigDay = bd; bigUsed = clamp(bn, 0, STREET.pay.perDay); }
+  }
   return {
+    /** Quest-sized paydays left today. @param {number} utcDay */
+    bigLeft: (utcDay) => (utcDay === bigDay ? Math.max(0, STREET.pay.perDay - bigUsed) : STREET.pay.perDay),
+    /** Uses one quest-sized payday; false when today's are spent. @param {number} utcDay */
+    takeBig(utcDay) {
+      if (utcDay !== bigDay) { bigDay = utcDay; bigUsed = 0; }
+      if (bigUsed >= STREET.pay.perDay) return false;
+      bigUsed += 1;
+      return true;
+    },
     /** @param {string} key */
     racket: (key) => rackets.get(key) ?? null,
     rackets: () => [...rackets.values()],
@@ -184,6 +218,7 @@ export function createStreetBook(record = null) {
         v: 1,
         rackets: [...rackets.values()].map((r) => [r.key, r.name, r.quality, r.sugar ? 1 : 0, r.since, r.last]),
         spiked: [...spiked.entries()],
+        big: [bigDay, bigUsed],
       };
     },
   };

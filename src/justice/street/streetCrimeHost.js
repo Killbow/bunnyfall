@@ -3,7 +3,7 @@
 // and moon sugar (used from the pack: sold to someone, or stirred into a tavern's keg). Rules in streetLaw.js; one
 // line in bootWorld creates this, and townTalk.js and worldModes.js each ask it once before their own Steal action.
 import {
-  STREET, WATCH_JOBS, createStreetBook, createGiddy, settleMugging, muggingChance, racketChance, duesPerDay, informChance,
+  STREET, WATCH_JOBS, createStreetBook, createGiddy, settleMugging, muggingChance, racketChance, informChance, questPay,
   sugarPrice, peddleReportChance, witnessRadius, rollPct, rollBetween,
 } from './streetLaw.js';
 import { STREET_TEXT, buyerLine, giggleLine } from './streetWords.js';
@@ -31,6 +31,7 @@ const GIGGLE_EVERY_S = 25;
  *   tavernHere: () => ({ key: string, name: string } | null),
  *   inTown: () => boolean,
  *   saveSoon?: () => void,
+ *   today?: () => number,
  *   rng?: () => number,
  * }} d
  */
@@ -47,6 +48,7 @@ export function createStreetCrimeHost(d) {
   let lastWall = -1;
   const items = () => (d.playerEntity.items ??= []);
   const day = () => Math.floor(d.now() / 1440);
+  const utcDay = d.today ?? (() => Math.floor(Date.now() / 86_400_000));
   const level = () => Math.max(1, Number(d.playerEntity.level) || 1);
   const strength = () => liveStat(d.playerEntity, 'strength') ?? 50;
   const saved = () => d.saveSoon?.();
@@ -70,6 +72,16 @@ export function createStreetCrimeHost(d) {
       && Math.hypot(e.pos[0] - pos[0], e.pos[2] - pos[2]) <= r).length;
   }
 
+  /**
+   * What a job that worked pays: a quest's worth while today's quest-sized paydays last, else its small amount.
+   * @param {number} small @param {string|null} [job] the payer's work, for their wealth
+   */
+  function payday(small, job = undefined) {
+    if (book.takeBig(utcDay())) return questPay(level(), rng, job);
+    d.say(STREET_TEXT.bigSpent());
+    return small;
+  }
+
   const nameOf = (/** @type {any} */ person) => firstNameOf(person?.living?.res?.name ?? person?.nameNPC ?? '') || STREET_TEXT.someone();
   const giddyKey = (/** @type {any} */ person) => person?.living?.id ?? person;
 
@@ -82,7 +94,7 @@ export function createStreetCrimeHost(d) {
       saved();
       return;
     }
-    const gold = sugarPrice(job, rng);
+    const gold = payday(sugarPrice(job, rng), job);
     addGoldPieces(d.playerEntity, gold);
     giddy.set(key, d.now());
     tallyCrimeGuildRequirements(d.playerEntity, true, 1);
@@ -111,10 +123,11 @@ export function createStreetCrimeHost(d) {
     const out = settleMugging({ level: level(), targetLevel, strength: strength(), giddy: isGiddy, job: res?.job ?? null, witnesses: streetWitnesses(person, persons), rng });
     person.living?.town?.struck?.(person);
     if (out.success) {
-      addGoldPieces(d.playerEntity, out.gold);
+      const gold = payday(out.gold, res?.job ?? null);
+      addGoldPieces(d.playerEntity, gold);
       giveSugar(out.sugar);
       tallyCrimeGuildRequirements(d.playerEntity, true, 1);
-      d.say(STREET_TEXT.mugGot(name, out.gold));
+      d.say(STREET_TEXT.mugGot(name, gold));
       if (out.sugar) d.say(STREET_TEXT.mugSugar());
     } else d.say(STREET_TEXT.mugRefused(name));
     if (out.reported) {
@@ -138,10 +151,11 @@ export function createStreetCrimeHost(d) {
       }
       const got = book.collect(key, day());
       if (!got) return;
-      addGoldPieces(d.playerEntity, got.gold);
+      const gold = payday(got.gold);
+      addGoldPieces(d.playerEntity, gold);
       giveSugar(got.sugar);
       tallyCrimeGuildRequirements(d.playerEntity, true, 1);
-      d.say(STREET_TEXT.racketPaid(got.days, got.gold));
+      d.say(STREET_TEXT.racketPaid(gold));
       if (got.sugar) d.say(STREET_TEXT.racketPaidSugar());
       saved();
       return;
@@ -149,8 +163,7 @@ export function createStreetCrimeHost(d) {
     if (staticTried.has(key)) { d.say(STREET_TEXT.racketNo()); return; }
     if (book.full()) { d.say(STREET_TEXT.racketFull(STREET.racket.most)); return; }
     const pct = racketChance({ level: level(), quality, strength: strength() });
-    const gold = duesPerDay(quality);
-    const yes = await d.confirm({ title: STREET_TEXT.racketTitle(), text: STREET_TEXT.racketAsk(name, pct, gold), confirm: STREET_TEXT.racketGo(), cancel: STREET_TEXT.racketStay() });
+    const yes = await d.confirm({ title: STREET_TEXT.racketTitle(), text: STREET_TEXT.racketAsk(name, pct), confirm: STREET_TEXT.racketGo(), cancel: STREET_TEXT.racketStay() });
     if (!yes || book.racket(key) || staticTried.has(key)) return;
     staticTried.add(key);
     if (!rollPct(pct, rng)) {
@@ -162,9 +175,10 @@ export function createStreetCrimeHost(d) {
     // The first day is paid at once, so the shakedown itself is worth something.
     if (!book.start({ key, name, quality, sugar }, day() - 1)) return;
     const got = book.collect(key, day());
-    if (got) { addGoldPieces(d.playerEntity, got.gold); giveSugar(got.sugar); }
+    const gold = got ? payday(got.gold) : 0;
+    if (got) { addGoldPieces(d.playerEntity, gold); giveSugar(got.sugar); }
     tallyCrimeGuildRequirements(d.playerEntity, true, 1);
-    d.say(STREET_TEXT.racketYes(name, gold, STREET.racket.daysHeld));
+    d.say(STREET_TEXT.racketYes(name, gold));
     if (sugar) d.say(STREET_TEXT.racketSugar());
     d.say(STREET_TEXT.racketCount(book.count));
     saved();
@@ -192,7 +206,7 @@ export function createStreetCrimeHost(d) {
     if (lifted.has(id)) { d.say(STREET_TEXT.sugarLiftedAlready(who)); return true; }
     lifted.add(id);
     const [lo, hi] = STREET.sugar.purseLift;
-    const gold = rollBetween(rng, lo, hi);
+    const gold = payday(rollBetween(rng, lo, hi));
     addGoldPieces(d.playerEntity, gold);
     tallyCrimeGuildRequirements(d.playerEntity, true, 1);
     d.say(STREET_TEXT.sugarLifted(who, gold));

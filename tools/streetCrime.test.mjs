@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   STREET, wealthOf, muggingChance, purseOf, reportChance, settleMugging, racketChance, duesPerDay, informChance,
-  sugarPrice, peddleReportChance, witnessRadius, createStreetBook, createGiddy,
+  sugarPrice, peddleReportChance, witnessRadius, createStreetBook, questPay, createGiddy,
 } from '../src/justice/street/streetLaw.js';
 import { createStreetCrimeHost } from '../src/justice/street/streetCrimeHost.js';
 import { CRIMES } from '../src/justice/crimes.js';
@@ -122,7 +122,7 @@ function world(over = {}) {
   const crimes = [];
   const w = {
     player: { level: 10, items: [], goldPieces: 0, stats: {} },
-    drawn: true, night: false, minutes: 10 * 1440 + 600, tavern: null, inTown: true, answer: true,
+    drawn: true, night: false, minutes: 10 * 1440 + 600, today: 20_000, tavern: null, inTown: true, answer: true,
     said, crimes, saves: 0,
     ...over,
   };
@@ -138,6 +138,7 @@ function world(over = {}) {
     tavernHere: () => w.tavern,
     inTown: () => w.inTown,
     saveSoon: () => { w.saves++; },
+    today: () => w.today,
     rng: over.rng ?? fixed(0),
   });
   return { w, host };
@@ -160,12 +161,12 @@ test('mugging with a weapon out takes the purse; sheathed, the click is a pickpo
   const { target: t2, struck } = living('smith', 10);
   assert.equal(host.lean(t2, []), true);
   await flush();
-  assert.equal(w.player.goldPieces, 15 + 10);
+  assert.equal(w.player.goldPieces, 900, 'a quest\'s worth at level 10: 150..200 x 6');
   assert.equal(struck.length, 1, 'the victim remembers the threat');
   assert.deepEqual(w.crimes, [CRIMES.Assault], 'rng 0 rolls every chance, the report too');
   assert.ok(host.lean(t2, []));
   await flush();
-  assert.equal(w.player.goldPieces, 25, 'one try per person');
+  assert.equal(w.player.goldPieces, 900, 'one try per person');
 });
 
 test('a refused mugging calls the watch, and the watch itself is never mugged', async () => {
@@ -194,20 +195,21 @@ test('protection money: lean once, collect each day up to a week, and a shop can
   assert.ok(host.atStaticNpc(shop));
   await flush();
   assert.equal(host.rackets().length, 1);
-  assert.equal(w.player.goldPieces, duesPerDay(10), 'the first day is paid at once');
+  assert.equal(w.player.goldPieces, 900, 'the first visit pays a quest\'s worth at once');
   assert.equal(moonSugarHeld(w.player.items), 1, 'an alchemist pays part in moon sugar');
   host.atStaticNpc(shop);
   await flush();
-  assert.equal(w.player.goldPieces, duesPerDay(10), 'nothing more the same day');
+  assert.equal(w.player.goldPieces, 900, 'nothing more the same day');
   w.minutes += 3 * 1440;
   w.drawn = false;
   const safe = world({ rng: fixed(0.5) });
   safe.host.restore(host.snapshot());
   safe.w.minutes = w.minutes;
+  safe.w.today = w.today;
   safe.w.drawn = false;
   assert.ok(safe.host.atStaticNpc(shop), 'collecting needs no weapon');
   await flush();
-  assert.equal(safe.w.player.goldPieces, 3 * duesPerDay(10));
+  assert.equal(safe.w.player.goldPieces, 900 + Math.floor(0.5 * 301));
   w.minutes += 1440;
   assert.ok(host.atStaticNpc(shop));
   await flush();
@@ -224,7 +226,7 @@ test('moon sugar: palmed and sold in town, offered to the watch, stirred into a 
   assert.match(host.useSugar(), /Steal mode/);
   const { target } = living('noble', 5);
   assert.ok(host.lean(target, []));
-  assert.equal(w.player.goldPieces, 35 + Math.floor(0.5 * 26));
+  assert.equal(w.player.goldPieces, Math.round((900 + Math.floor(0.5 * 301)) * 1.25), 'a noble buyer pays a quarter more');
   assert.equal(moonSugarHeld(w.player.items), 2);
   assert.equal(w.crimes.length, 0, 'nobody saw');
   w.drawn = false;
@@ -261,4 +263,42 @@ test('using moon sugar from the pack reaches the host', () => {
   w.player.items.push(it);
   const out = useItem(it, w.player.items, { entity: w.player });
   assert.match(JSON.stringify(out), /Steal mode/);
+});
+
+test('street jobs pay a quest\'s worth three times a UTC day, then their small amounts', async () => {
+  assert.equal(questPay(1, fixed(0)), 150);
+  assert.equal(questPay(1, fixed(0.99999)), 200);
+  assert.equal(questPay(4, fixed(0)), 450);
+  assert.equal(questPay(60, fixed(0.99999)), 2000, 'the multiplier stops at 10, as for quests');
+  assert.equal(questPay(1, fixed(0), 'beggar'), Math.round(150 * 0.75));
+  const { w, host } = world({ rng: fixed(0.5) });
+  w.player.level = 1;
+  const purse = () => { const before = w.player.goldPieces; return () => w.player.goldPieces - before; };
+  for (let i = 0; i < 3; i++) {
+    w.player.items.push(mintMoonSugar(1));
+    host.useSugar();
+    const got = purse();
+    host.lean(living('smith', 1).target, []);
+    assert.equal(got(), 175, `sale ${i + 1} pays a quest's worth`);
+  }
+  w.player.items.push(mintMoonSugar(1));
+  host.useSugar();
+  let got = purse();
+  host.lean(living('smith', 1).target, []);
+  assert.equal(got(), sugarPrice('smith', fixed(0.5)), 'the fourth pays the small price');
+  assert.ok(w.said.some((t) => /pay much less until tomorrow/.test(t)));
+  const again = world({ rng: fixed(0.5) });
+  again.w.player.level = 1;
+  again.host.restore(host.snapshot());
+  again.w.player.items.push(mintMoonSugar(1));
+  again.host.useSugar();
+  got = (() => { const b = again.w.player.goldPieces; return () => again.w.player.goldPieces - b; })();
+  again.host.lean(living('smith', 1).target, []);
+  assert.equal(got(), sugarPrice('smith', fixed(0.5)), 'the count survives a reload');
+  again.w.today += 1;
+  again.w.player.items.push(mintMoonSugar(1));
+  again.host.useSugar();
+  got = (() => { const b = again.w.player.goldPieces; return () => again.w.player.goldPieces - b; })();
+  again.host.lean(living('smith', 1).target, []);
+  assert.equal(got(), 175, 'a new UTC day brings them back');
 });
