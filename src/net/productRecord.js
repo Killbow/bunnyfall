@@ -20,13 +20,25 @@ export const MINT_VERSION = MINT_V_JEWEL_KIN;
 /** @param {unknown} asked */
 export const craftMintVersion = (asked) => (typeof asked === 'number' && Number.isSafeInteger(asked) && asked >= MINT_V_JEWEL_KIN ? Math.min(asked, MINT_VERSION) : MINT_V_LINES);
 export const MINT_V_MASTER = 5;
+// A Runecaster's Masterwork (Enchanting 100) carries `z`: RUNE_PENDING until its maker picks one of RUNE_PICKS
+// properties, then the pick. A pending piece mints as pick 0, the piece a plain Masterwork would be.
+export const RUNE_PICKS = 3;
+export const RUNE_PENDING = -1;
+export const RUNE_KINDS = Object.freeze(['weapon', 'staff', 'bow', 'plate', 'shield', 'chain', 'leather', 'garment', 'jewel']);
+/** @param {any} r @param {unknown} q */
+export const runeRecipe = (r, q) => q === MASTERWORK && RUNE_KINDS.includes(r?.kind) && rollsQuality(r);
+/** The seed a pick rolls its property from: pick 0 (and a pending piece) rolls the record's own seed.
+ * @param {number} seed @param {unknown} z */
+export const runeSeed = (seed, z) => (Number.isInteger(z) && /** @type {number} */ (z) > 0 ? (seed ^ Math.imul(0x9e3779b1, /** @type {number} */ (z))) >>> 0 : seed >>> 0);
+/** @param {unknown} z */
+export const runeOk = (z) => Number.isInteger(z) && /** @type {number} */ (z) >= RUNE_PENDING && /** @type {number} */ (z) < RUNE_PICKS;
 const CHAR_RE = /^[A-Za-z0-9_-]{4,64}$/;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
 // Claims: p provenance id, s account, h character, r recipe, q quality, m maker, c seed, i issued seconds.
-// Optional: a maker mark, u dye, f cook or jeweller hand, v mint version, l master lines, x look, g effects.
+// Optional: a maker mark, u dye, f cook or jeweller hand, v mint version, l master lines, x look, g effects, z rune.
 /** @param {any} c */
 export function productRecordValid(c) {
   if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
@@ -47,6 +59,7 @@ export function productRecordValid(c) {
   if (c.x !== undefined && !lookOk(r, c.x)) return false;
   if (c.g !== undefined && !modsOk(r, c.g)) return false;
   if (c.l !== undefined && !(c.q === MASTERWORK && c.v >= MINT_V_MASTER && masterRecordLinesValid(c.l))) return false;
+  if (c.z !== undefined && !(runeOk(c.z) && c.l === undefined && runeRecipe(r, c.q))) return false;
   return true;
 }
 export const LOOK_KINDS = Object.freeze(['garment', 'plate', 'chain', 'leather']);
@@ -64,13 +77,13 @@ function handOk(r, f) {
 }
 
 /**
- * @param {{p: string, s: string, h: string, r: string, q: number, m: string|null, c: number, a?: boolean, u?: number|null, f?: number|null, v?: number|null, l?: (string|number)[][]|null, x?: number|null, g?: number[]|null}} what
+ * @param {{p: string, s: string, h: string, r: string, q: number, m: string|null, c: number, a?: boolean, u?: number|null, f?: number|null, v?: number|null, l?: (string|number)[][]|null, x?: number|null, g?: number[]|null, z?: number|null}} what
  * @param {CryptoKey|null} privateKey
  * @param {{subtle: SubtleCrypto, nowS: number}} env
  * @returns {Promise<string>}
  */
-export async function mintProductRecord({ p, s, h, r, q, m, c, a = false, u = null, f = null, v = null, l = null, x = null, g = null }, privateKey, { subtle, nowS }) {
-  const claims = { p, s, h, r, q, m, c, i: nowS, ...(a ? { a: 1 } : {}), ...(u == null ? {} : { u }), ...(f == null ? {} : { f }), ...(v == null ? {} : { v }), ...(l == null ? {} : { l }), ...(x == null ? {} : { x }), ...(g == null ? {} : { g }) };
+export async function mintProductRecord({ p, s, h, r, q, m, c, a = false, u = null, f = null, v = null, l = null, x = null, g = null, z = null }, privateKey, { subtle, nowS }) {
+  const claims = { p, s, h, r, q, m, c, i: nowS, ...(a ? { a: 1 } : {}), ...(u == null ? {} : { u }), ...(f == null ? {} : { f }), ...(v == null ? {} : { v }), ...(l == null ? {} : { l }), ...(x == null ? {} : { x }), ...(g == null ? {} : { g }), ...(z == null ? {} : { z }) };
   if (!productRecordValid(claims)) throw new TypeError('mintProductRecord refused a claim set it could not verify');
   const body = _b64url.encode(enc.encode(JSON.stringify(claims)));
   if (!privateKey) return `${PRODUCT_RECORD_V}.${body}.`;
@@ -95,6 +108,8 @@ export function readProductRecord(rec) {
 export const mintVersionOf = (rec) => readProductRecord(rec)?.v ?? 0;
 /** @param {unknown} rec */
 export const masterLinesOf = (rec) => readProductRecord(rec)?.l ?? null;
+/** @param {unknown} rec */
+export const runeOf = (rec) => { const z = readProductRecord(rec)?.z; return Number.isInteger(z) ? z : null; };
 
 /**
  * @param {unknown} rec

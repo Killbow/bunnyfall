@@ -82,6 +82,9 @@ export function respecLockUntil(row, nowS) {
   return Number.isSafeInteger(at) && at > nowS ? at : null;
 }
 export const SURVEYOR = 'stonebreaker';
+export const RUNECASTER = 'runecaster';
+export const SOULBINDER = 'soulbinder';
+export const SOULBINDER_PCT = 10;
 const spec = (id, name, text, later = null) => Object.freeze(later ? { id, name, text, later } : { id, name, text });
 const pair = (a, b) => Object.freeze([a, b]);
 const OWN_CHOICES = Object.freeze({
@@ -148,8 +151,8 @@ const OWN_CHOICES = Object.freeze({
   enchanting: Object.freeze({
     50: pair(spec('efficient', 'Efficient', 'A further -15% cost.'),
       spec('disenchanter', 'Disenchanter', 'Arcane Essence x2.')),
-    100: pair(spec('soulbinder', 'Soulbinder', 'Filled soul gems give +10% points.'),
-      spec('runecaster', 'Runecaster', "A Masterwork's property chosen from three.")),
+    100: pair(spec(SOULBINDER, 'Soulbinder', 'Filled soul gems give +10% points.'),
+      spec(RUNECASTER, 'Runecaster', "A Masterwork's property chosen from three.")),
   }),
   cooking: Object.freeze({
     50: pair(spec('cook', 'Cook', '+1 serving a dish.'),

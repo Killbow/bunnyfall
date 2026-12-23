@@ -131,7 +131,7 @@ export const PROF_STATUS = Object.freeze({
   'prof-hunt-high': 409, 'prof-foe': 400, 'prof-dye': 400,
   'prof-sculptor': 403,
   'prof-master': 400, 'prof-master-lines': 400, 'prof-master-day': 409,
-  'prof-lapidary': 403,
+  'prof-lapidary': 403, 'prof-rune': 400, 'prof-rune-done': 409,
   'prof-embers': 409,
   'prof-transmuter': 403, 'bad-brew': 400, 'bad-piece': 400, 'prof-no-piece': 404, 'prof-not-yours': 403, 'prof-piece-busy': 409, 'prof-no-essence': 409,
   'prof-piece-gone': 409, 'realm-needed': 400, lease: 409, seq: 409, 'no-realm-character': 404, 'no-data': 404, 'no-storage': 503,

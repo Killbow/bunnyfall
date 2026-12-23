@@ -13,6 +13,7 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Masterwright (Smithing 100) and Master Jeweler (Jewelcrafting 100) now add 15% Masterwork chance, up from 5%.
 - Changed: Distiller (Alchemy 50) now adds 25% potent chance, up from 10%.
 - Changed: Efficient (Enchanting 50) now takes a further 15% off item maker prices, up from 5%.
+- Fixed: Runecaster (Enchanting 100) now does what it says. A Masterwork you craft as a Runecaster can take one of three properties: open the Upgrade tab at any crafting station to see the three and choose one. Until you choose, it keeps the first. Before this, the pick did nothing.
 
 ## 2026-12-22
 
