@@ -5,6 +5,10 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-23
 
+- New: Patron gods. Talk to the priest in any temple of the Eight Divines and press Pray (or P). Your first prayer makes that god your patron. Praying once a day blesses you until midnight UTC: Akatosh +Speed and Running, Arkay +Endurance and Medical, Dibella +Personality and Etiquette, Julianos +Intelligence and Mysticism, Kynareth +Agility and Jumping, Mara +Willpower and Restoration, Stendarr +Strength and Dodging, Zenithar +Luck and Mercantile. It is free.
+- New: The blessing grows with devotion. Each prayer adds 2 devotion. At 30 devotion the blessing goes from +2 attribute and +3 skill to +4 and +6, and at 100 to +6 and +10. You can change patron once every 7 days, and your devotion to the old god is kept.
+- New: Daedric Princes can be worshipped too. Press Pray at a Witches' Coven, or press a household shrine you have placed in a home or camp, and choose Azura, Boethiah, Clavicus Vile, Hermaeus Mora, Hircine, Malacath or Nocturnal. A Prince gives +6 to one attribute and +8 to one skill from the first day, but takes 4 from another attribute (for example Malacath: +6 Endurance, +8 Blunt Weapon, -4 Personality). Princes do not grow with devotion.
+- New: Temple work. At your patron's temple, press Pray, then Tend the altar to play the candle vigil (keep six candles lit through gusts of wind, 40 seconds) or the litany (repeat a growing chain of signs, 5 rounds). A score of 50 adds 1 devotion, 75 adds 2 and 95 adds 3. The first 3 games that score 50 or more each day count.
 - Changed: Axe and Blunt Weapon past 100 now also add a little damage outside their half of a fight (Axe on healthy foes, Blunt on wounded ones), so over a whole fight they pay about as much as Long Blade and Archery do. Their bonus on their own half is unchanged.
 - Changed: Prospector (Mining 50) now finds gems half again as often, up from a tenth more often.
 - Changed: Charcoal Burner (Logging 100) now burns a log into 3 Charcoal instead of 2, and trees give you Resin twice as often.

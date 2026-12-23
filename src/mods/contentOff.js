@@ -140,6 +140,9 @@ export const CONTENT = Object.freeze({
   critterPals: true,
   // Off: the Hunters' Lodge clerk offers no Duty Finder, and nobody can queue for a duty (net/duty/dutyLaw.js).
   dutyFinder: true,
+  // Off: no Pray row at temples or Witches' Covens, the household shrine is only furniture, and no blessing holds
+  // (systems/devotion/, net/devotionLaw.js).
+  devotion: true,
   // Off: no enemy runs from a fight: the classic coward's flight when alone and nearly dead and a broken pack's rout
   // (ai/tactics.js), a marked foe's or revenant's run at low health (revenants/revenant.js revenantFleeStep), and a
   // revenant's band scattering when it runs, kneels or falls (enemiesFlee). Every enemy fights to the end; revenants are
