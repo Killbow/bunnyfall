@@ -5,6 +5,8 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-23
 
+- New: Rain Buckets. Shops that sell the Skinning Knife now sell a Rain Bucket for 30 gold (online). Use it from your pack outdoors and you set it on the ground in front of you. While it rains or storms and you stay close (sheltering in a nearby building counts), it catches one Rain Water a minute, up to 4. Walk up to it and press Interact to pour the water into your Stores (or your bag), and the bucket comes back with you. Snow does not fill it, and it earns no experience. Each account can empty 10 buckets a day.
+- New: Distilling. At any alchemy station, under Traditional recipes, Distil turns 2 Rain Water into 1 Pure Water. Ten of the twenty potions need Pure Water or Rain Water, and water you caught yourself counts as your own gathering, not as Apothecary goods. A brew that is short of Pure Water can distil it from your Rain Water on its own.
 - Changed: Axe and Blunt Weapon past 100 now also add a little damage outside their half of a fight (Axe on healthy foes, Blunt on wounded ones), so over a whole fight they pay about as much as Long Blade and Archery do. Their bonus on their own half is unchanged.
 - Changed: Prospector (Mining 50) now finds gems half again as often, up from a tenth more often.
 - Changed: Charcoal Burner (Logging 100) now burns a log into 3 Charcoal instead of 2, and trees give you Resin twice as often.

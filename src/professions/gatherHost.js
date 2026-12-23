@@ -611,7 +611,7 @@ export function createGatherHost(deps) {
       if (!hauled) hud.toast(k?.storesLine ? k.storesLine(d) : storesLine(d), { keep: true });
       ear.say('haul');
       if (!storesSaid) { storesSaid = true; hud.toast(storesWhereLine(deps.keyLabel?.('Professions') ?? '', d.carry === true)); }
-      if (!hauled) hud.toast(`+${d.xp} ${professionName(profession)} XP${note}`);
+      if (!hauled && Number(d.xp) > 0) hud.toast(`+${d.xp} ${professionName(profession)} XP${note}`);
       if (hauled && d.carry === true && (d.put?.left ?? 0) > 0) hud.toast(`${leftWords(d)} left where gathered: no room in your bag or pack.`);
       if (hauled && d.carry === true && (d.put?.over ?? 0) > 0 && deps.nowMs() - overSaidAt >= OVER_SAID_MS) { overSaidAt = deps.nowMs(); hud.toast(BAG_WORDS.overWeight); }
       const found = !d.motherlode && d.marks ? deps.marks?.findLine?.(d.marks, 'gather') ?? null : null;
@@ -811,7 +811,7 @@ export function createGatherHost(deps) {
         day = d;
         // An act on a node from a past UTC day ends at the turn; a body and a cast lapse on their own.
         const was = act ? parseNodeKey(act.node?.key) : null;
-        if (was && was.kind !== 'haul' && was.kind !== 'body' && was.day !== d) goneAct();
+        if (was && was.kind !== 'haul' && was.kind !== 'body' && was.kind !== 'rain' && was.day !== d) goneAct();
         restandAll();
       }
       const eye = book.state.open === true ? `${specs('herbalism')[100] ?? ''}|${specs('mining')[100] ?? ''}` : standSpecs;

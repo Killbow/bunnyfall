@@ -30,7 +30,8 @@ import { createCraftHost } from './craftHost.js';
 import { createFishItem } from '../underwater/deepWatersFishItems.js';
 import { createGatherHost } from './gatherHost.js';
 import { createProfHud } from '../ui/profHud.js';
-import { currentWeather } from '../weather/weatherSim.js';
+import { currentWeather, currentSnowShare } from '../weather/weatherSim.js';
+import { rainKind, installRainBucket } from './rainHost.js';
 import { cursorActive, holdCursor, requestLook, setCursorActive } from '../player/pointerLock.js';
 import { deductGold, totalGoldAmount } from '../justice/court.js';
 import { disenchantableOf, setProfessionsPages } from '../ui/profPages.js';
@@ -91,6 +92,15 @@ export function createProfessionsBootWorld(shared) {
       const openHuntLoot = (key) => (shared.modeNow() === 'interior' ? shared.modes?.openInteriorBody?.(key)
         : key.startsWith('foeCorpse:') ? shared.openBodyLoot(key) : shared.modes?.dungeonCtx?.takeLoot(key, getInteractionMode()));
       const _fishSeaT = [0, 0, 0];
+      const rain = rainKind({ book: profBook, host: {
+        character: () => characterIdOf(playerEntity), pixel: () => playerTravelPixel(), mode: () => shared.modeNow(),
+        free: () => walkMode && !csaRuntime?.isSailing?.() && !shared.travelView?.active, feet: () => player.pos, yaw: () => cam.yaw,
+        pixelTranslation: (x, y, out) => state.pixelTranslation(x, y, out), groundY: (x, z) => heightAt(x, z),
+        ground: () => { try { const px = playerTravelPixel(); return { climate: maps.getClimateIndex(px.x, px.y), region: maps.getRegionIndexAt(px.x, px.y) }; } catch { return null; } },
+        day: () => utcDayOfMs(Date.now() + shared._sharedOffsetMs), weather: () => currentWeather(), snow: () => currentSnowShare(),
+        restand: (x, y) => shared.gatherHost?.restandAt(x, y), storage: () => appStorage(),
+      } });
+      installRainBucket(rain);
       shared.gatherHost = createGatherHost({
         book: profBook, hud, kinds: [herbKind({ book: profBook }), mineKind({ book: profBook, lodes: motherlodeBook, marks: marksBook, cave: () => shared.modes?.mineHere?.() ?? null, struck: (n) => shared.modes?.mineStruck?.(n) }),
           treeKind({ book: profBook, renderer, flatBatchAabb, getTexture, billboardSize, uploadRecord }),
@@ -115,7 +125,7 @@ export function createProfessionsBootWorld(shared) {
               saveSoon.changed();
               return true;
             },
-          } })],
+          } }), rain],
         renderer, getTexture, uploadRecord, billboardSize, flatBatchAabb,
         built: () => built, pixelTranslation: (x, y, out) => state.pixelTranslation(x, y, out),
         pixelInfo: (x, y) => { try { return { climate: maps.getClimateIndex(x, y), region: maps.getRegionIndexAt(x, y) }; } catch { return null; } }, settled: (pos) => { const wc = state.worldCoords(pos), p = worldCoordToMapPixel(wc.x, wc.z), loc = locationIndex.get(`${p.x},${p.y}`); return !!loc?.exterior?.exteriorData && isPlayerInTown(loc.mapTableData?.locationType, { mustBeInLocationRect: true, mustBeOutside: true, inLocationRect: isInLocationRect(wc.x, wc.z, locationWorldRect(loc, p.x, p.y)), inside: false }); },
@@ -371,7 +381,7 @@ export function createProfessionsBootWorld(shared) {
           const made = (Number(r.data.own) || 0) + (Number(r.data.bought) || 0) + (Number(r.data.loose) || 0) || r.data.count;
           const id = String(r.data.recipe);
           const verb = bench ? 'Sawed' : id.startsWith('burn:') ? 'Burnt' : id.startsWith('cure:') ? 'Cured' : id.startsWith('weave:') ? 'Wove'
-            : id.startsWith('cut:') ? 'Cut' : id.startsWith('mix:') ? 'Mixed' : alch ? 'Transmuted into' : 'Smelted';
+            : id.startsWith('cut:') ? 'Cut' : id.startsWith('mix:') ? 'Mixed' : id.startsWith('distil:') ? 'Distilled' : alch ? 'Transmuted into' : 'Smelted';
           const xpWord = professionName(smeltRecipe(r.data.recipe)?.xp ?? 'smithing');
           const how = [r.data.clean === true ? 'a clean chisel' : null, r.data.first === true ? 'your first' : null].filter(Boolean).join(', ');
           const where = madeWhere(r.data.put);

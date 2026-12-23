@@ -10,7 +10,7 @@ import {
   gemGradeOfKey,
   MASON_RECIPES, MASON_FEE, workOpen,
   JEWEL_FEE,
-  ALCHEMY_FEE, ENCHANT_FEE, TRANSMUTE_RECIPES, TRANSMUTER, APOTHECARY_STOCK,
+  ALCHEMY_FEE, ENCHANT_FEE, TRANSMUTE_RECIPES, TRANSMUTER, APOTHECARY_STOCK, DISTIL_RECIPES, DISTIL_IN,
   STORES_MAX, ARCANE_ESSENCE,
   smeltRecipe,
   trackOf, disciplinesOf, disciplineName, specDiscipline,
@@ -1883,6 +1883,8 @@ function drawAlchemyStation(detail, rerender, kit) {
     detail.append(box);
   }
   if (p.smelt) {
+    detail.append(el('p', 'px-note', t('prof.page.alchemy.distilNote', 'Distil {n} Rain Water into 1 Pure Water. Catch rain water in a Rain Bucket set out in the rain, or buy it at the Apothecary counter.', { n: DISTIL_IN })));
+    workRows(detail, rerender, el, DISTIL_RECIPES, _alchemy, t('prof.page.alchemy.distil', 'Distil'), t('prof.page.alchemy.distilling', 'Distilling...'), (id, k) => /** @type {any} */ (p.smelt)(id, k), short);
     if (specs[100] === TRANSMUTER.id) workRows(detail, rerender, el, TRANSMUTE_RECIPES, _alchemy, t('prof.page.alchemy.transmute', 'Transmute'), t('prof.page.alchemy.transmuting', 'Transmuting...'), (id, k) => /** @type {any} */ (p.smelt)(id, k), short);
     else detail.append(el('p', 'px-note', t('prof.page.alchemy.transmuter', 'A Transmuter (an Alchemy specialization at rank 100) turns two of a metal and one Mercury into the next metal up. The chain is Tin, Copper, Silver, Gold, and Platinum.')));
   }
