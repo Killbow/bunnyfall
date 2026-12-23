@@ -127,6 +127,9 @@ export const CONTENT = Object.freeze({
   critters: true,
   // Off: no critter asks to come along, none is out, and no harvest gets a companion's help (world/critters/pals.js).
   critterPals: true,
+  // Wayside finds (world/wayside/): broken carts, fallen travellers, camps, caches and graves beside the roads, and
+  // waymarkers at junctions.
+  wayside: true,
   // Off: the Hunters' Lodge clerk offers no Duty Finder, and nobody can queue for a duty (net/duty/dutyLaw.js).
   dutyFinder: true,
   // Off: no enemy runs from a fight: the classic coward's flight when alone and nearly dead and a broken pack's rout

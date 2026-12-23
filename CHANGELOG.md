@@ -3,6 +3,12 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-23
+
+- New: Wayside finds beside the roads outside towns. About 2 in 5 road map squares hold one each game week (a game week is about 14 real hours online), and every player sees the same ones. They are a broken cart, a fallen traveller, an abandoned camp, a half-buried chest a little way off the road, and a roadside grave. Point at one and press Search, Open or Pay respects. Searching tells a short story about the scene and leaves a loot pile of about the same worth as a World of Daggerfall treasure pile. The chest holds about two piles' worth. A searched cart has bandits waiting 1 time in 4, and the chest has guards about 1 time in 3. A grave sometimes raises a ghost if you pay respects at night. Each find can be searched once by each character, and new ones come the next week.
+- New: Waymarkers at road junctions. Read one to see where each road goes: the first town down it and how many kilometres away, or "the wilds" when no town is near.
+- Fixed: World of Daggerfall's roadside shrines and trackside bandit camps now appear. Nearly 9 in 10 of them used to be left out because they stand on map squares that have a road, which brings back about 3,800 shrines, camps and ruins along the roads. Each one still keeps off the road itself. More of the trackside camps means more bandits along the roads.
+
 ## 2026-12-21
 
 - Changed: Nyx now sells Welkynd Shards for Dusk Tokens instead of buying them: 1 Dusk Token gets you 5 Welkynd Shards, up to 100 tokens a day for each account. The day turns at midnight UTC. Her window says plainly that you give tokens and get shards.

@@ -432,6 +432,7 @@ import { wagonHasTradeGoods } from '../trade/overland/cargoLock.js';   // BUNNYF
 import { createTradeHost } from '../trade/overland/tradeHost.js';   // BUNNYFALL: overland trade
 import { createHoldUpHost, holdUpDied } from '../trade/overland/holdUpHost.js';   // BUNNYFALL: hold-ups on dangerous roads
 import { createCritters } from '../world/critters/critterHost.js';   // BUNNYFALL: harmless wilderness critters
+import { createWayside } from '../world/wayside/waysideHost.js';   // BUNNYFALL: wayside finds beside the roads
 import { createCritterArt } from '../world/critters/critterArt.js';
 import { createPalHost } from '../world/critters/palHost.js';
 import { createPalFarm } from '../world/critters/palFarm.js';   // BUNNYFALL: critter friends walking with their players
@@ -1099,7 +1100,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const {
     _DOWN, _wodFill, _wodLate, _wodLitCount, _wodSelect, _wodSetLights, _wodT, adoptWodCarry, carryWodSite,
     hitDistance, standWodPile, sweepWodLate, tickCityGates, tickWodSpawners, wodArrivalOf, wodForgetPeer,
-    wodForgetPeerSites, wodOnLoad, wodOpened, wodPathsPoint, wodPeerHeldAgo, wodPeerSites, wodSprang, wodSprungList,
+    wodForgetPeerSites, wodOnLoad, wodOpened, wodPeerHeldAgo, wodPeerSites, wodSprang, wodSprungList,
     wodUnsprang,
   } = createWodSites({
     destroyPixel, renderer, terrainGen, wod,
@@ -2330,7 +2331,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     livingKilled, livingPlaceOf, livingRate, livingSlay, livingTownsIndex, livingTripsOf, loadGroundSet, lookOfHome,
     jungle, lowPolyTrees, maps, modelFeetOf, onlineHomes, personTex, playerTravelPixel, portOnSea, renderer, restrideTerrain,
     seasons, siegeFieldsByTown, snowCover, snowfall, standPixelNpcs, standWodPile, strideFor, terrainGen, tileSide,
-    townEcon, townPlacesFor, townSeats, verges, waterOn, waterSheetOf, wod, wodForgetPeerSites, wodOpened, wodPathsPoint,
+    townEcon, townPlacesFor, townSeats, verges, waterOn, waterSheetOf, wod, wodForgetPeerSites, wodOpened,
     worldHeight, landmarkSites, mineMouthsOn: (params.has('online') && bunnyGuildsOn()) || params.has('shot'),   // the mouths' own test below
     get _gateClearNow() { return _gateClearNow; },
     get _homeLookV() { return _homeLookV; }, set _homeLookV(v) { _homeLookV = v; },
@@ -7475,6 +7476,13 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   worldAddons.register(createCritters({ renderer, art: critterArt, ready: () => walkMode && playerSpawned && !_teleporting && !_traveling && !_loading && _mode() === 'exterior', here: () => state.worldCoords(player.pos),   // BUNNYFALL: wilderness critters (world/critters/critterHost.js)
     sceneOf: (nx, nz) => { const [x, z] = state.localFromWorld(nx, nz), y = surfaceAt(x, z); return Number.isFinite(y) ? [x, y, z] : null; }, inTown: (p) => _inAnyLocationRect(p),
     wet: (nx, nz, y) => { const t = waterTopAt(nx, nz); return !!t && t.y + state.compensation[1] > y + 0.05; }, items: () => playerEntity.items ?? (playerEntity.items = []), saved: () => saveSoon.changed(), hint: (l) => setMidScreenText(l) }));
+  const wayside = createWayside({ renderer, getTexture, uploadRecord, roads: () => terrainGen.roads(), ready: () => walkMode && playerSpawned && !_teleporting && !_traveling && !_loading && _mode() === 'exterior', here: () => state.worldCoords(player.pos),   // BUNNYFALL: wayside finds (world/wayside/waysideHost.js)
+    sceneOf: (nx, nz) => { const [x, z] = state.localFromWorld(nx, nz), y = surfaceAt(x, z); return Number.isFinite(y) ? [x, y, z] : null; }, inTown: (p) => _inAnyLocationRect(p), hasLocation: (x, y) => locationIndex.has(`${x},${y}`),
+    townAt: (x, y) => { const l = locationIndex.get(`${x},${y}`); return l && l.mapTableData.locationType <= 2 ? String(l.name ?? '') : null; },
+    wet: (nx, nz, y) => { const t = waterTopAt(nx, nz); return !!t && t.y + state.compensation[1] > y + 0.05; }, saved: () => saveSoon.changed(), hint: (l) => setMidScreenText(l), say: (l) => townTalk.say(l),
+    seedPile: (items, pos, icon, key) => droppedLoot.seedPile(items, pos, icon, null, key, { unsaved: true }), spawn: (type, feet) => exteriorFoes.spawnFoe(type, feet, { allied: false, loose: true, transient: true, managed: true }) });
+  worldAddons.register(wayside);
+  if (shotMode) window.__wayside = wayside;   // the probe's aim
   worldAddons.register(createHoldUpHost({   // BUNNYFALL: hold-ups on dangerous roads (trade/overland/holdUpHost.js)
     entity: () => playerEntity, ready: () => walkMode && playerSpawned && !_teleporting && !_traveling && !_loading && _mode() === 'exterior', pixel: playerTravelPixel, here: () => state.worldCoords(player.pos),
     driving: () => player.transportMode === TRANSPORT_MODES.Cart || hccRuntimeOn()?.view?.().teamFollowing === true, roads: () => terrainGen.roads(), towns: () => _townOfMapId,
