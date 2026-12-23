@@ -41,6 +41,9 @@ const duskAbove = (w) => fortuneAbove(w) + (w.hooks.fortune ? 1 : 0);
 // BUNNYFALL Devotion: a temple's Pray row (systems/devotion/devotionWiring.js), below the Dusk row
 export const PRAYER_ROW_CODE = 'KeyP';
 const prayerAbove = (w) => duskAbove(w) + (w.hooks.dusk ? 1 : 0);
+// BUNNYFALL hall work: a Fighters or Mages Guild's work game row (systems/devotion/devotionWiring.js), below Pray
+export const WORK_ROW_CODE = 'KeyK';
+const workAbove = (w) => prayerAbove(w) + (w.hooks.prayer ? 1 : 0);
 const leaveRect = (above) => Object.freeze([REFORGE_RECT[0], REFORGE_RECT[1] + above * (REFORGE_RECT[3] + 2), REFORGE_RECT[2], REFORGE_RECT[3]]);
 
 let _art = null;
@@ -90,7 +93,7 @@ export class GuildServiceWindow {
     if (isServiceBox(r)) this._push({ ...r, closesWindow: !!r.closesWindow });
   }
 
-  _leaveAbove() { return prayerAbove(this) + (this.hooks.prayer ? 1 : 0); }
+  _leaveAbove() { return workAbove(this) + (this.hooks.work ? 1 : 0); }
 
   _leaves() { return !!this.hooks.leave && !!this.hooks.member(); }
 
@@ -106,6 +109,11 @@ export class GuildServiceWindow {
 
   _prayer() {
     const r = this.hooks.prayer?.open?.();
+    if (r?.dispatched) this._close();
+  }
+
+  _work() {
+    const r = this.hooks.work?.open?.();
     if (r?.dispatched) this._close();
   }
 
@@ -163,6 +171,7 @@ export class GuildServiceWindow {
     if (this.hooks.fortune && code === FORTUNE_ROW_CODE) { audio.playOneShot(SOUND.ButtonClick, 1); this._fortune(); return; }
     if (this.hooks.dusk && code === DUSK_ROW_CODE) { audio.playOneShot(SOUND.ButtonClick, 1); this._dusk(); return; }
     if (this.hooks.prayer && code === PRAYER_ROW_CODE) { audio.playOneShot(SOUND.ButtonClick, 1); this._prayer(); return; }
+    if (this.hooks.work && code === WORK_ROW_CODE) { audio.playOneShot(SOUND.ButtonClick, 1); this._work(); return; }
     if (this._leaves() && code === LEAVE_KEY) { audio.playOneShot(SOUND.ButtonClick, 1); this._leave(); return; }
     const hit = healKey ? 'HealCurse' : reforgeKey ? 'Reforge' : firstHotkey(buttons, code, e) ?? (liftKey ? 'Lift' : null);
     if (hit === null) return;
@@ -198,6 +207,7 @@ export class GuildServiceWindow {
     if (this.hooks.fortune && inRect(leaveRect(fortuneAbove(this)), vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._fortune(); return true; }
     if (this.hooks.dusk && inRect(leaveRect(duskAbove(this)), vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._dusk(); return true; }
     if (this.hooks.prayer && inRect(leaveRect(prayerAbove(this)), vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._prayer(); return true; }
+    if (this.hooks.work && inRect(leaveRect(workAbove(this)), vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._work(); return true; }
     if (this._leaves() && inRect(leaveRect(this._leaveAbove()), vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._leave(); return true; }
     return false;
   }
@@ -242,6 +252,11 @@ export class GuildServiceWindow {
       const [px, py, pw, ph] = leaveRect(prayerAbove(this));
       drawRect(renderer, m, PANEL_X + px, PANEL_Y + py, pw, ph, REFORGE_ROW_BG);
       shadowText(renderer, font, this.hooks.prayer.label(), m, PANEL_X + px, PANEL_Y + py + 2, { align: 'center', w: pw });
+    }
+    if (this.hooks.work) {
+      const [kx, ky, kw, kh] = leaveRect(workAbove(this));
+      drawRect(renderer, m, PANEL_X + kx, PANEL_Y + ky, kw, kh, REFORGE_ROW_BG);
+      shadowText(renderer, font, this.hooks.work.label(), m, PANEL_X + kx, PANEL_Y + ky + 2, { align: 'center', w: kw });
     }
     if (this._leaves()) {
       const [lx, ly, lw, lh] = leaveRect(this._leaveAbove());

@@ -5,11 +5,15 @@ import { registerModSaveData } from '../../saves/modSaveData.js';
 import { registerEntityFold, computeEntityMods, EMPTY_MODS } from '../../characters/entityMods.js';
 import { contentOn } from '../../mods/contentOff.js';
 import { newDevotion, cleanDevotion, activeBlessing, pray, recordWork } from '../../net/devotionLaw.js';
+import { newHallWork, cleanHallWork, recordHallWork } from '../../net/hallWorkLaw.js';
+import { tallySkill } from '../../characters/skills.js';
 
 export const DEVOTION_SAVE_VENDOR = 'bunnyfall-devotion';
 export const DEVOTION_FOLD = 'devotion';
+export const HALL_WORK_SAVE_VENDOR = 'bunnyfall-hall-work';
 
 let _state = newDevotion();
+let _work = newHallWork();
 /** @type {object | null} */
 let _player = null;
 let _now = () => Date.now();
@@ -37,6 +41,17 @@ export function workFor(god, score) {
   return r;
 }
 
+export const hallWorkState = () => _work;
+/** @param {unknown} r */
+export function setHallWorkState(r) { _work = cleanHallWork(r); }
+/** Records a game of guild or shop work and pays its practice to the bound player. @param {string} kind @param {number} score */
+export function hallWorkFor(kind, score) {
+  const r = recordHallWork(_work, kind, score, _now());
+  _work = r.state;
+  if (r.uses && r.skill != null && _player) tallySkill(_player, r.skill, r.uses);
+  return r;
+}
+
 registerEntityFold(DEVOTION_FOLD, (entity) => {
   if (!_player || entity !== _player || !contentOn('devotion')) return EMPTY_MODS;
   return activeBlessing(_state, _now()) ?? EMPTY_MODS;
@@ -47,4 +62,11 @@ registerModSaveData(DEVOTION_SAVE_VENDOR, {
   getSaveData: () => ({ ..._state, devotion: { ..._state.devotion } }),
   restoreSaveData: (/** @type {any} */ r) => { setDevotionState(r); },
   newGame: () => { setDevotionState(null); },
+});
+
+registerModSaveData(HALL_WORK_SAVE_VENDOR, {
+  newSaveData: () => newHallWork(),
+  getSaveData: () => ({ ..._work }),
+  restoreSaveData: (/** @type {any} */ r) => { setHallWorkState(r); },
+  newGame: () => { setHallWorkState(null); },
 });

@@ -148,3 +148,25 @@ test('the blessing folds into the bound player only, and ends with the day', asy
   assert.equal(devotionState().patron, 'Akatosh');
   bindDevotion(null);
 });
+
+test('guild and shop work trains a skill, three counted games a day at each kind of place', async () => {
+  const { HALL_WORK, HALL_WORK_A_DAY, recordHallWork, practiceUses, hallWorkLeft, cleanHallWork, newHallWork } = await import('../src/net/hallWorkLaw.js');
+  assert.equal(practiceUses(49), 0);
+  assert.equal(practiceUses(50), 3);
+  assert.equal(practiceUses(100), 10);
+  let s = newHallWork();
+  assert.equal(recordHallWork(s, 'fighters', 10, DAY0).why, 'low');
+  for (let i = 0; i < HALL_WORK_A_DAY; i++) { const r = recordHallWork(s, 'fighters', 80, DAY0); assert.equal(r.why, 'counted'); assert.equal(r.skill, HALL_WORK.fighters.skill); s = r.state; }
+  assert.equal(recordHallWork(s, 'fighters', 100, DAY0).why, 'dayFull');
+  assert.equal(recordHallWork(s, 'shop', 100, DAY0).why, 'counted', 'each kind of place counts on its own');
+  assert.equal(hallWorkLeft(s, 'fighters', DAY0 + DAY_MS), HALL_WORK_A_DAY);
+  assert.equal(recordHallWork(s, 'thieves', 100, DAY0).why, 'none');
+  assert.deepEqual(cleanHallWork({ mages: { day: 3, n: 99 }, bogus: { day: 1, n: 1 }, shop: { day: -1, n: 2 } }), { mages: { day: 3, n: HALL_WORK_A_DAY } });
+  const { bindDevotion, hallWorkFor, setHallWorkState } = await import('../src/systems/devotion/devotionState.js');
+  const me = { stats: {}, skills: new Array(40).fill(10), skillUses: new Array(40).fill(0), activeEffects: [] };
+  setHallWorkState(null);
+  bindDevotion(me, () => DAY0);
+  hallWorkFor('shop', 100);
+  assert.equal(me.skillUses[SKILLS.Mercantile], 10);
+  bindDevotion(null);
+});

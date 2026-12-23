@@ -49,7 +49,20 @@ alone reaches tier 3 in 50 days.
 | Malacath | Endurance | Blunt Weapon | Personality |
 | Nocturnal | Agility | Stealth | Endurance |
 
+## Guild and shop work (`src/net/hallWorkLaw.js`)
+
+The temple games under other words, paying skill practice (uses through `tallySkill`), no gold and no standing.
+Saved as mod data `bunnyfall-hall-work`.
+
+| Where | Row (key) | Game | Skill |
+|---|---|---|---|
+| Fighters Guild | Sword drill (K) | litany of guards | Dodging |
+| Mages Guild | Watch the wards (K) | vigil of wards | Thaumaturgy |
+| Any shop keeper | Help at the counter (H) | litany of orders | Mercantile |
+
+Placeholders for the owner: score 50 / 75 / 95 gives 3 / 6 / 10 uses (`PRACTICE_BANDS`); 3 counted games a day at each
+kind of place (`HALL_WORK_A_DAY`).
+
 ## Not built yet
 
-- Work games in guild halls and shops (only temples so far).
 - A HUD tile for the blessing. It shows in the altar window and in the stats it raises.

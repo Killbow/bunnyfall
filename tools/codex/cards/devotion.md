@@ -11,6 +11,9 @@ files:
   - src/systems/devotion/devotionWords.js
   - src/systems/devotion/templeGames.js
   - src/ui/devotionWindow.js
+  - src/net/hallWorkLaw.js
+  - src/systems/devotion/hallWorkWords.js
+  - src/trade/shopRows.js
   - src/ui/templeWorkWindow.js
   - src/ui/covenWindow.js
   - src/ui/guildServiceWindow.js
@@ -25,6 +28,7 @@ invariants:
   - "Divines are prayed to at their temple (guild window `prayer` hook, key P); Princes at a Witches' Coven (coven window `prayer` hook) or a placed household shrine (model of `MORE_DECOR_PIECES` 'shrine')."
   - "The patron changes at most once every `SWITCH_DAYS` real days; devotion to every god is kept."
   - "Temple work counts only at the patron's altar and only for the first `WORK_COUNTED_A_DAY` games a day that scored 50 or more."
+  - "Guild and shop work (hallWorkLaw.js) pays skill uses only, 3 counted games a day per kind of place, saved as `bunnyfall-hall-work`."
 traps:
   - "The switch `devotion` in contentOff turns off the rows, the shrine and the fold together."
   - "Numbers were approved by the owner on 2026-12-23 (docs/notes/devotion.md); change them only with the owner."

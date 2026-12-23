@@ -54,6 +54,7 @@ const guild = {
         ...(w.hooks.fortune ? [{ label: fortuneTempleLabel(), act: () => w._fortune() }] : []),   // BUNNYFALL RP-ROLLS
         ...(w.hooks.dusk ? [{ label: w.hooks.dusk.label(), act: () => w._dusk() }] : []),   // BUNNYFALL Dusk Dungeons
         ...(w.hooks.prayer ? [{ label: w.hooks.prayer.label(), act: () => w._prayer() }] : []),   // BUNNYFALL Devotion
+        ...(w.hooks.work ? [{ label: w.hooks.work.label(), act: () => w._work() }] : []),   // BUNNYFALL hall work
         ...(w.hooks.reforge ? [{ label: REFORGE_ROW, act: () => w._reforge() }] : []),
         ...(!w.hooks.reforge && w.hooks.lift ? [{ label: LIFT_ROW, act: () => w._lift() }] : []),
         ...(member && w.hooks.leave ? [{ label: LEAVE_ROW, act: () => w._leave() }] : []),

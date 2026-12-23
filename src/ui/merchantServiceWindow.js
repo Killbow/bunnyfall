@@ -25,6 +25,7 @@ export function shopRowList(hooks) {
   if (hooks?.buy) rows.push({ key: 'KeyB', label: hooks.buy.label, act: hooks.buy.onOpen });
   if (hooks?.portal) rows.push({ key: 'KeyP', label: hooks.portal.label, act: hooks.portal.onBuy });
   if (hooks?.wardrobe) rows.push({ key: 'KeyW', label: hooks.wardrobe.label, act: hooks.wardrobe.onOpen });
+  if (hooks?.work) rows.push({ key: 'KeyH', label: hooks.work.label, act: hooks.work.onOpen });   // BUNNYFALL hall work
   return rows;
 }
 export const shopRowRect = (panelH, i) => Object.freeze([5, panelH + 2 + 12 * i, 120, 10]);
@@ -54,7 +55,7 @@ const inRect = ([rx, ry, rw, rh], x, y) => x >= rx + MERCHANT_PANEL_X && y >= ry
   && x < rx + MERCHANT_PANEL_X + rw && y < ry + MERCHANT_PANEL_Y + rh;
 
 export class MerchantServiceWindow {
-  /** @param {{service:'Sell'|'Banking', onTalk:Function, onService:Function, onClose?:Function, label?:string, buy?:{label:string, onOpen:Function}, portal?:{label:string, onBuy:Function}, wardrobe?:{label:string, onOpen:Function}}} hooks */
+  /** @param {{service:'Sell'|'Banking', onTalk:Function, onService:Function, onClose?:Function, label?:string, buy?:{label:string, onOpen:Function}, portal?:{label:string, onBuy:Function}, wardrobe?:{label:string, onOpen:Function}, work?:{label:string, onOpen:Function}}} hooks */
   constructor(hooks) {
     this.hooks = hooks;
     this.done = false;
