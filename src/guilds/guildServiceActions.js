@@ -2,7 +2,8 @@
 // ui/guildServiceWindows.js.
 // trainSkill returns the minutes the host must advance instead of reaching for a clock it does not own.
 import { SKILLS, skillValue, permanentSkillValue } from '../characters/skills.js';
-import { SKILL_ADVANCEMENT_MULTIPLIER } from '../characters/advancement.js';
+import { SKILL_ADVANCEMENT_MULTIPLIER, skillUsesForAdvancement } from '../characters/advancement.js';
+import { earnedLevel } from '../characters/earnedLevel.js';
 import { FATIGUE_LOSS, liveStat } from '../characters/statMods.js';
 // All three gate on gold plus letters of credit, not coins alone, and spend through deductGold.
 import { totalGoldAmount, deductGold } from '../justice/court.js';
@@ -54,17 +55,31 @@ export function trainingTooSoon(entity, nowClassicMinutes) {
   return (nowClassicMinutes - (entity?.timeOfLastSkillTraining ?? 0)) < TRAINING_COOLDOWN_MINUTES;
 }
 
-// Compares the permanent skill value, and strictly greater, so a player exactly at the cap may still train.
-export function tooSkilledToTrain(entity, guild, skill) {
-  return permanentSkillValue(entity, skill) > trainingMax();
+// A session always adds one point, so a skill at the cap is refused: the cap is the highest value training reaches.
+export function tooSkilledToTrain(entity, guild, skill, membership = null) {
+  return permanentSkillValue(entity, skill) >= trainingMax(membership);
 }
 
-// Returns what the host must apply: the clock advance and the fatigue drain live on its ticker. The 10 to 20 roll
-// includes 20, as in Daggerfall Unity.
-export function trainSkill(entity, skill, nowClassicMinutes, rolls = Math.random) {
+// The uses that make the next skill check raise this skill by one: what raiseSkills in characters/advancement.js
+// needs, with the same reflexes scaling, less what the skill already holds. Character level and class change how
+// many uses that is, not how many points a session buys.
+export function usesToNextPoint(entity, skill) {
+  const value = entity?.skills?.[skill] ?? 0;
+  const needed = skillUsesForAdvancement(value, SKILL_ADVANCEMENT_MULTIPLIER[skill] ?? 1, entity?.career?.advancementMultiplier ?? 1, earnedLevel(entity));
+  const reflexesMod = 0x10000 - (((entity?.reflexes ?? 2) - 2) << 13);
+  const raw = reflexesMod > 0 ? Math.ceil((needed * 0x10000) / reflexesMod) : needed;
+  // The shift in raiseSkills truncates, so step up until the scaled count reaches the need.
+  let uses = raw;
+  while (((uses * reflexesMod) >> 16) < needed) uses++;
+  return Math.max(0, uses - (entity?.skillUses?.[skill] ?? 0));
+}
+
+// Returns what the host must apply: the clock advance and the fatigue drain live on its ticker. Daggerfall Unity
+// rolls 10 to 20 uses times the skill's multiplier, which bought less than a point per session at high character
+// levels; here the tally is exactly what the next skill check needs for one point.
+export function trainSkill(entity, skill, nowClassicMinutes) {
   entity.timeOfLastSkillTraining = nowClassicMinutes;
-  const mult = SKILL_ADVANCEMENT_MULTIPLIER[skill] ?? 0;
-  const tally = (10 + Math.floor(rolls() * 11)) * mult;
+  const tally = usesToNextPoint(entity, skill);
   return {
     skill, tally,
     advanceMinutes: TRAINING_HOURS * 60,
@@ -75,15 +90,18 @@ export function trainSkill(entity, skill, nowClassicMinutes, rolls = Math.random
 
 export const trainableSkills = (guild) => trainingSkills(guild) ?? [];
 
-export function trainingOffer(entity, guild, membership, nowClassicMinutes, priceFactor = 1) {
+// The price depends on the skill, so the offer carries none until a skill is picked: see trainingCost.
+export function trainingOffer(entity, guild, membership, nowClassicMinutes) {
   if (trainingTooSoon(entity, nowClassicMinutes)) return { kind: 'tooSoon', textId: TRAINING_TOO_SOON_ID };
-  return { kind: 'offer', textId: TRAINING_OFFER_ID, price: factored(trainingPrice(membership, entity.level ?? 1), priceFactor) };
+  return { kind: 'offer', textId: TRAINING_OFFER_ID };
 }
+export const trainingCost = (entity, membership, skill, priceFactor = 1) =>
+  factored(trainingPrice(membership, permanentSkillValue(entity, skill)), priceFactor);
 const factored = (/** @type {number} */ price, /** @type {number} */ f) => (f === 1 || !(price > 0) ? price : Math.max(1, Math.round(price * f)));
 
 // The gold check comes before the skill picker opens, so a player who cannot pay never sees the list.
-export function canAffordTraining(entity, membership, priceFactor = 1) {
-  return totalGoldAmount(entity) >= factored(trainingPrice(membership, entity.level ?? 1), priceFactor);
+export function canAffordTraining(entity, membership, skill, priceFactor = 1) {
+  return totalGoldAmount(entity) >= trainingCost(entity, membership, skill, priceFactor);
 }
 
 export const TOO_GENEROUS_ID = 702;
