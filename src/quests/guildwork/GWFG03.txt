@@ -1,0 +1,125 @@
+Quest: GWFG03
+DisplayName: The Deserter
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        One of our own ran off with the chapter's
+<ce>        dues and the master's signet. I want him found.
+<ce>        It's guild business, so it pays guild rates:
+<ce>                _gold_ gold. Will you do it?
+
+RefuseQuest:  [1001]
+<ce>        Hunting a guild brother isn't for everyone.
+<ce>                      I understand.
+
+AcceptQuest:  [1002]
+<ce>        He's going by another name in ___hideout_,
+<ce>        but his real name is _deserter_. Ask around
+<ce>        town, someone will point you to him. He won't
+<ce>        come quietly, so don't try. Bring back the
+<ce>        signet. You have =2town_ days before he moves
+<ce>                        on again.
+
+QuestFail:  [1003]
+<ce>        He slipped away again. The signet's gone and
+<ce>              so is the money. Damn it.
+
+QuestComplete:  [1004]
+<ce>        The signet. Good. I won't ask how it went.
+<ce>        Here's your _gold_ gold, and the guild owes you.
+
+RumorsDuringQuest:  [1005]
+There's a new man in ___hideout_ who pays for everything with guild silver.
+<--->
+The Fighters Guild is looking for one of its own. Something about missing dues.
+
+RumorsPostfailure:  [1006]
+They say a guild thief got away clean. Took the master's ring and all.
+
+RumorsPostsuccess:  [1007]
+The Fighters Guild settled its own business in ___hideout_. Nobody's talking about how.
+
+QuestorPostsuccess:  [1008]
+<ce>        The signet's back on the master's hand. Thanks.
+
+QuestorPostfailure:  [1009]
+<ce>        We'll be paying for that man's greed all year.
+
+QuestLogEntry:  [1010]
+%qdt:
+ A member of the Fighters Guild ran off with the
+ dues and the master's signet. He's hiding under
+ another name in ___hideout_. His real name is
+ _deserter_. I should ask the townsfolk where
+ he is, kill him and bring the signet back to
+ ___qgiver_. I have =2town_ days.
+
+Message:  1011
+<ce>        Somewhere in town. Try asking for him by name.
+
+Message:  1012
+<ce>        He's at _hideout_. Spends guild silver like
+<ce>                   it grows on trees.
+
+Message:  1013
+<ce>        "You're from the guild," he says, and his hand
+<ce>        drops to his sword. "I'm not going back."
+
+Message:  1014
+<ce>        The deserter is dead. The signet is on his body.
+
+Message:  1015
+%qdt:
+ The deserter is dead. I need to take the signet
+ back to the Fighters Guild in ___qgiver_.
+
+Message:  1016
+<ce>        No signet, no pay. Go find him.
+
+QBN:
+Item _gold_ gold
+Item _signet_ ring
+
+Person _qgiver_ group Questor
+Person _deserter_ face 1 group Resident2 male anyInfo 1012 rumors 1011
+
+Place _hideout_ remote tavern
+
+Clock _2town_ 00:00 0 flag 17 range 0 2
+
+Foe _deserterfoe_ is Spellsword
+
+--	Quest start-up:
+	start timer _2town_
+	log 1010 step 0
+	place npc _deserter_ at _hideout_
+	dialog link for person _deserter_
+	give item _signet_ to _deserterfoe_
+
+_2town_ task:
+	say 1003
+	end quest
+
+_found_ task:
+	clicked npc _deserter_ say 1013
+	hide npc _deserter_
+	create foe _deserterfoe_ every 1 minutes 1 times with 100% success
+
+_dead_ task:
+	killed 1 _deserterfoe_ saying 1014
+	log 1015 step 1
+	stop timer _2town_
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _dead_
+	say 1016
+	clear _qgclicked_ _notyet_
+
+_paid_ task:
+	toting _signet_ and _qgiver_ clicked
+	give pc _gold_
+	end quest

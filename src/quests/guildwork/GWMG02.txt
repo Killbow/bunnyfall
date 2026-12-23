@@ -1,0 +1,160 @@
+Quest: GWMG02
+DisplayName: The Runaway Apprentice
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        One of our apprentices walked out a week ago
+<ce>        with a satchel of reagents and no word to
+<ce>        anyone. I want him back, or at least the
+<ce>        reagents. Pays _gold_ gold. Will you go?
+
+RefuseQuest:  [1001]
+<ce>        Fine. I'll write to his mother myself.
+
+AcceptQuest:  [1002]
+<ce>        His name is _apprentice_. Someone saw him at
+<ce>        _tavern_ in ___tavern_. Talk to him. Bring
+<ce>        him home if you can, but use your judgment.
+<ce>             You have =2tavern_ days.
+
+QuestFail:  [1003]
+<ce>        He's gone, and the reagents with him. That's
+<ce>                    a hard lesson.
+
+QuestComplete:  [1004]
+<ce>          That's settled, then. Here's your pay.
+
+RumorsDuringQuest:  [1005]
+There's a young mage at _tavern_ who flinches every time the door opens.
+<--->
+A Mages Guild apprentice ran off. They say he was afraid of his master.
+
+RumorsPostfailure:  [1006]
+That runaway apprentice got on a ship and nobody's seen him since.
+
+RumorsPostsuccess:  [1007]
+The runaway apprentice from the Mages Guild turned up again. Seems someone talked sense into him.
+
+QuestorPostsuccess:  [1008]
+<ce>        Whatever you said to him, it stuck.
+
+QuestorPostfailure:  [1009]
+<ce>        His mother still writes to me every week.
+
+QuestLogEntry:  [1010]
+%qdt:
+ An apprentice of the Mages Guild of ___qgiver_
+ ran off with a satchel of reagents. His name is
+ _apprentice_ and he was seen at _tavern_ in
+ ___tavern_. I should talk to him. I have =2tavern_
+ days.
+
+Message:  1011
+<ce>        _apprentice_ goes pale when he sees the guild
+<ce>        badge. "I'm not going back," he says. "My
+<ce>        master locks me in the cellar when I get a
+<ce>        sigil wrong. Three days, last time. I took the
+<ce>         reagents because he never paid me a coin."
+
+Message:  1012
+<ce>        Tell him the guild will hear his complaint and
+<ce>                   bring him home.
+
+Message:  1013
+<ce>        Let him go, and take the reagents back alone.
+
+Message:  1014
+<ce>        "You'll speak for me? To the guildmaster?" He
+<ce>        lets out a long breath. "All right. I'll come."
+<ce>        He hands you the satchel and follows you out.
+
+Message:  1015
+<ce>        He presses the satchel into your hands. "Tell
+<ce>        them I'm sorry. And thank you." By morning
+<ce>                  he's gone from town.
+
+Message:  1016
+%qdt:
+ _apprentice_ agreed to come home. I should take
+ him back to the Mages Guild in ___qgiver_.
+
+Message:  1017
+%qdt:
+ I let _apprentice_ go. I should take the reagents
+ back to the Mages Guild in ___qgiver_.
+
+Message:  1018
+<ce>        You brought him home. I'll look into his
+<ce>        master myself. Locking a boy in a cellar is not
+<ce>                 how this guild teaches.
+
+Message:  1019
+<ce>        Only the reagents? Well. He made his choice, and
+<ce>        so did you. You'll get less for it, though.
+
+Message:  1020
+<ce>        Find _apprentice_ first. He was seen at
+<ce>              _tavern_ in ___tavern_.
+
+QBN:
+Item _gold_ gold
+Item _less_ gold range 60 to 140
+Item _satchel_ small_sack
+
+Person _qgiver_ group Questor
+Person _apprentice_ face 1 group Resident2 male
+
+Place _tavern_ remote tavern
+
+Clock _2tavern_ 00:00 0 flag 17 range 0 2
+
+--	Quest start-up:
+	start timer _2tavern_
+	place npc _apprentice_ at _tavern_
+	log 1010 step 0
+
+_2tavern_ task:
+	say 1003
+	end quest
+
+_talked_ task:
+	clicked npc _apprentice_
+	stop timer _2tavern_
+	ask 1011 choices 1012 _home_ 1013 _letgo_
+
+_home_ task:
+	say 1014
+	get item _satchel_
+	add _apprentice_ face
+	hide npc _apprentice_
+	log 1016 step 1
+
+_letgo_ task:
+	say 1015
+	get item _satchel_
+	hide npc _apprentice_
+	log 1017 step 1
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _home_ and not _letgo_
+	say 1020
+	clear _qgclicked_ _notyet_
+
+_payhome_ task:
+	when _qgclicked_ and _home_
+	drop _apprentice_ face
+	take _satchel_ from pc
+	say 1018
+	give pc _gold_
+	end quest
+
+_payletgo_ task:
+	when _qgclicked_ and _letgo_
+	take _satchel_ from pc
+	say 1019
+	give pc _less_
+	end quest

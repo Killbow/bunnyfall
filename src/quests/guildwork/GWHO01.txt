@@ -1,0 +1,122 @@
+Quest: GWHO01
+DisplayName: Alms for the Hungry
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        A widow in ___house_ wrote to us. Her husband
+<ce>        is dead and her children are hungry. We've
+<ce>        packed alms for her, but the roads aren't safe
+<ce>        for our acolytes. Will you carry them? The
+<ce>              temple can offer _gold_ gold.
+
+RefuseQuest:  [1001]
+<ce>        Then may someone else find the time.
+
+AcceptQuest:  [1002]
+<ce>        Here's the sack. She's _widow_, at _house_ in
+<ce>        ___house_. Give it to her yourself, please,
+<ce>        and come back to tell me how she is. You have
+<ce>                   =2house_ days.
+
+QuestFail:  [1003]
+<ce>        The widow's neighbors took her children in.
+<ce>        The alms came too late to matter. That's on us.
+
+QuestComplete:  [1004]
+<ce>        Thank you. The Divines saw what you did, and so
+<ce>              did I. Take this, _gold_ gold.
+
+RumorsDuringQuest:  [1005]
+The widow at _house_ hasn't had bread in the house for a week, they say.
+
+RumorsPostfailure:  [1006]
+The widow at _house_ had to give her children to the neighbors. A sad thing.
+
+RumorsPostsuccess:  [1007]
+The temple sent alms to the widow at _house_. Her children are eating again.
+
+QuestorPostsuccess:  [1008]
+<ce>        The widow wrote again. She asked for your name.
+
+QuestorPostfailure:  [1009]
+<ce>        A family went hungry because we were slow.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The temple in ___qgiver_ asked me to carry a sack
+ of alms to a widow named _widow_ at _house_ in
+ ___house_. I have =2house_ days.
+
+Message:  1011
+<ce>        _widow_ opens the sack and starts to cry. "Bread,
+<ce>        and salt pork, and coin. Thank the temple for
+<ce>        me. And thank you." The children are already at
+<ce>                       the bread.
+
+Message:  1012
+%qdt:
+ I gave the alms to _widow_. I should go back to
+ the temple in ___qgiver_.
+
+Message:  1013
+<ce>        Two men step out of the shadows by the door.
+<ce>          "We'll take that sack, friend."
+
+Message:  1014
+<ce>        Please take the alms to _widow_ first.
+
+QBN:
+Item _gold_ gold
+Item _alms_ large_sack
+
+Person _qgiver_ group Questor
+Person _widow_ face 1 group Resident1 female
+
+Place _house_ remote house1
+
+Clock _2house_ 00:00 0 flag 17 range 0 2
+
+Foe _thieves_ is 2 Thief
+
+--	Quest start-up:
+	start timer _2house_
+	log 1010 step 0
+	get item _alms_
+	place npc _widow_ at _house_
+	pc at _house_ set _arrived_
+
+variable _arrived_
+
+_2house_ task:
+	say 1003
+	end quest
+
+_waylaid_ task:
+	when _arrived_
+	pick one of _robbers_ _calm_ _calm_
+
+variable _calm_
+
+_robbers_ task:
+	say 1013
+	create foe _thieves_ every 1 minutes 1 times with 100% success
+
+_given_ task:
+	toting _alms_ and _widow_ clicked
+	say 1011
+	stop timer _2house_
+	log 1012 step 1
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _given_
+	say 1014
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	when _qgclicked_ and _given_
+	give pc _gold_
+	end quest

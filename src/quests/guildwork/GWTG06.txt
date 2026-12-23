@@ -1,0 +1,111 @@
+Quest: GWTG06
+DisplayName: The Count's Portrait
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        There's a portrait in the palace at ___palace_
+<ce>        that a collector in Wayrest wants badly. He
+<ce>        doesn't care how. This one's for a senior member, and
+<ce>        it pays from the collector's own vault. In?
+
+RefuseQuest:  [1001]
+<ce>        Palaces are a big step. Come back when you're
+<ce>                       ready.
+
+AcceptQuest:  [1002]
+<ce>        The palace in ___palace_. The portrait hangs
+<ce>        somewhere inside. Take it and walk out. If the
+<ce>        guard sees you, run or fight, your choice. Bring
+<ce>        it here unharmed. You have =2palace_ days.
+
+QuestFail:  [1003]
+<ce>        The collector found someone faster. A shame.
+
+QuestComplete:  [1004]
+<ce>        The collector will be delighted. Here's his
+<ce>           payment. He asked me to say thank you.
+
+RumorsDuringQuest:  [1005]
+The court at ___palace_ is showing off a portrait. Some old ancestor of the ruler.
+
+RumorsPostfailure:  [1006]
+Somebody else stole the portrait from ___palace_. Not one of ours, they say.
+
+RumorsPostsuccess:  [1007]
+A portrait vanished from the court at ___palace_, right off the wall. The guard captain lost his post over it.
+
+QuestorPostsuccess:  [1008]
+<ce>        The collector wants to know your name. I didn't
+<ce>                      give it.
+
+QuestorPostfailure:  [1009]
+<ce>        We don't get many palace jobs. You wasted one.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Thieves Guild wants a portrait from the
+ palace in ___palace_. I should take it and bring it
+ back unharmed. I have =2palace_ days.
+
+Message:  1011
+<ce>        "Thief! Guards!" Someone saw you lift the frame.
+
+Message:  1012
+%qdt:
+ I have the portrait. I should take it back to the
+ Thieves Guild in ___qgiver_.
+
+Message:  1013
+<ce>        No portrait, no payment.
+
+QBN:
+Item _reward_ magic_item
+Item _portrait_ painting
+
+Person _qgiver_ group Questor
+
+Place _palace_ remote palace
+
+Clock _2palace_ 00:00 0 flag 17 range 0 2
+
+Foe _guard_ is 2 Knight
+
+--	Quest start-up:
+	start timer _2palace_
+	reveal _palace_
+	log 1010 step 0
+	place item _portrait_ at _palace_
+	have _portrait_ set _taken_
+
+variable _taken_
+
+_2palace_ task:
+	say 1003
+	end quest
+
+_grabbed_ task:
+	when _taken_
+	stop timer _2palace_
+	log 1012 step 1
+	pick one of _seen_ _unseen_
+
+variable _unseen_
+
+_seen_ task:
+	say 1011
+	legal repute -3
+	create foe _guard_ every 1 minutes 1 times with 100% success
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _taken_
+	say 1013
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	toting _portrait_ and _qgiver_ clicked
+	give pc _reward_
+	end quest

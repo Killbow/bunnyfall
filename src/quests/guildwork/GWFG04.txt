@@ -1,0 +1,137 @@
+Quest: GWFG04
+DisplayName: The Night Raider
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        Something breaks into a house in ___house_
+<ce>        every night and drags off whatever it can
+<ce>        carry. The family thinks it's a wereboar. They
+<ce>         can pay _gold_ gold. Will you sit up for it?
+
+RefuseQuest:  [1001]
+<ce>        Suit yourself. Wereboars don't wait for
+<ce>                        anyone.
+
+AcceptQuest:  [1002]
+<ce>        The house is _house_ in ___house_. It only
+<ce>        comes after dark, so be inside the house once
+<ce>        the sun's down and wait for it. Kill it and
+<ce>        come back. You've got =2house_ days to get there.
+
+QuestFail:  [1003]
+<ce>        The family moved out. Nobody's going to pay
+<ce>                 for an empty house.
+
+QuestComplete:  [1004]
+<ce>        A wereboar. I'd have lost that bet. The family
+<ce>               sent _gold_ gold. Well earned.
+
+RumorsDuringQuest:  [1005]
+Something tears at the doors of _house_ every night. The neighbors keep their dogs in.
+<--->
+Folk in ___house_ say it's a wereboar. Others say it's just a boar. I say stay indoors.
+
+RumorsPostfailure:  [1006]
+The family at _house_ gave up and left. The beast still comes at night.
+
+RumorsPostsuccess:  [1007]
+A Fighters Guild hand killed the wereboar at _house_. It was a farmhand from down the road, they say.
+
+QuestorPostsuccess:  [1008]
+<ce>        The family sends their thanks. And a ham.
+
+QuestorPostfailure:  [1009]
+<ce>        A family lost their home while you dawdled.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Fighters Guild of ___qgiver_ wants me to
+ kill a wereboar that breaks into _house_ in
+ ___house_. It only comes after dark, so I need
+ to be inside the house at night. I have =2house_
+ days to get there.
+
+Message:  1011
+<ce>        Wood splinters. Something heavy shoulders its
+<ce>                    way into the house.
+
+Message:  1012
+<ce>        The beast lies still. As you watch, it starts
+<ce>        to look less like a boar and more like a man.
+
+Message:  1013
+%qdt:
+ The wereboar is dead. I should go back to the
+ Fighters Guild in ___qgiver_ for my pay.
+
+Message:  1014
+<ce>        It's still out there. Get back to that house
+<ce>                       after dark.
+
+Message:  1015
+<ce>        The house is quiet. Whatever comes here won't
+<ce>        show itself until dark. Wait inside until night.
+
+QBN:
+Item _gold_ gold
+
+Person _qgiver_ group Questor
+
+Place _house_ remote house2
+
+Clock _2house_ 00:00 0 flag 17 range 0 2
+
+Foe _beast_ is Wereboar
+
+--	Quest start-up:
+	start timer _2house_
+	reveal _house_
+	log 1010 step 0
+	pc at _house_ set _inside_
+
+variable _inside_
+
+_2house_ task:
+	say 1003
+	end quest
+
+_late_ task:
+	daily from 20:00 to 23:59
+
+_early_ task:
+	daily from 00:00 to 05:00
+
+_arrived_ task:
+	when _inside_ and not _late_ and not _early_
+	say 1015
+
+_watchlate_ task:
+	when _inside_ and _late_
+	start task _comes_
+
+_watchearly_ task:
+	when _inside_ and _early_
+	start task _comes_
+
+_comes_ task:
+	say 1011
+	stop timer _2house_
+	create foe _beast_ every 1 minutes 1 times with 100% success
+
+_dead_ task:
+	killed 1 _beast_ saying 1012
+	log 1013 step 1
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _dead_
+	say 1014
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	when _qgclicked_ and _dead_
+	give pc _gold_
+	end quest

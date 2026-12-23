@@ -1,0 +1,118 @@
+Quest: GWKO01
+DisplayName: The Sealed Letter
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        The Order needs a letter carried to the court
+<ce>        at ___palace_. It's sealed, it's urgent, and it
+<ce>        must reach the right hands. A squire's errand,
+<ce>        but an honest one. It pays _gold_ gold. Will you?
+
+RefuseQuest:  [1001]
+<ce>        A knight who won't carry a letter. Hm.
+
+AcceptQuest:  [1002]
+<ce>        Take this to _lord_, at the palace in ___palace_.
+<ce>        Into his hand and nobody else's. Don't break the
+<ce>        seal. Someone may try to take it from you on
+<ce>        the way. You have =2palace_ days.
+
+QuestFail:  [1003]
+<ce>        The letter arrived late, or not at all. Either
+<ce>               way, the Order is embarrassed.
+
+QuestComplete:  [1004]
+<ce>        _lord_'s reply came by bird. All is well. Your
+<ce>                 _gold_ gold, as promised.
+
+RumorsDuringQuest:  [1005]
+The Order is sending letters to the court at ___palace_. Something's afoot.
+
+RumorsPostfailure:  [1006]
+The court at ___palace_ is angry with the knights. Some letter went missing.
+
+RumorsPostsuccess:  [1007]
+The court at ___palace_ and the Order have settled their quarrel, they say. A letter did it.
+
+QuestorPostsuccess:  [1008]
+<ce>        _lord_ wrote that you carried yourself well.
+
+QuestorPostfailure:  [1009]
+<ce>        One letter. That's all we asked.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Order in ___qgiver_ gave me a sealed letter
+ for _lord_ at the palace in ___palace_. I'm to
+ hand it to him myself. I have =2palace_ days.
+
+Message:  1011
+<ce>        _lord_ breaks the seal and reads it twice. "Tell
+<ce>        your Order I agree. And tell them they chose
+<ce>                  their messenger well."
+
+Message:  1012
+%qdt:
+ I gave the letter to _lord_. I should report to
+ the Order in ___qgiver_.
+
+Message:  1013
+<ce>        A rider steps out to block your way. "The
+<ce>          letter, knight. Hand it over and live."
+
+Message:  1014
+<ce>        A letter sealed with the Order's crest. You
+<ce>                  shouldn't open it.
+
+Message:  1015
+<ce>        Deliver the letter first.
+
+QBN:
+Item _gold_ gold
+Item _letter_ letter used 1014
+
+Person _qgiver_ group Questor
+Person _lord_ face 1 group Noble male
+
+Place _palace_ remote palace
+
+Clock _2palace_ 00:00 0 flag 17 range 0 2
+Clock _ambush_ 00:30 2.00:00
+
+Foe _rider_ is Spellsword
+
+--	Quest start-up:
+	start timer _2palace_
+	start timer _ambush_
+	log 1010 step 0
+	get item _letter_
+	place npc _lord_ at _palace_
+
+_2palace_ task:
+	say 1003
+	end quest
+
+_ambush_ task:
+	say 1013
+	create foe _rider_ every 1 minutes 1 times with 100% success
+
+_given_ task:
+	toting _letter_ and _lord_ clicked
+	say 1011
+	stop timer _2palace_
+	stop timer _ambush_
+	log 1012 step 1
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _given_
+	say 1015
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	when _qgclicked_ and _given_
+	give pc _gold_
+	end quest

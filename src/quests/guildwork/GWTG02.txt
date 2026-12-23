@@ -1,0 +1,115 @@
+Quest: GWTG02
+DisplayName: The Second Ledger
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        A moneylender in ___house_ keeps two ledgers.
+<ce>        One for the tax man and one for himself. We
+<ce>        want the second one. Pays _gold_ gold. Interested?
+
+RefuseQuest:  [1001]
+<ce>        Your loss. It's an easy one.
+
+AcceptQuest:  [1002]
+<ce>        He lives at _house_ in ___house_. The ledger's
+<ce>        somewhere in the house. He keeps a hired blade
+<ce>        around, so be quick and be quiet. Bring the
+<ce>        ledger here. You have =2house_ days.
+
+QuestFail:  [1003]
+<ce>        He burned the second ledger. Somebody must have
+<ce>                    tipped him off.
+
+QuestComplete:  [1004]
+<ce>        Oh, this is lovely. Half the nobles in town owe
+<ce>        him money, and now they owe us a favor instead.
+<ce>                 Here's your _gold_ gold.
+
+RumorsDuringQuest:  [1005]
+The moneylender at _house_ has hired a bodyguard. What's he afraid of?
+
+RumorsPostfailure:  [1006]
+Smoke came out of _house_'s chimney all night. Paper smoke, the neighbor said.
+
+RumorsPostsuccess:  [1007]
+The moneylender at _house_ has been white as a sheet all week. Something's missing, but he won't say what.
+
+QuestorPostsuccess:  [1008]
+<ce>        Three nobles have come to see us already.
+
+QuestorPostfailure:  [1009]
+<ce>        A ledger like that only comes along once.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Thieves Guild wants a moneylender's private
+ ledger from _house_ in ___house_. He has a hired
+ blade. I have =2house_ days.
+
+Message:  1011
+<ce>        "Hey!" A heavy voice from the next room. "Who's
+<ce>                        there?"
+
+Message:  1012
+%qdt:
+ I have the ledger. I should take it back to the
+ Thieves Guild in ___qgiver_.
+
+Message:  1013
+<ce>        Where's the ledger? Go get it.
+
+QBN:
+Item _gold_ gold
+Item _ledger_ book
+
+Person _qgiver_ group Questor
+
+Place _house_ remote house3
+
+Clock _2house_ 00:00 0 flag 17 range 0 2
+
+Foe _blade_ is Warrior
+
+--	Quest start-up:
+	start timer _2house_
+	reveal _house_
+	log 1010 step 0
+	place item _ledger_ at _house_
+	pc at _house_ set _inside_
+	have _ledger_ set _taken_
+
+variable _inside_
+variable _taken_
+
+_2house_ task:
+	say 1003
+	end quest
+
+_spotted_ task:
+	when _inside_
+	pick one of _heard_ _quiet_ _quiet_
+
+variable _quiet_
+
+_heard_ task:
+	say 1011
+	create foe _blade_ every 1 minutes 1 times with 100% success
+
+_gotit_ task:
+	when _taken_
+	stop timer _2house_
+	log 1012 step 1
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _taken_
+	say 1013
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	toting _ledger_ and _qgiver_ clicked
+	give pc _gold_
+	end quest

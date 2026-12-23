@@ -1,0 +1,109 @@
+Quest: GWHO05
+DisplayName: The Lost Pilgrim
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        A pilgrim from our temple was taken by orcs on
+<ce>        the road. They're holding her for ransom, and
+<ce>        the temple won't pay orcs. I'm asking you to
+<ce>        bring her home instead. The temple can offer
+<ce>                 _gold_ gold. Will you?
+
+RefuseQuest:  [1001]
+<ce>        Then I'll keep praying for her.
+
+AcceptQuest:  [1002]
+<ce>        Her name is _pilgrim_. They're holding her in
+<ce>        __camp_, in ____camp_. Their shaman is the one
+<ce>        giving the orders. Find her and bring her back
+<ce>        here, alive. You have =2camp_ days.
+
+QuestFail:  [1003]
+<ce>        The orcs sold her on. We don't know where she
+<ce>                 is now. It breaks my heart.
+
+QuestComplete:  [1004]
+<ce>        _pilgrim_ is home and safe. The temple owes you
+<ce>        more than _gold_ gold, but it's what we have.
+
+RumorsDuringQuest:  [1005]
+Orcs took a pilgrim on the road last week. They want gold for her.
+
+RumorsPostfailure:  [1006]
+The pilgrim the orcs took was never seen again. The temple held a service for her.
+
+RumorsPostsuccess:  [1007]
+The pilgrim the orcs took is home safe. Someone walked into their camp and brought her out.
+
+QuestorPostsuccess:  [1008]
+<ce>        _pilgrim_ asks after you every day.
+
+QuestorPostfailure:  [1009]
+<ce>        We'll never know what became of her.
+
+QuestLogEntry:  [1010]
+%qdt:
+ Orcs took a pilgrim named _pilgrim_ and are
+ holding her in __camp_, in ____camp_. The temple
+ in ___qgiver_ wants me to bring her home. I have
+ =2camp_ days.
+
+Message:  1011
+<ce>        _pilgrim_ looks up from the corner of her cell.
+<ce>        "The temple sent you? Oh, thank the Eight. Get
+<ce>        me out of here." She stays close behind you.
+
+Message:  1012
+%qdt:
+ I found _pilgrim_. I need to get her back to the
+ temple in ___qgiver_.
+
+Message:  1013
+<ce>        _pilgrim_ is still out there. Please.
+
+QBN:
+Item _gold_ gold
+
+Person _qgiver_ group Questor
+Person _pilgrim_ face 1 group Resident2 female
+
+Place _camp_ remote dungeon1
+
+Clock _2camp_ 00:00 0 flag 17 range 0 2
+
+Foe _shaman_ is Orc_shaman
+Foe _orcs_ is 2 Orc_sergeant
+
+--	Quest start-up:
+	start timer _2camp_
+	reveal _camp_
+	log 1010 step 0
+	place npc _pilgrim_ at _camp_
+	place foe _shaman_ at _camp_
+	place foe _orcs_ at _camp_
+
+_2camp_ task:
+	say 1003
+	end quest
+
+_found_ task:
+	clicked npc _pilgrim_ say 1011
+	add _pilgrim_ face
+	hide npc _pilgrim_
+	stop timer _2camp_
+	log 1012 step 1
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _found_
+	say 1013
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	when _qgclicked_ and _found_
+	drop _pilgrim_ face
+	give pc _gold_
+	end quest

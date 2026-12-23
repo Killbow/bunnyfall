@@ -36,6 +36,7 @@ import '../embertales/embertalesFoes.js';   // Embertales Chapter III: the Judge
 import { fortQuestActionTemplates } from '../../mods/forts/quests/fortQuestActions.js';
 import { fortMainQuestActionTemplates } from '../../mods/forts/quests/fortMainQuestActions.js';
 import { installFortQuests } from '../../mods/forts/quests/fortQuestOffers.js';
+import { installGuildwork } from '../../quests/guildwork/guildworkList.js';
 import { legendWatchTemplates } from '../legend/legendWatchActions.js';
 import { questlineActionTemplates } from '../questlines/qlActions.js';
 import { installQuestActions, hearQuestAct } from '../../quests/actions.js';
@@ -362,6 +363,7 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
   // Forts of Daggerfall phase 4 (mods/forts/quests/): the fort actions, the quest list and its pool thinning.
   for (const template of [...fortQuestActionTemplates(), ...fortMainQuestActionTemplates()]) machine.registerAction(template);
   installFortQuests();
+  installGuildwork();   // the guild jobs' quest list (src/quests/guildwork/)
   installQuestActions(machine);
   hearActs('questFiles', (kind, n) => hearQuestAct(machine.quests.values(), kind, n));
   installTalkDoor(machine);

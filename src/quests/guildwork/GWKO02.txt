@@ -1,0 +1,103 @@
+Quest: GWKO02
+DisplayName: The Lost Standard
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        Orcs overran one of our patrols and carried off
+<ce>        the Order's standard. It's been in our chapter
+<ce>        for three generations. I want it back. The Order
+<ce>             will pay _gold_ gold. Will you go?
+
+RefuseQuest:  [1001]
+<ce>        Then it hangs in an orc's tent another night.
+
+AcceptQuest:  [1002]
+<ce>        The warband holds __hold_, in ____hold_. Their
+<ce>        warlord took the standard for himself. Kill him
+<ce>        and bring it home. You have =2hold_ days.
+
+QuestFail:  [1003]
+<ce>        Word is they burned it. Three generations, gone.
+
+QuestComplete:  [1004]
+<ce>        Muddy, torn, and ours. It'll hang in the hall
+<ce>        again tonight. Here's your _gold_ gold, with the
+<ce>                  Order's thanks.
+
+RumorsDuringQuest:  [1005]
+The orcs at __hold_ are waving a knight's banner from their walls. Bold.
+
+RumorsPostfailure:  [1006]
+The orcs burned a knight's standard in front of their camp. The Order is furious.
+
+RumorsPostsuccess:  [1007]
+The Order got its standard back from the orcs. Their warlord won't be needing a banner.
+
+QuestorPostsuccess:  [1008]
+<ce>        Every squire knows the story of the standard now.
+
+QuestorPostfailure:  [1009]
+<ce>        We lost the standard, and our honor with it.
+
+QuestLogEntry:  [1010]
+%qdt:
+ Orcs took the Order's standard. The warlord holding
+ it is in __hold_, in ____hold_. I should kill him
+ and bring the standard back to ___qgiver_. I have
+ =2hold_ days.
+
+Message:  1011
+<ce>        The warlord falls. The standard is wrapped around
+<ce>                    his shoulders.
+
+Message:  1012
+%qdt:
+ I have the standard. I should take it back to the
+ Order in ___qgiver_.
+
+Message:  1013
+<ce>        Bring back the standard.
+
+QBN:
+Item _gold_ gold
+Item _standard_ Formal_cloak
+
+Person _qgiver_ group Questor
+
+Place _hold_ remote dungeon1
+
+Clock _2hold_ 00:00 0 flag 17 range 0 2
+
+Foe _warlord_ is Orc_warlord
+Foe _band_ is 3 Orc
+
+--	Quest start-up:
+	start timer _2hold_
+	reveal _hold_
+	log 1010 step 0
+	give item _standard_ to _warlord_
+	place foe _warlord_ at _hold_
+	place foe _band_ at _hold_
+
+_2hold_ task:
+	say 1003
+	end quest
+
+_dead_ task:
+	killed 1 _warlord_ saying 1011
+	stop timer _2hold_
+	log 1012 step 1
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _dead_
+	say 1013
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	toting _standard_ and _qgiver_ clicked
+	give pc _gold_
+	end quest

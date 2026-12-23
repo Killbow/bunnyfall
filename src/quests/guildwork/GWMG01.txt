@@ -1,0 +1,107 @@
+Quest: GWMG01
+DisplayName: Harpy Quills
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        Our scribes need harpy quills for warding ink,
+<ce>        and the last batch was fake. I'd rather send a
+<ce>        member than buy from a peddler again. It pays
+<ce>                _gold_ gold. Will you go?
+
+RefuseQuest:  [1001]
+<ce>        Then the scribes will have to wait.
+
+AcceptQuest:  [1002]
+<ce>        A flock has settled in __nest_, in ____nest_.
+<ce>        Only the old matriarch's quills are worth
+<ce>        having. Her flock will fight for her, so kill
+<ce>        what you must, then bring her quills back.
+<ce>                 You have =2nest_ days.
+
+QuestFail:  [1003]
+<ce>        Too late. The scribes bought fakes again and
+<ce>                half the wards failed.
+
+QuestComplete:  [1004]
+<ce>        Real quills. Look at the sheen on them. The
+<ce>               scribes send _gold_ gold.
+
+RumorsDuringQuest:  [1005]
+The Mages Guild wants harpy quills. Who'd want anything from a harpy?
+<--->
+Harpies have been screaming out by __nest_ all week.
+
+RumorsPostfailure:  [1006]
+I heard the Mages Guild's wards failed because someone sold them chicken feathers.
+
+RumorsPostsuccess:  [1007]
+The Mages Guild's scribes are back at work. Something about proper quills.
+
+QuestorPostsuccess:  [1008]
+<ce>        The scribes have enough quills for a year.
+
+QuestorPostfailure:  [1009]
+<ce>        The scribes still talk about you. Not kindly.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Mages Guild of ___qgiver_ wants harpy quills.
+ I need to kill the old harpy matriarch in
+ __nest_ and bring her quills back. I have =2nest_ days.
+
+Message:  1011
+<ce>        The old matriarch drops. Her quills are long
+<ce>                   and still warm.
+
+Message:  1012
+%qdt:
+ I have the matriarch's quills. I should take
+ them back to the Mages Guild in ___qgiver_.
+
+Message:  1014
+<ce>        The scribes need the matriarch's quills. Bring
+<ce>                      them here.
+
+QBN:
+Item _gold_ gold
+Item _quills_ harpy_feather
+
+Person _qgiver_ group Questor
+
+Place _nest_ remote dungeon
+
+Clock _2nest_ 00:00 0 flag 17 range 0 2
+
+Foe _matriarch_ is Harpy
+Foe _flock_ is 2 Harpy
+
+--	Quest start-up:
+	start timer _2nest_
+	reveal _nest_
+	log 1010 step 0
+	give item _quills_ to _matriarch_
+	place foe _matriarch_ at _nest_
+	place foe _flock_ at _nest_
+
+_2nest_ task:
+	say 1003
+	end quest
+
+_matriarchdead_ task:
+	killed 1 _matriarch_ saying 1011
+	stop timer _2nest_
+	log 1012 step 1
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _matriarchdead_
+	say 1014
+	clear _qgclicked_ _notyet_
+
+_paid_ task:
+	toting _quills_ and _qgiver_ clicked
+	give pc _gold_
+	end quest
