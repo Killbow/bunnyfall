@@ -21,8 +21,9 @@ const unit = (/** @type {number[]} */ v) => { const l = Math.hypot(v[0], v[1], v
 export function chalkFrame(/** @type {number[]} */ n, /** @type {number} */ turn) {
   const fwd = [Math.sin(turn), 0, Math.cos(turn)];
   const hint = Math.abs(n[1]) < 0.7 ? UP : n[1] > 0 ? fwd : [-fwd[0], 0, -fwd[2]];
-  const right = unit(cross(hint, n)) ?? unit(cross([0, 0, 1], n)) ?? [1, 0, 0];
-  return { right, up: cross(n, right) };
+  // The scene is left-handed as the eye sees it: n x hint is the reader's right (checked on screen in a live client).
+  const right = unit(cross(n, hint)) ?? unit(cross(n, [0, 0, 1])) ?? [1, 0, 0];
+  return { right, up: cross(right, n) };
 }
 
 /** The distance along a ray to a mark's quad, or null. */

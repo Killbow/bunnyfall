@@ -111,7 +111,7 @@ test('two credible reports hide a mark from everyone but its writer', async () =
 test('the writing stands upright on a wall and faces its writer on a floor', () => {
   const wall = chalkFrame([0, 0, 1], 2.1);
   assert.deepEqual(wall.up.map((v) => Math.round(v) + 0), [0, 1, 0]);
-  assert.deepEqual(wall.right.map((v) => Math.round(v) + 0), [1, 0, 0]);
+  assert.deepEqual(wall.right.map((v) => Math.round(v) + 0), [-1, 0, 0], 'the reader faces -z, so their right is -x in this scene');
   // Facing +z (turn 0), the words' top points away along +z.
   const floor = chalkFrame([0, 1, 0], 0);
   assert.deepEqual(floor.up.map((v) => Math.round(v) + 0), [0, 0, 1]);
