@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-23
 
+- Changed: Mech parts drop more often. Killing Vaskarra in a cavern mine's den now gives each player a mech part 15% of the time, up from 8% (about one in seven kills instead of one in twelve). The big hunter that wakes in the Deep or the Abyss now also has the same 15% chance to give each player in the mine a mech part; before, it never dropped one. Mech parts are spent at the Mining Society desk on the last two steps of your mech (1 part, then 2).
 - Changed: Axe and Blunt Weapon past 100 now also add a little damage outside their half of a fight (Axe on healthy foes, Blunt on wounded ones), so over a whole fight they pay about as much as Long Blade and Archery do. Their bonus on their own half is unchanged.
 - Changed: Prospector (Mining 50) now finds gems half again as often, up from a tenth more often.
 - Changed: Charcoal Burner (Logging 100) now burns a log into 3 Charcoal instead of 2, and trees give you Resin twice as often.
