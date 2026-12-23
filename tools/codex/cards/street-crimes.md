@@ -22,7 +22,7 @@ invariants:
   - "townTalk.js asks `streetCrime.lean` after vampire feeding and before the pickpocket; worldModes.js `streetCrimeTarget` asks `atStaticNpc` for plain people in buildings only (no quest, clerk, arena, warden, marshal, mystic, lamp or witch)."
   - "Crimes use classic numbers so the court already prices them: mugging is Assault, protection money is Criminal Conspiracy, moon sugar is Smuggling."
   - "Rackets are keyed `mapId:buildingKey`, at most 6, saved under the `StreetCrime` mod vendor with the day of each tavern's spiked keg. Days are the character's own days (ownMinutes / 1440)."
-  - "Moon Sugar is template 734 (UselessItems2, stackable). Its row is in itemLaw's LAW_ONLY so the account service accepts it. Its picture is the stand-in pseudo-archive 38371 (generated art, public/art/bunnyfall-street/)."
+  - "Moon Sugar is template 734 (UselessItems2, stackable). Its row is in itemLaw's LAW_ONLY so the account service accepts it. Its picture is the stand-in pseudo-archive 38421 (generated art, public/art/bunnyfall-street/)."
   - "A job that works pays `questPay` (the classic no-guild quest gold roll) for the first `STREET.pay.perDay` (3) jobs of a UTC day, counted in the saved book (`big`), then the small purse, dues or price."
   - "Giddiness (bought sugar, spiked kegs) and one-try marks are not saved."
 traps:

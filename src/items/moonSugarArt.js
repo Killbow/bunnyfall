@@ -4,7 +4,7 @@
 import { APP_ROOT } from '../platform/appRoot.js';
 import { decodePng } from '../render/textureReplacement.js';
 
-export const MOON_SUGAR_ARCHIVE = 38371;
+export const MOON_SUGAR_ARCHIVE = 38421;
 export const MOON_SUGAR_ART = Object.freeze({ archive: MOON_SUGAR_ARCHIVE, record: 0 });
 export const moonSugarArtUrl = () => new URL('art/bunnyfall-street/moon-sugar.png', APP_ROOT ?? globalThis.location?.href ?? 'http://localhost/').href;
 
