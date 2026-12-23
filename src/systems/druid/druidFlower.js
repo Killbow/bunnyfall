@@ -1,5 +1,5 @@
 // @ts-check
-// Commune with Nature: Foxglove, a talking flower who walks beside the caster for the spell's length. Every few
+// Commune with Nature: Moonpetal, a talking flower who walks beside the caster for the spell's length. Every few
 // seconds she says one thing: which way the nearest creature is, whether undead or animals are about, or (outdoors)
 // where the nearest grove stands. Kept company without fire, she teaches one nature spell a day. Numbers: FLOWER.
 import { playerDoor } from '../../player/playerDoor.js';
@@ -13,7 +13,7 @@ import { DW, druidFlat, druidFx, druidSay, groundUnder } from './druidWorld.js';
 export const FLOWER_TEACHES = Object.freeze([99, 15, 64, 42, 37, 38, 10, 24, 26, 61]);
 
 export const FLOWER_TEXT = Object.freeze({
-  hello: () => t('druid.flower.hello', 'Hello, friend! I\'m Foxglove. I\'ll walk with you for a little while.'),
+  hello: () => t('druid.flower.hello', 'Hello, friend! I\'m Moonpetal. I\'ll walk with you for a little while.'),
   none: () => t('druid.flower.none', 'It\'s quiet. I can\'t feel any creatures nearby.'),
   nearest: (/** @type {string} */ dir, /** @type {number} */ m) => t('druid.flower.nearest', 'The closest creature is {dir}, about {m} metres away.', { dir, m }),
   kinds: (/** @type {number} */ u, /** @type {number} */ a) => (u || a

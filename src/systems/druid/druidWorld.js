@@ -55,6 +55,6 @@ const shift3 = (/** @type {number[] | null | undefined} */ p, /** @type {number[
 /** A floating-origin shift: every scene position here follows it. @param {number[]} o */
 export function shiftDruids(o) {
   if (!Array.isArray(o)) return;
-  for (const z of DW.patches) shift3(z.at, o);
+  for (const z of DW.patches) { shift3(z.at, o); for (const f of z.flats ?? []) shift3(f.p, o); }
   shift3(DW.flower?.at, o);
 }

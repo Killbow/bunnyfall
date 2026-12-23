@@ -25,6 +25,7 @@ import { formStep, formNow, formMods, endDruidBundle, endOtherForms, druidActive
 import { bloomAt, zonesStep } from './druidZones.js';
 import { growFlower, flowerStep, flowerSeesFire, flowerOut, flowerSave, flowerRestore } from './druidFlower.js';
 import { DW, druidWorldStep, druidSay, druidFlat } from './druidWorld.js';
+import { installDruidArt } from './druidArt.js';
 
 const R = { /** @type {any} */ m: null, yaw: 0, bearPool: 0, bearRegenS: 0 };
 const FIRE = 0;
@@ -197,6 +198,7 @@ let _installed = false;
 export function installDruids() {
   if (_installed) return;
   _installed = true;
+  installDruidArt();
   registerPlayerCastListener('druid', onCast);
   setStepOverride(step);
   registerEntityFold('druid', (/** @type {any} */ e) => (e === playerEntity ? formMods(formNow()) : null));

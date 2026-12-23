@@ -189,3 +189,18 @@ test('a shape still counts when its classic effect was already running from anot
     assert.ok(_druidRuntimeForTests.bearPool > 0);
   } finally { playerEntity.activeEffects = was; playerEntity.level = lv; _druidRuntimeForTests.bearPool = 0; }
 });
+
+test('the druid art archive is registered once and every picture it names is in public/art', async () => {
+  const { pseudoArchiveOwner, pseudoArchiveCollisions } = await import('../src/world/eliteGates/pseudoArchives.js');
+  const { DRUID_ART_FILES } = await import('../src/systems/druid/druidArt.js');
+  const { DRUID_ART_ARCHIVE, ART } = await import('../src/systems/druid/druidIds.js');
+  const { existsSync } = await import('node:fs');
+  assert.equal(pseudoArchiveOwner(DRUID_ART_ARCHIVE)?.name, 'DRUID_ART_ARCHIVE');
+  assert.deepEqual(pseudoArchiveCollisions(), []);
+  for (const frames of DRUID_ART_FILES) for (const f of frames) assert.ok(existsSync(new URL(`../public/art/bunnyfall-druid/${f}.png`, import.meta.url)), f);
+  for (const a of [ART.flower, ART.puff, ART.mushroomRing, ...ART.stones]) {
+    assert.equal(a[0], DRUID_ART_ARCHIVE);
+    assert.ok(a[1] < DRUID_ART_FILES.length);
+  }
+  assert.equal(DRUID_ART_FILES[ART.puff[1]].length, 4);
+});

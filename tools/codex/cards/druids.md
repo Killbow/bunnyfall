@@ -15,6 +15,7 @@ files:
   - src/systems/druid/druidWorld.js
   - src/systems/druid/druidGroves.js
   - src/systems/druid/druidGroveHost.js
+  - src/systems/druid/druidArt.js
   - src/items/bookRead.js
 routes: []
 tables: []
@@ -43,4 +44,6 @@ Commune grows a flower that follows the player, names the nearest creature, coun
 nearest grove outdoors and teaches one stock spell a game day; casting fire near her sends her away.
 
 Groves (`druidGroves.js`) are a pure function of 2x2-pixel world cells; the host drops sites in towns, water or on
-slopes. The Grove Keeper gives the book once per character (`DruidGroves` save data).
+slopes. The Grove Keeper gives the book once per character (`DruidGroves` save data). Stones, the mushroom ring,
+the flower, the spore puff and the Keeper are generated art in `public/art/bunnyfall-druid/`, loaded by `druidArt.js`
+as stand-in archive 38371; trees, stump and small flowers stay classic.

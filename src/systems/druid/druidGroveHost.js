@@ -8,7 +8,7 @@ import { RAY_DISTANCE, STATIC_NPC_ACTIVATION_DISTANCE } from '../../player/activ
 import { createBook } from '../../items/books.js';
 import { registerModSaveData } from '../../saves/modSaveData.js';
 import { t } from '../../ui/textManager.js';
-import { ART, DRUID_BOOK_ID, DRUID_KINDS, GROVE } from './druidIds.js';
+import { ART, DRUID_ART_SCALE, DRUID_BOOK_ID, DRUID_KINDS, GROVE } from './druidIds.js';
 import { grovesNear, groveLayout, groveProbePoints, NATIVE_PER_METRE } from './druidGroves.js';
 import { knownDruidKinds } from './druidSpells.js';
 import { setGroveFinder } from './druidFlower.js';
@@ -20,8 +20,8 @@ export const GROVE_TEXT = Object.freeze({
   keeper: () => t('druid.grove.keeper', 'Grove Keeper'),
   sub: () => t('druid.grove.sub', 'Druid of the old grove'),
   talk: () => t('druid.grove.talk', 'Talk'),
-  blurb: () => t('druid.grove.blurb', 'A druid in a green hooded robe, as still as the stones around her.'),
-  gift: () => t('druid.grove.gift', '"You walk softly. Take this, and read it: it is how we borrow a skin." She gives you The Borrowed Skins.'),
+  blurb: () => t('druid.grove.blurb', 'A druid in a hooded robe, an oak staff in his hand, as still as the stones around him.'),
+  gift: () => t('druid.grove.gift', '"You walk softly. Take this, and read it: it is how we borrow a skin." He gives you The Borrowed Skins.'),
   lore: () => [
     t('druid.grove.lore1', '"The stones were here before the first king. They will be here after the last."'),
     t('druid.grove.lore2', '"A borrowed skin must be given back. Keep it too long and you forget which one was yours."'),
@@ -31,10 +31,10 @@ export const GROVE_TEXT = Object.freeze({
 });
 
 const PARTS = Object.freeze({
-  stone: () => [ART.stone], tree: () => ART.trees, stump: () => [ART.stump], keeper: () => [ART.keeper],
+  stone: () => ART.stones, ring: () => [ART.mushroomRing], tree: () => ART.trees, stump: () => [ART.stump], keeper: () => [ART.keeper],
   flower: () => ART.flowers, mushroom: () => [ART.mushroom],
 });
-const SCALE = Object.freeze({ stone: 2.4, tree: 1.6, stump: 1.4, keeper: 1, flower: 1, mushroom: 0.6 });
+const SCALE = Object.freeze({ stone: DRUID_ART_SCALE.stone, ring: DRUID_ART_SCALE.ring, tree: 1.6, stump: 1.4, keeper: DRUID_ART_SCALE.keeper, flower: 1, mushroom: 0.6 });
 
 const G = { given: false };
 registerModSaveData('DruidGroves', {
@@ -53,13 +53,14 @@ registerModSaveData('DruidGroves', {
  * }} w
  */
 export function createDruidGroves(w) {
-  /** @type {Map<string, { site: any, batches: any[], keeper: number[], aabb: any, centre: number[] | null }>} */
+  /** @type {Map<string, { site: any, batches: any[], keeper: number[], keeperBatch: any, speakUntil: number, aabb: any, centre: number[] | null }>} */
   const live = new Map();
   /** @type {Map<string, boolean>} */
   const checked = new Map();
   /** @type {Map<number, { tex: any, sizes: Map<number, { w: number, h: number }> } | null>} */
   const art = new Map();
-  let refresh = 0, lore = 0;
+  let refresh = 0, lore = 0, clock = 0;
+  const SPEAK_S = 2.5;
 
   function texOf(/** @type {number} */ archive) {
     if (art.has(archive)) return art.get(archive);
@@ -107,15 +108,19 @@ export function createDruidGroves(w) {
       if (!groups.has(k)) groups.set(k, { art: a, scale: SCALE[pc.part], centers: [] });
       /** @type {any} */ (groups.get(k)).centers.push(rel);
     }
+    // The keeper's raised-hand picture is loaded with the rest: he shows it while he speaks.
+    if (!sizeOf(ART.keeperRaise, SCALE.keeper)) return null;
     const batches = [];
+    let keeperBatch = null;
     for (const g of groups.values()) {
       const size = sizeOf(g.art, g.scale);
       if (!size) return null;
       const b = w.renderer.createBillboardBatch(g.art[0], g.art[1], size, g.centers);
       b.origin = [c[0], c[1], c[2]];
+      if (g.art === ART.keeper) keeperBatch = b;
       batches.push(b);
     }
-    return { site, batches, keeper, aabb: { min: [0, 0, 0], max: [0, 0, 0] }, centre: c };
+    return { site, batches, keeper, keeperBatch, speakUntil: 0, aabb: { min: [0, 0, 0], max: [0, 0, 0] }, centre: c };
   }
   function drop(/** @type {string} */ cell) {
     const e = live.get(cell);
@@ -164,8 +169,10 @@ export function createDruidGroves(w) {
       return ofKey(key) ? { title: GROVE_TEXT.keeper(), subs: [GROVE_TEXT.sub()], actions: [{ id: 'talk', label: GROVE_TEXT.talk() }] } : null;
     },
     activate(key, mode) {
-      if (!ofKey(key)) return false;
+      const here = ofKey(key);
+      if (!here) return false;
       if (mode === 'info') { w.hint(GROVE_TEXT.blurb()); return true; }
+      here.speakUntil = clock + SPEAK_S;
       const entity = w.entity();
       const items = entity ? (entity.items ??= []) : [];
       const hasBook = items.some((/** @type {any} */ it) => it?.group === 'Books' && it.message === DRUID_BOOK_ID);
@@ -191,12 +198,14 @@ export function createDruidGroves(w) {
       if (!w.ready()) { if (live.size) clear(); return; }
       const here = w.here();
       if (!here) return;
+      clock += Number(dt) || 0;
       refresh -= Number(dt) || 0;
       if (refresh <= 0) { refresh = REFRESH_S; restock(here); }
       for (const e of live.values()) {
         const c = w.sceneOf(e.site.x, e.site.z);
         e.centre = c;
         if (!c) continue;
+        if (e.keeperBatch) e.keeperBatch.record = clock < e.speakUntil ? ART.keeperRaise[1] : ART.keeper[1];
         for (const b of e.batches) { b.origin[0] = c[0]; b.origin[1] = c[1]; b.origin[2] = c[2]; batches.push(b); }
         const k = [c[0] + e.keeper[0], c[1] + e.keeper[1], c[2] + e.keeper[2]];
         e.aabb.min[0] = k[0] - 0.4; e.aabb.min[1] = k[1]; e.aabb.min[2] = k[2] - 0.4;

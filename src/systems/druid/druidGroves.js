@@ -47,11 +47,11 @@ export function grovesNear(here, metres) {
   return out;
 }
 
-/** @typedef {{ part: 'stone' | 'tree' | 'stump' | 'keeper' | 'flower' | 'mushroom', art: number, dx: number, dz: number }} GrovePiece */
+/** @typedef {{ part: 'stone' | 'tree' | 'stump' | 'keeper' | 'flower' | 'mushroom' | 'ring', art: number, dx: number, dz: number }} GrovePiece */
 
 /**
  * What stands in a grove, in metres from its centre: a ring of old stones, four great trees outside it, a dead stump
- * in the middle with the Grove Keeper beside it, and flowers and mushrooms among the stones. `art` indexes the
+ * in the middle with the Grove Keeper beside it, flowers and mushrooms among the stones, and a mushroom ring outside. `art` indexes the
  * matching ART list (druidIds.js). @param {GroveSite} site @returns {GrovePiece[]}
  */
 export function groveLayout(site) {
@@ -61,7 +61,8 @@ export function groveLayout(site) {
   const out = [{ part: 'stump', art: 0, dx: 0, dz: 0 }, { part: 'keeper', art: 0, dx: Math.sin(turn) * 1.6, dz: Math.cos(turn) * 1.6 }];
   for (let i = 0; i < GROVE.stones; i++) {
     const a = turn + (i / GROVE.stones) * Math.PI * 2;
-    out.push({ part: 'stone', art: 0, dx: Math.sin(a) * GROVE.ringRadius, dz: Math.cos(a) * GROVE.ringRadius });
+    // Standing stones, the carved leaf stone every fourth place, and a fallen one between them.
+    out.push({ part: 'stone', art: i % 2 === 0 ? 0 : i % 4 === 1 ? 1 : 2, dx: Math.sin(a) * GROVE.ringRadius, dz: Math.cos(a) * GROVE.ringRadius });
   }
   for (let i = 0; i < 4; i++) {
     const a = turn + (i + 0.5) * (Math.PI / 2), rr = GROVE.ringRadius + 4 + r() * 2;
@@ -75,6 +76,8 @@ export function groveLayout(site) {
     const a = r() * Math.PI * 2, rr = GROVE.ringRadius + 0.8 + r();
     out.push({ part: 'mushroom', art: 0, dx: Math.sin(a) * rr, dz: Math.cos(a) * rr });
   }
+  const ra = turn + Math.PI * (0.75 + r() * 0.5), rr = GROVE.ringRadius + 3;
+  out.push({ part: 'ring', art: 0, dx: Math.sin(ra) * rr, dz: Math.cos(ra) * rr });
   return out;
 }
 

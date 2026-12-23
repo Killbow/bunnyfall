@@ -4,7 +4,7 @@
 // Numbers: druidIds.js SPORES.
 import { playerDoor } from '../../player/playerDoor.js';
 import { abilityMayStrike } from '../../combat/abilities/previewHits.js';
-import { ART, SPORES } from './druidIds.js';
+import { ART, DRUID_ART_SCALE, SPORES } from './druidIds.js';
 import { DW, druidFlat, druidFx, groundUnder } from './druidWorld.js';
 
 /** Damage each tick for a caster level. @param {number} level */
@@ -38,6 +38,8 @@ export function bloomAt(feet, level) {
     const flat = druidFlat(ART.mushroom, p, 0.55);
     if (flat) z.flats.push({ flat, p, retire: () => flat.retire() });
   }
+  const puff = druidFlat(ART.puff, [at[0], at[1] + 1, at[2]], DRUID_ART_SCALE.puff);
+  if (puff) z.flats.push({ flat: puff, p: [at[0], at[1], at[2]], retire: () => puff.retire() });
   DW.patches.push(/** @type {any} */ (z));
   druidFx('smoke', at, { ground: at[1], r: SPORES.radius, material: 'leaf' });
   return z;

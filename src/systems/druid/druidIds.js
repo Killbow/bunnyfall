@@ -48,8 +48,15 @@ export const FORM = Object.freeze({
 export const ENTANGLE = Object.freeze({ paralyzeChance: 60, slowRounds: 4 });
 export const SPORES = Object.freeze({ radius: 4, seconds: 25, tickS: 1, perTick: 2, perTickPerLevel: 0.25, caps: 8 });
 export const BARK = Object.freeze({ keep: 0.8, reflect: 0.25 });
+// The kit's own pictures (druidArt.js), a stand-in archive registered in world/eliteGates/pseudoArchives.js.
+export const DRUID_ART_ARCHIVE = 38371;
+export const DRUID_ART = Object.freeze({ stoneSpiral: 0, stoneLeaf: 1, stoneFallen: 2, mushroomRing: 3, flower: 4, puff: 5, keeper: 9, keeperRaise: 10 });
+// Their pictures are drawn at 0.025 m a pixel; these scales give the standing stone 2.6 m, the flower 0.9 m and the
+// Grove Keeper 1.95 m to the tips of his antlers.
+export const DRUID_ART_SCALE = Object.freeze({ stone: 1.15, ring: 1.15, flower: 0.5, puff: 1.6, keeper: 0.65 });
+
 export const FLOWER = Object.freeze({
-  seconds: 80, follow: 2.2, speed: 3.5, lost: 30, talkEveryS: 16, teachAfterS: 45, nearS: 8, scale: 1.6,
+  seconds: 80, follow: 2.2, speed: 3.5, lost: 30, talkEveryS: 16, teachAfterS: 45, nearS: 8, scale: DRUID_ART_SCALE.flower,
   senseMetres: 120,
 });
 
@@ -57,15 +64,18 @@ export const GROVE = Object.freeze({
   cellPixels: 2, chance: 0.5, ringRadius: 7, stones: 8, buildMetres: 320, dropMetres: 450, checkMetres: 1200, steepMetres: 6,
 });
 
-/** Classic records the kit draws: flats for the spores, the flower and the groves; creature sprites for forms. */
+/** The records the kit draws: its own art and classic flats for the groves; creature sprites for forms. */
 export const ART = Object.freeze({
   mushroom: Object.freeze([504, 23]),
-  flower: Object.freeze([504, 21]),
+  flower: Object.freeze([DRUID_ART_ARCHIVE, DRUID_ART.flower]),
+  puff: Object.freeze([DRUID_ART_ARCHIVE, DRUID_ART.puff]),
+  mushroomRing: Object.freeze([DRUID_ART_ARCHIVE, DRUID_ART.mushroomRing]),
+  stones: Object.freeze([[DRUID_ART_ARCHIVE, DRUID_ART.stoneSpiral], [DRUID_ART_ARCHIVE, DRUID_ART.stoneLeaf], [DRUID_ART_ARCHIVE, DRUID_ART.stoneFallen]]),
   flowers: Object.freeze([[504, 22], [504, 2], [254, 24], [254, 25]]),
-  stone: Object.freeze([504, 5]),
   trees: Object.freeze([[504, 16], [504, 17], [504, 18], [504, 12]]),
   stump: Object.freeze([504, 19]),
-  keeper: Object.freeze([177, 4]),
+  keeper: Object.freeze([DRUID_ART_ARCHIVE, DRUID_ART.keeper]),
+  keeperRaise: Object.freeze([DRUID_ART_ARCHIVE, DRUID_ART.keeperRaise]),
   /** Each form's creature sprite archive (walking, facing front is record 0) and its drawn size. */
   form: Object.freeze({
     bear: Object.freeze({ archive: 259, scale: 1 }),
