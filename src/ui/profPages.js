@@ -67,6 +67,8 @@ import { pictureNode } from './menuGlyphs.js';
 import { t, localizedText, formatMessage, formatNumber, intlLocale } from './textManager.js';
 import { capturePointer } from './pointerCapture.js';
 import { pricedStation, recipeValue } from '../professions/craftFees.js';
+import { skillPinToggle } from './skillPinToggle.js';
+import { profPinKey } from '../characters/skillPins.js';
 
 /** @typedef {object} ProfPagesProvider
  * @property {any} book
@@ -568,7 +570,7 @@ export function drawProfessionsPage(detail, rerender, kit) {
   const pane = el('div', 'prof-pane');
   const tr = book.track(_sel);
   const title = el('div', 'prof-title');
-  title.append(el('h3', null, professionName(_sel)), el('span', 'prof-rankline', tr.rank >= PROF_RANK_MAX ? t('prof.page.master', 'Master 100')
+  title.append(el('h3', null, professionName(_sel)), skillPinToggle(profPinKey(_sel), professionName(_sel), rerender), el('span', 'prof-rankline', tr.rank >= PROF_RANK_MAX ? t('prof.page.master', 'Master 100')
     : t('prof.page.rankNext', '{rankName}  {rank} -> {next}', { rankName: rankName(tr.rank), rank: tr.rank, next: tr.rank + 1 })));
   pane.append(title);
   const bar = trackBar(tr);

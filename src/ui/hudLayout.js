@@ -26,6 +26,7 @@ export const HUD_PIECES = Object.freeze([
   { id: 'status', sel: '.hud .hud-stat', name: 'Buffs, debuffs, hunger & thirst', dummy: true, inside: 'quick' },
   { id: 'chat', sel: '.dfchat', name: 'Chat' },
   { id: 'tracker', sel: '.qtrack', name: 'Quest tracker', dummy: true, ghost: 'tracker' },
+  { id: 'skillPins', sel: '.skpin', get name() { return t('menu.hud.piece.skillPins', 'Pinned skills'); } },
   { id: 'party', sel: '.dfparty', name: 'Party', dummy: true, ghost: 'party' },
   { id: 'notices', sel: '.notice-stack', name: 'Notifications', dummy: true, ghost: 'notices' },
   { id: 'boss', sel: '.wb-boss-bar', name: 'Boss bar', dummy: true, ghost: 'boss', len: true },

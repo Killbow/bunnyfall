@@ -127,6 +127,8 @@ import { profileIconNode } from './profileIcons.js';
 import { ownIcon } from '../characters/ownGlyphs.js';
 import { cloudIo, cloudList, pushSlot, pullSlot, removeCloudSlot, cloudOnly, slotKeyOf, cloudRefusalText } from '../saves/cloudSaves.js';
 import { serviceBase, storedSession } from '../net/accountClient.js';
+import { skillPinToggle } from './skillPinToggle.js';
+import { skillPinKey, skillPinNote } from '../characters/skillPins.js';
 
 // The pause window's pages load with the first pause window (enhancedPauseTabs.js); the boot menu draws none of them.
 const none = () => {};
@@ -4133,6 +4135,7 @@ export function skillTickText(p) {
   return t('pause.skills.tick', '{have} / {need} uses to the next point', { have: p.have, need: p.need });
 }
 function statsSkills(detail, m) {
+  detail.append(el('p', 'px-note', skillPinNote()));
   for (const group of m.groups) {
     if (!group.career && !statsAllSkills) continue;
     if (!group.ids.length) continue;
@@ -4142,7 +4145,8 @@ function statsSkills(detail, m) {
       const r = el('div', 'px-skill');
       const top = el('div', 'px-mtop');
       const mastered = !!m.master?.isMastered?.(id);
-      top.append(el('span', mastered ? 'k px-mastered' : 'k', `${mastered ? '\u25c6 ' : ''}${SKILL_NAMES[id] ?? t('pause.skills.unknown', 'Skill {id}', { id })}`), el('span', 'v', m.skillText ? m.skillText(id) : String(m.skill(id))));
+      const skillName = SKILL_NAMES[id] ?? t('pause.skills.unknown', 'Skill {id}', { id });
+      top.append(el('span', mastered ? 'k px-mastered' : 'k', `${mastered ? '\u25c6 ' : ''}${skillName}`), skillPinToggle(skillPinKey(id), skillName, render), el('span', 'v', m.skillText ? m.skillText(id) : String(m.skill(id))));
       r.append(top, skillMeter(m.skillBase ? m.skillBase(id) : m.skill(id), mastered, m.skill(id)));
       const tick = m.progress ? skillTickText(m.progress(id, ownMinutes())) : '';
       if (tick) r.append(el('div', 'px-skilltick', tick));

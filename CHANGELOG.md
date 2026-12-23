@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-23
 
+- New: Pin up to 3 skills or professions to the screen. Open the pause menu, go to Stats > Skills and press the small diamond next to a skill, or press the diamond next to a profession's name on its Professions page. A box in the bottom-right corner then shows each pinned skill's value, a bar and how many more uses it needs ("13 more uses (7 / 20)"). Once enough uses are in, it says "Ready. Rest to raise it", or how many hours to rest if the last raise was under 6 hours ago. Professions show the XP left to the next rank. Press the diamond again to unpin. The box can be moved in the HUD layout editor while something is pinned.
 - Changed: Axe and Blunt Weapon past 100 now also add a little damage outside their half of a fight (Axe on healthy foes, Blunt on wounded ones), so over a whole fight they pay about as much as Long Blade and Archery do. Their bonus on their own half is unchanged.
 - Changed: Prospector (Mining 50) now finds gems half again as often, up from a tenth more often.
 - Changed: Charcoal Burner (Logging 100) now burns a log into 3 Charcoal instead of 2, and trees give you Resin twice as often.

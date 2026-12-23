@@ -4,6 +4,7 @@ import { drawEnhancedHud, hideEnhancedHud } from './enhancedHud.js';
 import { drawLevelNotices } from './levelNotice.js';
 import { drawQuestHerald } from './questHerald.js';
 import { drawQuestTracker } from './questTracker.js';
+import { drawSkillPins } from './skillPinCard.js';
 import { drawRevenantCards } from './revenantCard.js';
 import { drawLootBanners } from './lootBanner.js';
 import { noteHeldLooks } from '../items/appearances.js';
@@ -248,6 +249,7 @@ export function hideHudTextSurfaces(hudText = null) {
   drawEventBoard({ hidden: true });
   drawQuestHerald({ hidden: true });
   drawQuestTracker({ hidden: true });
+  drawSkillPins({ hidden: true });
   drawRevenantCards({ hidden: true });
   drawLootBanners({ hidden: true });
 }
@@ -291,6 +293,7 @@ export function drawHud(renderer, canvas, art, vitals, heading01, dt = 0,
   drawEventBoard({ hidden: cursorActive || !hudRenderEnabled(), dt });
   drawQuestHerald({ hidden: cursorActive || !hudRenderEnabled(), dt });
   drawQuestTracker({ hidden: cursorActive || !hudRenderEnabled() });
+  drawSkillPins({ hidden: cursorActive || !hudRenderEnabled() });
   drawRevenantCards({ hidden: cursorActive || !hudRenderEnabled(), dt });
   try { noteHeldLooks(vitals); } catch { }
   drawLootBanners({ entity: vitals, hidden: cursorActive || !hudRenderEnabled(), dt });
