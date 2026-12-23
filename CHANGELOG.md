@@ -3,6 +3,12 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-23
+
+- Fixed: Dusk Amulets now burn in the dungeons you find along the roads, not only in dungeons from the map. Before, those said "This place is already made by magic" and kept the amulet.
+- Fixed: A Dusk Dungeon you leave is no longer lost. Walk back into the same dungeon within two hours of the burn and you are asked to go back into your Dusk Dungeon, with no new amulet or burn spent.
+- Changed: The words for a place where the amulet cannot burn now say where it does burn.
+
 ## 2026-12-22
 
 - Changed: A clarity pass over the game's own text. About 1,000 lines across windows, tooltips, refusals, NPC talk, the arena, mod settings and the forty regional quests now read more naturally and say plainly what to do. A few lines that disagreed with the game now match it, such as how long a shop theft ban lasts and how to climb down a ladder in the Mechanist's Trial.
