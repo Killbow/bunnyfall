@@ -21,7 +21,7 @@ invariants:
   - "A scene stands ROADSIDE_M (cache CACHE_M) from its road's middle and is dropped when another road passes within ROAD_CLEAR_M (pointNearPath); a waymarker stands every week in the widest gap of a junction (3+ roads), SIGN_CLEAR_M from each road."
   - "Searched finds are kept per character in the mod save record Wayside as { taken: { 'px,py:week': week } }; readTaken drops weeks older than KEEP_WEEKS and caps at TAKEN_MAX."
 traps:
-  - "Pieces are classic flats (archives 205, 206, 210, 211); the first piece of a kind is the one the kit target sits on."
+  - "The first piece of a kind is a generated picture (WAYSIDE_ARCHIVE, public/art/bunnyfall-wayside/) and the one the kit target sits on; the rest are classic flats (archives 205, 206, 211)."
   - "Loot is the World of Daggerfall treasure pile roll (DUNGEON_LOOT_KEYS[WOD_LOOT_LOCATION_INDEX]); the pile is seeded unsaved on the pixel, so leaving it behind loses it."
   - "Ambushes spawn loose transient foes like the hold-ups (exteriorFoes.spawnFoe); outcomeOf is seeded, so a reload never rerolls them."
 dfu: []
