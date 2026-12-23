@@ -104,6 +104,7 @@ import { installScrollLoot } from '../systems/scrolls/spellScrolls.js';
 import { installCrossbowLoot } from '../items/crossbow.js';
 import { installHeavyGear } from '../systems/heavyGear.js';
 import { installGadgets } from '../systems/gadgets/gadgetRuntime.js';
+import { installDruids } from '../systems/druid/druidRuntime.js';
 import { installRestItemLoot, litCandle, meditate, snuffCandle, draughtTaken, spendDraught, DRAUGHT_SPENT_MINUTES } from '../systems/survival/restItems.js';
 import { installForaging } from '../professions/foragingInstall.js';
 import { installFishers } from '../characters/fishers/fishersInstall.js';
@@ -856,6 +857,7 @@ export function ensureAudio(fetch = fetchBytes) {
   installCrossbowLoot();
   installHeavyGear();
   installGadgets();
+  installDruids();
   installCooking();
   const morrowind = registerMorrowindData().catch(() => 0);
   return Promise.all([sound, songs, replacements, textures, studio, morrowind]);
