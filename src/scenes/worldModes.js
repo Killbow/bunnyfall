@@ -440,7 +440,7 @@ import { openHomeTransfer, answerHomeTransfer } from '../ui/homeTransferWindow.j
 import { openHomeOwners } from '../ui/homeOwnersWindow.js';
 import { homeMayTransfer } from '../homes/homeOwnerLaw.js';
 import { VENDOR_STATION, VENDOR_COLD_LINE } from '../net/vendorLaw.js';   // HOME-VENDOR: a trader, and its word where none can trade
-import { forgeOffered, PROF_STATIONS, stationColdLine, enchantGoldPct, enchantMaster, enchantCharacter, STORES_ACT_STATIONS, stationDoorAt, stationActLabel } from '../ui/profPages.js';   // AUDIT 29 B2: a Forge worked only where the Stores page is; PROF4: a Workbench
+import { forgeOffered, PROF_STATIONS, stationColdLine, enchantGoldPct, enchantMaster, enchantCharacter, enchantSoulbinder, soulbindStamp, STORES_ACT_STATIONS, stationDoorAt, stationActLabel } from '../ui/profPages.js';   // AUDIT 29 B2: a Forge worked only where the Stores page is; PROF4: a Workbench
 import { FORGE_FEE, WORKBENCH_FEE, LOOM_FEE, MASON_FEE, COOK_FIRE, JEWEL_FEE, ALCHEMY_FEE, ENCHANT_FEE } from '../net/professionLaw.js';   // PROF2: a smith's forge's use fee; PROF4: a furnisher's workbench's; PROF7: a tailor's loom's; PROF11: a General Store's mason's bench's; PROF10: a Pawn Shop's or a Gem Store's jeweller's bench's
 /** HOME-STATIONS: a station pressed whose maker's art has not landed yet. */
 const DECOR_STATION_NOT_READY = 'The station is not ready yet. Try again in a moment.';
@@ -7035,6 +7035,7 @@ export function createWorldModes(host) {
         packItems: () => (playerEntity.items ??= []),
         goldDiscountPct: () => enchantGoldPct(),   // PROF12: Enchanting's layer - online, the share off by the rank (net/alchemyLaw.js)
         masterEnchanter: () => enchantMaster(),
+        soulbinder: () => enchantSoulbinder(), soulStamp: soulbindStamp,   // Soulbinder (Enchanting 100): signed binds
         // Online, removing an enchantment burns Imperial Argents first (magic/enchantRemoval.js); offline it is gold.
         removal: host.marks ? { balance: () => host.marks.state.balance, pay: (item, tier, at, apply) => buyGearUpgrade('unenchant', item, at, apply, { tier, character: enchantCharacter() }) } : null,
         player: playerEntity,

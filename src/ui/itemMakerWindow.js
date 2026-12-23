@@ -28,6 +28,9 @@ import { localizedText, t } from './textManager.js';
 import { removalDecision, removeEnchantmentRow, removalPrice, removalTier } from '../magic/enchantRemoval.js';
 import { shownItemName } from '../items/itemInfo.js';
 import { isAmmunition } from '../items/itemTemplates.js';
+import { soulbinderCost } from '../net/soulStamp.js';
+import { mintItemId } from '../items/itemIds.js';
+import { ITEM_UID_RE } from '../items/itemLaw.js';
 
 export const TAB_PAGES = Object.freeze(['WeaponsAndArmor', 'MagicItems', 'ClothingAndMisc', 'Ingredients']);
 
@@ -262,7 +265,33 @@ export class ItemMakerWindow {
 
   _add(settings) {
     if (!settings) return;
-    (this.selectingPowers ? this.powers : this.sideEffects).push(settings);
+    // A Soulbinder's soul counts more points; the account service signs the bind when the piece is enchanted.
+    const row = settings.type === 'SoulBound' && this.hooks.soulbinder?.() && typeof this.hooks.soulStamp === 'function'
+      ? { ...settings, enchantCost: soulbinderCost(settings.enchantCost), soulbinder: true } : settings;
+    (this.selectingPowers ? this.powers : this.sideEffects).push(row);
+  }
+
+  // Asks a stamp for each Soulbinder soul on the piece (net/soulStamp.js), then enchants. A refusal enchants nothing.
+  _bindSouls(rows) {
+    const owner = this.hooks.player ?? this.hooks.entity;
+    if ((this.selected.stackCount ?? 1) > 1) this.selected = splitStack(owner?.items ?? [], this.selected, 1) ?? this.selected;
+    const item = this.selected;
+    if (!(typeof item.uid === 'string' && ITEM_UID_RE.test(item.uid))) item.uid = mintItemId();
+    this.paying = true;
+    (async () => {
+      for (const e of rows) {
+        const r = await this.hooks.soulStamp(item.uid, e.param);
+        if (!r?.ok) return r?.text ?? t('enchant.soulbind.failed', 'The soul could not be bound.');
+        e.bind = r.stamp;
+      }
+      return null;
+    })().then((refused) => refused, () => t('enchant.soulbind.failed', 'The soul could not be bound.')).then((refused) => {
+      this.paying = false;
+      if (this.done || this.selected !== item) return;
+      if (refused) { this._say(refused); return; }
+      for (const e of rows) delete e.soulbinder;
+      this._enchant();
+    });
   }
 
   _removeRow(entry) {
@@ -319,8 +348,11 @@ export class ItemMakerWindow {
   _enchant() {
     audio.playOneShot(SOUND.ButtonClick, 1);
     this.armed = null;
+    if (this.paying) return;
     const d = enchantDecision(this.selected, this.powers, this.sideEffects, { gold: this.gold(), discountPct: this.goldDiscountPct(), souls: this._souls });
     if (d.kind !== 'enchant') { this._say(d.text); return; }
+    const unsigned = [...this.powers, ...this.sideEffects].filter((e) => e.soulbinder === true);
+    if (unsigned.length) { this._bindSouls(unsigned); return; }
     deductGold(this.hooks.player ?? this.hooks.entity, d.goldCost);
     if ((this.selected.stackCount ?? 1) > 1) {
       const items = (this.hooks.player ?? this.hooks.entity)?.items ?? [];

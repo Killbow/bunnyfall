@@ -14,9 +14,12 @@ files:
   - server-account/src/profHarvest.js
   - server-account/src/runeWork.js
   - src/net/productRecord.js
+  - src/net/soulStamp.js
+  - server-account/src/soulWork.js
 routes:
   - /v1/prof/rune
   - /v1/prof/runes
+  - /v1/prof/soulbind
 tables: []
 related:
   - professions-arc-overview
@@ -27,7 +30,7 @@ invariants:
   - "Each pick's text names its number; the number lives in a constant beside the law that reads it (`PROSPECTOR_GEM`, `CHARCOAL_BURNER_PER`, `CHARCOAL_BURNER_RESIN`, `TRACE_ACT.tracker`, `BUILDER_STONE_OFF_PCT`, `MASTERWRIGHT_POINTS`, `POTENT.distiller`, `ENCHANT_DISCOUNT.efficient`). Change both together."
   - "Gathering picks that widen a minigame window (Botanist, Angler, Tracker) act on the page only; yields and finds are rolled by the account service from `specsAt`."
 traps:
-  - "Soulbinder (Enchanting 100) is selectable but nothing reads it yet. Its extra soul points need an item law change and a server-signed stamp, because the item maker runs in the page and the judge recomputes maker costs from the fixed table (itemLaw.js `makerFindings`)."
+  - "Soulbinder: the item maker runs in the page, so a Soulbinder's SoulBound row carries `bind`, an `sb1` stamp from /v1/prof/soulbind naming the piece's `uid` and the soul. From law 19 `makerFindings` counts it at `soulbinderCost` (10% more) when `soulStampFits`; the realm checkpoint verifies the signature (`judgeSoulStamps`, finding `soulbind`). Losing a piece's `uid` makes the row unlawful."
   - "Runecaster: a craft by a character whose Enchanting 100 pick is `RUNECASTER` stamps a Masterwork record of a `RUNE_KINDS` recipe with `z` = `RUNE_PENDING`; /v1/prof/runes lists them and /v1/prof/rune re-signs `z` to the pick once (server-account/src/runeWork.js). `mintPiece` rolls the rarity from `runeSeed(seed, rune)`, and pick 0 is the record's own seed, so a pending piece mints as before. Every re-sign of a record (temper) must carry `z`."
   - "`MASTERWRIGHT_POINTS` serves both Masterwright and Master Jeweler (`masterworkSpec`), and any value above 0 lets a temper reach Masterwork at every margin (`temperCap`)."
 tags:

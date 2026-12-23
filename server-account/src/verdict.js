@@ -2,7 +2,7 @@
 // These statements ride the same batch that moves the character's row to the new save, so a checkpoint that loses
 // its race writes no verdict either.
 
-import { judgeSave, judgeProducts, STRIKES_FOR_TIMED, JUDGE_VERSION, FINDINGS_KEPT, WEALTH_VERSION, goodsOf, lawValuesOf, LAW_VALUES_CUT } from './judge.js';
+import { judgeSave, judgeProducts, judgeSoulStamps, STRIKES_FOR_TIMED, JUDGE_VERSION, FINDINGS_KEPT, WEALTH_VERSION, goodsOf, lawValuesOf, LAW_VALUES_CUT } from './judge.js';
 import { ledgerStep, chargeSteps } from './ledger.js';
 import { budgetConfig, bandOf, stepBudget } from './budget.js';
 import { customsAllowance } from '../../src/net/realmGoldLaw.js';
@@ -66,7 +66,7 @@ export function trustedLevel({ seen, at, level, played }) {
  * @param {any} save @param {any} summary
  * @param {{ wealth: number | null, level: number | null } | null} [baseline]
  * @param {{ mine: any, dupes: any, config: any } | null} [known] */
-export async function verdictOn({ db, nowS }, { player, char, seq, key }, row, save, summary, baseline = null, known = null) {
+export async function verdictOn({ db, nowS, subtle = null, soulKey = null }, { player, char, seq, key }, row, save, summary, baseline = null, known = null) {
   const first = row.wealth == null;
   const playedS = Number.isSafeInteger(row.played_now) ? row.played_now : 0;
   const lv = trustedLevel({
@@ -76,7 +76,8 @@ export async function verdictOn({ db, nowS }, { player, char, seq, key }, row, s
   });
   const judged = judgeSave(save, summary, { level: lv.level });
   const crafts = judged.provenances.length ? await judgeProducts(db, judged.provenances, player) : { findings: [], arrived: [] };
-  const products = crafts.findings;
+  const souls = judged.souls.length && soulKey && subtle ? await judgeSoulStamps(judged.souls, await soulKey(), { subtle }) : [];
+  const products = [...crafts.findings, ...souls];
   const ledger = await ledgerStep(db, { player, char, seq, nowS }, judged.pieces, known);
   const printOf = new Map(judged.pieces.map((p) => [p.key, p.fp]));
   const templateOfKey = (/** @type {string} */ k) => { const t = Number(String(printOf.get(k) ?? '').split(':')[0]); return Number.isSafeInteger(t) ? t : null; };

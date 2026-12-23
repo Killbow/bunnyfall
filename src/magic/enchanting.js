@@ -13,6 +13,7 @@ import { isAetheric } from '../items/aetheric.js';
 import { isGilded } from '../items/gilded.js';
 import { isCursed, lootRarityOn, RARE_FLAVOURS, holdsTwoPowers } from '../items/lootRarity.js';
 import { stampSpellLevel } from '../items/strikeLevel.js';
+import { MAKER_ERA_SOULBIND, soulStampFits, soulbinderCost } from '../net/soulStamp.js';
 
 export const MAX_ENCHANTMENTS = 10;
 
@@ -73,7 +74,8 @@ export const makerLaid = (e) => e?.enchantCost !== undefined;
 // The item law version a row is laid under. The law judges a stamped row by the rules of its version and leaves
 // unstamped rows (laid before law 17) as they were. Raise it with ITEM_LAW_VERSION when the law adds a maker rule.
 // 18: a row laid from law 18 never joins an imprinted Rare (EQP-06).
-export const MAKER_ROW_LAW = 18;
+// 19: a Soulbinder's SoulBound row may carry its stamp (net/soulStamp.js).
+export const MAKER_ROW_LAW = MAKER_ERA_SOULBIND;
 export function rareKeeps(item) {
   // An unidentified Rare stays out, since the item maker would show its rows and identify it for free.
   if (!lootRarityOn() || item?.rarity !== 'rare' || item.magic === true || item.artifact === true || item.isIdentified !== true) return false;
@@ -103,6 +105,8 @@ export function keptEnchantments(item) {
     if (!row) return null;
     // `at` is the row's place in item.enchantments, so the window can remove it (enchantRemoval.js).
     out.push({ ...row, kept: true, at });
+    // A Soulbinder's stamped soul counts what the item law counts for it (itemLaw.js makerFindings).
+    if (e?.bind !== undefined && soulStampFits(item, e)) out[out.length - 1].enchantCost = soulbinderCost(row.enchantCost);
     // Rare flavor rows are rolled without regard to item points, so the rolled rows cost nothing.
     if (!jewel && !makerLaid(e)) out[out.length - 1].enchantCost = 0;
   }

@@ -84,7 +84,8 @@ export function respecLockUntil(row, nowS) {
 export const SURVEYOR = 'stonebreaker';
 export const RUNECASTER = 'runecaster';
 export const SOULBINDER = 'soulbinder';
-export const SOULBINDER_PCT = 10;
+// Soulbinder's share is kept beside its stamp (net/soulStamp.js), which the item law reads.
+export { SOULBINDER_PCT } from './soulStamp.js';
 const spec = (id, name, text, later = null) => Object.freeze(later ? { id, name, text, later } : { id, name, text });
 const pair = (a, b) => Object.freeze([a, b]);
 const OWN_CHOICES = Object.freeze({
@@ -151,7 +152,7 @@ const OWN_CHOICES = Object.freeze({
   enchanting: Object.freeze({
     50: pair(spec('efficient', 'Efficient', 'A further -15% cost.'),
       spec('disenchanter', 'Disenchanter', 'Arcane Essence x2.')),
-    100: pair(spec(SOULBINDER, 'Soulbinder', 'Filled soul gems give +10% points.'),
+    100: pair(spec(SOULBINDER, 'Soulbinder', 'A soul you bind at the item maker gives 10% more points.'),
       spec(RUNECASTER, 'Runecaster', "A Masterwork's property chosen from three.")),
   }),
   cooking: Object.freeze({

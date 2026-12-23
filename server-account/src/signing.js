@@ -30,4 +30,14 @@ export async function gatePublicKey(env, subtle) {
   return _gateKey;
 }
 
-export function _resetKeyForTests() { _key = null; _gateKey = undefined; }
+/** @type {CryptoKey|null|undefined} */
+let _idKey;
+// Verifies what this service signed itself, such as a Soulbinder's stamp (src/net/soulStamp.js).
+export async function identityPublicKey(env, subtle) {
+  if (_idKey !== undefined) return _idKey;
+  const raw = String(env.IDENTITY_PUBLIC_KEY ?? '');
+  _idKey = raw ? await importPublicKeyB64(raw, { subtle }) : null;
+  return _idKey;
+}
+
+export function _resetKeyForTests() { _key = null; _gateKey = undefined; _idKey = undefined; }

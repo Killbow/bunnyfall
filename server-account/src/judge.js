@@ -13,6 +13,7 @@ import { pathFindings } from '../../src/characters/arcanePaths.js';
 import { isMasterWork, masterSignature, masterLinesOfRecord } from '../../src/net/masterLaw.js';
 import { readProductRecord, modsOf } from '../../src/net/productRecord.js';
 import { craftModsLawful } from '../../src/net/craft/craftLaw.js';
+import { verifySoulStamp } from '../../src/net/soulStamp.js';
 
 export const JUDGE_VERSION = ITEM_LAW_VERSION;
 // Must equal realm.js REALM_LEVEL_CLAIM_MAX.
@@ -121,21 +122,34 @@ export function judgeSave(save, summary = null, o = {}) {
   const findings = [];
   let count = 0;
   const keep = (/** @type {any} */ f) => { count++; if (findings.length < FINDINGS_KEPT) findings.push(f); };
-  if (!save || typeof save !== 'object' || Array.isArray(save)) return { findings: [{ code: 'save' }], count: 1, wealth: 0, items: 0, provenances: [], pieces: [], arms: [0, 0] };
+  if (!save || typeof save !== 'object' || Array.isArray(save)) return { findings: [{ code: 'save' }], count: 1, wealth: 0, items: 0, provenances: [], pieces: [], arms: [0, 0], souls: [] };
   for (const f of characterFindings(save, summary)) keep(f);
   let items = 0;
   /** @type {{ provenance: string, t: number, m: unknown, q: unknown, w: number, l?: string, g?: any }[]} */
   const provenances = [];
+  /** @type {{ stamp: string, list: number, at: number, t: unknown }[]} */
+  const souls = [];
   possessedItemLists(save).forEach((list, li) => {
     list.forEach((/** @type {any} */ it, /** @type {number} */ i) => {
       if (isRetiredItem(it)) return;
       items++;
+      for (const e of arrayOf(it?.enchantments)) if (typeof e?.bind === 'string') souls.push({ stamp: e.bind, list: li, at: i, t: it?.templateIndex ?? null });
       for (const code of findingsOf(it)) keep({ code, list: li, at: i, t: it?.templateIndex ?? null });
       if (typeof it?.provenance === 'string' && PROVENANCE_RE.test(it.provenance)) provenances.push({ provenance: it.provenance, t: it.templateIndex, m: it.material, q: it.quality, w: worthless(it) ? 0 : itemWorth(it), ...(isMasterWork(it) ? { l: masterSignature(it.affixes) } : {}), ...(it.craftMods ? { g: it.craftMods } : {}) });
     });
   });
   const arms = armsOf(save.items, (it) => findingsOf(it).length === 0);
-  return { findings, count, wealth: wealthOf(save, o), items, provenances, pieces: ledgerPieces(save), arms };
+  return { findings, count, wealth: wealthOf(save, o), items, provenances, pieces: ledgerPieces(save), arms, souls };
+}
+
+// A Soulbinder's stamp (src/net/soulStamp.js) is read by the item law without its signature, so the checkpoint
+// verifies each one here. With no key configured (a local service) the stamps go unchecked.
+/** @param {{ stamp: string, list: number, at: number, t: unknown }[]} souls @param {CryptoKey|null} publicKey
+ *  @param {{ subtle: SubtleCrypto }} env */
+export async function judgeSoulStamps(souls, publicKey, { subtle }) {
+  if (!publicKey || !souls.length) return [];
+  const good = await Promise.all(souls.map((s) => verifySoulStamp(s.stamp, publicKey, { subtle })));
+  return souls.filter((_, i) => !good[i]).map((s) => ({ code: 'soulbind', list: s.list, at: s.at, t: s.t }));
 }
 
 export { ledgerKeyOf };

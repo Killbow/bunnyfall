@@ -18,7 +18,7 @@ related:
   - craft-mods-and-heirloom-fields
   - owed-standing-and-maker-era-aetheric-overview
 invariants:
-  - "`applyEnchantments` stamps every row it creates with `law: MAKER_ROW_LAW` (18 since R5.3); rows carried over from an earlier piece keep their old stamp."
+  - "`applyEnchantments` stamps every row it creates with `law: MAKER_ROW_LAW` (18 since R5.3, 19 since the Soulbinder stamp); rows carried over from an earlier piece keep their old stamp."
   - "Item validation (`itemLaw.js`) checks a stamped row against the maker rules of its version (`MAKER_ERA_LEECH` and later eras); an unstamped row was created before version 17 and is grandfathered. A stamp must be an integer from 17 to `ITEM_LAW_VERSION`."
   - "`RETIRED_MAKER_PICKS` lists settings the Item Maker no longer sells (Vampiric Effect param 1, when strikes): `primaryPick` hides them and `pickEnchantment` returns null, while `enchantmentSettings` still prices them for pieces that carry one."
   - "No (type, param) goes on a piece twice: `primaryPick` filters before its one-setting shortcut and `pickEnchantment` returns `duplicate` when the chosen row or a Soul Bound forced row is already on the piece. Item validation refuses a duplicate group holding a row stamped 17 or later (`MAKER_ERA_DUPES`)."

@@ -330,7 +330,7 @@ export async function craftHoldOf(/** @type {any} */ db, /** @type {string} */ p
  * @param {ArrayBuffer} body
  * @param {number} bytes
  */
-export async function checkpointRealm({ db, bucket, rand, nowS }, playerId, { id, lease, seq, summary = null, session = null }, body, bytes) {
+export async function checkpointRealm({ db, bucket, rand, nowS, subtle = null, soulKey = null }, playerId, { id, lease, seq, summary = null, session = null }, body, bytes) {
   if (!bucket) return { error: 'no-storage' };
   if (!REALM_ID_RE.test(id) || typeof lease !== 'string' || !LEASE_RE.test(lease) || !Number.isSafeInteger(seq) || /** @type {number} */ (seq) < 1) return { error: 'body' };
   const keptConfig = budgetKept(db);
@@ -372,7 +372,7 @@ export async function checkpointRealm({ db, bucket, rand, nowS }, playerId, { id
   const baseline = !judgeIsOff() && (row.wealth == null || row.wealth_v !== WEALTH_VERSION) ? await baselineOf(bucket, row, save) : null;
   const known = { mine: mineRes, dupes: dupesRes, config };
   const at = { player: playerId, char: id, seq: /** @type {number} */ (seq), key };
-  const v = judgeIsOff() ? verdictOff({ db, nowS }, at, row, save) : await verdictOn({ db, nowS }, at, row, save, summaryNow, baseline, known);
+  const v = judgeIsOff() ? verdictOff({ db, nowS }, at, row, save) : await verdictOn({ db, nowS, subtle, soulKey }, at, row, save, summaryNow, baseline, known);
   await bucket.put(key, body);
   /** @type {any} */
   let stood = null;

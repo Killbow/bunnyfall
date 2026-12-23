@@ -777,6 +777,16 @@ export function createProfBook({ door, storage = null, character = () => null, n
       if (!r?.ok) shutBy(r);
       return r;
     },
+    // Soulbinder (Enchanting 100): the account service's stamp for a soul bound to the piece with this uid.
+    async soulbind(uid, soul) {
+      const c = character();
+      if (!c) return { ok: false, error: 'prof-character' };
+      const origin = slot();
+      const r = await ask(() => door.soulbind(c, uid, soul), origin);
+      if (origin !== slot()) return { ...r, elsewhere: true };
+      if (!r?.ok) shutBy(r);
+      return r;
+    },
     async reforge(tier, selection) {
       const c = character();
       if (!c) return { ok: false, error: 'prof-character' };

@@ -25,6 +25,7 @@ import {
 import { provState, provMake, provPrepare } from '../provisioning.js';
 import { masterWork } from '../masterWork.js';
 import { pickRune, runesPending } from '../runeWork.js';
+import { soulbindStamp } from '../soulWork.js';
 import { brewAtStation, disenchantPiece, reforgeWithEssence } from '../alchemy.js';
 import { salvagePieces } from '../salvage.js';
 import { upgradeMaterial } from '../upgrade.js';
@@ -119,6 +120,7 @@ export async function seatsRoutes({ request, env, subtle, nowS, origin, path, ct
       '/v1/prof/master': () => masterWork(ctx, who.player, env, body),
       '/v1/prof/rune': () => pickRune(ctx, who.player, env, body),
       '/v1/prof/runes': () => runesPending(ctx, who.player, env, body),
+      '/v1/prof/soulbind': () => soulbindStamp(ctx, who.player, env, body),
       '/v1/stores/withdraw': () => withdrawStores(ctx, who.player, env, body),
       '/v1/stores/deposit': () => depositStores(ctx, who.player, env, body),
       '/v1/writs/list': async () => {
