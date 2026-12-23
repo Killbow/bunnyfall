@@ -11,6 +11,9 @@ import { writtenApi, writtenOn, writtenRefusal, setWrittenRegion } from './writt
 import { createWrittenNotes, showNoteCard, noteCardOpen, NOTE_DROP_AHEAD_M } from './writtenNotes.js';
 import { refreshRumours, heldRumours, rumourWords, rumourOptedOut, forgetRumours } from './writtenRumours.js';
 import { sceneCompassWord } from '../ui/compassWords.js';
+import { createChalk, showChalk } from './chalk.js';   // BUNNYFALL CHALK
+import { chalkCommand, chalkRoomsHere } from './chalkCommand.js';
+import { contentOn } from '../mods/contentOff.js';
 
 export const WRITTEN_HELP = () => [
   t('written.help.note', '/note <words> leaves a signed note at your feet; /anonnote <words> leaves it unsigned. Others read it with the activate key.'),
@@ -33,6 +36,8 @@ const near = (/** @type {number[]} */ a, /** @type {number[]} */ b) => a.every((
 /** @param {{ shared: any, renderer: any, getTexture: any, uploadRecordFrame: any }} deps */
 export function createWrittenWorld({ shared, renderer, getTexture, uploadRecordFrame }) {
   const notes = createWrittenNotes({ renderer, getTexture, uploadRecordFrame, api: writtenApi });
+  const chalk = createChalk({ renderer, api: writtenApi });
+  const unshowChalk = showChalk(chalk);
   const toScene = (/** @type {any} */ p) => (shared.onlineToScene ?? ((/** @type {any} */ q) => [q.x, q.y, q.z]))(p);
   const wall = (/** @type {number[]} */ e, /** @type {number[]} */ d, /** @type {number} */ m) => {
     const c = shared.player?.collider ?? shared.collider;
@@ -109,6 +114,7 @@ export function createWrittenWorld({ shared, renderer, getTexture, uploadRecordF
   /** @param {string} raw @param {(l: string) => void} say */
   function command(raw, say) {
     const s = String(raw ?? '').trim();
+    if (/^\/chalk\b/i.test(s)) return chalkCommand(s, say, { shared, chalk, wall });
     const m = /^\/(note|anonnote|npcnote|notes|rumours|rumors|books|book)\b\s*([\s\S]*)$/i.exec(s);
     if (!m) return false;
     sayLast = say;
@@ -182,6 +188,12 @@ export function createWrittenWorld({ shared, renderer, getTexture, uploadRecordF
     return true;
   }
 
+  function chalkFrame() {
+    const pose = shared.online?._pose;
+    const at = pose && [pose.x, pose.y, pose.z].every(Number.isFinite) ? [pose.x, pose.y, pose.z] : null;
+    chalk.sync(contentOn('chalk') ? chalkRoomsHere(shared.online?.room, at) : [], (p) => toScene({ x: p[0], y: p[1], z: p[2] }), shared.cam?.pos ?? null, at);
+  }
+
   desk = {
     keeper: () => notes.staff(),
     here: () => !!notes.room(),
@@ -193,14 +205,17 @@ export function createWrittenWorld({ shared, renderer, getTexture, uploadRecordF
 
   return {
     frame() {
+      chalkFrame();
       if (!writtenOn()) { notes.sync(null, toScene, null); return; }
       const region = Number(shared._questRegionIndex?.() ?? -1);
       setWrittenRegion(region);
       refreshRumours(region, characterIdOf(playerEntity));
       notes.sync(shared.online?.room ?? null, toScene, shared.cam?.pos ?? null);
     },
+
     command,
     press,
-    destroy() { desk = null; unclaim(); notes.destroy(); if (shared.remotePlayers?.extras) shared.remotePlayers.extras = null; },
+    chalk: () => chalk,
+    destroy() { desk = null; unclaim(); notes.destroy(); unshowChalk(); chalk.destroy(); if (shared.remotePlayers?.extras) shared.remotePlayers.extras = null; },
   };
 }

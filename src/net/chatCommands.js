@@ -167,6 +167,7 @@ export const HELP_LINES = lazyLines([
   ...RP_ROLL_HELP_LINES,   // BUNNYFALL RP-ROLLS
   () => t('net.chat.joinHelp', '/join trade, /join lfg: add a channel tab (/leave trade or /leave lfg removes it)'),
   '/me <action>: an action on this tab, like /me looks around',
+  () => t('net.chat.chalkHelp', '/chalk <words>: write in chalk on the wall or ground you look at, for all to see (/chalk alone says more)'),
   () => t('net.chat.rpHelp', '/rp <text>: a roleplay line on this tab, in green italics, like /rp draws her blade (/roleplay opens the Roleplay tab of the Escape menu)'),
   '/wave, /bow, /nod ... [name]: a gesture to players nearby (/emotes lists them all). The Emotes row on the player menu opens a wheel of gestures',
   ':smile: :sword: :heart: ...: shortcodes become emoji',

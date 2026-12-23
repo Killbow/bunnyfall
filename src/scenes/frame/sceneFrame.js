@@ -18,6 +18,7 @@ import { floraSwayOn } from '../../weather/windDrive.js';
 import { getBazaarGothwayHost } from '../bazaarBetwixtRoom.js';
 import { getBuildingVariant } from '../../world/worldDataVariants.js';
 import { glassFov } from '../../ui/spyglassView.js';
+import { drawChalk } from '../../written/chalk.js';   // BUNNYFALL CHALK
 import { holidayTextPrimesFor } from '../../world/holidays.js';
 import { hubArrivalLine, hubAtMapId } from '../../world/regionHubs.js';
 import { identity, multiply, UP_Y } from '../../world/mat4.js';
@@ -434,6 +435,7 @@ export function createSceneFrame(shared) {
     if (_mode() === 'exterior') renderer.drawFoeTelegraphs?.(reachBlight.marks());
     // Blood marks go down before the billboards, so a body standing in its own blood draws over it.
     bloodMarks.draw(camRight, UP_Y);
+    drawChalk(renderer);   // BUNNYFALL CHALK: players' chalk, on the same decal pass
     // trees.frame gathers the near 3D trees of both doors for the billboard draw below.
     trees.frame(_pixelOrder, cam.pos, cullOn ? _planes : null);
     // setFlatWind stays directly before drawBillboards; nothing may sit between the two.
