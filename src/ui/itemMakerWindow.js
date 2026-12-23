@@ -26,7 +26,8 @@ import { splitStack } from '../items/inventory.js';
 import { enumerateFilledTraps } from '../magic/mysticism.js';
 import { localizedText, t } from './textManager.js';
 import { removalDecision, removeEnchantmentRow, removalPrice, removalTier } from '../magic/enchantRemoval.js';
-import { shownItemName } from '../items/itemInfo.js';
+import { shownItemName, givenItemName, itemLongName } from '../items/itemInfo.js';
+import { OWN_NAME_MAX, ownNameOf, setOwnName } from '../items/ownName.js';
 import { isAmmunition } from '../items/itemTemplates.js';
 import { soulbinderCost } from '../net/soulStamp.js';
 import { mintItemId } from '../items/itemIds.js';
@@ -56,7 +57,7 @@ export const ITEM_LABELS = Object.freeze({
 export const ROW_W = 75, ROW_W_SCROLLED = 71;
 export const ROW_H_PLAIN = 7, ROW_H_SECONDARY = 12;
 export const ROW_GAP = 5, ROW_START_Y = 2, ROWS_VISIBLE = 7;
-export const MAX_ITEM_NAME = 31;
+export const MAX_ITEM_NAME = OWN_NAME_MAX;
 export const ENTER_NEW_NAME = 'Enter new name : ';
 export const enterNewNameLabel = () => localizedText('enterNewName', ENTER_NEW_NAME);
 export const ENCH_SCROLLER_W = 4;
@@ -146,6 +147,9 @@ export class ItemMakerWindow {
     this.sideEffectsScroll = 0;
     this._mouse = [0, 0];
     this.itemName = '';
+    // Set once the player answers the name box: the answer (null = back to the made name) is written on Enchant.
+    this.named = false;
+    this.ownText = null;
     this.renameBox = null;
     this.box = null;
     this.picker = null;
@@ -184,6 +188,8 @@ export class ItemMakerWindow {
     this.powers = [];
     this.sideEffects = [];
     this.itemName = '';
+    this.named = false;
+    this.ownText = null;
   }
 
   _kept() {
@@ -201,7 +207,43 @@ export class ItemMakerWindow {
     this.selected = item;
     this.powers = [];
     this.sideEffects = [];
-    this.itemName = shownItemName(item) ?? '';
+    this.itemName = givenItemName(item) ?? shownItemName(item) ?? '';
+    this.named = false;
+    this.ownText = null;
+  }
+
+  // What the piece is called with no name of the player's: the maker's mark, the material and the base name.
+  _madeName(item) {
+    const plain = { ...item };
+    delete plain.ownName;
+    delete plain.bardName;
+    return itemLongName(plain);
+  }
+
+  _nameAnswered(input) {
+    const clean = ownNameOf(input);
+    if ('error' in clean) { this._say(clean.error === 'own-name-long' ? t('itemMaker.name.long', 'That name is too long. Up to {max} characters.', { max: OWN_NAME_MAX }) : t('itemMaker.name.filtered', 'That name has a word the realm does not allow.')); return; }
+    this.named = true;
+    this.ownText = clean.text;
+    this.itemName = clean.text ?? (this.selected ? this._madeName(this.selected) : '');
+  }
+
+  /** True when Enchant would only write the name the player gave: no new powers or side effects are picked. */
+  renameOnly() { return !!this.selected && this.named && this.powers.length === 0 && this.sideEffects.length === 0; }
+
+  _rename() {
+    if ((this.selected.stackCount ?? 1) > 1) {
+      const items = (this.hooks.player ?? this.hooks.entity)?.items ?? [];
+      this.selected = splitStack(items, this.selected, 1) ?? this.selected;
+    }
+    setOwnName(this.selected, this.ownText);
+    audio.playOneShot(SOUND.MakeItem, 1);
+    this._say(this.ownText ? t('itemMaker.name.renamed', 'The item has its new name.') : t('itemMaker.name.unnamed', 'The item has its original name again.'));
+    this.selected = null;
+    this.itemName = '';
+    this.named = false;
+    this.ownText = null;
+    this.hooks.onEnchanted?.();
   }
 
   _openRename() {
@@ -210,7 +252,7 @@ export class ItemMakerWindow {
       label: enterNewNameLabel(),
       value: this.itemName,
       maxCharacters: MAX_ITEM_NAME,
-      onSubmit: (input) => { this.itemName = input; },
+      onSubmit: (input) => { this._nameAnswered(input); },
     });
   }
 
@@ -349,6 +391,8 @@ export class ItemMakerWindow {
     audio.playOneShot(SOUND.ButtonClick, 1);
     this.armed = null;
     if (this.paying) return;
+    // Naming costs nothing: with no new rows picked, Enchant writes only the name (ownName.js).
+    if (this.renameOnly()) { this._rename(); return; }
     const d = enchantDecision(this.selected, this.powers, this.sideEffects, { gold: this.gold(), discountPct: this.goldDiscountPct(), souls: this._souls });
     if (d.kind !== 'enchant') { this._say(d.text); return; }
     const unsigned = [...this.powers, ...this.sideEffects].filter((e) => e.soulbinder === true);
@@ -360,13 +404,15 @@ export class ItemMakerWindow {
     }
     applyEnchantments(this.selected, [...this.powers, ...this.sideEffects],
       { owner: this.hooks.player ?? this.hooks.entity });
-    if (this.itemName && this.itemName !== shownItemName(this.selected)) this.selected.name = this.itemName;
+    if (this.named) setOwnName(this.selected, this.ownText);
     audio.playOneShot(SOUND.MakeItem, 1);
     this._say(d.text);
     this.selected = null;
     this.powers = [];
     this.sideEffects = [];
     this.itemName = '';
+    this.named = false;
+    this.ownText = null;
     this.hooks.onEnchanted?.();
   }
 

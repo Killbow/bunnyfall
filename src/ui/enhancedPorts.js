@@ -271,6 +271,7 @@ const itemMaker = {
             sel ? { type: 'tiles', list: true, key: 'sel', items: [tile(sel, () => w._deselect(), { sub: t('enhancedPorts.itemMaker.putBack', 'Put it back') })] }
               : { type: 'text', center: true, rows: [t('enhancedPorts.itemMaker.noItem', 'No item chosen.')] },
             { type: 'field', label: 'Name', value: w.itemName, placeholder: sel ? itemName(sel) : '', button: { label: 'Rename', disabled: !sel, act: at(w, ITEM_RECTS.nameItem) } },
+            ...(sel ? [{ type: 'text', rows: [t('enhancedPorts.itemMaker.nameHint', 'Naming is free. The item shows your name exactly as you type it, and a crafted piece\'s card still says who made it. Leave the name empty to go back to the original name.')] }] : []),
           ] },
           { type: 'cols', cols: [
             [{ type: 'rows', title: 'Powers', key: 'pow', maxHeight: 170, empty: t('enhancedPorts.itemMaker.noPowers', 'No powers yet.'), items: enchantRows(w, shown.powers) },
@@ -281,7 +282,7 @@ const itemMaker = {
         ] },
       ],
       foot: [
-        { label: 'Enchant', primary: true, disabled: !sel, act: at(w, ITEM_RECTS.enchant) },
+        { label: w.renameOnly?.() ? t('enhancedPorts.itemMaker.saveName', 'Save name') : 'Enchant', primary: true, disabled: !sel, act: at(w, ITEM_RECTS.enchant) },
         { label: 'Exit', act: at(w, ITEM_RECTS.exit) },
       ],
     };
