@@ -681,7 +681,7 @@ export function createGatherHost(deps) {
       if (dungeon) this.leaveDungeon();
       if (!d) return;
       const known = Number.isSafeInteger(d.id) && Number.isSafeInteger(d.climate) && Number.isSafeInteger(d.region);
-      dungeon = { id: known ? d.id : null, info: known ? { climate: d.climate, region: d.region, dusk: Number.isSafeInteger(d.dusk) ? d.dusk : null } : null, wall: d.wall, stand: d.stand, drop: d.drop, nodes: [], batches: [] };
+      dungeon = { id: known ? d.id : null, info: known ? { climate: d.climate, region: d.region, dusk: Number.isSafeInteger(d.dusk) ? d.dusk : null, own: d.own !== false } : null, wall: d.wall, stand: d.stand, drop: d.drop, nodes: [], batches: [] };
       standDungeon();
     },
     leaveDungeon() {

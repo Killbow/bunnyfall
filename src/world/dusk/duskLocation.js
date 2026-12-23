@@ -1,9 +1,12 @@
 // @ts-check
 // A Dusk Dungeon's location: a copy of the dungeon the amulet was burned in, as it was built, with its own map id so
 // its relay room (`dungeon:m<mapId>`) holds only the burner's party. Rules: net/dusk/duskLaw.js. Card: dusk-dungeons.
-import { spawnedMapId } from '../spawnedDungeons.js';
+import { spawnedMapId, WORLD_SALT } from '../spawnedDungeons.js';
 import { isMainStoryDungeon } from '../dungeonTextures.js';
 import { DUSK_SALT, DUSK_PARTY_MAX, duskRunOk, duskRunPixel, duskSiteOk } from '../../net/dusk/duskLaw.js';
+
+/** A roadside dungeon of the open world: spawned under WORLD_SALT (synthesizeDungeonLocation). @param {any} loc */
+export const isRoadsideDungeon = (loc) => !!loc?.spawned && ((loc.mapTableData?.mapId >>> 0) >>> 20) === WORLD_SALT;
 
 export const isDuskRun = (/** @type {any} */ loc) => !!loc?.dusk && duskRunOk(loc.dusk.run);
 
@@ -15,7 +18,10 @@ export const isDuskRun = (/** @type {any} */ loc) => !!loc?.dusk && duskRunOk(lo
 export function duskBurnRefusal(loc) {
   const t = loc?.mapTableData;
   if (!loc?.hasDungeon || !t || !duskSiteOk(t.mapId >>> 0) || !Number.isInteger(t.dungeonType)) return 'none';
-  if (loc.spawned || loc.duty || loc.dusk || loc.superTier || loc.editorDungeon || loc.ether || !(loc.locationIndex >= 0)) return 'made';
+  if (loc.duty || loc.dusk || loc.superTier || loc.editorDungeon || loc.ether) return 'made';
+  // A real dungeon has its MAPS.BSA index; a roadside dungeon (world/spawnedDungeons.js) has none but a map id every
+  // client makes alike, under WORLD_SALT. Any other made place (a mine, an arena, a run) is neither.
+  if (loc.spawned ? !isRoadsideDungeon(loc) : !(loc.locationIndex >= 0)) return 'made';
   if (isMainStoryDungeon(t.mapId)) return 'story';
   return null;
 }
@@ -34,8 +40,11 @@ export function duskLocation(source, run, n = 1) {
     locationIndex: -1,
     elite: false,
     superTier: false,
+    eliteDungeon: undefined,   // a daily Elite Dungeon's mark (systems/eliteDungeons) and a wild hall's tier stay with the source
+    wildRing: 0,
+    wildEpoch: 0,
     spawned: true,
-    dusk: { run, site, source: source.locationIndex, n: Math.max(1, Math.min(DUSK_PARTY_MAX, n | 0)) },
+    dusk: { run, site, source: source.locationIndex, roadside: isRoadsideDungeon(source), n: Math.max(1, Math.min(DUSK_PARTY_MAX, n | 0)) },
   };
 }
 
@@ -43,7 +52,8 @@ export function duskLocation(source, run, n = 1) {
  *  @param {any} loc */
 export function duskProfIdentity(loc) {
   if (!isDuskRun(loc)) return null;
-  return { id: loc.dusk.site & 0xfffff, climate: loc.climate?.worldClimate ?? null, region: loc.regionIndex ?? null, dusk: loc.dusk.run };
+  // A roadside source grows no veins of its own (its profIdentity is null), so its copy stands the run's Duskglass alone.
+  return { id: loc.dusk.site & 0xfffff, climate: loc.climate?.worldClimate ?? null, region: loc.regionIndex ?? null, dusk: loc.dusk.run, own: !loc.dusk.roadside };
 }
 
 /** A dungeon transition's hit for the run (scenes/worldModes.js dungeonTransition). @param {any} dfLocation @param {any} blocksFile */

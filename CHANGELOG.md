@@ -15,6 +15,9 @@ the last release (scripts/changelogNotes.mjs).
 - Changed: Efficient (Enchanting 50) now takes a further 15% off item maker prices, up from 5%.
 - Fixed: Runecaster (Enchanting 100) now does what it says. A Masterwork you craft as a Runecaster can take one of three properties: open the Upgrade tab at any crafting station to see the three and choose one. Until you choose, it keeps the first. Before this, the pick did nothing.
 - Fixed: Soulbinder (Enchanting 100) now does what it says. A soul you bind into a piece at the item maker gives 10% more enchantment points. Before this, the pick did nothing.
+- Fixed: Dusk Amulets now burn in the dungeons you find along the roads, not only in dungeons from the map. Before, those said "This place is already made by magic" and kept the amulet.
+- Fixed: A Dusk Dungeon you leave is no longer lost. Walk back into the same dungeon within two hours of the burn and you are asked to go back into your Dusk Dungeon, with no new amulet or burn spent.
+- Changed: The words for a place where the amulet cannot burn now say where it does burn.
 
 ## 2026-12-22
 

@@ -216,14 +216,14 @@ export function standMotherlodes({ lodes, samples, tilemap, locationRect = null,
 }
 export const DUNGEON_SKIP = Object.freeze(['inside', 'town', 'daylight', 'sea']);
 /** `dusk`: a Dusk Dungeon's run, whose Duskglass veins stand beside the dungeon's own (net/dusk/duskLaw.js).
- *  @param {{ dungeon: number, day: number, climate: number, confirmed?: boolean, dusk?: number|null, wall: (marker: number, bearing: number) => (number[]|null) }} p */
-export function standDungeonVeins({ dungeon, day, climate, confirmed = false, dusk = null, wall }) {
+ *  @param {{ dungeon: number, day: number, climate: number, confirmed?: boolean, dusk?: number|null, own?: boolean, wall: (marker: number, bearing: number) => (number[]|null) }} p */
+export function standDungeonVeins({ dungeon, day, climate, confirmed = false, dusk = null, own = true, wall }) {
   const out = [];
   for (const v of dusk ? duskVeins({ run: dusk }) : []) {
     const at = wall(v.marker, v.bearing);
     if (at) out.push({ key: sveinKey({ run: dusk, slot: v.slot }), what: 'dvein', slot: v.slot, tier: v.tier, material: v.material, local: at, lift: 0.4, reach: 2.5, star: true });
   }
-  for (const v of dungeonVeins({ dungeon, day, climate, confirmed })) {
+  for (const v of own ? dungeonVeins({ dungeon, day, climate, confirmed }) : []) {
     const at = wall(v.marker, v.bearing);
     if (!at) continue;
     out.push({ key: dveinKey({ dungeon, day, slot: v.slot }), what: 'dvein', slot: v.slot, tier: v.tier, material: v.material, local: at, lift: 0.4, reach: 2.5 });
@@ -334,7 +334,7 @@ export function mineKind({ book, lodes = null, marks = null, cave = null, struck
     dungeonNodesOf({ dungeon, day, info, confirmed, wall }) {
       const m = cave?.() ?? null;
       if (m && m.id === dungeon) return standCaveVeins({ mine: m.id, reset: m.reset, ray: m.ray ?? null });
-      return standDungeonVeins({ dungeon, day, climate: info.climate, confirmed, dusk: info.dusk ?? null, wall });
+      return standDungeonVeins({ dungeon, day, climate: info.climate, confirmed, dusk: info.dusk ?? null, own: info.own !== false, wall });
     },
     flatsOf: (n) => [{ archive: ORE_FLAT_ARCHIVE, record: mineRecord(n), scale: n.what === 'boulder' ? STONE_SCALE : n.what === 'motherlode' ? MOTHERLODE_SCALE : VEIN_SCALE, centers: mineFlats(n), tint: mineWash(n), dye: mineWash(n) ? ORE_DYE : 0 }],
     gone,

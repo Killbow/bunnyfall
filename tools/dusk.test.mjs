@@ -99,7 +99,7 @@ test('the copy: its own map id, the source as its site, full size, the Dusk tier
   assert.equal(loc.dungeon.blocks, loc.dungeon.blocks, 'the blocks as built');
   assert.equal(dungeonTier(loc), 'dusk');
   assert.equal(dungeonSizeFor(loc, { online: true }), 'full');
-  assert.deepEqual(duskProfIdentity(loc), { id: 0x1234567 & 0xfffff, climate: 231, region: 17, dusk: 55 });
+  assert.deepEqual(duskProfIdentity(loc), { id: 0x1234567 & 0xfffff, climate: 231, region: 17, dusk: 55, own: true });
   assert.equal(duskBurnRefusal(loc), 'made', 'never a copy of a copy');
   assert.equal(duskBurnRefusal({ ...source(), duty: { key: 'x' } }), 'made');
   assert.equal(duskBurnRefusal({ ...source(), hasDungeon: false }), 'none');
@@ -207,4 +207,53 @@ test('Duskglass: a step past Daedric on weapons, plate and shields; its own ingo
   assert.ok(ingot, 'Duskglass ingot recipe');
   assert.ok(JSON.stringify(ingot).includes('part:dusk-core'));
   assert.ok(JSON.stringify(ingot).includes('ore:duskglass'));
+});
+
+test('a roadside dungeon takes the amulet; other made places and wild halls do not', async () => {
+  const { synthesizeDungeonLocation, WORLD_SALT, spawnedMapId } = await import('../src/world/spawnedDungeons.js');
+  const roadside = synthesizeDungeonLocation(source(), { salt: WORLD_SALT, px: 300, py: 200 });
+  assert.equal(duskBurnRefusal(roadside), null, 'a dungeon found along the roads');
+  const elite = synthesizeDungeonLocation(source(), { salt: WORLD_SALT, px: 301, py: 200, elite: true });
+  assert.equal(duskBurnRefusal(elite), null);
+  const copy = duskLocation(elite, 12);
+  assert.equal(copy.elite, false);
+  assert.equal(copy.dusk.site, spawnedMapId(WORLD_SALT, 301, 200));
+  assert.equal(duskBurnRefusal(synthesizeDungeonLocation(source(), { salt: 7, px: 300, py: 200, elite: true })), 'made', 'a wild hall');
+  assert.equal(duskBurnRefusal({ ...source(), locationIndex: -1 }), 'made', 'a made place with no map entry');
+  const daily = duskLocation({ ...source(), elite: true, eliteDungeon: { key: 'ed' }, wildRing: 2 }, 13);
+  assert.equal(daily.eliteDungeon, undefined, "a daily Elite Dungeon's mark stays with the source");
+  assert.equal(daily.wildRing, 0);
+});
+
+test('host: walking back into the source dungeon offers the open run again, the burner too', async () => {
+  const run = { id: 9, site: 0x1234567, burner: 'me', members: ['me'] };
+  const asks = [];
+  const f = hostFixture({ api: { state: async () => ({ ok: true, data: { run } }), enter: async () => ({ ok: true }), burn: async () => ({ ok: true, data: { run } }), me: () => 'me' }, ask: async (t) => { asks.push(t); return true; } });
+  f.log.amulets = 1;
+  const host = createDuskHost(f.d);
+  await host.burn();
+  assert.deepEqual(f.log.entered, [[9, 1]]);
+  f.setLoc(duskLocation(source(), 9, 1)); host.placeStep();
+  f.setLoc(null); host.placeStep();
+  assert.ok(f.log.toasts.some((t) => /two hours/.test(t)), 'leaving says how to come back');
+  f.setLoc(source()); host.placeStep();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(asks.length, 1);
+  assert.match(asks[0], /still open/);
+  assert.deepEqual(f.log.entered, [[9, 1], [9, 1]], 'back in, with no amulet spent');
+  assert.equal(f.log.amulets, 0);
+  await host.poll();
+  assert.equal(asks.length, 1, 'asked once a visit');
+});
+
+test("a roadside dungeon's copy stands its Duskglass veins and none of the dungeon's own", async () => {
+  const { synthesizeDungeonLocation, WORLD_SALT } = await import('../src/world/spawnedDungeons.js');
+  const { standDungeonVeins } = await import('../src/professions/mineHost.js');
+  const copy = duskLocation(synthesizeDungeonLocation(source(), { salt: WORLD_SALT, px: 300, py: 200 }), 21);
+  const id = duskProfIdentity(copy);
+  assert.equal(id.own, false);
+  const wall = () => [0, 0, 0];
+  const veins = standDungeonVeins({ dungeon: id.id, day: DAY, climate: 231, dusk: 21, own: id.own, wall });
+  assert.ok(veins.length > 0 && veins.every((v) => v.star));
+  assert.equal(duskProfIdentity(duskLocation(source(), 22)).own, true);
 });
