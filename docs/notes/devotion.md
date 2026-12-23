@@ -14,7 +14,7 @@ and save, words, the two temple games, wiring), `src/ui/devotionWindow.js`, `src
 - Temple work ("Tend the altar"): the candle vigil or the litany, scored 0 to 100. Only the patron's altar counts.
 - Per character, client side, saved as mod data `bunnyfall-devotion`. No server part and no gold.
 
-## Numbers (placeholders for the owner's balance review)
+## Numbers (approved by the owner on 2026-12-23)
 
 | What | Amount | Where |
 |---|---|---|

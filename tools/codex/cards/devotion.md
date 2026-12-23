@@ -27,7 +27,7 @@ invariants:
   - "Temple work counts only at the patron's altar and only for the first `WORK_COUNTED_A_DAY` games a day that scored 50 or more."
 traps:
   - "The switch `devotion` in contentOff turns off the rows, the shrine and the fold together."
-  - "Numbers are placeholders for the owner (docs/notes/devotion.md)."
+  - "Numbers were approved by the owner on 2026-12-23 (docs/notes/devotion.md); change them only with the owner."
 tags:
   - systems
   - temples
