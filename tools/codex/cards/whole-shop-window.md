@@ -29,7 +29,7 @@ invariants:
   - "A closed shop, a desolate Cromwark shop and a Hall of Records keep the old per-shelf path."
 traps:
   - "The trade window moves items in and out of the list it is given, so the gathered list must be a real array; a live view would lose basket moves."
-  - "Keeper popup rows come from `shopRowList` (Buy `KeyB`, Portal `KeyP`, Wardrobe `KeyW`, in that order); a new row is added there, not by index."
+  - "Keeper popup rows come from `shopRowList` (Buy `KeyB`, Portal `KeyP`, Wardrobe `KeyW`, the work game `KeyH`, in that order); a new row is added there, not by index."
 tags:
   - shop
   - trade
