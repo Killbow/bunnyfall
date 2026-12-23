@@ -22,5 +22,5 @@ tags:
 
 # Cast When Held additions
 
-Added 2026-12-23 on a player request: Jumping pairs with Slowfalling for controlled falls. The point costs are
-placeholders awaiting the owner's review. Tests: `tools/itemSpells.test.mjs`.
+Added 2026-12-23 on a player request: Jumping pairs with Slowfalling for controlled falls. The owner approved
+the point costs on 2026-12-23. Tests: `tools/itemSpells.test.mjs`.
