@@ -4777,6 +4777,21 @@ ${paceControlsCss('tview')}
 @media (pointer: coarse) { .cr-shell .cr-rm { min-width: 44px; min-height: 44px; } }
 .cr-shell .cr-row .sb-cost { color: var(--ui-text-dim); }
 .cr-shell .cr-row.on .sb-cost { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+/* DIARY: the adventure diary's page (systems/diary): the kind filter and the settings above, then each day's entries
+   under the day, newest first. */
+.cr-shell .cr-dbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 14px; max-width: 66ch; }
+.cr-shell .cr-dbar .act { min-height: 30px; padding: 2px 10px; font-size: var(--ui-fs-xs); }
+.cr-shell .cr-dbar .act.on { color: var(--ui-mark); border-color: var(--ui-accent); }
+.cr-shell .cr-dbar .cr-dgap { flex: 1 1 0; }
+.cr-shell .cr-dset { display: flex; flex-direction: column; gap: 10px; margin: 0 0 16px; padding: 10px 12px; max-width: 66ch;
+  border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
+.cr-shell .cr-dopt { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.cr-shell .cr-dopt input { flex: none; margin-top: 3px; accent-color: var(--ui-accent); }
+.cr-shell .cr-dopt b { display: block; color: var(--ui-accent); font-weight: normal; }
+.cr-shell .cr-dopt span { color: var(--ui-text-dim); font-size: var(--ui-fs-xs); line-height: 1.5; }
+.cr-shell .cr-dkind { flex: none; color: var(--ui-text-dim); font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.1em; text-transform: uppercase; }
+.cr-shell .cr-dday { margin-top: 6px; }
+@media (pointer: coarse) { .cr-shell .cr-dbar .act { min-height: 44px; } }
 
 /* AUDIT UI: the settings row's own controls, sized for a thumb wherever
    there is one. Here rather than in each component, so the LAW has one

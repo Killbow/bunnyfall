@@ -1,3 +1,4 @@
+import { tellDiary } from '../systems/diary/diaryBus.js';
 import { OGHMA_BONUS_POOL } from '../items/artifactEffects.js';
 import { SKILLS, setSkillRecentlyIncreased, levelUpSkillSum } from './skills.js';
 import { SKILL_SOFT_CAP, SKILL_HARD_CAP, OVERCAP_LEVEL_CAP, softcapCostMultiplier, milestoneAt } from './skillSoftcap.js';
@@ -200,6 +201,7 @@ export function applyLevelUp(entity, distribute, rolls = Math.random, prerolledP
     return false;
   }
   entity.level += 1;
+  tellDiary('level', { level: entity.level });
   entity.maxHealth = (entity.rawMaxHealth ?? entity.maxHealth) + hitPointsPerLevelUp(entity.career, entity.stats.endurance, rolls);
   entity.health = Math.min(entity.health, entity.maxHealth);
   const pool = prerolledPool ?? bonusPoolFor(entity, rolls);
