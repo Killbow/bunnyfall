@@ -1,13 +1,8 @@
 // @ts-check
-// Written combat barks: talking foes (human classes, orcs, vampires, liches, daedra) say a line over their heads when
-// they spot you, take a blow, run low, get talked down, see you nearly beaten, or fall. Lines are in foeBarkLines.js.
-//
-// The two hooks live in combat/hostCombat.js, the one home every pool already goes through: tryLanguagePacification
-// (the first-encounter edge) calls `spotted`, enemyPainVoice (every landed blow) calls `hurt`. The motor's
-// first-encounter edge is skipped while a foe's armed targeting holds another candidate, so `step` also walks the
-// scene's foe pool and meets any hostile foe that has sensed you. The rest - low health, mid-fight taunts, last words -
-// is read each frame in `step` too, so it needs no hook at the many death sites.
-// The lines go on the overhead speech layer (ui/navalHud.js drawCrewLines) through foeBarkHud.js.
+// Written combat barks: talking foes say a line over their heads on sight, when hit, when low, when talked down,
+// mid-fight, when the player is low, and as they fall. Lines are in foeBarkLines.js; foeBarkHud.js draws them.
+// Hooks in hostCombat.js: tryLanguagePacification calls `spotted`, enemyPainVoice calls `hurt`. The motor's first
+// encounter edge is skipped while armed targeting holds another candidate, so `step` also walks the foe pool.
 import { FOE_BARKS, barkVoiceOf } from './foeBarkLines.js';
 
 export const BARK_S = 3.2;
