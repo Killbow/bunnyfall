@@ -40,7 +40,7 @@ const REFUSED = Object.freeze({
   'ladder-off': () => t('society.ladderOff', 'The Society sells no upgrades just now.'),
   'mech-order': () => t('society.mechOrder', 'The Society builds a walker one step at a time, in order.'),
   'mech-top': () => t('society.mechTop', 'Your walker is the finest the Society can build.'),
-  'parts-short': () => t('society.partsShort', 'You do not have enough mech parts. Vaskarra sometimes leaves one.'),
+  'parts-short': () => t('society.partsShort', 'You do not have enough mech parts. Vaskarra and the big hunters of the Deep sometimes leave one.'),
   'mech-off': () => t('society.mechOff', 'The Society builds no walkers just now.'),
 });
 

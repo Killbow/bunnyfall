@@ -1,0 +1,122 @@
+Quest: GWMG04
+DisplayName: The Stolen Grimoire
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        A former member walked out of our vault with
+<ce>        a grimoire he had no right to touch. It's full
+<ce>        of summoning work, and he means to use it. I'll
+<ce>         pay _gold_ gold to get it back. Will you go?
+
+RefuseQuest:  [1001]
+<ce>        Then pray he reads slowly.
+
+AcceptQuest:  [1002]
+<ce>        He's holed up in __lab_, in ____lab_, working
+<ce>        through the book page by page. Every day you
+<ce>        wait, he'll have more things guarding him. Kill
+<ce>        him and bring the grimoire back. Don't read it.
+<ce>                   You have =2lab_ days.
+
+QuestFail:  [1003]
+<ce>        He finished the book. Something came through
+<ce>        in __lab_ and took him with it. The grimoire's
+<ce>                    lost. A bad day.
+
+QuestComplete:  [1004]
+<ce>        You didn't read it? Good. It goes back in the
+<ce>        vault, under a heavier lock. Here's your _gold_
+<ce>                         gold.
+
+RumorsDuringQuest:  [1005]
+Lights in __lab_ at night. Blue ones. Nobody lives out there.
+<--->
+The Mages Guild lost a book. They won't say what kind.
+
+RumorsPostfailure:  [1006]
+Something tore __lab_ apart from the inside. The Mages Guild isn't talking.
+
+RumorsPostsuccess:  [1007]
+The Mages Guild got its book back. The thief won't be needing it.
+
+QuestorPostsuccess:  [1008]
+<ce>        The grimoire is locked away. You did well.
+
+QuestorPostfailure:  [1009]
+<ce>        Somewhere out there, something is loose because
+<ce>                       of that book.
+
+QuestLogEntry:  [1010]
+%qdt:
+ A former member stole a grimoire from the Mages
+ Guild of ___qgiver_. He's in __lab_, in
+ ____lab_. I need to kill him and bring the book
+ back. I have =2lab_ days.
+
+Message:  1011
+<ce>        The sorcerer falls across his own circle. The
+<ce>         grimoire slides out of his hands, still open.
+
+Message:  1012
+%qdt:
+ The thief is dead. I have the grimoire. I should
+ take it back to the Mages Guild in ___qgiver_.
+
+Message:  1013
+<ce>        The air in the room thickens. Something he
+<ce>                 called is still here.
+
+Message:  1014
+<ce>        We need that grimoire. Go get it.
+
+QBN:
+Item _gold_ gold
+Item _grimoire_ book
+
+Person _qgiver_ group Questor
+
+Place _lab_ remote dungeon9
+
+Clock _2lab_ 00:00 0 flag 17 range 0 2
+Clock _linger_ 00:01 00:02
+
+Foe _thief_ is Sorcerer
+Foe _summoned_ is Flesh_atronach
+Foe _guard_ is Imp
+
+--	Quest start-up:
+	start timer _2lab_
+	reveal _lab_
+	log 1010 step 0
+	give item _grimoire_ to _thief_
+	place foe _thief_ at _lab_
+	place foe _guard_ at _lab_
+
+_2lab_ task:
+	say 1003
+	end quest
+
+_dead_ task:
+	killed 1 _thief_ saying 1011
+	stop timer _2lab_
+	log 1012 step 1
+	start timer _linger_
+
+
+_linger_ task:
+	say 1013
+	create foe _summoned_ every 1 minutes 1 times with 100% success
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _dead_
+	say 1014
+	clear _qgclicked_ _notyet_
+
+_paid_ task:
+	toting _grimoire_ and _qgiver_ clicked
+	give pc _gold_
+	end quest

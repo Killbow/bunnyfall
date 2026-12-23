@@ -1,0 +1,136 @@
+Quest: GWDB03
+DisplayName: Two Letters
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        Two partners cheated a client of ours. He wants
+<ce>        them both dead, and he wants them to die before
+<ce>        either can warn the other. The fee is _gold_
+<ce>                  gold. Will you?
+
+RefuseQuest:  [1001]
+<ce>        Two is too many for you? Very well.
+
+AcceptQuest:  [1002]
+<ce>        One lives at _house1_ in ___house1_. The other
+<ce>        is at _house2_ in ___house2_. Once the first
+<ce>        dies, the second will hear of it within days
+<ce>        and run. Kill the first, then move fast.
+<ce>               You have =limit_ days in all.
+
+QuestFail:  [1003]
+<ce>        One of them got away. The client is very
+<ce>                     unhappy.
+
+QuestComplete:  [1004]
+<ce>        Both of them, in time. The client has paid:
+<ce>                    _gold_ gold.
+
+RumorsDuringQuest:  [1005]
+Those two partners who ran the shipping business. Nobody trusts them anymore.
+
+RumorsPostfailure:  [1006]
+One of the shipping partners was found dead. The other one vanished the same week.
+
+RumorsPostsuccess:  [1007]
+Both shipping partners dead within days of each other. Bad luck, or bad business.
+
+QuestorPostsuccess:  [1008]
+<ce>        Two letters, both delivered. The client is
+<ce>                      satisfied.
+
+QuestorPostfailure:  [1009]
+<ce>        Half a contract is no contract.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Dark Brotherhood wants two partners dead. One
+ is at _house1_ in ___house1_, the other at _house2_
+ in ___house2_. Once one dies, the other will run
+ within a few days. I have =limit_ days in all.
+
+Message:  1011
+<ce>        One partner down. Word will travel. Move fast.
+
+Message:  1012
+%qdt:
+ One partner is dead. The other will hear of it
+ soon and run. I need to get to the other house
+ quickly.
+
+Message:  1013
+<ce>        That's both. The contract is done.
+
+Message:  1014
+%qdt:
+ Both partners are dead. I should report to the
+ Dark Brotherhood.
+
+Message:  1015
+<ce>        Word reached the other partner. He's gone.
+
+Message:  1016
+<ce>        Both of them. Then come back.
+
+QBN:
+Item _gold_ gold
+
+Person _qgiver_ group Questor
+
+Place _house1_ remote house1
+Place _house2_ remote house4
+
+Clock _limit_ 20.00:00 0 flag 1 range 0 1
+Clock _warned_ 4.00:00 0 flag 1 range 0 1
+
+Foe _first_ is Rogue
+Foe _second_ is Spellsword
+
+--	Quest start-up:
+	start timer _limit_
+	reveal _house1_
+	reveal _house2_
+	log 1010 step 0
+	place foe _first_ at _house1_
+	place foe _second_ at _house2_
+
+_limit_ task:
+	say 1003
+	end quest
+
+_firstdead_ task:
+	killed 1 _first_
+
+_seconddead_ task:
+	killed 1 _second_
+
+_onedown_ task:
+	when _firstdead_ or _seconddead_
+	say 1011
+	log 1012 step 1
+	start timer _warned_
+
+_warned_ task:
+	say 1015
+	end quest
+
+_both_ task:
+	when _firstdead_ and _seconddead_
+	say 1013
+	stop timer _warned_
+	stop timer _limit_
+	log 1014 step 2
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _both_
+	say 1016
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	when _qgclicked_ and _both_
+	give pc _gold_
+	end quest

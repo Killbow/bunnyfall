@@ -4777,6 +4777,24 @@ ${paceControlsCss('tview')}
 @media (pointer: coarse) { .cr-shell .cr-rm { min-width: 44px; min-height: 44px; } }
 .cr-shell .cr-row .sb-cost { color: var(--ui-text-dim); }
 .cr-shell .cr-row.on .sb-cost { color: var(--ui-mark); text-shadow: 2px 2px 0 rgb(93,77,12); }
+/* DIARY: the adventure diary's page (systems/diary): the kind filter and the settings above, then each day's entries
+   under the day, newest first. */
+.cr-shell .cr-dbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 14px; max-width: 66ch; }
+.cr-shell .cr-dbar .act { min-height: 30px; padding: 2px 10px; font-size: var(--ui-fs-xs); }
+.cr-shell .cr-dbar .act.on { color: var(--ui-mark); border-color: var(--ui-accent); }
+.cr-shell .cr-dbar .cr-dgap { flex: 1 1 0; }
+.cr-shell .cr-dset { display: flex; flex-direction: column; gap: 10px; margin: 0 0 16px; padding: 10px 12px; max-width: 66ch;
+  border: 2px solid color-mix(in srgb, var(--ui-edge-mid) 30%, transparent); }
+.cr-shell .cr-dopt { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.cr-shell .cr-dopt input { flex: none; margin-top: 3px; accent-color: var(--ui-accent); }
+.cr-shell .cr-dopt b { display: block; color: var(--ui-accent); font-weight: normal; }
+.cr-shell .cr-dopt span { color: var(--ui-text-dim); font-size: var(--ui-fs-xs); line-height: 1.5; }
+.cr-shell .cr-dkind { flex: none; color: var(--ui-text-dim); font-size: var(--ui-fs-xs, 12px); letter-spacing: 0.1em; text-transform: uppercase; }
+.cr-shell .cr-dday { margin-top: 6px; }
+.cr-shell .cr-dbody { display: flex; align-items: flex-start; gap: 14px; }
+.cr-shell .cr-dbody p { flex: 1; min-width: 0; }
+.cr-shell .cr-dart { flex: none; width: 56px; height: 56px; object-fit: contain; image-rendering: auto; pointer-events: none; }
+@media (pointer: coarse) { .cr-shell .cr-dbar .act { min-height: 44px; } }
 
 /* AUDIT UI: the settings row's own controls, sized for a thumb wherever
    there is one. Here rather than in each component, so the LAW has one
@@ -6917,6 +6935,35 @@ body:has(.travelpanel-junction.show) .qtrack { visibility: hidden; }
 @media (max-height: 500px) {
   .qtrack-line, .qtrack-where, .qtrack-note { display: none; }
 }
+/* PINNED SKILLS (ui/skillPinCard.js): up to three skills or professions in the corner past the hotbar's right end, each
+   with its value, a bar toward the next point and the uses still needed or what a rest does. Over the world, so tokens
+   only; the HUD's scale is copied onto it, and the HUD layout editor can move it (hudLayout.js skillPins) */
+.skpin {
+  position: fixed; right: calc(14px + var(--ui-pillar, 0px) + env(safe-area-inset-right, 0px)); bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: var(--ui-z-hud); pointer-events: none; box-sizing: border-box; width: 230px;
+  transform: scale(var(--hud-scale, 1)); transform-origin: right bottom;
+  display: flex; flex-direction: column; gap: 6px; padding: 6px 10px 7px;
+  background: color-mix(in srgb, var(--ui-surface) 84%, transparent); border-right: 3px solid var(--ui-accent);
+  font-family: ${PIXEL_STACK}; -webkit-font-smoothing: none; font-variant-ligatures: none;
+  color: var(--ui-text); text-shadow: var(--ui-text-shadow);
+}
+.skpin-top { display: flex; align-items: baseline; gap: 8px; }
+.skpin-name { flex: 1 1 auto; min-width: 0; font-size: var(--ui-fs-sm, 14px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skpin-value { flex: none; font-size: var(--ui-fs-sm, 14px); color: var(--ui-accent-hi); font-variant-numeric: lining-nums tabular-nums; }
+.skpin-bar { height: 4px; margin: 2px 0 3px; background: var(--ui-track); box-shadow: 0 0 0 1px var(--ui-outline); }
+.skpin-fill { height: 100%; width: 0; background: var(--ui-accent); }
+.skpin-text { font-size: var(--ui-fs-xs, 12px); line-height: 1.25; color: var(--ui-text-dim); }
+.skpin-row.ready .skpin-fill, .skpin-row.later .skpin-fill { background: var(--ui-ok); }
+.skpin-row.ready .skpin-text { color: var(--ui-ok); }
+.skpin-row.later .skpin-text { color: var(--ui-warn); }
+.skpin-row.held .skpin-fill { background: var(--ui-text-mute); }
+@media (max-width: 1180px) { .skpin { bottom: calc(100px * var(--hud-scale, 1) + env(safe-area-inset-bottom, 0px)); } }
+:root[data-tview-block="bottom"] .skpin, body:has(.travelpanel-junction.show) .skpin { visibility: hidden; }
+/* the Pin toggle beside a skill on the sheet, or a profession's name: a small hollow diamond, filled once pinned (its
+   words are in its label and title) */
+.skpin-toggle.ui-btn { flex: none; font: inherit; font-size: var(--ui-fs-xs, 12px); letter-spacing: 0; padding: 0 5px; min-height: 0; min-width: 0; line-height: 1.4; margin-left: auto; margin-right: 6px; }
+.skpin-toggle[aria-pressed="true"] { color: var(--ui-accent-hi); border-color: var(--ui-accent); }
+.skpin-toggle.ui-btn[aria-disabled="true"] { opacity: 0.45; }
 /* AUDIT GUIDE H8: a short screen keeps the herald's kind and title - its stack is capped at 90vh and a three-row notice
    was clipped whole, or clipped the HUD's own lines beside it */
 @media (max-height: 520px) {

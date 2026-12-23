@@ -5,7 +5,6 @@ import { addPileLootExtras, DUNGEON_LOOT_KEYS, generateItems as generateLootItem
 import { adoptLight } from '../render/lightId.js';
 import { alignBillboardToGround } from './groundAlign.js';
 import { armFlatAnim } from '../render/flatAnimation.js';
-import { basicRoadsPathsPoint } from './roadsProducer.js';
 import { billboardSize, centredBase } from './rmbFlats.js';
 import { capFadePairs, nearestLights, rangesFor } from './cityLights.js';
 import { dungeonRarityTier, pileSource, rollLootRarity, stampWonWeapons } from '../items/lootRarity.js';
@@ -45,11 +44,6 @@ export function createWodSites(shared) {
     shared.queue.push(...again.sort(nearestFirstFrom(shared.state.current)));
     console.log(`[wod] ${again.length} pixel(s) named by a region that landed late - built again on the list in its order`);
   }
-
-  const wodPathsPoint = (x, y) => {
-    const net = terrainGen.roads();
-    return net?.source === 'basic-roads' ? basicRoadsPathsPoint(net, x, y) : 0;
-  };
 
   const _wodT = [0, 0, 0];
   const _DOWN = [0, -1, 0];
@@ -264,7 +258,7 @@ export function createWodSites(shared) {
   return {
     _DOWN, _wodFill, _wodLate, _wodLitCount, _wodSelect, _wodSetLights, _wodT, adoptWodCarry, carryWodSite,
     hitDistance, standWodPile, sweepWodLate, tickCityGates, tickWodSpawners, wodArrivalOf, wodForgetPeer,
-    wodForgetPeerSites, wodOnLoad, wodOpened, wodPathsPoint, wodPeerHeldAgo, wodPeerSites, wodSprang, wodSprungList,
+    wodForgetPeerSites, wodOnLoad, wodOpened, wodPeerHeldAgo, wodPeerSites, wodSprang, wodSprungList,
     wodUnsprang,
   };
 }

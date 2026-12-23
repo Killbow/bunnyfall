@@ -10,7 +10,7 @@ import {
   gemGradeOfKey,
   MASON_RECIPES, MASON_FEE, workOpen,
   JEWEL_FEE,
-  ALCHEMY_FEE, ENCHANT_FEE, TRANSMUTE_RECIPES, TRANSMUTER, APOTHECARY_STOCK,
+  ALCHEMY_FEE, ENCHANT_FEE, TRANSMUTE_RECIPES, TRANSMUTER, APOTHECARY_STOCK, DISTIL_RECIPES, DISTIL_IN,
   STORES_MAX, ARCANE_ESSENCE,
   smeltRecipe,
   trackOf, disciplinesOf, disciplineName, specDiscipline,
@@ -67,6 +67,8 @@ import { pictureNode } from './menuGlyphs.js';
 import { t, localizedText, formatMessage, formatNumber, intlLocale } from './textManager.js';
 import { capturePointer } from './pointerCapture.js';
 import { pricedStation, recipeValue } from '../professions/craftFees.js';
+import { skillPinToggle } from './skillPinToggle.js';
+import { profPinKey } from '../characters/skillPins.js';
 
 /** @typedef {object} ProfPagesProvider
  * @property {any} book
@@ -568,7 +570,7 @@ export function drawProfessionsPage(detail, rerender, kit) {
   const pane = el('div', 'prof-pane');
   const tr = book.track(_sel);
   const title = el('div', 'prof-title');
-  title.append(el('h3', null, professionName(_sel)), el('span', 'prof-rankline', tr.rank >= PROF_RANK_MAX ? t('prof.page.master', 'Master 100')
+  title.append(el('h3', null, professionName(_sel)), skillPinToggle(profPinKey(_sel), professionName(_sel), rerender), el('span', 'prof-rankline', tr.rank >= PROF_RANK_MAX ? t('prof.page.master', 'Master 100')
     : t('prof.page.rankNext', '{rankName}  {rank} -> {next}', { rankName: rankName(tr.rank), rank: tr.rank, next: tr.rank + 1 })));
   pane.append(title);
   const bar = trackBar(tr);
@@ -1883,6 +1885,8 @@ function drawAlchemyStation(detail, rerender, kit) {
     detail.append(box);
   }
   if (p.smelt) {
+    detail.append(el('p', 'px-note', t('prof.page.alchemy.distilNote', 'Distil {n} Rain Water into 1 Pure Water. Catch rain water in a Rain Bucket set out in the rain, or buy it at the Apothecary counter.', { n: DISTIL_IN })));
+    workRows(detail, rerender, el, DISTIL_RECIPES, _alchemy, t('prof.page.alchemy.distil', 'Distil'), t('prof.page.alchemy.distilling', 'Distilling...'), (id, k) => /** @type {any} */ (p.smelt)(id, k), short);
     if (specs[100] === TRANSMUTER.id) workRows(detail, rerender, el, TRANSMUTE_RECIPES, _alchemy, t('prof.page.alchemy.transmute', 'Transmute'), t('prof.page.alchemy.transmuting', 'Transmuting...'), (id, k) => /** @type {any} */ (p.smelt)(id, k), short);
     else detail.append(el('p', 'px-note', t('prof.page.alchemy.transmuter', 'A Transmuter (an Alchemy specialization at rank 100) turns two of a metal and one Mercury into the next metal up. The chain is Tin, Copper, Silver, Gold, and Platinum.')));
   }

@@ -8,6 +8,7 @@ import { HANDLE_RE } from './handleShape.js';
 import { SESSION_PASS_HEADER } from './sessionPassLaw.js';
 import { AURAS, ICONS } from './identityToken.js';
 import { NAME_MAX } from './wire.js';
+import { RAIN_KEEP_DAYS, RAIN_CATCHES_PER_DAY } from './rainLaw.js';
 import { LETTER_SUBJECT_MAX, LETTER_BODY_MAX, LETTER_LINES_MAX, LETTERS_SENT_MAX, LETTERS_PAIR_MAX } from './letterLaw.js';
 import { banRangeText, bannedText } from './safety/safetyLaw.js';
 import { muteRangeText } from './moderation.js';
@@ -428,6 +429,9 @@ const REFUSAL_WORDS = {
   'prof-pixel': () => t('account.refusal.profPixel', 'The land here does not match the server\'s map. The game may need updating.'),
   'prof-day': () => t('account.refusal.profDay', 'The day for that gathering attempt has already ended.'),
   'prof-late': () => t('account.refusal.profLate', 'That gathering arrived too late to count.'),
+  'rain-old': () => t('account.refusal.rainOld', 'That bucket was set out more than {days} days ago, and the water has gone stale.', { days: RAIN_KEEP_DAYS }),
+  'prof-rain-empty': () => t('account.refusal.rainEmpty', 'There is not enough rain water in the bucket yet.'),
+  'rain-day-full': () => t('account.refusal.rainDayFull', 'You have emptied {n} rain buckets today, the most one account may empty in a day. Try again tomorrow.', { n: RAIN_CATCHES_PER_DAY }),
   'prof-night': () => t('account.refusal.profNight', 'You need daylight to gather.'),
   'prof-rank': () => t('account.refusal.profRank', 'Your rank in this craft is not high enough yet.'),
   'prof-focus': () => t('account.refusal.profFocus', 'Only a Focus craft can take a rank 100 perk or make Masterwork gear. A character can have at most two Focus crafts.'),

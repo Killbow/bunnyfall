@@ -1,4 +1,5 @@
 // Combat and spawn rules shared by the four scene hosts, ported from DFU, with no scene state of their own.
+import { foeBarks } from './foeBarks.js';
 import { plainFoeLootRule, capFoeLoot, plainFoeRarityWeights, capLootList } from '../items/foeLootCap.js';
 import { kitFoeBarOf } from './kits/kitHooks.js';
 import { renownLootQuarters, lootEased } from '../items/renownLoot.js';
@@ -202,6 +203,7 @@ export function enemyHeavyPainVoice(f, rolls = Math.random) {
 }
 
 export function enemyPainVoice(f, damage, rolls = Math.random) {
+  if (f?.ai && f.entity) foeBarks.hurt(f, damage);   // the written bark rides every landed blow, voices on or off
   if (!combatVoicesEnabled() || !f.entity?.isClass || damage <= 0) return null;
   if (!dice100(PAIN_VOICE_CHANCE, rolls())) return null;
   return combatVoice({
@@ -463,10 +465,16 @@ export function makeEnemiesHostile(foes) {
   return flipped;
 }
 
-export function tryLanguagePacification(ai, entity, mobileType, playerEntity, {
+export function tryLanguagePacification(ai, entity, mobileType, playerEntity, o = {}) {
+  if (!ai?.justEncountered) return null;
+  const out = languagePacification(ai, entity, mobileType, playerEntity, o);
+  if (entity) foeBarks.spotted({ ai, entity, mobileType }, !!out?.pacified);   // the first-sight line, or the stand-down one
+  return out;
+}
+
+function languagePacification(ai, entity, mobileType, playerEntity, {
   sheathed = false, enemyLanguageSkill, calculateEnemyPacification, say = () => {}, isQuestFoe = false,
 } = {}) {
-  if (!ai?.justEncountered) return null;
   // The first-encounter edge is spent whatever happens next.
   ai.justEncountered = false;
   if (isQuestFoe) return null;

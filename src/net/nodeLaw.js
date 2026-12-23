@@ -15,6 +15,7 @@ import { onBayOrEther } from '../world/ethericSea.js';
 import { banthaAreaHas } from '../world/jungle/banthaArea.js';
 import { cveinKey, MINE_RESET_MAX } from './mine/mineVeins.js';
 import { contentOn } from '../mods/contentOff.js';
+import { rainKey, RAIN_KEY_RE } from './rainLaw.js';
 
 // A pixel's nodes on a day are a hash of the pixel and the UTC day, so every client and the service agree on them.
 // Changing NODE_SALT moves every node in the world.
@@ -101,6 +102,11 @@ export function parseNodeKey(s) {
   if (h) {
     const [x, y, day] = [Number(h[1]), Number(h[2]), Number(h[3])];
     return pixelOk(x, y) && haulKey({ x, y, day, id: h[4] }) === s ? { kind: 'haul', x, y, day, id: h[4] } : null;
+  }
+  const rn = RAIN_KEY_RE.exec(s);
+  if (rn) {
+    const [x, y, day] = [Number(rn[1]), Number(rn[2]), Number(rn[3])];
+    return pixelOk(x, y) && rainKey({ x, y, day, id: rn[4] }) === s ? { kind: 'rain', x, y, day, id: rn[4] } : null;
   }
   const cv = CVEIN_KEY_RE.exec(s);
   if (cv) {

@@ -202,6 +202,11 @@ const targetHealth = (c, playerEntity) =>
 let _lure = null;
 /** Sets the one lure test runTargetMachine asks of every foe it steps; null clears it. */
 export function setTargetLure(/** @type {((self: any) => boolean) | null} */ fn) { _lure = typeof fn === 'function' ? fn : null; }
+/** @type {Map<string, (self: any) => boolean>} */
+const _spares = new Map();
+/** A test that makes a foe leave this player alone (not peers) while it holds; the druid's rat shape spares rats. */
+export function registerLocalPlayerSpare(/** @type {string} */ name, /** @type {((self: any) => boolean) | null} */ fn) { if (typeof fn === 'function') _spares.set(name, fn); else _spares.delete(name); }
+const spared = (/** @type {any} */ self) => { for (const fn of _spares.values()) { try { if (fn(self)) return true; } catch { } } return false; };
 
 export function runTargetMachine(self, candidates, playerFeet, classicDt, {
   noTargetMode = false,
@@ -218,6 +223,10 @@ export function runTargetMachine(self, candidates, playerFeet, classicDt, {
     if (isPlayerTarget(ai.target)) ai.target = null;
     if (isPlayerTarget(ai.secondaryTarget)) ai.secondaryTarget = null;
     candidates = (candidates ?? []).filter((c) => !isPeerTarget(c));
+  } else if (_spares.size && spared(self)) {
+    dropLocal = true;
+    if (isLocalPlayerTarget(ai.target)) ai.target = null;
+    if (isLocalPlayerTarget(ai.secondaryTarget)) ai.secondaryTarget = null;
   }
   ai.classicTargetUpdateTimer = (ai.classicTargetUpdateTimer ?? 0) + classicDt / SYSTEM_TIMER_UPDATES_DIVISOR;
   if (ai.target && targetHealth(ai.target, playerEntity) <= 0) ai.target = null;

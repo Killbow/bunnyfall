@@ -128,6 +128,7 @@ import { planTake } from '../../items/itemTransfer.js';
 import { plaqueActionFor } from '../../items/quickLoot.js';
 import { playerEntity, surfacePlayer } from '../../characters/playerEntity.js';
 import { PORT_TEXT } from '../../travel/portHost.js';
+import { foeBarkPoints } from '../../combat/foeBarkHud.js';
 import { projectToScreen, worldRectPx } from '../../player/tapRay.js';
 import { NATIVE_PIXEL as RAID_NATIVE_PIXEL } from './seaRaiders.js';
 import { registerItemUseHandler } from '../../items/itemTemplates.js';
@@ -1342,8 +1343,21 @@ export function createSeasWorld(shared) {
         const name = csa.boats.includes(l.key) ? shared.naval?.crewName?.(l.key, l.member.i) : null;
         points.push({ x: at.x, y: at.y, text: l.text, name: name ? name.split(' ')[0] : null, who: key, kind: l.kind, distance: d });
       }
+      foeBarkPoints(points, foeBarkView(w, h, rect, proj, view, eye, dt));
       livingLinePoints(points, w, h, rect, proj, view, eye);
     }
+    drawCrewLines(points, { covered, scale: enhancedHudScale(), dt: gamePaused() ? 0 : dt });
+  }
+  // FOE-BARKS: the foes' written fight lines (combat/foeBarks.js); underground they are the speech layer's only lines.
+  const foeBarkView = (w, h, rect, proj, view, eye, dt) => ({ w, h, rect, proj, view, eye, dt: gamePaused() ? 0 : dt, scene: shared._mode(),
+    pool: shared._mode() === 'exterior' ? shared.exteriorFoes.foes : shared._mode() === 'dungeon' ? shared.modes?.dungeonCtx?.foes ?? null : shared._insidePool(),
+    playerShare: playerEntity.maxHealth > 0 ? playerEntity.health / playerEntity.maxHealth : 1,
+    blocked: (key, head) => shared.crewSight.blocked(player.collider, eye, key, head), cut: (at) => !!shared.glassCuts?.(at) });
+  function foeBarkLines(proj, view, eye, dt = 0) {
+    if (typeof document === 'undefined') return;
+    const covered = townTalk.overlayActive || gamePaused() || !!townTalk.hudHidden;
+    const points = [];
+    if (!covered) { const { w, h } = shared._canvasSize(); foeBarkPoints(points, foeBarkView(w, h, worldViewportRect(w, h), proj, view, eye, dt)); }
     drawCrewLines(points, { covered, scale: enhancedHudScale(), dt: gamePaused() ? 0 : dt });
   }
 
@@ -1439,7 +1453,7 @@ export function createSeasWorld(shared) {
     csaOpenCargo, csaOpenListPicker, csaPixelAt, csaPoolFrame, csaPoseAhead, csaPreJump, csaSeaReach, csaSetFacing,
     csaShapeOf, csaShelfStocked, csaTerrainOf, csaUnityGain, csaUpdate, csaWord, ensureBankCabinLink, etherHost,
     etherPortNear, helmTurnKeys, legacyCabinItems, navalCapitals, navalCarry, navalCrew, navalCrewBars,
-    navalCrewFrame, navalCrewLines, navalDeckBody, navalFlames, navalFrame, navalHostileNear, navalHud, navalKeyName,
+    navalCrewFrame, navalCrewLines, foeBarkLines, navalDeckBody, navalFlames, navalFrame, navalHostileNear, navalHud, navalKeyName,
     navalLeash, navalOn, navalPadCodes, navalRelease, navalRender, navalStow, navalTags, navalTransition, navalWord,
     openShipyard, passage, playerAfloat, shipFlags,
   };

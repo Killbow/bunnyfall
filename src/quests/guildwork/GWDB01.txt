@@ -1,0 +1,123 @@
+Quest: GWDB01
+DisplayName: A Quiet Supper
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        A contract has come in for a man in ___house_.
+<ce>        The client asks for a quiet job. One body, no
+<ce>        more. Do it clean and the fee is _gold_ gold.
+<ce>                Will you take it?
+
+RefuseQuest:  [1001]
+<ce>        As you wish. The contract will keep.
+
+AcceptQuest:  [1002]
+<ce>        The mark lives at _house_ in ___house_. He has
+<ce>        a bodyguard. The client paid for one death, not
+<ce>        two. Kill the guard and you'll be paid less.
+<ce>        Get past him if you can. You have =2house_ days.
+
+QuestFail:  [1003]
+<ce>        The mark has left ___house_. The client wants
+<ce>                    his money back.
+
+QuestComplete:  [1004]
+<ce>        Sithis is pleased. So is the client.
+
+RumorsDuringQuest:  [1005]
+The man at _house_ has hired a bodyguard. He's been jumping at shadows all month.
+
+RumorsPostfailure:  [1006]
+The man at _house_ sold up and left for Hammerfell. Lucky man.
+
+RumorsPostsuccess:  [1007]
+They found the man from _house_ dead at his own table. Not a mark on him, they say.
+
+QuestorPostsuccess:  [1008]
+<ce>        The client has asked for you again.
+
+QuestorPostfailure:  [1009]
+<ce>        A contract left open is a debt to Sithis.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Dark Brotherhood wants me to kill a man at
+ _house_ in ___house_. He has a bodyguard. The
+ client wants only one death, so I'll be paid
+ less if I kill the guard. I have =2house_ days.
+
+Message:  1011
+<ce>        The mark slumps. Nobody else needs to know
+<ce>                      until morning.
+
+Message:  1012
+%qdt:
+ The mark is dead. I should report to the Dark
+ Brotherhood.
+
+Message:  1013
+<ce>        The bodyguard is dead. The client won't like
+<ce>                        that.
+
+Message:  1014
+<ce>        Clean work. The full fee, as promised.
+
+Message:  1015
+<ce>        Two bodies. The client paid for one. You'll be
+<ce>                 paid for what was asked.
+
+Message:  1016
+<ce>        The mark is still breathing.
+
+QBN:
+Item _gold_ gold
+Item _less_ gold range 80 to 160
+
+Person _qgiver_ group Questor
+
+Place _house_ remote house2
+
+Clock _2house_ 00:00 0 flag 17 range 0 2
+
+Foe _mark_ is Knight
+Foe _guard_ is Archer
+
+--	Quest start-up:
+	start timer _2house_
+	reveal _house_
+	log 1010 step 0
+	place foe _mark_ at _house_
+	place foe _guard_ at _house_
+
+_2house_ task:
+	say 1003
+	end quest
+
+_dead_ task:
+	killed 1 _mark_ saying 1011
+	stop timer _2house_
+	log 1012 step 1
+
+_messy_ task:
+	killed 1 _guard_ saying 1013
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _dead_
+	say 1016
+	clear _qgclicked_ _notyet_
+
+_payclean_ task:
+	when _qgclicked_ and _dead_ and not _messy_
+	say 1014
+	give pc _gold_
+	end quest
+
+_paymessy_ task:
+	when _qgclicked_ and _dead_ and _messy_
+	say 1015
+	give pc _less_
+	end quest

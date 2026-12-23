@@ -42,6 +42,7 @@ import { WEIR_KEY_LAW_ROW } from '../systems/eliteGates/weirKeyRow.js';
 import { SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW } from '../systems/festival/festivalRows.js';
 import { STARGLASS_LAW_ROW } from './starglassRow.js';
 import { DUSK_AMULET_LAW_ROW } from './duskAmuletRow.js';
+import { MOON_SUGAR_LAW_ROW } from './moonSugarRow.js';
 import { LOCKPICK_LAW_ROW } from '../systems/lockpick/lockpickRow.js';
 // Shop and reward templates, and the shop Legendary and imprint records, whose homes need the UI (EQP-12).
 import { SHOP_LAW_ROWS } from './lawShopRows.js';
@@ -77,7 +78,7 @@ export const ITEM_LAW_VERSION = 19;
 
 const T = ENCHANTMENT_TYPES;
 const TYPE_KEY = Object.freeze(Object.fromEntries(Object.entries(T).map(([k, v]) => [v, k])));
-const LAW_ONLY = new Map(/** @type {any[]} */ ([...RRI_TEMPLATES, ...FORAGING_TEMPLATES, ...REST_ITEM_ROWS, ...DEEP_WATERS_FISH_TEMPLATES, WEIR_KEY_LAW_ROW, SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW, STARGLASS_LAW_ROW, DUSK_AMULET_LAW_ROW, LOCKPICK_LAW_ROW, ...SHOP_LAW_ROWS]).map((t) => [t.index, t]));
+const LAW_ONLY = new Map(/** @type {any[]} */ ([...RRI_TEMPLATES, ...FORAGING_TEMPLATES, ...REST_ITEM_ROWS, ...DEEP_WATERS_FISH_TEMPLATES, WEIR_KEY_LAW_ROW, SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW, STARGLASS_LAW_ROW, DUSK_AMULET_LAW_ROW, MOON_SUGAR_LAW_ROW, LOCKPICK_LAW_ROW, ...SHOP_LAW_ROWS]).map((t) => [t.index, t]));
 export const lawTemplate = (/** @type {unknown} */ i) => (Number.isInteger(i) ? templateByIndex(i) ?? LAW_ONLY.get(/** @type {number} */ (i)) ?? null : null);
 
 const CLASSIC_GROUPS = (() => {

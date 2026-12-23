@@ -554,6 +554,7 @@ import { ownerFoes } from '../net/ownerCatchUp.js';   // HOST-CLOCK: a building'
 import { windowHoldsDungeon } from '../net/windowWorld.js';   // RPT1026-FIGHTS (WINDOW-ONLINE): online a window holds no dungeon while I live under it
 import { configureSpeakerArt, showSpeaker, speakerPictureOf } from '../ui/speakerStage.js';   // a person's figure beside the window they open
 import { kitTargetList, activateKitTarget } from '../bestiary/kitTargets.js';   // the bestiary kit's plaques and carvings
+import { drawChalk } from '../written/chalk.js';   // BUNNYFALL CHALK: players' chalk on the decal pass
 /** BOUNTY1: the plaque over a town's bounty board. */
 const BOUNTY_BOARD_TEXT = 'Bounty Board';
 const NOTICE_BOARD_TEXT = 'Notice Board';   // ONE-BOARD: a town's Notice Board, while it is open to this account
@@ -4572,6 +4573,7 @@ export function createWorldModes(host) {
         if (townTalk.tryFeed(target, witnesses, distance)) return;
       }
     }
+    if (interactionMode === 'steal' && mode === 'interior' && host.streetCrime && streetCrimeTarget(pn, people)) return;   // street crimes (justice/street/): protection money, moon sugar
     if (mode === 'interior' && interactionMode !== 'info' && interactionMode !== 'steal'
       && tavernService.activate(pn, plaqueActionFor(key))) return;
     // ASYNC NEVER DROPS: FACTION.TXT may still be loading on the first
@@ -4614,6 +4616,24 @@ export function createWorldModes(host) {
     if (!info && pn?.arenaRole === 'hallKeeper') { townTalk?.showOverlay?.(new ActionTextBox(hallOfChampions(playerEntity.arenaLadder, playerEntity.name || 'You', rosterGrandChampions(playerEntity.arenaLeague, Math.floor(worldMinutes()))))); return; }   // ARENA3: and the banners' Grand Champions this save has seen
     Promise.resolve(townTalk?.ensureFactions?.())
       .then(() => (info ? presentNpcInfo(pn) : (editorPersonSays(pn) || openStaticNpc(pn)))).catch(() => {});
+  }
+
+  /** Street crimes: a Steal-mode click on a plain person in a building. Shopkeepers and innkeepers can be leaned on for
+   *  protection money; anyone can be offered palmed moon sugar; a spiked tavern's patrons can be robbed. */
+  function streetCrimeTarget(pn, people) {
+    if (pn.questBehaviour || pn.bunnyClerk || pn.arenaRole || pn.bountyWarden || pn.fortMarshal || pn.bazaarMystic || pn.lamp || pn.witch) return false;
+    const data = staticNpcData(pn, staticNpcSceneCtx(pn));
+    if (isChildNPCData(data) || data.billboardArchiveIndex === DAEDRA_ARCHIVE) return false;
+    const b = interiorBuilding;
+    const route = staticNpcRouteIn({ npcFactionId: pn.factionID, dict: townTalk?.factionDict ?? null, building: b });
+    const merchant = route.kind === 'merchant' && (route.service === 'sell' || route.service === 'repair' || route.service === 'tavern');
+    const mapId = b?.townMapId ?? questSceneCtx?.()?.mapId ?? 0;
+    const others = people.filter((o) => o !== pn && o.active !== false && !o.dead).length + (host.livingInteriorWitnesses?.()?.length ?? 0);
+    return !!host.streetCrime.atStaticNpc({
+      id: staticFeedPerson(pn, data).interactionId, name: staticPersonName(pn, data), merchant,
+      shopKey: b && mapId ? `${mapId >>> 0}:${b.buildingKey >>> 0}` : null, shopName: b?.name || staticPersonName(pn, data),
+      quality: b?.quality ?? 10, alchemist: b?.buildingType === BUILDING_TYPES.Alchemist, others,
+    });
   }
 
   /** BUNNYFALL: a person with words from the Dungeon Editor says the next one (world/editorPeople.js), as a POI's person
@@ -5323,6 +5343,7 @@ export function createWorldModes(host) {
       if (room?.kind === 'home' && !room.template) host.honorLantern?.bind(room, true);
       return;
     }
+    if (host.devotion?.useShrine(piece)) return;   // BUNNYFALL Devotion: a household shrine is the Princes' altar
     if (decorChair(piece)) { sitOnChair(`decor:${id}`); return; }   // RP6: a placed chair seats whoever presses it
     if (piece?.station === VENDOR_STATION) { openHomeVendor(piece, id); return; }   // HOME-VENDOR: anyone may trade with it
     if (useDecorPiece(piece, interiorCamps, getInteractionMode, restFromInteriorBed, () => forgeOffered() && (interiorKeyCtx.togglePause({ at: stationDoorAt('fire') }), true))) return;   // DECOR-USE (systems/decor/decorUse.js): a placed fire or the cooking station opens what a brazier opens (a fire is nobody's), a placed bed is slept in as the room's own are (the rest window says who may)
@@ -6296,6 +6317,7 @@ export function createWorldModes(host) {
     let win = null;
     win = new CovenWindow({
       rows,
+      prayer: host.devotion?.covenRow() ?? null,   // BUNNYFALL Devotion: the Princes answer here
       onTalk: () => popupTalkToStaticNpc(npcData),
       // DAEDRA1b: the flow is its own display point and knows the prince,
       // so it takes the RAW reader - handing it the expanded one is what
@@ -6475,6 +6497,8 @@ export function createWorldModes(host) {
       // Disease priest's second row - the curse's offer as a Yes/No box, its rite paid and done on the Yes
       healCurse: service === 'CureDisease' ? () => shutBox() ?? healCurseBox() : null,
       dusk: route.guildGroup === GUILD_GROUPS.MagesGuild ? host.duskAmuletRow?.() ?? null : null,   // BUNNYFALL Dusk Dungeons: any Mages Guild sells the amulet (systems/dusk/duskWiring.js)
+      prayer: route.guildGroup === GUILD_GROUPS.HolyOrder ? host.devotion?.templeRow(guild?.divine) ?? null : null,
+      work: host.devotion?.hallRow(route.guildGroup === GUILD_GROUPS.FightersGuild ? 'fighters' : route.guildGroup === GUILD_GROUPS.MagesGuild ? 'mages' : null) ?? null,   // BUNNYFALL hall work   // BUNNYFALL Devotion (systems/devotion/devotionWiring.js)
       fortune: route.guildGroup === GUILD_GROUPS.HolyOrder ? fortuneTempleHook({ entity: playerEntity }) : null,   // BUNNYFALL RP-ROLLS: any temple priest reads the cards
       leave: () => leaveGuildBox(memberships, guild, orderName ?? t('guild.leave.this', 'this guild')),   // BUNNYFALL GUILD-LEAVE: a member's way out
     });  win = enhancedWindow(win, 'guild');   // PORT4: the enhanced skin's face; the classic window unchanged
@@ -6564,7 +6588,7 @@ export function createWorldModes(host) {
    *  Portal Stone's at every shop and the Wardrobe's at a Clothing Store, an Armorer and a Weaponsmith, in a building and
    *  nowhere else; their counters and the rows are scenes/shopRows.js. The slot's doors handed live (mountInterior is
    *  declared below the construction). */
-  const shopRows = createShopRows({ say: (l) => say(l), mountInterior: (w) => mountInterior(w), mountService: mountServiceWindow });
+  const shopRows = createShopRows({ say: (l) => say(l), mountInterior: (w) => mountInterior(w), mountService: mountServiceWindow, work: () => host.devotion?.shopRow() ?? null });
 
   /** U42: the CLASSIC spellbook in CAST mode - the interior host's
    *  Backspace window, ONE construction. The player's own array is
@@ -7121,7 +7145,7 @@ export function createWorldModes(host) {
       flow = (refined ? buildRefinedTrainingFlow : buildTrainingFlow)(playerEntity, guild, membership, {
         rows, now, onClose: () => closeSelf(),
         priceFactor: chapterFactor('training'),   // CHAP3c: the hall's chapter's band on the training's price; CHAP6d: and its Season's
-        variablePrice: rrSetting('RefinedTraining.variableTrainingPrice') === true, intensive: rrSetting('RefinedTraining.intensiveTraining') === true,
+        intensive: rrSetting('RefinedTraining.intensiveTraining') === true,
         // TrainSkillIntense (GuildServiceTrainingRR.cs:130-134): four days off the clock and four permanent points, before the fifth session
         applyIntensive: (skill, days, points) => {
           interiorTicker.advance(days * MINUTES_PER_DAY);   // RaiseTime(SecondsPerDay * 4) first (:171) - AUDIT-RR F30: the C#'s order
@@ -11529,6 +11553,7 @@ export function createWorldModes(host) {
       if (isGateArena(dungeonLoc)) host.drawGateBodies?.(canvas, proj, view, mwv.eye, dt);   // MWNPC10: the court's creatures in their bodies (their batches ride extraBillboards)
       if (windowHoldsDungeon(dungeonCtx.uiOverlayActive, aliveUnder())) dungeonCtx.drawWindowBodies?.(canvas, { proj, view, eye: cam.pos });   // AUDIT MW-NPC C6, FB1015 LOOT-BODY: under a window drawFoes' last bodies, frozen
       dungeonCtx.bloodMarks?.draw?.(camRight, UP_Y);   // BLOOD1a: the dungeon's own marks, on this host's pass   // BLOOD1b: and its chunks, on this host's own basis
+      drawChalk(renderer);
       dungeonCtx.drawPeople?.(canvas, proj, view, mwv.eye, dt, offerDungeonQuestStands);   // MWNPC8b: the people in their bodies - before the level's billboards draw; MWNPC8c: and the quest's
       renderer.drawBillboards([...dungeonCtx.billboardBatches, ...dungeonCtx.campBatches(), ...dungeonCtx.torchBatches(), ...(host.extraBillboards?.() ?? [])], camRight, UP_Y);   // ONLINE1: the peers on the dungeon's own pass; HT1 the dropped torches; SURV3 the campfires
       npcMarks.gather(npcMarkCtx, dungeonCtx.people, dungeonQuestFlats);   // NPC-MARKS: who of the people drawPeople stood earns a mark
@@ -11574,6 +11599,7 @@ export function createWorldModes(host) {
       // showed through every wall (dungeonContext.js's note at the draw).
       host.drawCompanionBars?.({ proj, view, eye: mwv.eye });   // CREW-COMPANIONS: my companions' bars
       host.drawPeerNames?.({ proj, view, eye: mwv.eye });   // ONLINE1: the names, last of the 3D
+      host.drawFoeBarks?.({ proj, view, eye: mwv.eye, dt });   // FOE-BARKS: what the foes shout, on the speech layer
       // STATUS-LIVE: ...AND A NON-PAUSING OCCUPANT, LAST OF ALL. The
       // branch above is the PAUSED arm and it returns, so a window the
       // game is not stopped for would never be ticked or painted at
@@ -11811,6 +11837,7 @@ export function createWorldModes(host) {
     // a body standing in its own blood is over it, not under it.
     renderer.drawFoeTelegraphs?.(sifritFxWatch(drawableBlows(tacticsNow(), player.pos), renderer));   // TACT4: a foe's wind-up on the ground
     interiorBloodMarks.draw(camRight, UP_Y);
+    drawChalk(renderer);
     renderer.drawBillboards([...interiorCtx.billboardBatches, ...(host.extraBillboards?.() ?? [])], camRight, UP_Y);   // ONLINE1: the peers on the interior's own pass
     const livingInside = [...(host.livingBillboards?.() ?? []), ...counterRoom.batches()];   // LW8: the residents the day has in this building; COUNTER: the shop's customer
     if (livingInside.length) renderer.drawBillboards(livingInside, camRight, UP_Y);

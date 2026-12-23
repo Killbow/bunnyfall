@@ -59,6 +59,7 @@ function enhancedMerchantServiceOverlay(hooks) {
           { label: hooks.label ?? merchantServiceLabel(hooks.service), onClick: () => { close(); hooks.onService?.(); } },
           ...(hooks.wardrobe ? [{ label: hooks.wardrobe.label, icon: 'clothing', onClick: () => { close(); hooks.wardrobe.onOpen?.(); } }] : []),
           ...(hooks.portal ? [{ label: hooks.portal.label, onClick: () => { close(); hooks.portal.onBuy?.(); } }] : []),
+          ...(hooks.work ? [{ label: hooks.work.label, onClick: () => { close(); hooks.work.onOpen?.(); } }] : []),   // BUNNYFALL hall work
           { label: 'Exit', onClick: close },
         ],
         onExit: close,

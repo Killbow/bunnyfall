@@ -11,7 +11,8 @@ import { createMineState, stepMine } from '../src/net/mine/mineBrain.js';
 import { validMineIn, validMineOut, mineWireState, relaySupportsMineSituations } from '../src/net/mine/mineWire.js';
 import { mintFindReceipt, verifyFindReceipt, readFindReceipt, findReceiptId } from '../src/net/mine/mineFindReceipt.js';
 import { claimMineFind } from '../server-account/src/mineFind.js';
-import { createMineSituationStand, SIT_KEY } from '../src/systems/mine/mineSituationStand.js';
+import { WIDOW_MECH_CHANCE } from '../server-account/src/mineWidow.js';
+import { createMineSituationStand, mineFindPaid, SIT_KEY } from '../src/systems/mine/mineSituationStand.js';
 import { createMineClient } from '../src/systems/mine/mineClient.js';
 import { mineFoesOf } from '../src/systems/mine/mineFoes.js';
 import { MOBILE_TYPES } from '../src/characters/mobileTypes.js';
@@ -170,6 +171,31 @@ test('the account service pays a find once an account: ore by rank, Survey Seals
   const wrong = await mintFindReceipt({ m: g.mineId, z: R, u: ME, k: 0, d: 2 }, kp.privateKey, { subtle, nowS: NOW });
   assert.deepEqual(await claimMineFind(ctx, player, env, { receipt: wrong, character: CHAR }, kp.publicKey), { error: 'receipt', why: 'kind' });
   assert.equal((await claimMineFind(ctx, { id: 'acct-other', handle: 'X' }, env, { receipt: r, character: CHAR }, kp.publicKey)).error, 'not-yours');
+});
+
+test('the deep beast also rolls for a mech part on the service\'s own dice; other finds never do', async () => {
+  const fills = (/** @type {number} */ x) => (/** @type {Uint32Array} */ b) => { b.fill(Math.ceil(x * 4294967296)); return b; };
+  const parts = (/** @type {any} */ sqlite) => sqlite.prepare('SELECT parts FROM mine_mech_parts WHERE player = ? AND char_id = ?').get(ME, CHAR)?.parts ?? 0;
+  const env = { PROFESSIONS_OPEN: 'on' }, player = { id: ME, handle: 'Miner' };
+  const L = withSit('geode');
+  for (const [x, want] of /** @type {Array<[number, number]>} */ ([[WIDOW_MECH_CHANCE - 0.001, 1], [WIDOW_MECH_CHANCE, 0]])) {
+    const { db, sqlite } = d1Sqlite();
+    seedPlayer(sqlite, ME, 'Miner');
+    const ctx = { db, nowS: NOW, subtle, rand: fills(x) };
+    const beast = await mintFindReceipt({ m: L.mineId, z: R, u: ME, k: 3, d: 4 }, kp.privateKey, { subtle, nowS: NOW });
+    const a = await claimMineFind(ctx, player, env, { receipt: beast, character: CHAR }, kp.publicKey);
+    assert.equal(a.kind, 'beast');
+    assert.equal(a.mech, want);
+    assert.equal(parts(sqlite), want);
+    // claimed twice pays nothing more
+    await claimMineFind(ctx, player, env, { receipt: beast, character: CHAR }, kp.publicKey);
+    assert.equal(parts(sqlite), want);
+    // a geode never pays a part, however lucky the roll
+    const geode = await mintFindReceipt({ m: L.mineId, z: R, u: ME, k: 1, d: 5 }, kp.privateKey, { subtle, nowS: NOW });
+    assert.equal((await claimMineFind({ ...ctx, rand: fills(0) }, player, env, { receipt: geode, character: CHAR }, kp.publicKey)).mech, 0);
+    assert.equal(parts(sqlite), want);
+  }
+  assert.equal(mineFindPaid({ paid: 6, ore: 'metal:iron', seals: 5, xp: 250, mech: 1 }, (o) => o).includes('a mech part'), true);
 });
 
 /** A page's situation stand over a plan, its calls recorded. */

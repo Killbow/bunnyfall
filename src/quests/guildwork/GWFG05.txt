@@ -1,0 +1,129 @@
+Quest: GWFG05
+DisplayName: The Scout's Report
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        A scout came in from the wilds half dead. She
+<ce>        says something out of Oblivion is nesting near
+<ce>        here and gathering imps. The Count will pay
+<ce>           _gold_ gold to see it ended. Interested?
+
+RefuseQuest:  [1001]
+<ce>        Then I'll find someone who is.
+
+AcceptQuest:  [1002]
+<ce>        The scout is _scout_. She's resting at _inn_.
+<ce>        She knows where the thing is, but she'll only
+<ce>        tell whoever's going in. Talk to her, then go
+<ce>        kill it. You have =limit_ days.
+
+QuestFail:  [1003]
+<ce>        Too slow. The Count hired sellswords and
+<ce>                 they're telling everyone.
+
+QuestComplete:  [1004]
+<ce>        A daedroth. Gods. The Count's _gold_ gold is
+<ce>               yours, and every bit earned.
+
+RumorsDuringQuest:  [1005]
+There's a scout at _inn_ who came back from the wilds white as chalk.
+<--->
+Imps have been seen in the hills. Where there are imps, something worse is giving orders.
+
+RumorsPostfailure:  [1006]
+The Count's sellswords say they killed a daedra. Funny, nobody saw a body.
+
+RumorsPostsuccess:  [1007]
+The Fighters Guild killed a daedroth out in the wilds. The scout who found it says she's never going out there again.
+
+QuestorPostsuccess:  [1008]
+<ce>        The scout's back on her feet and asking to
+<ce>                  work with you again.
+
+QuestorPostfailure:  [1009]
+<ce>        The Count isn't returning my letters.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Fighters Guild of ___qgiver_ wants me to kill
+ a daedra gathering imps in the wilds. A scout
+ named _scout_ at _inn_ knows where it is. I
+ should talk to her first. I have =limit_ days.
+
+Message:  1011
+<ce>        "You're going in? Good." _scout_ marks your
+<ce>        map with a shaking hand. "__den_. It's big,
+<ce>        and the imps do whatever it says. Kill the big
+<ce>                  one and they'll scatter."
+
+Message:  1012
+%qdt:
+ _scout_ told me the daedra is in __den_. I need
+ to kill it and report back to the Fighters Guild
+ in ___qgiver_.
+
+Message:  1013
+<ce>        The daedroth hits the ground and doesn't move.
+<ce>                    The imps flee.
+
+Message:  1014
+%qdt:
+ The daedroth is dead. I should report to the
+ Fighters Guild in ___qgiver_.
+
+Message:  1015
+<ce>        Talk to the scout, then kill the thing. In
+<ce>                     that order.
+
+Message:  1016
+<ce>        She's resting at _inn_. Go easy on her.
+
+QBN:
+Item _gold_ gold
+
+Person _qgiver_ group Questor
+Person _scout_ face 1 group Resident2 female anyInfo 1016
+
+Place _inn_ local tavern
+Place _den_ remote dungeon
+
+Clock _limit_ 20.00:00 0 flag 1 range 0 1
+
+Foe _daedroth_ is Daedroth
+Foe _imps_ is 3 Imp
+
+--	Quest start-up:
+	start timer _limit_
+	log 1010 step 0
+	place npc _scout_ at _inn_
+	dialog link for person _scout_
+
+_limit_ task:
+	say 1003
+	end quest
+
+_briefed_ task:
+	clicked npc _scout_ say 1011
+	reveal _den_
+	log 1012 step 1
+	place foe _daedroth_ at _den_
+	place foe _imps_ at _den_
+
+_dead_ task:
+	killed 1 _daedroth_ saying 1013
+	stop timer _limit_
+	log 1014 step 2
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _dead_
+	say 1015
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	when _qgclicked_ and _dead_
+	give pc _gold_
+	end quest

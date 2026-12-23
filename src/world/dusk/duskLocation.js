@@ -3,6 +3,7 @@
 // its relay room (`dungeon:m<mapId>`) holds only the burner's party. Rules: net/dusk/duskLaw.js. Card: dusk-dungeons.
 import { spawnedMapId, WORLD_SALT } from '../spawnedDungeons.js';
 import { isMainStoryDungeon } from '../dungeonTextures.js';
+import { dungeonSizeClass } from '../dungeonLabel.js';
 import { DUSK_SALT, DUSK_PARTY_MAX, duskRunOk, duskRunPixel, duskSiteOk } from '../../net/dusk/duskLaw.js';
 
 /** A roadside dungeon of the open world: spawned under WORLD_SALT (synthesizeDungeonLocation). @param {any} loc */
@@ -13,7 +14,7 @@ export const isDuskRun = (/** @type {any} */ loc) => !!loc?.dusk && duskRunOk(lo
 /**
  * Why an amulet will not burn in this dungeon, or null when it will. The words are the caller's (t()).
  * @param {any} loc the built dungeon the player stands in
- * @returns {null | 'none' | 'made' | 'story'}
+ * @returns {null | 'none' | 'made' | 'story' | 'small'}
  */
 export function duskBurnRefusal(loc) {
   const t = loc?.mapTableData;
@@ -23,6 +24,8 @@ export function duskBurnRefusal(loc) {
   // client makes alike, under WORLD_SALT. Any other made place (a mine, an arena, a run) is neither.
   if (loc.spawned ? !isRoadsideDungeon(loc) : !(loc.locationIndex >= 0)) return 'made';
   if (isMainStoryDungeon(t.mapId)) return 'story';
+  // The owner's rule (2026-12-23): a dungeon built small, the size its label shows, holds no Dusk Dungeon.
+  if (dungeonSizeClass(loc) === 'small') return 'small';
   return null;
 }
 
@@ -58,3 +61,15 @@ export function duskProfIdentity(loc) {
 
 /** A dungeon transition's hit for the run (scenes/worldModes.js dungeonTransition). @param {any} dfLocation @param {any} blocksFile */
 export const duskHit = (dfLocation, blocksFile) => ({ dfLocation, blocksFile, climateBase: 2, season: 0, group: `dusk:${dfLocation.dusk.run}`, door: null, dfBlock: null, recordIndex: -1 });
+
+/** A run's site on the world map: a dungeon from the map is looked up by its mapId first, because 11 of them have ids
+ *  in WORLD_SALT's range; otherwise a roadside dungeon's id holds its pixel (spawnedMapId).
+ *  @param {number} site @param {(mapId: number) => ({ px: number, py: number } | null)} pixelOfMapId */
+export function duskSitePixel(site, pixelOfMapId) {
+  const id = Number(site) >>> 0;
+  const known = pixelOfMapId(id);
+  if (known) return known;
+  if (id >>> 20 !== WORLD_SALT) return null;
+  const n = id & 0xfffff;
+  return { px: n % 1000, py: Math.floor(n / 1000) };
+}

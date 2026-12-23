@@ -154,7 +154,8 @@ export function relayBuiltDungeon(machine, location, env = {}, mapId = location?
   return relaid;
 }
 
-// Medium builds no longer repeat an interior block, so a dungeon whose build changed is enumerated again.
+// Medium builds no longer repeat an interior block, and most medium dungeons now take a new shape
+// (world/dungeonShapes.js), so a dungeon whose build changed is enumerated again.
 export function relayMovedLayouts(machine, env = {}, online = isOnlinePage()) {
   let relaid = 0;
   for (const quest of machine?.quests?.values?.() ?? []) if (relayQuestMovedLayout(quest, machine, env, online)) relaid++;
@@ -163,7 +164,7 @@ export function relayMovedLayouts(machine, env = {}, online = isOnlinePage()) {
 // Offline only a dungeon a site link holds is compared, since without a link the build follows the settings.
 export function relayQuestMovedLayout(quest, machine, env = {}, online = isOnlinePage()) {
   if (!questRunning(quest) || !portSize(quest.smallerDungeonsState)) return false;
-  const only = (sd, location) => location.dungeon?.distinct === true
+  const only = (sd, location) => (location.dungeon?.distinct === true || location.dungeon?.shaped === true)
     && (online || (machine?.getSiteLinks?.(SITE_TYPES.Dungeon, sd.mapId) ?? []).length > 0);
   if (!relayDungeonPlaces(quest, { only }).moved) return false;
   putBackPlacements(quest, env);

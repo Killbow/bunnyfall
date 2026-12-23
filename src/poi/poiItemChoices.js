@@ -401,6 +401,7 @@ export const POI_ITEM_CHOICES = Object.freeze(/** @type {[number, string, string
   [645, "UselessItems2", "Pine Plank"],
   [2203, "UselessItems2", "Potter's Clay"],
   [727, "UselessItems2", "Pressed Oil"],
+  [604, "UselessItems2", "Rain Bucket"],
   [655, "UselessItems2", "Rat Pelt"],
   [531, "UselessItems2", "Rations"],
   [535, "UselessItems2", "Raw Fish"],

@@ -3,6 +3,7 @@ import { GROUP_TEMPLATE_INDICES } from './itemTemplatesData.js';
 import { validAffix, RARITY_ORDER, SOCKET_VALUES, REFORGES_MAX } from './lootRarity.js';
 import { validSigil } from './sigil.js';
 import { validBardBuffField, BARD_ITEM_NAME_MAX } from '../net/bardServiceLaw.js';
+import { OWN_NAME_MAX } from './ownName.js';
 import { validAppearanceField } from '../net/appearanceLaw.js';
 import { provMarkOk } from '../net/provision/provisionLaw.js';
 
@@ -109,6 +110,8 @@ export const ITEM_FIELDS = Object.freeze({
   sockets: list((v) => SOCKET_VALUES.includes(v)),
   sigil: rec(validSigil),
   bardName: { kind: 'string', max: BARD_ITEM_NAME_MAX },
+  // A name the player gave the item at the item maker (ownName.js).
+  ownName: { kind: 'string', max: OWN_NAME_MAX },
   bardBuff: rec(validBardBuffField),
   locked: bool(),
   junk: bool(),

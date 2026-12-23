@@ -9,6 +9,7 @@ import { REPAIR_KIT_TEMPLATE, CART_BRACE_TEMPLATE, STONE_DECOR, DISHES } from '.
 import { SURVIVAL_TEMPLATES } from '../systems/survival/items.js';
 import { TEMPLATE as CC, FOOD, registerFoods } from '../systems/survival/food.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
+import { RAIN_BUCKET } from '../net/rainLaw.js';
 import { BAG_ROW } from '../net/bagLaw.js';
 import { TROPHY_ROW } from '../net/trophyLaw.js';
 
@@ -123,6 +124,18 @@ registerCustomTemplates([BAG_ROW]);
 // Only the Skinning Knife is shelved by shops, and only online.
 export const knifeCustomItemsForGroup = (group) => (group === PROF_ITEM_GROUP && isOnlinePage() ? [SKINNING_KNIFE.templateIndex] : []);
 registerCustomItemsForGroup(knifeCustomItemsForGroup);
+
+// The Rain Bucket (src/net/rainLaw.js) is shelved where the knife is, and only online.
+export const RAIN_BUCKET_ROW = Object.freeze({
+  index: RAIN_BUCKET.templateIndex, name: RAIN_BUCKET.name, baseWeight: RAIN_BUCKET.weight, hitPoints: RAIN_BUCKET.hitPoints,
+  capacityOrTarget: 0, basePrice: RAIN_BUCKET.price, enchantmentPoints: 0, rarity: RAIN_BUCKET.rarity, variants: 0,
+  drawOrderOrEffect: 0, isBluntWeapon: false, isLiquid: false, isOneHanded: false, isIngredient: false,
+  worldTextureArchive: RAIN_BUCKET.icon[0], worldTextureRecord: RAIN_BUCKET.icon[1], playerTextureArchive: 0,
+  playerTextureRecord: 0, stackable: false,
+});
+registerCustomTemplates([RAIN_BUCKET_ROW]);
+export const rainBucketItemsForGroup = (group) => (group === PROF_ITEM_GROUP && isOnlinePage() ? [RAIN_BUCKET.templateIndex] : []);
+registerCustomItemsForGroup(rainBucketItemsForGroup);
 
 export const DISH_FOODS = Object.freeze({ stew: CC.Meat, supper: CC.CookedFish, tart: CC.Bread, feast: CC.Meat, watchstew: CC.Meat });
 const ccRow = (t) => SURVIVAL_TEMPLATES.find((r) => r.index === t);

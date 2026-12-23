@@ -57,6 +57,8 @@ export const CONTENT = Object.freeze({
   // Off: no blank journals in shops, journals and players' books stay shut, no /note, and NPCs repeat no players' deeds
   // (src/written/, src/net/writtenLaw.js). Books, notes and rumours stay on the account service.
   writtenWorld: true,
+  // Off: /chalk says so and no chalk is drawn (src/written/chalk.js). The marks stay on the account service.
+  chalk: true,
   // Off: the RP suite's storyteller tools stand down: /npc, /scene, /sound, /music, /handout and /beacon answer that they
   // are switched off, and the game draws no beacon and plays no scene music (src/rp/storyteller/storytellerHost.js).
   storyteller: true,
@@ -134,12 +136,23 @@ export const CONTENT = Object.freeze({
   // Off: Forts of Daggerfall's quests (src/quests/files/FOD*.js, mods/forts/quests/) do not load: no Marshal stands in a
   // palace, no fort quest joins a giver's pool and Duke Vocco has no work. Needs the mod's Enabled setting as well.
   'quests.fortsofdaggerfall': true,
+  // Off: the guild jobs written for this game (src/quests/files/GW*.js, src/quests/guildwork/) do not load, and the
+  // classic guilds hand out only Daggerfall's own quests at every rank.
+  'quests.guildwork': true,
   // Off: no critters wander the wilderness, and none can be fed (world/critters/critterHost.js).
   critters: true,
+  // Off: no mugging, no protection money, and moon sugar can't be sold or stirred into a keg (justice/street/).
+  streetCrimes: true,
   // Off: no critter asks to come along, none is out, and no harvest gets a companion's help (world/critters/pals.js).
   critterPals: true,
+  // Wayside finds (world/wayside/): broken carts, fallen travellers, camps, caches and graves beside the roads, and
+  // waymarkers at junctions.
+  wayside: true,
   // Off: the Hunters' Lodge clerk offers no Duty Finder, and nobody can queue for a duty (net/duty/dutyLaw.js).
   dutyFinder: true,
+  // Off: no Pray row at temples or Witches' Covens, the household shrine is only furniture, and no blessing holds
+  // (systems/devotion/, net/devotionLaw.js).
+  devotion: true,
   // Off: no enemy runs from a fight: the classic coward's flight when alone and nearly dead and a broken pack's rout
   // (ai/tactics.js), a marked foe's or revenant's run at low health (revenants/revenant.js revenantFleeStep), and a
   // revenant's band scattering when it runs, kneels or falls (enemiesFlee). Every enemy fights to the end; revenants are

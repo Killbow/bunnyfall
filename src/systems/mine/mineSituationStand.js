@@ -169,6 +169,7 @@ export const mineFindPaid = (/** @type {any} */ data, /** @type {(ore: string) =
   if (data.paid > 0 && data.ore) parts.push(`${data.paid} ${oreName(data.ore)}`);
   if (data.seals > 0) parts.push(t('mine.sit.seals', '{n} Survey Seals', { n: data.seals }));
   if (data.xp > 0) parts.push(t('mine.sit.xp', '{n} mining XP', { n: data.xp }));
+  if (data.mech > 0) parts.push(t('mine.sit.mech', 'a mech part'));
   return t('mine.sit.paid', 'Your share: {what}.', { what: parts.join(', ') });
 };
 export { MINE_FIND_PAY };

@@ -1,4 +1,4 @@
-import { loadImg, nativeMetrics, drawImg, shadowText } from './nativePanel.js';
+import { loadImg, nativeMetrics, drawImg, drawRect, shadowText } from './nativePanel.js';
 import { drawScreenDimBackdrop } from './chargenArt.js';
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
@@ -22,6 +22,10 @@ export const COVEN_RECTS = Object.freeze({
   quest: [5, 23, 120, 7],
   exit: [44, 33, 43, 15],
 });
+// BUNNYFALL Devotion: the Princes' Pray row (systems/devotion/devotionWiring.js), under the panel
+export const COVEN_PRAYER_RECT = Object.freeze([5, 53, 120, 10]);
+export const COVEN_PRAYER_CODE = 'KeyP';
+const PRAYER_ROW_BG = Object.freeze([0.16, 0.11, 0.06, 0.92]);
 
 let _art = null;
 export function _setCovenArtForTests(art) { _art = art; }
@@ -67,6 +71,11 @@ export class CovenWindow {
     if (r?.dispatched || r === null) this._close();
   }
 
+  _prayer() {
+    const r = this.hooks.prayer?.open?.();
+    if (r?.dispatched) this._close();
+  }
+
   _quest() {
     const r = this.hooks.onQuest?.();
     if (r?.dispatched || !r) this._close();
@@ -83,6 +92,7 @@ export class CovenWindow {
       return;
     }
     if (code === 'Escape' || code === 'Enter') { this._close(); return; }
+    if (this.hooks.prayer && code === COVEN_PRAYER_CODE) { audio.playOneShot(SOUND.ButtonClick, 1); this._prayer(); return; }
     switch (firstHotkey(COVEN_BUTTONS, code, e)) {
       case 'WitchesTalk': audio.playOneShot(SOUND.ButtonClick, 1); this._close(); this.hooks.onTalk?.(); return;
       case 'WitchesDaedraSummon': audio.playOneShot(SOUND.ButtonClick, 1); this._summon(); return;
@@ -106,6 +116,7 @@ export class CovenWindow {
     if (inRect(COVEN_RECTS.summon, vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._summon(); return true; }
     if (inRect(COVEN_RECTS.quest, vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._quest(); return true; }
     if (inRect(COVEN_RECTS.exit, vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._close(); return true; }
+    if (this.hooks.prayer && inRect(COVEN_PRAYER_RECT, vx, vy)) { audio.playOneShot(SOUND.ButtonClick, 1); this._prayer(); return true; }
     return false;
   }
 
@@ -114,6 +125,11 @@ export class CovenWindow {
     const m = nativeMetrics(canvas);
     drawScreenDimBackdrop(renderer, canvas);
     drawImg(renderer, _art.base, m, COVEN_PANEL_X, COVEN_PANEL_Y);
+    if (this.hooks.prayer) {
+      const [px, py, pw, ph] = COVEN_PRAYER_RECT;
+      drawRect(renderer, m, COVEN_PANEL_X + px, COVEN_PANEL_Y + py, pw, ph, PRAYER_ROW_BG);
+      shadowText(renderer, font, this.hooks.prayer.label(), m, COVEN_PANEL_X + px, COVEN_PANEL_Y + py + 2, { align: 'center', w: pw });
+    }
     const top = this.top;
     if (noticeFrame(this, top && top.buttons !== 'YesNo' ? latchBoxRows(top, this.hooks.rows) : null)) { this._box = null; return; }
     if (top) {

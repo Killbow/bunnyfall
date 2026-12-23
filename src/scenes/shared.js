@@ -104,6 +104,7 @@ import { installScrollLoot } from '../systems/scrolls/spellScrolls.js';
 import { installCrossbowLoot } from '../items/crossbow.js';
 import { installHeavyGear } from '../systems/heavyGear.js';
 import { installGadgets } from '../systems/gadgets/gadgetRuntime.js';
+import { installDruids } from '../systems/druid/druidRuntime.js';
 import { installRestItemLoot, litCandle, meditate, snuffCandle, draughtTaken, spendDraught, DRAUGHT_SPENT_MINUTES } from '../systems/survival/restItems.js';
 import { installForaging } from '../professions/foragingInstall.js';
 import { installFishers } from '../characters/fishers/fishersInstall.js';
@@ -127,6 +128,7 @@ import { messageBox } from '../ui/notify.js';
 
 import { getBytes, forgetBytes, storedMusicNames, loadMusicFile, registerTextureStore, registerMorrowindData } from './dataSource.js';
 import { bossFightOn } from '../combat/bossFight.js';
+import { tellDiary } from '../systems/diary/diaryBus.js';   // BUNNYFALL: the adventure diary
 
 
 export async function fetchBytes(name) {
@@ -856,6 +858,7 @@ export function ensureAudio(fetch = fetchBytes) {
   installCrossbowLoot();
   installHeavyGear();
   installGadgets();
+  installDruids();
   installCooking();
   const morrowind = registerMorrowindData().catch(() => 0);
   return Promise.all([sound, songs, replacements, textures, studio, morrowind]);
@@ -889,8 +892,9 @@ export function raisePlayerSkills(entity, { say = () => {}, onLevelUp = null, ro
       announceMastery(id, { box, rows: () => expandRowValues(plainLines(lines?.(MASTERY_TEXT_ID)), null) });
       audio.playOneShot(SOUND.ArenaFanfareLevelUp, 1);
     },
-    (id) => announceSkillRaise(id, displaySkillValue(entity, id), { say }),
+    (id) => { const v = displaySkillValue(entity, id); tellDiary('skill', { id, value: v }); announceSkillRaise(id, v, { say }); },
     (id, ms) => {
+      tellDiary('skill', { id, value: ms.at, title: ms.title });
       announceSkillMilestone(id, ms, { say });
       audio.playOneShot(SOUND.ArenaFanfareLevelUp, 1);
     }) ?? [];

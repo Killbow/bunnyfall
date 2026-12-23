@@ -829,6 +829,7 @@ export class OnlineSession {
     this.onDuelRef = null;        // INT8: (g, room) => void - the duel referee's word on my bout, projected by the wire's validDuelRefOut, and the room that referees it
     this._duelBucket = null;      // DUEL1: my own duel frames out - duelGate's law
     this.coopOk = false;   // C4: the relay that welcomed my primary socket routes coop frames (relaySupportsCoop); an older one closes on one
+    this.embraceOk = false;   // the relay also routes the Embrace's coop kinds (relaySupportsEmbrace); an older one closes on them
     this._inCoopBuckets = new Map();
     this._inDuelBuckets = new Map();   // DUEL1: the gate on duel frames coming in, per sender - the directed frames' shape (`_directedIn`)
     this.wedOk = false;           // LEGACY7 part three: the relay that welcomed this socket routes wed frames (relaySupportsWed) - an older one CLOSES the socket on one, so no proposal is sent through it

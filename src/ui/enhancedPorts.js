@@ -53,6 +53,8 @@ const guild = {
         ...(w.hooks.healCurse ? [{ label: HEAL_CURSE_ROW, act: () => w._healCurse() }] : []),
         ...(w.hooks.fortune ? [{ label: fortuneTempleLabel(), act: () => w._fortune() }] : []),   // BUNNYFALL RP-ROLLS
         ...(w.hooks.dusk ? [{ label: w.hooks.dusk.label(), act: () => w._dusk() }] : []),   // BUNNYFALL Dusk Dungeons
+        ...(w.hooks.prayer ? [{ label: w.hooks.prayer.label(), act: () => w._prayer() }] : []),   // BUNNYFALL Devotion
+        ...(w.hooks.work ? [{ label: w.hooks.work.label(), act: () => w._work() }] : []),   // BUNNYFALL hall work
         ...(w.hooks.reforge ? [{ label: REFORGE_ROW, act: () => w._reforge() }] : []),
         ...(!w.hooks.reforge && w.hooks.lift ? [{ label: LIFT_ROW, act: () => w._lift() }] : []),
         ...(member && w.hooks.leave ? [{ label: LEAVE_ROW, act: () => w._leave() }] : []),
@@ -72,6 +74,7 @@ const coven = {
         { label: 'Talk', act: press(COVEN_RECTS.talk) },
         { label: t('enhancedPorts.coven.summon', 'Summon daedra'), act: press(COVEN_RECTS.summon), primary: true },
         { label: 'Quest', act: press(COVEN_RECTS.quest) },
+        ...(w.hooks.prayer ? [{ label: w.hooks.prayer.label(), act: () => w._prayer() }] : []),   // BUNNYFALL Devotion
       ] }],
       foot: [{ label: 'Exit', act: press(COVEN_RECTS.exit) }],
     };
@@ -268,6 +271,7 @@ const itemMaker = {
             sel ? { type: 'tiles', list: true, key: 'sel', items: [tile(sel, () => w._deselect(), { sub: t('enhancedPorts.itemMaker.putBack', 'Put it back') })] }
               : { type: 'text', center: true, rows: [t('enhancedPorts.itemMaker.noItem', 'No item chosen.')] },
             { type: 'field', label: 'Name', value: w.itemName, placeholder: sel ? itemName(sel) : '', button: { label: 'Rename', disabled: !sel, act: at(w, ITEM_RECTS.nameItem) } },
+            ...(sel ? [{ type: 'text', rows: [t('enhancedPorts.itemMaker.nameHint', 'Naming is free. The item shows your name exactly as you type it, and a crafted piece\'s card still says who made it. Leave the name empty to go back to the original name.')] }] : []),
           ] },
           { type: 'cols', cols: [
             [{ type: 'rows', title: 'Powers', key: 'pow', maxHeight: 170, empty: t('enhancedPorts.itemMaker.noPowers', 'No powers yet.'), items: enchantRows(w, shown.powers) },
@@ -278,7 +282,7 @@ const itemMaker = {
         ] },
       ],
       foot: [
-        { label: 'Enchant', primary: true, disabled: !sel, act: at(w, ITEM_RECTS.enchant) },
+        { label: w.renameOnly?.() ? t('enhancedPorts.itemMaker.saveName', 'Save name') : 'Enchant', primary: true, disabled: !sel, act: at(w, ITEM_RECTS.enchant) },
         { label: 'Exit', act: at(w, ITEM_RECTS.exit) },
       ],
     };

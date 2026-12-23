@@ -1,0 +1,160 @@
+Quest: GWKO03
+DisplayName: The Fallen Knight
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        A knight of this Order broke his vows. He robs
+<ce>        travelers now, from a ruin in ____ruin_. He
+<ce>        was my friend once. Someone has to end it. The
+<ce>             Order will pay _gold_ gold. Will you?
+
+RefuseQuest:  [1001]
+<ce>        I'd hoped it would be you. Never mind.
+
+AcceptQuest:  [1002]
+<ce>        He's in __ruin_, in ____ruin_. He's still a
+<ce>        fine swordsman, so be careful. If he yields,
+<ce>        the choice is yours. Our vows allow mercy. They
+<ce>        also allow justice. You have =2ruin_ days.
+
+QuestFail:  [1003]
+<ce>        He's moved on and he's still robbing people in
+<ce>                    our colors.
+
+QuestComplete:  [1004]
+<ce>        It's done, then. Here's your _gold_ gold.
+
+RumorsDuringQuest:  [1005]
+There's a robber in knight's armor out by __ruin_. He takes their purses and bows.
+
+RumorsPostfailure:  [1006]
+The knight-robber is still at it. The Order should be ashamed.
+
+RumorsPostsuccess:  [1007]
+The knight who turned robber is done with it, they say. One way or another.
+
+QuestorPostsuccess:  [1008]
+<ce>        You did right, whatever you chose.
+
+QuestorPostfailure:  [1009]
+<ce>        He's still out there wearing our colors.
+
+QuestLogEntry:  [1010]
+%qdt:
+ A knight of the Order in ___qgiver_ broke his
+ vows and robs travelers from __ruin_, in
+ ____ruin_. I'm to stop him. If he yields, I can
+ spare him or not. I have =2ruin_ days.
+
+Message:  1011
+<ce>        He staggers back and lowers his sword. "Enough.
+<ce>        I yield. Take me back. I'll answer for what I've
+<ce>                       done."
+
+Message:  1012
+<ce>        Accept his surrender. He'll answer to the Order.
+
+Message:  1013
+<ce>        Refuse it. Some vows can't be mended.
+
+Message:  1014
+<ce>        He bows his head and walks out ahead of you,
+<ce>        toward the Order and whatever waits for him there.
+
+Message:  1015
+<ce>        "So be it," he says, and raises his sword again.
+
+Message:  1016
+<ce>        The fallen knight is dead.
+
+Message:  1017
+%qdt:
+ The fallen knight has surrendered and is going
+ back to the Order. I should report to ___qgiver_.
+
+Message:  1018
+%qdt:
+ The fallen knight is dead. I should report to the
+ Order in ___qgiver_.
+
+Message:  1019
+<ce>        He surrendered? Then he'll stand trial, and I'll
+<ce>        speak for him. Thank you for giving him that.
+
+Message:  1020
+<ce>        He's dead, then. Better by your sword than a
+<ce>              hangman's rope. Thank you.
+
+Message:  1021
+<ce>        He's still out there.
+
+QBN:
+Item _gold_ gold
+
+Person _qgiver_ group Questor
+
+Place _ruin_ remote dungeon11
+
+Clock _2ruin_ 00:00 0 flag 17 range 0 2
+Clock _hurt_ 00:03 00:04
+
+Foe _fallen_ is Knight
+
+--	Quest start-up:
+	start timer _2ruin_
+	reveal _ruin_
+	log 1010 step 0
+	place foe _fallen_ at _ruin_
+
+_2ruin_ task:
+	say 1003
+	end quest
+
+_yields_ task:
+	injured _fallen_
+	start timer _hurt_
+
+
+_hurt_ task:
+	restrain foe _fallen_
+
+_askyield_ task:
+	when _hurt_ and not _dead_
+	ask 1011 choices 1012 _mercy_ 1013 _justice_
+
+_mercy_ task:
+	say 1014
+	remove foe _fallen_
+	stop timer _2ruin_
+	log 1017 step 1
+
+_justice_ task:
+	say 1015
+	unrestrain foe _fallen_
+
+_dead_ task:
+	killed 1 _fallen_ saying 1016
+	stop timer _2ruin_
+	log 1018 step 1
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _mercy_ and not _dead_
+	say 1021
+	clear _qgclicked_ _notyet_
+
+_paymercy_ task:
+	when _qgclicked_ and _mercy_
+	say 1019
+	change repute with _qgiver_ by +5
+	give pc _gold_
+	end quest
+
+_payjustice_ task:
+	when _qgclicked_ and _dead_
+	say 1020
+	give pc _gold_
+	end quest

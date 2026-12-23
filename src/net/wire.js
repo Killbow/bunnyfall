@@ -1,8 +1,10 @@
 // @ts-check
 import { validGadgetPose } from '../systems/gadgets/gadgetWire.js';
+import { validDruidPose } from '../systems/druid/druidIds.js';
 import { honorRewardOf, honorUnlocksOf } from '../homes/honorShopLaw.js';
 import { HONOR_SKILL_MULT_MAX } from '../party/honorLaw.js';
 import { validMineIn } from './mine/mineWire.js';
+import { DUNGEON_ROOM_TAGS, DUNGEON_TAG_SRC, dungeonRoomTag } from './dungeonRoomTags.js';
 import { validBossIn, BOSS_HZ_MAX, BOSS_RELAY_BURST } from './bestiary/bossWire.js';   // the bestiary kit's hidden bosses
 import { isRetiredItem } from '../items/retiredItems.js';
 import { dmColourOf } from './dmLaw.js';
@@ -466,13 +468,12 @@ export const isRegionRoom = (key) => isChatRoom(key) && String(key).startsWith(C
 
 // The key is a map id, not a prefix: a client can name any room, and a world room stores up to WORLD_FRAME_MAX for
 // WORLD_TTL_MS. Ten digits is the unsigned 32-bit bound of a real map id.
-// Room keys: dungeon:m<mapId> with an optional .m or .s size tag, and interior:m<mapId>.<buildingKey>, with no
-// zeros first.
-const WORLD_ROOM = new RegExp(`^(?:dungeon:m[1-9]\\d{0,9}(?:\\.[ms])?|interior:m[1-9]\\d{0,9}\\.[1-9]\\d{0,7})$`);
+// Room keys: dungeon:m<mapId> with an optional size tag (dungeonRoomTags.js), and interior:m<mapId>.<buildingKey>, with
+// no zeros first.
+const WORLD_ROOM = new RegExp(`^(?:dungeon:m[1-9]\\d{0,9}${DUNGEON_TAG_SRC}?|interior:m[1-9]\\d{0,9}\\.[1-9]\\d{0,7})$`);
 export const isWorldRoom = (key) => WORLD_ROOM.test(String(key ?? ''));
 // One home for both ends: roomKeyFor mints the tag and WORLD_ROOM admits it.
-export const DUNGEON_ROOM_TAGS = Object.freeze({ medium: '.m', small: '.s' });
-export const dungeonRoomTag = (size) => (Object.hasOwn(DUNGEON_ROOM_TAGS, size) ? DUNGEON_ROOM_TAGS[size] : '');
+export { DUNGEON_ROOM_TAGS, DUNGEON_TAG_SRC, dungeonRoomTag };
 // A cell has no host: the player who spawned an enemy streams it, and a blow on that enemy goes to its owner
 // as a hit.
 const CELL_ROOM = /^world:-?\d{1,3},-?\d{1,3}$/;
@@ -831,7 +832,9 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // world309: venue hosts (D-13) - a token's `vh` places let its holder use the storyteller tools in that property's room.
 // world310: Starfall retired (L5) - the relay no longer takes or sends the `star` frame and keeps no star ledgers; the hub
 // still expires stored star receipts.
-export const RELAY_VERSION = 'world310';
+// world311: the `coop` frame also carries the Embrace - a vampire's offer to turn a willing player (`embrace`, the
+// bloodline in `n`) and its answers (`embraced`, `noembrace` with a reason in `n`) (EMBRACE_RELAY_MIN).
+export const RELAY_VERSION = 'world311';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -963,7 +966,7 @@ export const poseHandsOf = (usingRightHand, strikeHand) => ({ ...(usingRightHand
 
 export function validPose(p) {
   if (!p || typeof p !== 'object') return null;
-  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew, rs, gd, gp, gz } = p;
+  const { x, y, z, yaw, pitch, mv, wd, an, as, am, sr, cn, cr, ce, ar, bl, fk, rd, rv, rc, hs, lh, ah, wb, dd, hl, lt, lc, hk, hp, hb, hq, hu, uq, cv, cl, cw, ck, cy, cd, st, ga, gb, gm, ts, pl, ab, ef, tq, bp, tt, tn, tg, mt, ew, rs, gd, gp, gz, dk } = p;
   if (![x, y, z, yaw, pitch].every(finite)) return null;
   if (Math.abs(x) > POSE_BOUND || Math.abs(z) > POSE_BOUND || Math.abs(y) > POSE_Y_BOUND) return null;
   // The yaw is wrapped into (-PI, PI], not refused, and a wrapped yaw is unchanged. Pitch is not wrapped.
@@ -999,6 +1002,7 @@ export function validPose(p) {
     ...rpStatusPose(rs),
     ...groundPoseWire(gp),   // RP5: sitting on the ground or kneeling (net/groundPoseLaw.js)
     ...gadgetPoseOf(gz),   // the traversal toys peers see (systems/gadgets/gadgetWire.js)
+    ...(validDruidPose(dk) ? { dk } : {}),   // the borrowed shape a druid wears (systems/druid/)
     ...(Number.isInteger(ts) && ts >= 0 && ts < POSE_TS_MOD ? { ts } : {}),
   };
 }
@@ -2567,8 +2571,14 @@ export const relaySupportsTradeChan = (v) => { const m = /^world(\d+)$/.exec(typ
 export const duelGate = (bucket, nowMs) => tokenGate(bucket, nowMs, DUEL_HZ_MAX);
 // Co-op moves (src/net/coopThrowHost.js): `throw` asks a party mate, `thrown` and `nothrow` answer; `cover` tells a
 // shield holder the blow it covered (`n`, damage), `boost` tells a crouching mate they were leapt off. Each client
-// decides for itself; the relay only routes to `to` with the sender's account.
-export const COOP_KINDS = Object.freeze(['throw', 'thrown', 'nothrow', 'cover', 'boost']);
+// decides for itself; the relay only routes to `to` with the sender's account. `embrace` offers a player a vampire's
+// bloodline (`n`, a clan id); `embraced` and `noembrace` (`n`, a reason) answer it (src/systems/vampire/embrace.js).
+export const COOP_KINDS = Object.freeze(['throw', 'thrown', 'nothrow', 'cover', 'boost', 'embrace', 'embraced', 'noembrace']);
+export const EMBRACE_CLAN_MIN = 150;
+export const EMBRACE_CLAN_MAX = 158;
+export const EMBRACE_NO_MAX = 15;
+export const EMBRACE_RELAY_MIN = 311;
+export const relaySupportsEmbrace = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= EMBRACE_RELAY_MIN; };
 export const COOP_COVER_MAX = 10000;
 export const COOP_FRAME_MAX = 256;
 export const COOP_HZ_MAX = 4;
@@ -2583,6 +2593,8 @@ export function validCoopData(d) {
   const to = typeof d.to === 'string' && ID_RE.test(d.to) ? d.to : null;
   if (!to || typeof d.k !== 'string' || !COOP_KINDS.includes(d.k)) return null;
   if (d.k === 'cover') return Number.isInteger(d.n) && d.n >= 0 && d.n <= COOP_COVER_MAX ? { to, k: 'cover', n: d.n } : null;
+  if (d.k === 'embrace') return Number.isInteger(d.n) && d.n >= EMBRACE_CLAN_MIN && d.n <= EMBRACE_CLAN_MAX ? { to, k: 'embrace', n: d.n } : null;
+  if (d.k === 'noembrace') return Number.isInteger(d.n) && d.n >= 0 && d.n <= EMBRACE_NO_MAX ? { to, k: 'noembrace', n: d.n } : null;
   if (d.k !== 'throw') return { to, k: d.k };
   const v = d.d;
   if (!Array.isArray(v) || v.length !== 2 || !v.every(finite) || Math.abs(Math.hypot(v[0], v[1]) - 1) > 0.01) return null;

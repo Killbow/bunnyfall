@@ -8,6 +8,7 @@ import { openPortBook } from '../items/portBooks.js';
 import { setBookAuthor } from '../items/itemInfo.js';
 import { openLocalizedBookFile } from './localizedBook.js';
 import { openWrittenItem } from '../written/writtenBooks.js';   // WRITTEN WORLD: journals and players' books
+import { tellBookRead } from '../items/bookRead.js';
 
 export function createBookReaderWindow(bookFile) {
   const model = new BookReaderWindow(bookFile);
@@ -34,6 +35,7 @@ export function makeOpenBookHook({ fetchBytes, showReader }) {
       else { bookFile = new BookFile(); bookFile.load(await fetchBytes(name), name); }
       setBookAuthor(item?.message, bookFile.author);
       showReader(createBookReaderWindow(bookFile));
+      tellBookRead(item);
     } catch (e) {
       console.warn(`[book] ${name ?? item?.message} failed to open:`, e?.message ?? e);
       onFail?.();

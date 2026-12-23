@@ -1,8 +1,8 @@
 // @ts-check
 // Dusk Dungeons in the world, with every outside piece passed in (systems/dusk/duskWiring.js wires them): selling
 // the amulet, burning it, a party member's way in, and the Dusk Cores a fallen foe gives. Card: dusk-dungeons.
-import { DUSK_AMULET_PRICE, DUSK_BURNS_DAY, DUSK_POLL_MS, DUSK_BURN_MS, DUSK_LOOT_REACH_M, duskCoresOf } from '../../net/dusk/duskLaw.js';
-import { duskBurnRefusal, isDuskRun } from '../../world/dusk/duskLocation.js';
+import { DUSK_AMULET_PRICE, DUSK_BURNS_DAY, DUSK_RUN_LIFE_S, DUSK_POLL_MS, DUSK_BURN_MS, DUSK_LOOT_REACH_M, duskCoresOf } from '../../net/dusk/duskLaw.js';
+import { duskBurnRefusal, duskSitePixel, isDuskRun } from '../../world/dusk/duskLocation.js';
 import { DUSK_TEXT, duskRefusalText } from './duskWords.js';
 
 /**
@@ -10,14 +10,20 @@ import { DUSK_TEXT, duskRefusalText } from './duskWords.js';
  *   online: () => boolean, here: () => any, tokens: () => number, spendTokens: (n: number) => boolean, giveAmulet: () => void,
  *   spendAmulet: () => boolean, giveCores: (n: number) => void, party: () => string[], enterRun: (run: number, n: number) => boolean,
  *   foes: () => any[], feet: () => number[]|null, play: (ms: number) => Promise<void>, ask: (text: string) => Promise<boolean>,
- *   say: (text: string) => void, toast: (text: string) => void, saved: () => void, now?: () => number, rolls?: () => number }} d
+ *   say: (text: string) => void, toast: (text: string) => void, saved: () => void, now?: () => number, rolls?: () => number,
+ *   pixelOfMapId?: (mapId: number) => ({ px: number, py: number } | null) }} d
  */
+/** The map ring's radius in map pixels, the bounty ring's size. */
+export const DUSK_RING_R = 1.5;
+
 export function createDuskHost(d) {
   const now = d.now ?? (() => Date.now());
   let burning = false, lastPoll = -Infinity, polling = false;
   /** @type {any} */ let lastHere = null, askedIn = null;
   /** Runs this client has been told of, so a member is asked once. */
   const told = new Set();
+  /** The open run I may walk back into (the service's answer), marked on the maps until it closes. */
+  /** @type {{ id: number, site: number, at: number } | null} */ let open = null;
   /** Foes seen standing; each pays its cores once, when it falls near me. */
   const standing = new WeakSet(), paid = new WeakSet();
 
@@ -68,6 +74,7 @@ export function createDuskHost(d) {
       d.spendAmulet();
       d.saved();
       told.add(run.id);
+      open = run;
       const ok = d.enterRun(run.id, run.members?.length ?? 1);
       if (ok) d.toast(DUSK_TEXT.turned());
       return { ok, run };
@@ -82,6 +89,7 @@ export function createDuskHost(d) {
     try {
       const r = await d.api.state().catch(() => null);
       const run = r?.ok ? r.data?.run : null;
+      if (r?.ok) open = Number.isInteger(run?.id) && Number.isFinite(run?.at) ? run : null;
       if (!run) return;
       const here = d.here();
       if (isDuskRun(here)) { if (here.dusk.run === run.id) told.add(run.id); return; }
@@ -131,8 +139,18 @@ export function createDuskHost(d) {
     if (cores > 0) { d.giveCores(cores); d.say(DUSK_TEXT.cores(cores)); d.saved(); }
   }
 
+  /** The open run's site as a ring on the maps (the bounty ring's shape), with the minutes left; none once it closes. */
+  function mapMarks() {
+    if (!open || !d.online()) return [];
+    const leftS = open.at + DUSK_RUN_LIFE_S - now() / 1000;
+    if (!(leftS > 0)) { open = null; return []; }
+    const p = duskSitePixel(open.site, d.pixelOfMapId ?? (() => null));
+    if (!p || !Number.isInteger(p.px) || !Number.isInteger(p.py)) return [];
+    return [{ cx: p.px + 0.5, cy: p.py + 0.5, r: DUSK_RING_R, label: DUSK_TEXT.mapMark(Math.ceil(leftS / 60)) }];
+  }
+
   return {
-    row, useAmulet, burn, poll, runFrame, refusal, placeStep,
+    row, useAmulet, burn, poll, runFrame, refusal, placeStep, mapMarks,
     tick() {
       placeStep();
       runFrame();

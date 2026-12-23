@@ -15,7 +15,7 @@ import { DUSK_TEXT } from './duskWords.js';
 
 /**
  * @param {{ townTalk: any, playerEntity: any, modes: () => any, social: () => any, online: () => boolean,
- *   feet: () => number[]|null, saved?: () => void }} w
+ *   feet: () => number[]|null, saved?: () => void, pixelOfMapId?: (mapId: number) => ({ px: number, py: number } | null) }} w
  */
 export function createDuskWiring(w) {
   const storage = appStorage();
@@ -40,12 +40,15 @@ export function createDuskWiring(w) {
     say: (text) => w.townTalk?.say?.(text),
     toast: (text) => { toast(text); },
     saved: () => w.saved?.(),
+    pixelOfMapId: w.pixelOfMapId,
   });
   setDuskAmuletOpener(() => host.useAmulet());
   return {
     host,
     /** The Mages Guild's row (scenes/worldModes.js guild window hooks). */
     row: () => host.row(),
+    /** The open run's ring on the maps (scenes/world.js puts it beside the bounty rings). */
+    mapMarks: () => host.mapMarks(),
     exteriorSim() { host.tick(); },
     indoorFrame() { host.tick(); },
     dispose() { setDuskAmuletOpener(null); host.dispose(); },

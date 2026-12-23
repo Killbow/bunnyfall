@@ -1,0 +1,47 @@
+-- Bunnyfall's own guild jobs: random quests the classic guilds hand out at the ranks where Daggerfall's pools run dry.
+-- Scripts in this folder; each is translated to a quest file in src/quests/files/ (switch quests.guildwork).
+-- Same columns as vendor/dfu-quests/Tables/QuestList-Classic.txt.
+
+schema: *name, group, membership, minReq, flag, notes
+
+-- Fighters Guild
+GWFG01, FightersGuild, M, 5, 0, Hold the Road
+GWFG02, FightersGuild, M, 6, 0, The Giant's Tusk
+GWFG03, FightersGuild, M, 7, 0, The Deserter
+GWFG04, FightersGuild, M, 7, 0, The Night Raider
+GWFG05, FightersGuild, M, 8, 0, The Scout's Report
+GWFG06, FightersGuild, M, 9, 0, The Bone King
+
+-- Mages Guild
+GWMG01, MagesGuild, M, 4, 0, Harpy Quills
+GWMG02, MagesGuild, M, 5, 0, The Runaway Apprentice
+GWMG03, MagesGuild, M, 6, 0, Watchers in the Street
+GWMG04, MagesGuild, M, 7, 0, The Stolen Grimoire
+GWMG05, MagesGuild, M, 8, 0, The Echo Lens
+GWMG06, MagesGuild, M, 9, 0, Closing the Rift
+
+-- Thieves Guild
+GWTG01, GeneralPopulace, M, 3, 0, Eyes on the Table
+GWTG02, GeneralPopulace, M, 4, 0, The Second Ledger
+GWTG03, GeneralPopulace, M, 5, 0, A Hot Stone
+GWTG04, GeneralPopulace, M, 6, 0, Loose Lips
+GWTG05, GeneralPopulace, M, 7, 0, The Counting House
+GWTG06, GeneralPopulace, M, 8, 0, The Count's Portrait
+
+-- Dark Brotherhood
+GWDB01, DarkBrotherHood, M, 6, 0, A Quiet Supper
+GWDB02, DarkBrotherHood, M, 7, 0, The Witness
+GWDB03, DarkBrotherHood, M, 8, 0, Two Letters
+GWDB04, DarkBrotherHood, M, 9, 0, The Old Blood
+
+-- Temples (every Divine)
+GWHO01, HolyOrder, M, 3, 0, Alms for the Hungry
+GWHO02, HolyOrder, M, 4, 0, Herbs for the Infirmary
+GWHO03, HolyOrder, M, 5, 0, The Stolen Relic
+GWHO04, HolyOrder, M, 6, 0, The Restless Graves
+GWHO05, HolyOrder, M, 8, 0, The Lost Pilgrim
+
+-- Knightly orders
+GWKO01, KnightlyOrder, M, 2, 0, The Sealed Letter
+GWKO02, KnightlyOrder, M, 3, 0, The Lost Standard
+GWKO03, KnightlyOrder, M, 5, 0, The Fallen Knight

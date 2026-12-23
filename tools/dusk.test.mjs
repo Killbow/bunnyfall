@@ -9,7 +9,7 @@ import {
 } from '../src/net/dusk/duskLaw.js';
 import { duskBurn, duskState, duskEnter, duskRunAdmits } from '../server-account/src/dusk.js';
 import { harvestNode } from '../server-account/src/profHarvest.js';
-import { duskLocation, duskBurnRefusal, isDuskRun, duskProfIdentity } from '../src/world/dusk/duskLocation.js';
+import { duskLocation, duskBurnRefusal, isDuskRun, duskProfIdentity, duskSitePixel } from '../src/world/dusk/duskLocation.js';
 import { dungeonTier } from '../src/world/dungeonTier.js';
 import { dungeonSizeFor } from '../src/world/smallerDungeons.js';
 import { createDuskHost } from '../src/systems/dusk/duskHost.js';
@@ -87,7 +87,7 @@ test('service: a Duskglass vein is mined only by a run member, once each, at the
 
 const source = () => ({
   name: 'Old Crypt', hasDungeon: true, locationIndex: 12, regionIndex: 17, climate: { worldClimate: 231 },
-  mapTableData: { mapId: 0x1234567, dungeonType: 3 }, dungeon: { blocks: [{ blockName: 'N0000001.RDB' }], recordElement: { header: { locationId: 99 } } },
+  mapTableData: { mapId: 0x1234567, dungeonType: 3 }, dungeon: { blocks: Array.from({ length: 9 }, (_, i) => ({ blockName: i < 3 ? `N000000${i}.RDB` : `B000000${i}.RDB` })), recordElement: { header: { locationId: 99 } } },
 });
 
 test('the copy: its own map id, the source as its site, full size, the Dusk tier', () => {
@@ -256,4 +256,48 @@ test("a roadside dungeon's copy stands its Duskglass veins and none of the dunge
   const veins = standDungeonVeins({ dungeon: id.id, day: DAY, climate: 231, dusk: 21, own: id.own, wall });
   assert.ok(veins.length > 0 && veins.every((v) => v.star));
   assert.equal(duskProfIdentity(duskLocation(source(), 22)).own, true);
+});
+
+test('a small dungeon refuses the amulet; medium and large take it', () => {
+  const sized = (n) => ({ ...source(), dungeon: { ...source().dungeon, blocks: source().dungeon.blocks.slice(0, n) } });
+  assert.equal(duskBurnRefusal(sized(5)), 'small', 'the small layout: one interior block and four borders');
+  assert.equal(duskBurnRefusal(sized(8)), null, 'medium');
+  assert.equal(duskBurnRefusal(sized(9)), null, 'large');
+  const { log, d, setLoc } = hostFixture();
+  log.amulets = 1;
+  setLoc(sized(5));
+  assert.match(createDuskHost(d).useAmulet(), /too small/);
+  assert.equal(log.amulets, 1, 'the amulet stays in the pack');
+});
+
+test('an open run is marked on the maps for its members until it closes', async () => {
+  const at = 1_000_000, site = 0x1234567;
+  let state = { run: { id: 5, site, burner: 'friend', members: ['friend', 'me'], at } }, nowMs = (at + 60) * 1000;
+  const { d, setLoc } = hostFixture({
+    api: { ...hostFixture().d.api, state: async () => ({ ok: true, data: state }) },
+    now: () => nowMs, pixelOfMapId: (id) => (id === site ? { px: 400, py: 120 } : null),
+  });
+  setLoc(null);
+  const host = createDuskHost(d);
+  assert.deepEqual(host.mapMarks(), [], 'nothing before the service answers');
+  await host.poll();
+  const [m] = host.mapMarks();
+  assert.deepEqual([m.cx, m.cy], [400.5, 120.5]);
+  assert.match(m.label, /Dusk Dungeon, 119 min left/);
+  nowMs = (at + 2 * 3600 + 1) * 1000;
+  assert.deepEqual(host.mapMarks(), [], 'gone once the run closes');
+  nowMs = (at + 60) * 1000;
+  state = { run: null };
+  await host.poll();
+  assert.deepEqual(host.mapMarks(), [], 'gone when the service has no run for me');
+  const off = createDuskHost({ ...d, online: () => false });
+  assert.deepEqual(off.mapMarks(), []);
+});
+
+test('a roadside run\'s site pixel comes from its id', () => {
+  assert.deepEqual(duskSitePixel(((1 << 20) | (231 * 1000 + 605)) >>> 0, () => null), { px: 605, py: 231 });
+  assert.deepEqual(duskSitePixel(0x1234567, (id) => (id === 0x1234567 ? { px: 3, py: 4 } : null)), { px: 3, py: 4 });
+  assert.equal(duskSitePixel(0x7654321, () => null), null);
+  const real = ((1 << 20) | 5) >>> 0;   // a dungeon from the map whose id falls in WORLD_SALT's range
+  assert.deepEqual(duskSitePixel(real, (id) => (id === real ? { px: 9, py: 8 } : null)), { px: 9, py: 8 });
 });

@@ -11,7 +11,7 @@ import { SPECIAL_ABILITY_BITS } from '../characters/specialAdvantages.js';
 import { WEAPONS, weaponMinDamage, weaponMaxDamage, weaponSkillUsed, itemMinDamage, itemMaxDamage, weaponItemModifier } from '../characters/weapons.js';
 import { equipTableOf, lowerCondition, blowWear, slotForBodyPart, EQUIP_SLOTS, weaponProficiencyFlag } from '../characters/equip.js';
 import { SHIELD_PARTS, isShieldTemplate, itemArmorValue } from '../items/armorMaterials.js';
-import { conditionPercentage, itemLongName, shownItemName } from '../items/itemInfo.js';
+import { conditionPercentage, itemLongName, shownItemName, givenItemName } from '../items/itemInfo.js';
 import { effectiveUnitWeightInKg } from '../items/inventory.js';
 import { templateByIndex } from '../items/itemTemplates.js';
 import { enchantChanceToHitMod, isEnchantedItem, entityImprovedAdrenalineRush } from '../magic/enchantments.js';
@@ -91,7 +91,7 @@ const isArmorGroup = (item) => item?.group === 'Armor';
 const nativeMaterial = (item) => item?.material ?? 0;
 const weaponSkillOf = (weapon) => weaponSkillUsed(weapon?.templateIndex) ?? SKILLS.HandToHand;
 const materialModifier = (weapon) => (weapon ? weaponItemModifier(weapon) : 0);
-const shortName = (item) => shownItemName(item) ?? templateByIndex(item?.templateIndex)?.name ?? 'Item';
+const shortName = (item) => givenItemName(item) ?? shownItemName(item) ?? templateByIndex(item?.templateIndex)?.name ?? 'Item';
 
 // Module state: the overhaul's CalculateAttackDamage (or DamageEquipment with the overhaul off) writes it, and the
 // reductions that follow read it.

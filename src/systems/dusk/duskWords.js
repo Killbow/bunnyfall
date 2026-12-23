@@ -14,6 +14,7 @@ export const DUSK_TEXT = Object.freeze({
   cold: () => t('dusk.cold', 'The amulet stays cold here. Burn it inside a dungeon.'),
   offline: () => t('dusk.offline', 'Dusk Dungeons only open online.'),
   made: () => t('dusk.made', 'This place was made by magic, so the amulet cannot take hold. Burn it in a dungeon from the map, or one you find along the roads.'),
+  small: () => t('dusk.small', 'This dungeon is too small to hold a Dusk Dungeon. Burn the amulet in a medium or large one.'),
   story: () => t('dusk.story', 'Something older already holds this dungeon. The amulet will not take hold here.'),
   busy: () => t('dusk.busy', 'The amulet is already burning.'),
   burning: () => t('dusk.burning', 'The amulet burns with a cold blue light...'),
@@ -29,12 +30,14 @@ export const DUSK_TEXT = Object.freeze({
   joinGone: () => t('dusk.joinGone', 'That Dusk Dungeon has closed.'),
   cores: (/** @type {number} */ n) => t('dusk.cores', '{n, plural, one {You take a Dusk Core.} other {You take # Dusk Cores.}}', { n }),
   label: () => t('dusk.label', 'Dusk Dungeon'),
+  mapMark: (/** @type {number} */ min) => t('dusk.mapMark', 'Dusk Dungeon, {min} min left', { min }),
 });
 
 /** The words for a refusal from duskBurnRefusal (world/dusk/duskLocation.js) or the account service. @param {string} why @param {number} max */
 export function duskRefusalText(why, max) {
   if (why === 'made') return DUSK_TEXT.made();
   if (why === 'story') return DUSK_TEXT.story();
+  if (why === 'small') return DUSK_TEXT.small();
   if (why === 'none') return DUSK_TEXT.cold();
   if (why === 'offline') return DUSK_TEXT.offline();
   if (why === 'dusk-spent') return DUSK_TEXT.spent(max);

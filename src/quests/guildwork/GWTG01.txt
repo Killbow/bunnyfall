@@ -1,0 +1,118 @@
+Quest: GWTG01
+DisplayName: Eyes on the Table
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        We've got a job at _tavern_, here in town. A
+<ce>        rich mark drinks there, and one of ours wants
+<ce>        his purse. She needs the whole room looking the
+<ce>        other way. Your cut is _gold_ gold. In?
+
+RefuseQuest:  [1001]
+<ce>        Shy? All right. Someone else plays tonight.
+
+AcceptQuest:  [1002]
+<ce>        Go to _tavern_ and find _partner_. She'll tell
+<ce>        you when. Then sit down at a card table and win
+<ce>        a hand. Make it loud. When people watch a
+<ce>        winner, nobody watches their purse. You have
+<ce>                   =limit_ days.
+
+QuestFail:  [1003]
+<ce>        The mark left town. _partner_ is not happy.
+
+QuestComplete:  [1004]
+<ce>        Clean as a whistle. Here's your _gold_ gold.
+<ce>                 Don't spend it all here.
+
+RumorsDuringQuest:  [1005]
+A rich merchant has been drinking at _tavern_ every night this week. Flashes his purse around.
+
+RumorsPostfailure:  [1006]
+The merchant at _tavern_ left town with his purse still on his belt.
+
+RumorsPostsuccess:  [1007]
+Somebody at _tavern_ won a big hand at cards. Same night, a merchant lost his whole purse. Funny old world.
+
+QuestorPostsuccess:  [1008]
+<ce>        _partner_ says you've got a winner's face.
+
+QuestorPostfailure:  [1009]
+<ce>        You were supposed to play cards. It's not hard.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The Thieves Guild wants me to meet _partner_ at
+ _tavern_ here in ___qgiver_. Then I need to win a
+ hand of cards there so everyone watches the table
+ while she lifts a merchant's purse. I have =limit_
+ days.
+
+Message:  1011
+<ce>        _partner_ doesn't look up from her drink.
+<ce>        "Fat one by the fire. Go win something. Loudly."
+
+Message:  1012
+%qdt:
+ _partner_ is ready. I need to win a hand of cards
+ at a table here.
+
+Message:  1013
+<ce>        As the table cheers your hand, you catch a
+<ce>        glimpse of _partner_ slipping out the door. She
+<ce>                       winks.
+
+Message:  1014
+%qdt:
+ _partner_ has the purse. I should go back to the
+ Thieves Guild for my cut.
+
+Message:  1015
+<ce>        No win, no cut. Go play.
+
+QBN:
+Item _gold_ gold
+
+Person _qgiver_ group Questor
+Person _partner_ face 1 faction The_Thieves_Guild female
+
+Place _tavern_ local tavern
+
+Clock _limit_ 5.00:00 0 flag 1 range 0 1
+
+--	Quest start-up:
+	start timer _limit_
+	log 1010 step 0
+	place npc _partner_ at _tavern_
+
+_limit_ task:
+	say 1003
+	end quest
+
+_ready_ task:
+	clicked npc _partner_ say 1011
+	log 1012 step 1
+
+_won_ task:
+	ql act cards-won 1
+
+_lifted_ task:
+	when _ready_ and _won_
+	say 1013
+	hide npc _partner_
+	stop timer _limit_
+	log 1014 step 2
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _lifted_
+	say 1015
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	when _qgclicked_ and _lifted_
+	give pc _gold_
+	end quest

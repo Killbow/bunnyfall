@@ -16,6 +16,7 @@ import { questHeld } from './mainSpine.js';
 import { QuestOfferFlow, ACTIVE_QUESTOR } from './offerFlow.js';
 import { localizedQuestDisplayName } from './localizedQuest.js';
 import { PlayerNotebook } from '../../ui/notebook.js';
+import { tellDiary } from '../diary/diaryBus.js';
 import { GENDERS } from '../../characters/nameHelper.js';
 import { ZERO_NPC_DATA, NPC_CONTEXT, raceFromFaction } from '../../characters/staticNpc.js';
 import { GUILD_GROUPS } from '../../formats/factionFile.js';
@@ -36,6 +37,7 @@ import '../embertales/embertalesFoes.js';   // Embertales Chapter III: the Judge
 import { fortQuestActionTemplates } from '../../mods/forts/quests/fortQuestActions.js';
 import { fortMainQuestActionTemplates } from '../../mods/forts/quests/fortMainQuestActions.js';
 import { installFortQuests } from '../../mods/forts/quests/fortQuestOffers.js';
+import { installGuildwork } from '../../quests/guildwork/guildworkList.js';
 import { legendWatchTemplates } from '../legend/legendWatchActions.js';
 import { questlineActionTemplates } from '../questlines/qlActions.js';
 import { installQuestActions, hearQuestAct } from '../../quests/actions.js';
@@ -348,6 +350,8 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
     dropFace: (r) => ctx.dropFace?.(r),
     addFinishedQuest: (messages) => {
       notebook.addFinishedQuest(messages);
+      const done = messages?.[0]?.parentQuest;
+      if (done) tellDiary('quest', { name: done.displayName || '', ok: !!done.questSuccess });   // BUNNYFALL: the adventure diary
       const line = questlines?.outcomeLine(messages?.[0]?.parentQuest, quietText);
       if (line) notebook.fileFinishedOutcome?.(line);
     },
@@ -362,6 +366,7 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
   // Forts of Daggerfall phase 4 (mods/forts/quests/): the fort actions, the quest list and its pool thinning.
   for (const template of [...fortQuestActionTemplates(), ...fortMainQuestActionTemplates()]) machine.registerAction(template);
   installFortQuests();
+  installGuildwork();   // the guild jobs' quest list (src/quests/guildwork/)
   installQuestActions(machine);
   hearActs('questFiles', (kind, n) => hearQuestAct(machine.quests.values(), kind, n));
   installTalkDoor(machine);

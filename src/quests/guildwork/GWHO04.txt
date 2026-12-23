@@ -1,0 +1,144 @@
+Quest: GWHO04
+DisplayName: The Restless Graves
+-- Message panels
+QRC:
+
+QuestorOffer:  [1000]
+<ce>        The dead are rising in the graveyard at
+<ce>        __yard_. Our priests went to bless it and came
+<ce>        back running. We need someone who can fight to
+<ce>        stand watch through the night. The temple can
+<ce>               pay _gold_ gold. Will you?
+
+RefuseQuest:  [1001]
+<ce>        Then lock your door tonight.
+
+AcceptQuest:  [1002]
+<ce>        Go to __yard_, in ____yard_. The dead rise
+<ce>        after dark. Stand among the graves at night and
+<ce>        put down whatever crawls out. Once the last one
+<ce>        falls, the ground should rest. You have =2yard_
+<ce>                         days.
+
+QuestFail:  [1003]
+<ce>        The dead have spread past the graveyard walls.
+<ce>                   We were too slow.
+
+QuestComplete:  [1004]
+<ce>        The graves are quiet. We'll bless them properly
+<ce>        now. Take the _gold_ gold, you've earned it.
+
+RumorsDuringQuest:  [1005]
+Something walks in the graveyard at __yard_ after dark. The gravedigger quit.
+
+RumorsPostfailure:  [1006]
+The dead from __yard_ were seen on the road. People are staying indoors.
+
+RumorsPostsuccess:  [1007]
+The graveyard at __yard_ is quiet again. The temple's blessing held.
+
+QuestorPostsuccess:  [1008]
+<ce>        The priests went back to __yard_. Nothing
+<ce>                    stirred. Thank you.
+
+QuestorPostfailure:  [1009]
+<ce>        The dead walk because nobody stood watch.
+
+QuestLogEntry:  [1010]
+%qdt:
+ The temple in ___qgiver_ wants me to stand watch
+ in the graveyard at __yard_, in ____yard_. The
+ dead rise after dark. I should be there at night
+ and put them down. I have =2yard_ days.
+
+Message:  1011
+<ce>        The ground shifts. Hands push up through the
+<ce>                        soil.
+
+Message:  1012
+<ce>        The last of the dead falls still. The
+<ce>                graveyard is silent again.
+
+Message:  1013
+%qdt:
+ The dead at __yard_ are at rest. I should report
+ to the temple in ___qgiver_.
+
+Message:  1014
+<ce>        The graves are quiet now. They won't stay that
+<ce>                 way. Come back after dark.
+
+Message:  1015
+<ce>        The dead are still rising. Please, go back.
+
+QBN:
+Item _gold_ gold
+
+Person _qgiver_ group Questor
+
+Place _yard_ remote graveyard
+
+Clock _2yard_ 00:00 0 flag 17 range 0 2
+
+Foe _risen_ is 3 Zombie
+Foe _shade_ is Ghost
+
+--	Quest start-up:
+	start timer _2yard_
+	reveal _yard_
+	log 1010 step 0
+	pc at _yard_ set _there_
+
+variable _there_
+
+_2yard_ task:
+	say 1003
+	end quest
+
+_late_ task:
+	daily from 20:00 to 23:59
+
+_early_ task:
+	daily from 00:00 to 05:00
+
+_day_ task:
+	when _there_ and not _late_ and not _early_ and not _rise_
+	say 1014
+
+_watchlate_ task:
+	when _there_ and _late_
+	start task _rise_
+
+_watchearly_ task:
+	when _there_ and _early_
+	start task _rise_
+
+_rise_ task:
+	say 1011
+	stop timer _2yard_
+	create foe _risen_ every 1 minutes 1 times with 100% success
+	create foe _shade_ every 3 minutes 1 times with 100% success
+
+_risendead_ task:
+	killed 3 _risen_
+
+_shadedead_ task:
+	killed 1 _shade_
+
+_rested_ task:
+	when _risendead_ and _shadedead_
+	say 1012
+	log 1013 step 1
+
+_qgclicked_ task:
+	clicked npc _qgiver_
+
+_notyet_ task:
+	when _qgclicked_ and not _rested_
+	say 1015
+	clear _qgclicked_ _notyet_
+
+_pay_ task:
+	when _qgclicked_ and _rested_
+	give pc _gold_
+	end quest
