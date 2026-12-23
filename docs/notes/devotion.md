@@ -60,7 +60,7 @@ Saved as mod data `bunnyfall-hall-work`.
 | Mages Guild | Watch the wards (K) | vigil of wards | Thaumaturgy |
 | Any shop keeper | Help at the counter (H) | litany of orders | Mercantile |
 
-Placeholders for the owner: score 50 / 75 / 95 gives 3 / 6 / 10 uses (`PRACTICE_BANDS`); 3 counted games a day at each
+Approved by the owner on 2026-12-23: score 50 / 75 / 95 gives 3 / 6 / 10 uses (`PRACTICE_BANDS`); 3 counted games a day at each
 kind of place (`HALL_WORK_A_DAY`).
 
 ## Not built yet
