@@ -18,10 +18,12 @@ replacesBible:
   - `03-World/Delve-Arc.md`
 related:
   - dungeon-exploration-aids-overview
+  - dungeon-shapes
   - online-coop-shared-dungeon-and-interior-rooms
   - abyss-dungeon-discovery-and-rift
 invariants:
   - "A medium dungeon uses `MEDIUM_LAYOUT`: two interior blocks side by side (starting block first) surrounded by six border blocks. It applies to dungeons with more than `MEDIUM_DUNGEON_THRESHOLD` (`8`) blocks, drawn from the block list of the dungeon with `DFRandom` seeded on `MapId`."
+  - "With world sizes (online, or the offline world sizes setting), a medium draw takes a shape from `src/world/dungeonShapes.js` (card `dungeon-shapes`); only the shape named 'medium' is the `MEDIUM_LAYOUT` pair. The offline Medium Dungeons setting still builds the pair."
   - "Smaller Dungeons (a five-block cross above `SMALLER_DUNGEON_THRESHOLD = 5`) takes precedence over medium when enabled."
   - "Main story dungeons, the arena undercroft, editor dungeons, and super-tier Hollows always use `'full'`."
   - "Online, `dungeonSizeFor` uses `onlineDungeonSize`, a seeded draw per map id (`ONLINE_DUNGEON_SIZES` weights `small: 1`, `medium: 2`, and `full: 1`, with salt `ONLINE_DUNGEON_SIZE_SALT`). It ignores local player switches and produces the same size on every client."

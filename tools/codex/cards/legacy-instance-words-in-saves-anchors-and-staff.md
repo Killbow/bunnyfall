@@ -24,7 +24,7 @@ related:
   - world-modes-and-transitions
 invariants:
   - "`tryEnterDungeon` builds the public room whole (`place = { instance: null, whole: true }`) only when `recorded.whole === true` or `recorded.ins` is non-null; every new entry uses the online world size."
-  - "`dungeonSizeFor(..., { whole })` online returns `'full'` when `whole`, else `onlineDungeonSize(dfLocation)`."
+  - "`dungeonSizeFor(..., { whole })` online returns `'full'` when `whole`, else `worldDungeonSize(dfLocation)` (the size draw, with a medium draw turned into its shape, card `dungeon-shapes`)."
   - "`makeAnchor` (src/travel/teleportAnchor.js) stores `dungeon: { ins?, whole }`, keeping `ins` only if `instanceOfWord` parses it."
   - "src/net/staffTeleport.js validates `ins` with `instanceOfWord` and forces `whole: true` when `ins` is present."
   - "`quest.instanceEpoch` is saved and restored only if `isInstanceEpoch`; shared copies reset it with `NO_INSTANCE` in `receiveSharedQuest`."

@@ -3,7 +3,7 @@
 import { privateInteriorOf } from './privateInterior.js';
 import { boatUid, readSailingCabin } from './boatIdentity.js';
 import { instanceOfWord, instanceOf, instanceWord } from './instanceRoom.js';
-import { validPartyPose } from './wire.js';
+import { validPartyPose, DUNGEON_TAG_SRC } from './wire.js';
 import { GATE_COURTS_MAX } from './gateCourts.js';
 import { t } from '../ui/textManager.js';
 export const STAFF_TP_RELAY_MIN = 159;
@@ -129,7 +129,7 @@ export function notePlace(p) {
   const inst = instanceOf(rk);
   const word = inst ? instanceWord(inst) : null;
   if (p.in === 1) {
-    const m = /^dungeon:m([1-9]\d{0,9})(\.[ms])?/.exec(rk);
+    const m = new RegExp(`^dungeon:m([1-9]\\d{0,9})(${DUNGEON_TAG_SRC})?`).exec(rk);
     if (!m || !integer(+m[1])) return null;
     return { kind: 'dungeon', ...at, mapId: +m[1], ...(word ? { ins: word } : {}), whole: !!word || !m[2], pos: null };
   }

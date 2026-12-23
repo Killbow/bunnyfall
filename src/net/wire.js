@@ -3,6 +3,7 @@ import { validGadgetPose } from '../systems/gadgets/gadgetWire.js';
 import { honorRewardOf, honorUnlocksOf } from '../homes/honorShopLaw.js';
 import { HONOR_SKILL_MULT_MAX } from '../party/honorLaw.js';
 import { validMineIn } from './mine/mineWire.js';
+import { DUNGEON_ROOM_TAGS, DUNGEON_TAG_SRC, dungeonRoomTag } from './dungeonRoomTags.js';
 import { validBossIn, BOSS_HZ_MAX, BOSS_RELAY_BURST } from './bestiary/bossWire.js';   // the bestiary kit's hidden bosses
 import { isRetiredItem } from '../items/retiredItems.js';
 import { dmColourOf } from './dmLaw.js';
@@ -466,13 +467,12 @@ export const isRegionRoom = (key) => isChatRoom(key) && String(key).startsWith(C
 
 // The key is a map id, not a prefix: a client can name any room, and a world room stores up to WORLD_FRAME_MAX for
 // WORLD_TTL_MS. Ten digits is the unsigned 32-bit bound of a real map id.
-// Room keys: dungeon:m<mapId> with an optional .m or .s size tag, and interior:m<mapId>.<buildingKey>, with no
-// zeros first.
-const WORLD_ROOM = new RegExp(`^(?:dungeon:m[1-9]\\d{0,9}(?:\\.[ms])?|interior:m[1-9]\\d{0,9}\\.[1-9]\\d{0,7})$`);
+// Room keys: dungeon:m<mapId> with an optional size tag (dungeonRoomTags.js), and interior:m<mapId>.<buildingKey>, with
+// no zeros first.
+const WORLD_ROOM = new RegExp(`^(?:dungeon:m[1-9]\\d{0,9}${DUNGEON_TAG_SRC}?|interior:m[1-9]\\d{0,9}\\.[1-9]\\d{0,7})$`);
 export const isWorldRoom = (key) => WORLD_ROOM.test(String(key ?? ''));
 // One home for both ends: roomKeyFor mints the tag and WORLD_ROOM admits it.
-export const DUNGEON_ROOM_TAGS = Object.freeze({ medium: '.m', small: '.s' });
-export const dungeonRoomTag = (size) => (Object.hasOwn(DUNGEON_ROOM_TAGS, size) ? DUNGEON_ROOM_TAGS[size] : '');
+export { DUNGEON_ROOM_TAGS, DUNGEON_TAG_SRC, dungeonRoomTag };
 // A cell has no host: the player who spawned an enemy streams it, and a blow on that enemy goes to its owner
 // as a hit.
 const CELL_ROOM = /^world:-?\d{1,3},-?\d{1,3}$/;

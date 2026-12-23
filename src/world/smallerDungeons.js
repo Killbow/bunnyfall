@@ -11,6 +11,7 @@ import { getPref } from '../ui/uiPrefs.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
 import { seededFirst } from '../weather/wind.js';
 import { dungeonTier } from './dungeonTier.js';
+import { shapeForMapId, turnForMapId, shapeRows, shapeNamed, isNewShape } from './dungeonShapes.js';
 
 export const SMALLER_DUNGEONS_STATE = Object.freeze({ NotSet: 0, Disabled: 1, Enabled: 2 });
 
@@ -35,6 +36,13 @@ export function onlineDungeonSize(dfLocation) {
     u -= w;
   }
   return 'full';
+}
+// The size the world builds a dungeon at: onlineDungeonSize, except that a 'medium' dungeon takes the shape its map id
+// draws (world/dungeonShapes.js). The original pair is still called 'medium'; the others go by their shape's name.
+// onlineDungeonSize itself stays the size class, which the elite dungeon site list reads (net/eliteDungeonLaw.js).
+export function worldDungeonSize(dfLocation) {
+  const size = onlineDungeonSize(dfLocation);
+  return size === 'medium' ? shapeForMapId(dfLocation.mapTableData.mapId).name : size;
 }
 export const WORLD_DUNGEON_SIZES_PREF = 'worldDungeonSizes';
 export const worldDungeonSizesWanted = () => getPref(WORLD_DUNGEON_SIZES_PREF) === true;
@@ -82,17 +90,17 @@ export function dungeonSizeFor(dfLocation, { questMachine = null,
   if (dfLocation.dusk) return 'full';   // a Dusk Dungeon copies a dungeon already laid out (world/dusk/duskLocation.js)   // BUNNYFALL: a Duty Finder run is laid out by its duty (world/duty/dutyLocation.js)
   if (isArenaUndercroft(dfLocation)) return 'full';
   if (dungeonTier(dfLocation) === 'super') return 'full';
-  if (online) return whole ? 'full' : onlineDungeonSize(dfLocation);
+  if (online) return whole ? 'full' : worldDungeonSize(dfLocation);
   const links = questMachine?.getSiteLinks(SITE_TYPES.Dungeon, dfLocation.mapTableData?.mapId) ?? [];
   if (links.length > 0) {
     const quest = questMachine.getQuest(links[0].questUID);
     if (quest && quest.smallerDungeonsState === SMALLER_DUNGEONS_STATE.Enabled) return 'small';
     if (quest && quest.smallerDungeonsState === MEDIUM_DUNGEONS_STATE) return 'medium';
-    if (quest && quest.smallerDungeonsState === ONLINE_DUNGEONS_STATE) return onlineDungeonSize(dfLocation);
+    if (quest && quest.smallerDungeonsState === ONLINE_DUNGEONS_STATE) return worldDungeonSize(dfLocation);
     if (quest && quest.smallerDungeonsState === SMALLER_DUNGEONS_STATE.Disabled) return 'full';
   }
   if (setting) return 'small';
-  if (world) return onlineDungeonSize(dfLocation);
+  if (world) return worldDungeonSize(dfLocation);
   return medium ? 'medium' : 'full';
 }
 
@@ -156,9 +164,10 @@ function laidAnew(dfLocation, threshold) {
   const blocks = dfLocation?.dungeon?.blocks;
   return !!blocks && blocks.length > threshold;
 }
-const SIZE_THRESHOLD = Object.freeze({ small: SMALLER_DUNGEON_THRESHOLD, medium: MEDIUM_DUNGEON_THRESHOLD });
+// A shape replaces the pair, so it lays a dungeon anew under the pair's rule: only one of more than eight blocks.
+const thresholdOf = (size) => (size === 'small' ? SMALLER_DUNGEON_THRESHOLD : size === 'medium' || isNewShape(size) ? MEDIUM_DUNGEON_THRESHOLD : Infinity);
 
-function regenerateDungeon(dfLocation, threshold, rows, mark, member) {
+function regenerateDungeon(dfLocation, threshold, rows, mark, member, extra = {}) {
   if (isMainStoryDungeon(dfLocation.mapTableData?.mapId)) {
     throw new Error(`${member}() must not be called on a main story dungeon.`);
   }
@@ -166,7 +175,7 @@ function regenerateDungeon(dfLocation, threshold, rows, mark, member) {
   setSeed(dfLocation.mapTableData.mapId);
   const layout = rows.map(([x, z, border], i) => generateRdbBlock(x, z, border, i === 0, dfLocation));
   const distinct = distinctInterior(layout, dfLocation);
-  return { ...dfLocation, dungeon: { ...dfLocation.dungeon, blocks: layout, [mark]: true, ...(distinct ? { distinct: true } : {}) } };
+  return { ...dfLocation, dungeon: { ...dfLocation.dungeon, blocks: layout, [mark]: true, ...(distinct ? { distinct: true } : {}), ...extra } };
 }
 
 export function generateSmallerDungeon(dfLocation) {
@@ -185,12 +194,27 @@ export function isMediumDungeon(dfLocation) {
   return dfLocation?.dungeon?.medium === true;
 }
 
+// One of the new shapes (world/dungeonShapes.js), laid out with its map id's turn. The blocks are drawn as the pair's
+// are: DFRandom seeded on the map id, the starting block first, then the rest of the interiors, then the borders.
+export function generateShapedDungeon(dfLocation, name) {
+  const shape = shapeNamed(name);
+  if (!isNewShape(name) || !shape) throw new RangeError(`not a dungeon shape: ${name}`);
+  const turn = turnForMapId(dfLocation.mapTableData.mapId);
+  return regenerateDungeon(dfLocation, MEDIUM_DUNGEON_THRESHOLD, shapeRows(shape, turn), 'shaped', 'generateShapedDungeon', { shape: name, turn });
+}
+
+export const shapedDungeonOf = (dfLocation) => (dfLocation?.dungeon?.shaped === true && isNewShape(dfLocation.dungeon.shape) ? dfLocation.dungeon.shape : null);
+
 export function builtDungeonSize(dfLocation) {
+  const shape = shapedDungeonOf(dfLocation);
+  if (shape) return shape;
   if (isMediumDungeon(dfLocation)) return 'medium';
   return isSmallerDungeon(dfLocation) ? 'small' : 'full';
 }
 
 export function smallerDungeonsStamp(dfLocation) {
+  const shape = shapedDungeonOf(dfLocation);
+  if (shape) return shapeNamed(shape).stamp;
   if (isMediumDungeon(dfLocation)) return dfLocation.dungeon.distinct === true ? MEDIUM_DISTINCT_STAMP : MEDIUM_DUNGEONS_STATE;
   return isSmallerDungeon(dfLocation) ? SMALLER_DUNGEONS_STATE.Enabled : SMALLER_DUNGEONS_STATE.Disabled;
 }
@@ -204,10 +228,11 @@ export function needsStartWarp(savedState, dfLocation) {
 export function dungeonLocationFor(dfLocation, deps = {}) {
   const size = dungeonSizeFor(dfLocation, deps);
   if (size === 'small') return generateSmallerDungeon(dfLocation);
+  if (isNewShape(size)) return generateShapedDungeon(dfLocation, size);
   return size === 'medium' ? generateMediumDungeon(dfLocation) : dfLocation;
 }
 
 export function builtSizeFor(dfLocation, deps = {}) {
   const size = dungeonSizeFor(dfLocation, deps);
-  return size !== 'full' && laidAnew(dfLocation, SIZE_THRESHOLD[size]) ? size : 'full';
+  return size !== 'full' && laidAnew(dfLocation, thresholdOf(size)) ? size : 'full';
 }

@@ -3,6 +3,8 @@
 // reach.
 // Relay to clients: st, rc, no. This file imports no law, so tools/mineWire.test.mjs checks its salt and bounds.
 
+import { DUNGEON_TAG_SRC } from '../dungeonRoomTags.js';   // the room key's size tag, itself import-free
+
 export const MINE_WIRE_SALT = 7;
 export const MINE_WIRE_WOODS = Object.freeze(['pine', 'oak', 'cherry', 'teak', 'mahogany', 'ironwood', 'ghostwood']);
 export const MINE_WIRE_MAX = Object.freeze({ s: 8, c: 6, w: 12, reset: 99999, props: 400 });
@@ -57,7 +59,7 @@ export const MINE_CAVERN_PLAN = 3;
 
 const int = (/** @type {any} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Number.isSafeInteger(v) && v >= lo && v <= hi;
 const spot = (/** @type {any} */ v) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 100000;
-const ROOM_RE = /^dungeon:m([1-9]\d{0,9})(?:\.[ms])?$/;
+const ROOM_RE = new RegExp(`^dungeon:m([1-9]\\d{0,9})${DUNGEON_TAG_SRC}?$`);
 
 /**
  * @param {string} key

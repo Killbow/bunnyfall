@@ -10,9 +10,13 @@ import { dungeonTier, DUNGEON_TIER_TEXT, DUNGEON_SIZE_TEXT } from './dungeonTier
 
 export const madeDungeon = (loc) => isGateArena(loc) || isArenaFloor(loc) || isArenaUndercroft(loc) || isSdRealm(loc) || isEgHall(loc) || isKetchShip(loc);
 
+// A shaped dungeon (world/dungeonShapes.js) rings its interiors with more border blocks than a classic layout of the
+// same reach, so it is sized by its interior blocks: up to four is medium.
+const SHAPED_MEDIUM_INTERIORS = 4;
 export function dungeonSizeClass(built) {
   const n = built?.dungeon?.blocks?.length ?? 0;
   if (!n) return null;
+  if (built.dungeon.shaped === true) return built.dungeon.blocks.filter((b) => !/^b/i.test(String(b.blockName ?? ''))).length <= SHAPED_MEDIUM_INTERIORS ? 'medium' : 'large';
   if (n <= SMALLER_DUNGEON_THRESHOLD) return 'small';
   return n <= MEDIUM_DUNGEON_THRESHOLD ? 'medium' : 'large';
 }
