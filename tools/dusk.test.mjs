@@ -87,7 +87,7 @@ test('service: a Duskglass vein is mined only by a run member, once each, at the
 
 const source = () => ({
   name: 'Old Crypt', hasDungeon: true, locationIndex: 12, regionIndex: 17, climate: { worldClimate: 231 },
-  mapTableData: { mapId: 0x1234567, dungeonType: 3 }, dungeon: { blocks: [{ blockName: 'N0000001.RDB' }], recordElement: { header: { locationId: 99 } } },
+  mapTableData: { mapId: 0x1234567, dungeonType: 3 }, dungeon: { blocks: Array.from({ length: 9 }, (_, i) => ({ blockName: i < 3 ? `N000000${i}.RDB` : `B000000${i}.RDB` })), recordElement: { header: { locationId: 99 } } },
 });
 
 test('the copy: its own map id, the source as its site, full size, the Dusk tier', () => {
@@ -256,4 +256,16 @@ test("a roadside dungeon's copy stands its Duskglass veins and none of the dunge
   const veins = standDungeonVeins({ dungeon: id.id, day: DAY, climate: 231, dusk: 21, own: id.own, wall });
   assert.ok(veins.length > 0 && veins.every((v) => v.star));
   assert.equal(duskProfIdentity(duskLocation(source(), 22)).own, true);
+});
+
+test('a small dungeon refuses the amulet; medium and large take it', () => {
+  const sized = (n) => ({ ...source(), dungeon: { ...source().dungeon, blocks: source().dungeon.blocks.slice(0, n) } });
+  assert.equal(duskBurnRefusal(sized(5)), 'small', 'the small layout: one interior block and four borders');
+  assert.equal(duskBurnRefusal(sized(8)), null, 'medium');
+  assert.equal(duskBurnRefusal(sized(9)), null, 'large');
+  const { log, d, setLoc } = hostFixture();
+  log.amulets = 1;
+  setLoc(sized(5));
+  assert.match(createDuskHost(d).useAmulet(), /too small/);
+  assert.equal(log.amulets, 1, 'the amulet stays in the pack');
 });
