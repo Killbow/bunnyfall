@@ -54,7 +54,7 @@ export function brewCount(rank, spec50 = null, potion = null) {
   if (rank >= JOURNEYMAN_RANK) return spec50 === BREWER ? 3 : 2;
   return 2;
 }
-export const POTENT = Object.freeze({ expert: 10, master: 20, expertRank: 75, unbruised: 5, distiller: 10, apothecary: 10, pct: 25, masterPct: 40 });
+export const POTENT = Object.freeze({ expert: 10, master: 20, expertRank: 75, unbruised: 5, distiller: 25, apothecary: 10, pct: 25, masterPct: 40 });
 export function potentChance(rank, { distiller = false, unbruised = 0, steps = 0 } = {}) {
   const base = rank >= PROF_RANK_MAX ? POTENT.master : rank >= POTENT.expertRank ? POTENT.expert : 0;
   const u = Number.isSafeInteger(unbruised) && unbruised > 0 ? unbruised : 0;
@@ -119,7 +119,7 @@ export function disenchantXp(r, rank, essence, own = false) {
   return tier < topTierOf(rank) - 2 ? Math.floor(xp / 4) : xp;
 }
 
-export const ENCHANT_DISCOUNT = Object.freeze({ journeyman: 10, master: 20, efficient: 5 });
+export const ENCHANT_DISCOUNT = Object.freeze({ journeyman: 10, master: 20, efficient: 15 });
 export const EFFICIENT = 'efficient';
 export function enchantDiscountPct(rank, spec50 = null) {
   const r = Number.isSafeInteger(rank) ? rank : 0;

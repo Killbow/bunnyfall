@@ -3,6 +3,17 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-23
+
+- Changed: Axe and Blunt Weapon past 100 now also add a little damage outside their half of a fight (Axe on healthy foes, Blunt on wounded ones), so over a whole fight they pay about as much as Long Blade and Archery do. Their bonus on their own half is unchanged.
+- Changed: Prospector (Mining 50) now finds gems half again as often, up from a tenth more often.
+- Changed: Charcoal Burner (Logging 100) now burns a log into 3 Charcoal instead of 2, and trees give you Resin twice as often.
+- Changed: Tracker (Hunting 50) now also makes the skinning trace 50% wider, on top of marking animals near you.
+- Changed: Builder (Masonry 50) now cuts the stone a fortification needs by 25%, up from 10%.
+- Changed: Masterwright (Smithing 100) and Master Jeweler (Jewelcrafting 100) now add 15% Masterwork chance, up from 5%.
+- Changed: Distiller (Alchemy 50) now adds 25% potent chance, up from 10%.
+- Changed: Efficient (Enchanting 50) now takes a further 15% off item maker prices, up from 5%.
+
 ## 2026-12-22
 
 - Changed: A clarity pass over the game's own text. About 1,000 lines across windows, tooltips, refusals, NPC talk, the arena, mod settings and the forty regional quests now read more naturally and say plainly what to do. A few lines that disagreed with the game now match it, such as how long a shop theft ban lasts and how to climb down a ladder in the Mechanist's Trial.

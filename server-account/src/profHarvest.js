@@ -329,7 +329,7 @@ export async function harvestNode(ctx, player, env, body = {}) {
     grade = timberGrade(c.cuts, cutsMax(tier, specs[50] === 'lumberjack'), c.clean);
     key2 = found.material;
     qty = treeYield({ roll: roll(TREE_YIELD[0], TREE_YIELD[1]), march, tideMult: tideYield(tide, 'tree') }, dice(rand));
-    const finds = treeFinds({ cuts: c.cuts, confirmed, forester: specs[50] === 'forester' }, () => dice(rand));
+    const finds = treeFinds({ cuts: c.cuts, confirmed, forester: specs[50] === 'forester', charcoalBurner: specs[100] === 'charcoal-burner' }, () => dice(rand));
     gem = finds.heartwood;
     extra = finds.resin;
   } else if (n.kind === 'herb') {
