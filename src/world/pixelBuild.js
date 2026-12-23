@@ -144,7 +144,7 @@ export function createPixelBuild(host) {
     livingKilled, livingPlaceOf, livingRate, livingSlay, livingTownsIndex, livingTripsOf, loadGroundSet, lookOfHome,
     lowPolyTrees, maps, modelFeetOf, onlineHomes, personTex, playerTravelPixel, portOnSea, renderer, restrideTerrain,
     seasons, siegeFieldsByTown, snowCover, snowfall, standPixelNpcs, standWodPile, strideFor, terrainGen, tileSide,
-    townEcon, townPlacesFor, townSeats, verges, waterOn, waterSheetOf, wod, wodForgetPeerSites, wodOpened, wodPathsPoint,
+    townEcon, townPlacesFor, townSeats, verges, waterOn, waterSheetOf, wod, wodForgetPeerSites, wodOpened,
     worldHeight, landmarkSites
   } = host;
   /** @type {Set<string>} built pixels whose collider tree waits for the player to come near */
@@ -254,11 +254,13 @@ export function createPixelBuild(host) {
         const here = host.state.current ?? { x: px, y: py };
         wod.noteRegion(maps.getRegionIndexAt(here.x, here.y));
         await wod.settleFor(px, py);
+        // BUNNYFALL: no whole-pixel road test (it dropped ~88% of the mod's roadside shrines and trackside camps, which
+        // stand on road pixels by design); wodSiteClear keeps each object off the road itself.
         const picks = wod.picksFor({
           mapPixelX: px, mapPixelY: py, hasLocation: !!groundLocation,
           worldHeight: host.woods.getHeightMapValue(px, py),
           regionIndex: maps.getRegionIndexAt(px, py),
-        }, wodPathsPoint, (name, prefab, rect) => wodSiteClear(terrainGen.roads(), px, py, name, prefab, rect) && !siteWet(name, prefab, rect) && !landmarkBlocksPick(landmarksAll, px, py, rect) && wodSiteOffGate(mouthClear, px, py, name, prefab, rect));   // WILD LANDS PART 4: a landmark holds its ground; a mine's mouth too
+        }, null, (name, prefab, rect) => wodSiteClear(terrainGen.roads(), px, py, name, prefab, rect) && !siteWet(name, prefab, rect) && !landmarkBlocksPick(landmarksAll, px, py, rect) && wodSiteOffGate(mouthClear, px, py, name, prefab, rect));   // WILD LANDS PART 4: a landmark holds its ground; a mine's mouth too
         if (picks.length && onTheBay(px, py)) { wodPicks = picks; wodHeld = picks.map((p) => !gateSite(p.prefabName, p.prefab, p.rect)); }
       } catch (e) {
         console.warn(`[wod] pixel ${key}: the loader failed here, and the pixel stands without its site: ${e?.message ?? e}`);
