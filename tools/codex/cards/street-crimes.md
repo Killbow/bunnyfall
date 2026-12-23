@@ -11,6 +11,8 @@ files:
   - src/justice/street/streetWords.js
   - src/items/moonSugar.js
   - src/items/moonSugarRow.js
+  - src/items/moonSugarArt.js
+  - public/art/bunnyfall-street/moon-sugar.png
   - tools/streetCrime.test.mjs
 related:
   - theft-glint-challenge
@@ -20,7 +22,7 @@ invariants:
   - "townTalk.js asks `streetCrime.lean` after vampire feeding and before the pickpocket; worldModes.js `streetCrimeTarget` asks `atStaticNpc` for plain people in buildings only (no quest, clerk, arena, warden, marshal, mystic, lamp or witch)."
   - "Crimes use classic numbers so the court already prices them: mugging is Assault, protection money is Criminal Conspiracy, moon sugar is Smuggling."
   - "Rackets are keyed `mapId:buildingKey`, at most 6, saved under the `StreetCrime` mod vendor with the day of each tavern's spiked keg. Days are the character's own days (ownMinutes / 1440)."
-  - "Moon Sugar is template 734 (UselessItems2, stackable). Its row is in itemLaw's LAW_ONLY so the account service accepts it."
+  - "Moon Sugar is template 734 (UselessItems2, stackable). Its row is in itemLaw's LAW_ONLY so the account service accepts it. Its picture is the stand-in pseudo-archive 38371 (generated art, public/art/bunnyfall-street/)."
   - "Giddiness (bought sugar, spiked kegs) and one-try marks are not saved."
 traps:
   - "The save vendor registers when streetCrimeWiring.js loads, not in bootWorld, so a save restored before the host exists is kept and handed over."

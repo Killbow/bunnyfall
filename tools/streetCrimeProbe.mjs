@@ -81,71 +81,74 @@ try {
     await page.mouse.up();
   };
 
-  await readyMode();
-  if (JSON.parse(await page.evaluate(() => window.__weaponDebug())).sheathed) await page.keyboard.press('KeyZ');
-  await page.waitForTimeout(1500);
-  stage(`weapon: ${await page.evaluate(() => window.__weaponDebug())}`);
-  const before = await state();
-  const who = await faceSomeone([]);
-  if (!who) throw new Error('nobody to mug');
-  stage(`facing ${JSON.stringify(who)}`);
-  await page.waitForTimeout(400);
-  await faceSomeone([]);
-  await page.screenshot({ path: `${OUT}/1-facing.png` });
-  const go = page.getByRole('button', { name: 'Demand the purse' });
-  // A press is the left mouse button (the first click may only take the pointer) or Enter on the cursor.
-  let asked = false;
-  for (const how of ['click', 'click', 'click']) {
+  // STREET=0 skips the street (mugging and the sale) and goes straight to the shop.
+  if (process.env.STREET !== '0') {
+    await readyMode();
+    if (JSON.parse(await page.evaluate(() => window.__weaponDebug())).sheathed) await page.keyboard.press('KeyZ');
+    await page.waitForTimeout(1500);
+    stage(`weapon: ${await page.evaluate(() => window.__weaponDebug())}`);
+    const before = await state();
+    const who = await faceSomeone([]);
+    if (!who) throw new Error('nobody to mug');
+    stage(`facing ${JSON.stringify(who)}`);
+    await page.waitForTimeout(400);
     await faceSomeone([]);
-    if (how === 'click') await click(); else await page.keyboard.press(how);
-    asked = await go.waitFor({ timeout: 2500 }).then(() => true, () => false);
-    stage(`press by ${how}: ${asked ? 'asked' : 'nothing'}; hud ${await page.evaluate(() => window.__hudLines?.() ?? null)}`);
-    if (asked) break;
-  }
-  if (!asked) throw new Error('a Steal-mode press with a weapon out did not ask to mug');
-  await page.screenshot({ path: `${OUT}/2-mug-confirm.png` });
-  await go.evaluate((el) => el.click());
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: `${OUT}/3-mug-result.png` });
-  const afterMug = await state();
-  stage(`mugging: gold ${before.gold} -> ${afterMug.gold}, crime ${before.crime} -> ${afterMug.crime}, sugar ${afterMug.sugar}, hud ${afterMug.hud}`);
-  if (afterMug.gold === before.gold && afterMug.crime === before.crime) throw new Error('the mugging did nothing');
-
-  // Moon sugar: give a pouch, use it from the pack, sheathe, and click someone else.
-  await page.evaluate(async () => {
-    const inv = await import('/src/items/inventory.js');
-    const sugar = await import('/src/items/moonSugar.js');
-    inv.addItem(window.__playerEntity.items, sugar.mintMoonSugar(2));
-    window.__playerEntity.crimeCommitted = 0;
-  });
-  if (!JSON.parse(await page.evaluate(() => window.__weaponDebug())).sheathed) await page.keyboard.press('KeyZ');
-  const used = await page.evaluate(async () => {
-    const use = await import('/src/items/useItem.js');
-    const sugar = await import('/src/items/moonSugar.js');
-    const it = window.__playerEntity.items.find(sugar.isMoonSugar);
-    return use.useItem(it, window.__playerEntity.items, { entity: window.__playerEntity });
-  });
-  stage(`used moon sugar: ${JSON.stringify(used)}`);
-  const mid = await state();
-  // Another buyer if one is about, else the same person (a sale has no one-try rule).
-  const skipFor = (await faceSomeone([who.id])) ? [who.id] : [];
-  const buyer = await faceSomeone(skipFor);
-  stage(`facing ${JSON.stringify(buyer)}`);
-  await page.waitForTimeout(400);
-  for (const how of ['click', 'click']) {
-    await faceSomeone(skipFor);
-    if (how === 'click') await click(); else await page.keyboard.press(how);
+    await page.screenshot({ path: `${OUT}/1-facing.png` });
+    const go = page.getByRole('button', { name: 'Demand the purse' });
+    // A press is the left mouse button (the first click may only take the pointer) or Enter on the cursor.
+    let asked = false;
+    for (const how of ['click', 'click', 'click']) {
+      await faceSomeone([]);
+      if (how === 'click') await click(); else await page.keyboard.press(how);
+      asked = await go.waitFor({ timeout: 2500 }).then(() => true, () => false);
+      stage(`press by ${how}: ${asked ? 'asked' : 'nothing'}; hud ${await page.evaluate(() => window.__hudLines?.() ?? null)}`);
+      if (asked) break;
+    }
+    if (!asked) throw new Error('a Steal-mode press with a weapon out did not ask to mug');
+    await page.screenshot({ path: `${OUT}/2-mug-confirm.png` });
+    await go.evaluate((el) => el.click());
     await page.waitForTimeout(800);
-    const now = await state();
-    stage(`offer by ${how}: sugar ${now.sugar}, hud ${now.hud}`);
-    if (now.sugar !== mid.sugar) break;
+    await page.screenshot({ path: `${OUT}/3-mug-result.png` });
+    const afterMug = await state();
+    stage(`mugging: gold ${before.gold} -> ${afterMug.gold}, crime ${before.crime} -> ${afterMug.crime}, sugar ${afterMug.sugar}, hud ${afterMug.hud}`);
+    if (afterMug.gold === before.gold && afterMug.crime === before.crime) throw new Error('the mugging did nothing');
+
+    // Moon sugar: give a pouch, use it from the pack, sheathe, and click someone else.
+    await page.evaluate(async () => {
+      const inv = await import('/src/items/inventory.js');
+      const sugar = await import('/src/items/moonSugar.js');
+      inv.addItem(window.__playerEntity.items, sugar.mintMoonSugar(2));
+      window.__playerEntity.crimeCommitted = 0;
+    });
+    if (!JSON.parse(await page.evaluate(() => window.__weaponDebug())).sheathed) await page.keyboard.press('KeyZ');
+    const used = await page.evaluate(async () => {
+      const use = await import('/src/items/useItem.js');
+      const sugar = await import('/src/items/moonSugar.js');
+      const it = window.__playerEntity.items.find(sugar.isMoonSugar);
+      return use.useItem(it, window.__playerEntity.items, { entity: window.__playerEntity });
+    });
+    stage(`used moon sugar: ${JSON.stringify(used)}`);
+    const mid = await state();
+    // Another buyer if one is about, else the same person (a sale has no one-try rule).
+    const skipFor = (await faceSomeone([who.id])) ? [who.id] : [];
+    const buyer = await faceSomeone(skipFor);
+    stage(`facing ${JSON.stringify(buyer)}`);
+    await page.waitForTimeout(400);
+    for (const how of ['click', 'click']) {
+      await faceSomeone(skipFor);
+      if (how === 'click') await click(); else await page.keyboard.press(how);
+      await page.waitForTimeout(800);
+      const now = await state();
+      stage(`offer by ${how}: sugar ${now.sugar}, hud ${now.hud}`);
+      if (now.sugar !== mid.sugar) break;
+    }
+    await page.screenshot({ path: `${OUT}/4-sugar-sold.png` });
+    const afterSale = await state();
+    stage(`sale: gold ${mid.gold} -> ${afterSale.gold}, sugar ${mid.sugar} -> ${afterSale.sugar}, crime ${afterSale.crime}, hud ${afterSale.hud}`);
+    if (skipFor.length && afterSale.sugar !== mid.sugar - 1) throw new Error('the sale did nothing');
+    if (!skipFor.length && afterSale.sugar !== mid.sugar) throw new Error('the robbed victim should not have bought');
+    stage(`save record: ${JSON.stringify(afterSale.save)}`);
   }
-  await page.screenshot({ path: `${OUT}/4-sugar-sold.png` });
-  const afterSale = await state();
-  stage(`sale: gold ${mid.gold} -> ${afterSale.gold}, sugar ${mid.sugar} -> ${afterSale.sugar}, crime ${afterSale.crime}, hud ${afterSale.hud}`);
-  if (skipFor.length && afterSale.sugar !== mid.sugar - 1) throw new Error('the sale did nothing');
-  if (!skipFor.length && afterSale.sugar !== mid.sugar) throw new Error('the robbed victim should not have bought');
-  stage(`save record: ${JSON.stringify(afterSale.save)}`);
 
   // Protection money: walk into the nearest shop, find its keeper, and lean on them with a weapon out.
   if (process.env.INTERIOR !== '0') {

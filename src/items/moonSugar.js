@@ -1,13 +1,15 @@
 // @ts-check
 // Moon Sugar: contraband from Elsweyr. Pickpocketed, mugged or paid as protection money by alchemists; sold to
-// townsfolk or stirred into a tavern's keg (justice/street/streetCrimeHost.js). The classic drug picture, in white.
+// townsfolk or stirred into a tavern's keg (justice/street/streetCrimeHost.js). Its picture is in moonSugarArt.js.
 import { registerCustomTemplates, setItemFields, mintCondition, registerItemUseHandler } from './itemTemplates.js';
-import { DYE_COLORS } from '../characters/dyes.js';
+import { addVendorTextures } from '../render/textureReplacement.js';
+import { MOON_SUGAR_ART, registerMoonSugarArt } from './moonSugarArt.js';
 import { t } from '../ui/textManager.js';
 import { MOON_SUGAR_TEMPLATE, MOON_SUGAR_LAW_ROW } from './moonSugarRow.js';
 
 export { MOON_SUGAR_TEMPLATE };
-registerCustomTemplates([{ ...MOON_SUGAR_LAW_ROW, name: 'Moon Sugar', worldTextureArchive: 254, worldTextureRecord: 47, iconDye: DYE_COLORS.White }]);
+registerCustomTemplates([{ ...MOON_SUGAR_LAW_ROW, name: 'Moon Sugar', worldTextureArchive: MOON_SUGAR_ART.archive, worldTextureRecord: MOON_SUGAR_ART.record }]);
+registerMoonSugarArt(addVendorTextures);
 
 export const isMoonSugar = (/** @type {any} */ item) => item?.templateIndex === MOON_SUGAR_TEMPLATE && item?.group === 'UselessItems2';
 export const mintMoonSugar = (n = 1) => Object.assign(mintCondition(setItemFields({ group: 'UselessItems2', templateIndex: MOON_SUGAR_TEMPLATE })), { stackCount: Math.max(1, Math.floor(n)) });
