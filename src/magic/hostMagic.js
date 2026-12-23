@@ -1,6 +1,7 @@
 // The player-cast engine every host shares: readied spells, the four range arms, landings, bursts, and missiles.
 
 import { shiftGadgets } from '../systems/gadgets/gadgetWorld.js';
+import { shiftDruids } from '../systems/druid/druidWorld.js';
 import { spellBurst } from './spellBursts.js';
 import { drawMechs } from '../party/mechDraw.js';
 import { combatAbilityBusy } from '../combat/abilities/rig.js';
@@ -1239,6 +1240,7 @@ export function createPlayerMagic({
       impacts.offsetAll(offset);
       shiftSparks(offset); fx.shift(offset); flair.shift(offset);
       shiftGadgets(offset);
+      shiftDruids(offset);
       bunny.shift(offset);
       for (const m of missiles) {
         if (m.dead) continue;

@@ -19,6 +19,10 @@ const lerp = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
 let _chanceOverride = null;
 export function registerClimbingChanceOverride(fn) { _chanceOverride = typeof fn === 'function' ? fn : null; }
 export const climbingChanceOverride = (base, inputs) => _chanceOverride?.(base, inputs) ?? null;
+// A sure grip (the druid's spider shape) passes every climbing check.
+let _sure = null;
+export function registerClimbingSure(fn) { _sure = typeof fn === 'function' ? fn : null; }
+const climbingSure = () => { try { return !!_sure?.(); } catch { return false; } };
 
 export function climbingChance(base, liveClimbing, liveLuck, { khajiit = false, enhanced = false } = {}) {
   let skill = liveClimbing + (khajiit ? KHAJIIT_CLIMBING_BONUS : 0);
@@ -45,6 +49,7 @@ export class ClimbingState {
 
   skillCheck(base) {
     this.deps.tally?.();
+    if (climbingSure()) return true;
     const i = this.deps.inputs?.() ?? { climbing: 0, luck: 0 };
     const chance = climbingChanceOverride(base, { ...i, say: this.deps.say ?? null }) ?? climbingChance(base, i.climbing ?? 0, i.luck ?? 0, i);
     const rolls = this.deps.rolls ?? Math.random;

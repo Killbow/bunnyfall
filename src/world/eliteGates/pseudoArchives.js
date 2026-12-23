@@ -57,6 +57,7 @@ export const PSEUDO_ARCHIVES = Object.freeze([
   N(38362, 'render/magicTavernLook.js', 'MAGIC_STARS_ARCHIVE', 'port', "the Nowhere Tavern's star glass and night-blue cloth, generated at runtime"),
   N(38411, 'professions/rainArtLaw.js', 'RAIN_ART_ARCHIVE', 'port', "the Rain Bucket: its fill levels, the full bucket's rain loop and its item picture"),
   N(38400, 'world/capitalShapes.js', 'CAPITAL_ARCHIVE', 'port', "the capitals past the Bay - their stone, roofs, domes and statues, painted at run time (TESA10, TESA-LORE)"),
+  N(38421, 'systems/druid/druidArt.js', 'DRUID_ART_ARCHIVE', 'port', "the druid kit's own pictures: grove stones, the mushroom ring, the Commune flower, the Spore Bloom puff and the Grove Keeper"),
   N(38990, 'tools/abyssLab.js', 'LAB_ARCHIVE', 'port', "the abyss lab's walls and floor"),
   N(56790, 'world/townStandIns.js', 'TOWN_CLUTTER_ARCHIVE', 'data', "the towns' clutter Daggerfall's blocks name"),
   N(99184, 'world/royalDecorArt.js', 'ROYAL_DECOR_ARCHIVE', 'port', "the Royal Caravan's royal pieces: desk, bookcase, telescope, tapestry, chaise and the zone B lantern"),

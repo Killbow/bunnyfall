@@ -118,6 +118,8 @@ export function createHitEffects({
           if (e.batch) e.batch.origin = [at[0] - e.pos[0], at[1] - e.pos[1], at[2] - e.pos[2]];
         },
         retire() { if (e && !e.dead) retire(e); },
+        // Its drawn size once the art has loaded, so a caller can stand it on the ground.
+        size: () => e?.size ?? null,
       };
     },
     tick(dt) {

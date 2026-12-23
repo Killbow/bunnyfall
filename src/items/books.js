@@ -5,8 +5,11 @@ import { localizedBookExists, localizedBookHeader } from '../ui/localizedBook.js
 import { globalVarsTable } from '../systems/quest/tables.js';
 import { PORT_BOOK_IDS, isPortBook, portBookTitle, portBookPrice } from './portBooks.js';
 import { writtenBookPrice } from '../net/writtenLaw.js';
+import { DRUID_BOOK_ID } from '../systems/druid/druidIds.js';
 
 const BOOK_IDS = Object.freeze([...BOOK_ID_TITLES.keys()]);
+// The Borrowed Skins (systems/druid/) is drawn like a classic book, so it turns up in shops and loot on its own.
+const RANDOM_BOOK_IDS = Object.freeze([...BOOK_IDS, DRUID_BOOK_ID]);
 export const SHELF_BOOK_IDS = Object.freeze([...BOOK_IDS, ...PORT_BOOK_IDS]);
 
 export const BOOK_TEMPLATE = 277;
@@ -31,7 +34,7 @@ const drawable = (ids) => {
 };
 
 export function getRandomBookID(roll = Math.random) {
-  const ids = drawable(BOOK_IDS);
+  const ids = drawable(RANDOM_BOOK_IDS);
   for (let i = 0; i < 6; i++) {
     const id = ids[Math.floor(roll() * ids.length)];
     if (localizedBookExists(bookFileNameQuiet(id))) {
