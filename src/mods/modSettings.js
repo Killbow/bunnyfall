@@ -525,7 +525,7 @@ const DECLARED_MOD_SETTINGS = Object.freeze({
       'EnhancedRiding.TrampleCivilians': Object.freeze({ default: true, get description() { return t('mods.roleplayRealism.EnhancedRiding.TrampleCivilians.description', 'Trampling townsfolk while galloping in a town is a crime.'); } }),
       // RefinedTraining (RR2)
       'RefinedTraining.refinedTraining': Object.freeze({ default: true, get description() { return t('mods.roleplayRealism.RefinedTraining.refinedTraining.description', 'Turns on the refined skill training service.'); } }),
-      'RefinedTraining.variableTrainingPrice': Object.freeze({ default: true, get description() { return t('mods.roleplayRealism.RefinedTraining.variableTrainingPrice.description', 'Training price depends on the skill level as well as your level.'); } }),
+      'RefinedTraining.variableTrainingPrice': Object.freeze({ default: true, get description() { return t('mods.roleplayRealism.RefinedTraining.variableTrainingPrice.description', 'No longer changes anything: training is always priced by the skill\'s level.'); } }),
       'RefinedTraining.intensiveTraining': Object.freeze({ default: false, get description() { return t('mods.roleplayRealism.RefinedTraining.intensiveTraining.description', 'Adds an intensive training option: one session a day for five days, at extra cost.'); } }),
     }),
   }),

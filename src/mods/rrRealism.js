@@ -255,11 +255,6 @@ export const RR_WEEK_BUTTON = 21;
 export const RR_INTENSIVE_DAYS = 4;
 export const RR_INTENSIVE_SKILL_POINTS = 4;
 export const rrRefinedTrainingOn = () => rrEnabled() && rrSetting('RefinedTraining.refinedTraining') === true;
-export function rrTrainingCost(baseCost, skillValue, trainingMax, variable = true) {
-  if (!variable || !(trainingMax > 0)) return baseCost;
-  const skillOfMax = Math.fround(1 - Math.fround(skillValue / trainingMax));
-  return baseCost - Math.trunc(Math.fround(baseCost * skillOfMax / 2));
-}
 export const rrIntensiveCost = (trainingCost, level) => (trainingCost + level * 8 + 72) * 5;
 export const rrIntensiveOffered = (intensive, skillValue, trainingMax) => !!intensive && skillValue < trainingMax - 4;
 export const RR_TRAINING_LINES = Object.freeze({

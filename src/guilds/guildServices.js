@@ -64,10 +64,31 @@ export function trainingSkills(guild) {
   return TRAINING_SKILLS[guild.name] ?? null;
 }
 
-export const trainingMax = () => 50;
+// How far a trainer teaches. Daggerfall Unity stops every trainer at 50; here the cap rises with the member's rank:
+// 50 below rank 5, 70 at ranks 5 and 6, 90 from rank 7. Rank 7 is the top rank a player can earn online (8 and 9 are
+// seats), so 90 does not need a seat. A non-member (only possible at a temple) is taught to 50. The last stretch to
+// 100 is earned by use.
+export const TRAINING_CAP_BY_RANK = Object.freeze([
+  Object.freeze({ rank: 7, max: 90 }),
+  Object.freeze({ rank: 5, max: 70 }),
+  Object.freeze({ rank: 0, max: 50 }),
+]);
+export const TRAINING_CAP_NON_MEMBER = 50;
+export function trainingMax(membership = null) {
+  if (!isMember(membership)) return TRAINING_CAP_NON_MEMBER;
+  const rank = Number.isInteger(membership?.rank) ? membership.rank : 0;
+  for (const row of TRAINING_CAP_BY_RANK) if (rank >= row.rank) return row.max;
+  return TRAINING_CAP_NON_MEMBER;
+}
 
-export function trainingPrice(membership, level) {
-  return (isMember(membership) ? 100 : 400) * level;
+// One session buys one point, priced by the skill's current permanent value, never by character level.
+// Placeholder numbers awaiting playtest: 25 x skill + skill^2 / 2 for a member, four times that for a non-member.
+export const TRAINING_PRICE_LINEAR = 25;
+export const TRAINING_PRICE_NON_MEMBER_FACTOR = 4;
+export function trainingPrice(membership, skillValue) {
+  const s = Math.max(0, Math.floor(Number.isFinite(skillValue) ? skillValue : 0));
+  const member = Math.round(TRAINING_PRICE_LINEAR * s + (s * s) / 2);
+  return Math.max(1, isMember(membership) ? member : member * TRAINING_PRICE_NON_MEMBER_FACTOR);
 }
 
 function baseCanAccessService(membership, service) {

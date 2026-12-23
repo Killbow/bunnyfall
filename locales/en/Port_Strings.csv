@@ -9228,7 +9228,7 @@ mods.roleplayRealism.EnhancedRiding.followTerrainEnabled.description,"The ride f
 mods.roleplayRealism.EnhancedRiding.followTerrainSoftenFactor.description,"How much the ride smooths out slopes, from 0 (none) to 32 (most)."
 mods.roleplayRealism.RefinedTraining.intensiveTraining.description,"Adds an intensive training option: one session a day for five days, at extra cost."
 mods.roleplayRealism.RefinedTraining.refinedTraining.description,"Turns on the refined skill training service."
-mods.roleplayRealism.RefinedTraining.variableTrainingPrice.description,"Training price depends on the skill level as well as your level."
+mods.roleplayRealism.RefinedTraining.variableTrainingPrice.description,"No longer changes anything: training is always priced by the skill's level."
 mods.roleplayRealism.advancedArchery.description,"Arrow accuracy and damage depend on how far you draw the bow."
 mods.roleplayRealism.autoExtinguishLight.description,"Puts out your light sources when you leave a dungeon"
 mods.roleplayRealism.bandaging.description,"Bandages heal you, based on your Medical skill."

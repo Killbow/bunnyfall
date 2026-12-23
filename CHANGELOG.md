@@ -5,6 +5,9 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-23
 
+- Changed: Guild and temple trainers now teach further, depending on your rank in that guild or temple: up to 50 below rank 5, up to 70 at ranks 5 and 6, and up to 90 from rank 7 (was 50 for everyone). A temple teaches non-members up to 50. The last points to 100 still come from using the skill.
+- Changed: Training is now priced by the skill you train, not by your character level. One session costs 25 gold times the skill plus half the skill squared (700 gold at skill 20, 2,500 at 50, 4,200 at 70, about 6,200 at 89), and a non-member pays four times that. Before, a session cost 100 gold times your level (400 for non-members), scaled by skill from half to full price, so taking a skill from 20 to 50 cost about 21,000 gold at level 5 and about 270,000 at level 30. Now it costs about 45,000 at any level.
+- Changed: Every training session now raises the skill by exactly one point, at your next skill check. Before, a session could fall short of a point at higher levels: at level 45 one point near skill 50 took about 8 sessions.
 - Changed: Axe and Blunt Weapon past 100 now also add a little damage outside their half of a fight (Axe on healthy foes, Blunt on wounded ones), so over a whole fight they pay about as much as Long Blade and Archery do. Their bonus on their own half is unchanged.
 - Changed: Prospector (Mining 50) now finds gems half again as often, up from a tenth more often.
 - Changed: Charcoal Burner (Logging 100) now burns a log into 3 Charcoal instead of 2, and trees give you Resin twice as often.
