@@ -7,6 +7,7 @@ import { classicCastingCost } from './spellcost.js';
 import { skillValue } from '../characters/skills.js';
 import { unitWeightInKg } from '../items/inventory.js';
 import { enchantmentCost, defaultParam } from './enchantmentCatalogue.js';
+import { heldSpellRecord } from './itemSpells.js';
 import { artifactHook } from '../items/artifactEffects.js';
 import { applyDressStanding } from '../justice/clothingStanding.js';
 
@@ -163,7 +164,7 @@ export function heldEquipBill(item, cost) {
 }
 
 function instantiateHeldSpell({ param, entity, item, ctx, nowMinutes }, recast) {
-  const record = ctx?.spellsByIndex?.()?.get?.(param);
+  const record = heldSpellRecord(param, ctx?.spellsByIndex?.());
   if (!record) return;
   (ctx?.assignHeldSpell ?? assignHeldSpell)(record, entity, item, { ctx, nowMinutes, recast });
 }

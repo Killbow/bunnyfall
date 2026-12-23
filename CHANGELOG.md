@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-23
 
+- New: At the Mages Guild item maker, Cast When Held now also offers Jumping, Clairvoyance and Featherweight. A piece you wear keeps the spell on for as long as you wear it. Jumping costs 240 enchantment points (2,400 gold) and goes well with Slowfalling on the same piece, so you can jump higher and land softly. Clairvoyance costs 900 points (9,000 gold) and marks your quest's people, things and foes on the map and compass. Featherweight costs 1,200 points (12,000 gold) and makes everything you carry weigh half. Two pieces with the same spell do not stack.
 - Changed: Axe and Blunt Weapon past 100 now also add a little damage outside their half of a fight (Axe on healthy foes, Blunt on wounded ones), so over a whole fight they pay about as much as Long Blade and Archery do. Their bonus on their own half is unchanged.
 - Changed: Prospector (Mining 50) now finds gems half again as often, up from a tenth more often.
 - Changed: Charcoal Burner (Logging 100) now burns a log into 3 Charcoal instead of 2, and trees give you Resin twice as often.

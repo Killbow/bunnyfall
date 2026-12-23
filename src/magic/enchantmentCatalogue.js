@@ -4,6 +4,7 @@ import { ENEMY_NAMES } from '../characters/enemyBasics.js';
 import { localizedStrings } from '../ui/textManager.js';
 import { getLocalizedSpellName, getLocalizedEnemyName } from '../ui/textManager.js';
 import { ENCHANTMENT_TYPES } from '../formats/magicDef.js';
+import { ITEM_SPELL_PARAM } from './itemSpells.js';
 
 // Single-cost effects store param -1 on the saved item, as classic does, so it must round-trip.
 export const PARAM_NONE = -1;
@@ -61,6 +62,8 @@ export const ENCHANTMENT_COSTS = Object.freeze({
       [49, 1590, 'Tongues'], [82, 1020, 'Orc Strength'], [83, 1200, 'Wisdom'], [84, 1200, 'Iron Will'],
       [85, 1200, 'Nimbleness'], [86, 1200, 'Feet of Notorgo'], [87, 1200, 'Fortitude'], [88, 1200, 'Charisma'],
       [89, 1200, 'Jack of Trades'],
+      // Added by Bunnyfall. Jumping pairs with Slowfalling; the last two are Bunnyfall spells (itemSpells.js params).
+      [38, 240, 'Jumping'], [ITEM_SPELL_PARAM.clairvoyance, 900, 'Clairvoyance'], [ITEM_SPELL_PARAM.featherweight, 1200, 'Featherweight'],
     ],
   },
   CastWhenStrikes: {
