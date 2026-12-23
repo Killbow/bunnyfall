@@ -5323,6 +5323,7 @@ export function createWorldModes(host) {
       if (room?.kind === 'home' && !room.template) host.honorLantern?.bind(room, true);
       return;
     }
+    if (host.devotion?.useShrine(piece)) return;   // BUNNYFALL Devotion: a household shrine is the Princes' altar
     if (decorChair(piece)) { sitOnChair(`decor:${id}`); return; }   // RP6: a placed chair seats whoever presses it
     if (piece?.station === VENDOR_STATION) { openHomeVendor(piece, id); return; }   // HOME-VENDOR: anyone may trade with it
     if (useDecorPiece(piece, interiorCamps, getInteractionMode, restFromInteriorBed, () => forgeOffered() && (interiorKeyCtx.togglePause({ at: stationDoorAt('fire') }), true))) return;   // DECOR-USE (systems/decor/decorUse.js): a placed fire or the cooking station opens what a brazier opens (a fire is nobody's), a placed bed is slept in as the room's own are (the rest window says who may)
@@ -6296,6 +6297,7 @@ export function createWorldModes(host) {
     let win = null;
     win = new CovenWindow({
       rows,
+      prayer: host.devotion?.covenRow() ?? null,   // BUNNYFALL Devotion: the Princes answer here
       onTalk: () => popupTalkToStaticNpc(npcData),
       // DAEDRA1b: the flow is its own display point and knows the prince,
       // so it takes the RAW reader - handing it the expanded one is what
@@ -6475,6 +6477,8 @@ export function createWorldModes(host) {
       // Disease priest's second row - the curse's offer as a Yes/No box, its rite paid and done on the Yes
       healCurse: service === 'CureDisease' ? () => shutBox() ?? healCurseBox() : null,
       dusk: route.guildGroup === GUILD_GROUPS.MagesGuild ? host.duskAmuletRow?.() ?? null : null,   // BUNNYFALL Dusk Dungeons: any Mages Guild sells the amulet (systems/dusk/duskWiring.js)
+      prayer: route.guildGroup === GUILD_GROUPS.HolyOrder ? host.devotion?.templeRow(guild?.divine) ?? null : null,
+      work: host.devotion?.hallRow(route.guildGroup === GUILD_GROUPS.FightersGuild ? 'fighters' : route.guildGroup === GUILD_GROUPS.MagesGuild ? 'mages' : null) ?? null,   // BUNNYFALL hall work   // BUNNYFALL Devotion (systems/devotion/devotionWiring.js)
       fortune: route.guildGroup === GUILD_GROUPS.HolyOrder ? fortuneTempleHook({ entity: playerEntity }) : null,   // BUNNYFALL RP-ROLLS: any temple priest reads the cards
       leave: () => leaveGuildBox(memberships, guild, orderName ?? t('guild.leave.this', 'this guild')),   // BUNNYFALL GUILD-LEAVE: a member's way out
     });  win = enhancedWindow(win, 'guild');   // PORT4: the enhanced skin's face; the classic window unchanged
@@ -6564,7 +6568,7 @@ export function createWorldModes(host) {
    *  Portal Stone's at every shop and the Wardrobe's at a Clothing Store, an Armorer and a Weaponsmith, in a building and
    *  nowhere else; their counters and the rows are scenes/shopRows.js. The slot's doors handed live (mountInterior is
    *  declared below the construction). */
-  const shopRows = createShopRows({ say: (l) => say(l), mountInterior: (w) => mountInterior(w), mountService: mountServiceWindow });
+  const shopRows = createShopRows({ say: (l) => say(l), mountInterior: (w) => mountInterior(w), mountService: mountServiceWindow, work: () => host.devotion?.shopRow() ?? null });
 
   /** U42: the CLASSIC spellbook in CAST mode - the interior host's
    *  Backspace window, ONE construction. The player's own array is
