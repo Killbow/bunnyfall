@@ -46,4 +46,4 @@ nearest grove outdoors and teaches one stock spell a game day; casting fire near
 Groves (`druidGroves.js`) are a pure function of 2x2-pixel world cells; the host drops sites in towns, water or on
 slopes. The Grove Keeper gives the book once per character (`DruidGroves` save data). Stones, the mushroom ring,
 the flower, the spore puff and the Keeper are generated art in `public/art/bunnyfall-druid/`, loaded by `druidArt.js`
-as stand-in archive 38371; trees, stump and small flowers stay classic.
+as stand-in archive 38421; trees, stump and small flowers stay classic.

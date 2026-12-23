@@ -49,7 +49,7 @@ export const ENTANGLE = Object.freeze({ paralyzeChance: 60, slowRounds: 4 });
 export const SPORES = Object.freeze({ radius: 4, seconds: 25, tickS: 1, perTick: 2, perTickPerLevel: 0.25, caps: 8 });
 export const BARK = Object.freeze({ keep: 0.8, reflect: 0.25 });
 // The kit's own pictures (druidArt.js), a stand-in archive registered in world/eliteGates/pseudoArchives.js.
-export const DRUID_ART_ARCHIVE = 38371;
+export const DRUID_ART_ARCHIVE = 38421;
 export const DRUID_ART = Object.freeze({ stoneSpiral: 0, stoneLeaf: 1, stoneFallen: 2, mushroomRing: 3, flower: 4, puff: 5, keeper: 9, keeperRaise: 10 });
 // Their pictures are drawn at 0.025 m a pixel; these scales give the standing stone 2.6 m, the flower 0.9 m and the
 // Grove Keeper 1.95 m to the tips of his antlers.
