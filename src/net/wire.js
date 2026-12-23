@@ -832,7 +832,9 @@ export const KEEPALIVE_FAN_MS = HEARTBEAT_MS / 2;
 // world309: venue hosts (D-13) - a token's `vh` places let its holder use the storyteller tools in that property's room.
 // world310: Starfall retired (L5) - the relay no longer takes or sends the `star` frame and keeps no star ledgers; the hub
 // still expires stored star receipts.
-export const RELAY_VERSION = 'world310';
+// world311: the `coop` frame also carries the Embrace - a vampire's offer to turn a willing player (`embrace`, the
+// bloodline in `n`) and its answers (`embraced`, `noembrace` with a reason in `n`) (EMBRACE_RELAY_MIN).
+export const RELAY_VERSION = 'world311';
 
 function nearSplit(list, from, poseOf, max) {
   const n = list.length;
@@ -2569,8 +2571,14 @@ export const relaySupportsTradeChan = (v) => { const m = /^world(\d+)$/.exec(typ
 export const duelGate = (bucket, nowMs) => tokenGate(bucket, nowMs, DUEL_HZ_MAX);
 // Co-op moves (src/net/coopThrowHost.js): `throw` asks a party mate, `thrown` and `nothrow` answer; `cover` tells a
 // shield holder the blow it covered (`n`, damage), `boost` tells a crouching mate they were leapt off. Each client
-// decides for itself; the relay only routes to `to` with the sender's account.
-export const COOP_KINDS = Object.freeze(['throw', 'thrown', 'nothrow', 'cover', 'boost']);
+// decides for itself; the relay only routes to `to` with the sender's account. `embrace` offers a player a vampire's
+// bloodline (`n`, a clan id); `embraced` and `noembrace` (`n`, a reason) answer it (src/systems/vampire/embrace.js).
+export const COOP_KINDS = Object.freeze(['throw', 'thrown', 'nothrow', 'cover', 'boost', 'embrace', 'embraced', 'noembrace']);
+export const EMBRACE_CLAN_MIN = 150;
+export const EMBRACE_CLAN_MAX = 158;
+export const EMBRACE_NO_MAX = 15;
+export const EMBRACE_RELAY_MIN = 311;
+export const relaySupportsEmbrace = (v) => { const m = /^world(\d+)$/.exec(typeof v === 'string' ? v : ''); return !!m && Number(m[1]) >= EMBRACE_RELAY_MIN; };
 export const COOP_COVER_MAX = 10000;
 export const COOP_FRAME_MAX = 256;
 export const COOP_HZ_MAX = 4;
@@ -2585,6 +2593,8 @@ export function validCoopData(d) {
   const to = typeof d.to === 'string' && ID_RE.test(d.to) ? d.to : null;
   if (!to || typeof d.k !== 'string' || !COOP_KINDS.includes(d.k)) return null;
   if (d.k === 'cover') return Number.isInteger(d.n) && d.n >= 0 && d.n <= COOP_COVER_MAX ? { to, k: 'cover', n: d.n } : null;
+  if (d.k === 'embrace') return Number.isInteger(d.n) && d.n >= EMBRACE_CLAN_MIN && d.n <= EMBRACE_CLAN_MAX ? { to, k: 'embrace', n: d.n } : null;
+  if (d.k === 'noembrace') return Number.isInteger(d.n) && d.n >= 0 && d.n <= EMBRACE_NO_MAX ? { to, k: 'noembrace', n: d.n } : null;
   if (d.k !== 'throw') return { to, k: d.k };
   const v = d.d;
   if (!Array.isArray(v) || v.length !== 2 || !v.every(finite) || Math.abs(Math.hypot(v[0], v[1]) - 1) > 0.01) return null;

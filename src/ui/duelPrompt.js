@@ -15,6 +15,7 @@ export const DUEL_PROMPT_CSS = `
 .dfduel-btn:hover { background: #b8483f; color: #0e1013; }
 .dfduel-toast.touch .dfduel-btn { min-height: 44px; padding: 8px 12px; }
 .dfduel-toast.second { top: calc(76px + env(safe-area-inset-top, 0px)); }
+.dfduel-toast.third { top: calc(144px + env(safe-area-inset-top, 0px)); }
 `;
 
 export function duelPromptSub(msLeft) {
@@ -32,8 +33,9 @@ export function duelPromptSub(msLeft) {
  * @param {Document} [o.doc]
  * @param {(peer: string, name: string) => string} [o.line]
  * @param {number} [o.ttlMs]
- * @param {boolean} [o.second] */
-export function createDuelPrompt({ asks, accept, decline, name, now, touch = false, doc = document, line: lineOf = (_peer, who) => `${who} challenges you to a duel`, ttlMs = DUEL_ASK_TTL_MS, second = false }) {
+ * @param {boolean} [o.second]
+ * @param {boolean} [o.third] */
+export function createDuelPrompt({ asks, accept, decline, name, now, touch = false, doc = document, line: lineOf = (_peer, who) => `${who} challenges you to a duel`, ttlMs = DUEL_ASK_TTL_MS, second = false, third = false }) {
   if (doc?.getElementById && !doc.getElementById(DUEL_PROMPT_STYLE_ID)) {
     const st = doc.createElement('style');
     st.id = DUEL_PROMPT_STYLE_ID;
@@ -41,7 +43,7 @@ export function createDuelPrompt({ asks, accept, decline, name, now, touch = fal
     (doc.head ?? doc.body)?.append(st);
   }
   const el = (tag, cls, text) => { const n = doc.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; };
-  const root = el('div', `dfduel-toast${touch ? ' touch' : ''}${second ? ' second' : ''}`);
+  const root = el('div', `dfduel-toast${touch ? ' touch' : ''}${second ? ' second' : ''}${third ? ' third' : ''}`);
   root.dataset.up = '0';
   const who = el('div', 'dfduel-who');
   const nm = el('div', 'dfduel-name');
