@@ -2,6 +2,7 @@
 // BUNNYFALL WRITTEN WORLD: the law both ends read for player-written books, notes left in the world and the rumours
 // the account service makes of players' deeds (server-account/src/written.js, src/written/). Pure: no DOM, no clock.
 import { textCaught } from './nameFilter.js';
+import { DUNGEON_TAG_SRC } from './dungeonRoomTags.js';
 
 // Books. A blank journal is a Books item (template 277) whose `message` is WRITTEN_MSG_BASE; a bound book's is
 // WRITTEN_MSG_BASE + its id. Decor keeps a book's message as `p` up to 0xffff, so ids stop below that.
@@ -68,7 +69,7 @@ export const NOTE_PER_ROOM = 40;
 export const NOTE_GAP_S = 15;
 export const NOTE_REPORTS_HIDE = 2;
 export const NOTE_POS_MAX = 1e8;
-const NOTE_ROOM = /^(?:world:-?\d{1,6},-?\d{1,6}|dungeon:m[1-9]\d{0,9}(?:\.[ms])?|interior:m[1-9]\d{0,9}\.[1-9]\d{0,7})$/;
+const NOTE_ROOM = new RegExp(`^(?:world:-?\\d{1,6},-?\\d{1,6}|dungeon:m[1-9]\\d{0,9}${DUNGEON_TAG_SRC}?|interior:m[1-9]\\d{0,9}\\.[1-9]\\d{0,7})$`);
 export const noteRoomOk = (/** @type {unknown} */ room) => typeof room === 'string' && NOTE_ROOM.test(room);
 /** @param {unknown} p @returns {[number, number, number] | null} */
 export function notePosOf(p) {
