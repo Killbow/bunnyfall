@@ -29,6 +29,7 @@ import { clampStatements, todayStatement, todayFrom, writsStatement, madeStateme
 import { focusFrom } from './profCraft.js';
 import { parseSveinKey, duskVein } from '../../src/net/dusk/duskLaw.js';
 import { duskRunAdmits, DUSK_HARVEST_GRACE_S } from './dusk.js';
+import { RAIN_KEY, RAIN_CATCHES_PER_DAY, rainUnitsOk, rainDayOk } from '../../src/net/rainLaw.js';
 
 export async function profState({ db, nowS }, player, env, { character } = {}) {
   const refused = asks(player, { character, needRid: false }) ?? shut(player, env);
@@ -182,6 +183,8 @@ export const NODE_HARVESTS = Object.freeze({
   // BUNNYFALL (Dusk Dungeons): a Duskglass vein, mined once by each member of its run (dusk.js).
   svein: Object.freeze({ kinds: Object.freeze(['ore']), profession: 'mining' }),
   haul: Object.freeze({ kinds: Object.freeze(['fish']), profession: 'fishing' }),
+  // BUNNYFALL (rain catching): a Rain Bucket emptied (src/net/rainLaw.js). It earns no experience.
+  rain: Object.freeze({ kinds: Object.freeze(['water']), profession: 'provisioning' }),
 });
 export function climateHolds(nodeKind, climate) {
   if (!Number.isSafeInteger(climate)) return false;
@@ -244,6 +247,7 @@ export async function harvestNode(ctx, player, env, body = {}) {
   const isHaul = n.kind === 'haul';
   const isCave = n.kind === 'cvein';
   const isStar = n.kind === 'svein';
+  const isRain = n.kind === 'rain';
   const noGround = isBody || isCave || isStar;
   const cave = isCave ? mineVeinOf(n.mine, n.reset, n.slot) : null;
   if (isCave && !cave) return { error: 'no-node' };
@@ -254,8 +258,13 @@ export async function harvestNode(ctx, player, env, body = {}) {
   }
   if (!noGround && (!climateHolds(n.kind, climate) || !regionOk(region))) return { error: 'prof-pixel' };
   const day = utcDay(nowS);
+  if (isRain) {
+    if (!rainDayOk(n.day, day)) return { error: 'rain-old' };
+    if (!rainUnitsOk(act?.units)) return { error: 'prof-rain-empty' };
+    if (await db.prepare('SELECT 1 AS y FROM node_harvests WHERE node = ?1 AND player = ?2').bind(node, player.id).first()) return { error: 'node-taken' };
+  }
   if (isCave && Number((await db.prepare("SELECT COUNT(*) AS n FROM node_harvests WHERE player = ?1 AND day = ?2 AND node LIKE 'cvein:%'").bind(player.id, day).first())?.n ?? 0) >= MINE_VEINS_PER_DAY) return { error: 'day-full' };
-  if (!isCave && !isStar && n.day !== day) return { error: 'prof-day' };
+  if (!isCave && !isStar && !isRain && n.day !== day) return { error: 'prof-day' };
   if (!Number.isSafeInteger(at) || at < nowS - HARVEST_LATE_S || at > nowS + HARVEST_EARLY_S || utcDay(at) !== day) return { error: 'prof-late' };
   const deep = n.kind === 'dvein';
   const hide = isBody ? hideOfFoe(foe) : null;
@@ -267,7 +276,7 @@ export async function harvestNode(ctx, player, env, body = {}) {
     overRate(ctx, `prof:${player.id}`, PROF_OPS_MAX, PROF_OPS_WINDOW_S),
     readAll(db, [...(key === null ? [] : [factsStatement(db, [key], wkind)]), trackStatement(db, player.id, character, profession), firmStatement(db, player.id, character)])
       .then((rows) => (key === null ? [[], ...rows] : rows)),
-    !deep && !noGround && seatsOpenFor(player, env) ? levyAt(db, nowS, region, [n.x, n.y]) : null,
+    !deep && !noGround && !isRain && seatsOpenFor(player, env) ? levyAt(db, nowS, region, [n.x, n.y]) : null,
   ]);
   if (over) return { error: 'prof-rate' };
   const fact = key === null ? null : factsFrom([key], factRows).get(key);
@@ -281,7 +290,7 @@ export async function harvestNode(ctx, player, env, body = {}) {
     }
     return { error: 'prof-pixel' };
   }
-  if (!deep && !noGround && !isHaul && n.slot >= (n.kind === 'vein' ? veinSlots({ climate, region, confirmed }) : n.kind === 'tree' ? treeSlots({ x: n.x, y: n.y, climate }) : nodeCount(climate, n.kind))) return { error: 'bad-node' };
+  if (!deep && !noGround && !isHaul && !isRain && n.slot >= (n.kind === 'vein' ? veinSlots({ climate, region, confirmed }) : n.kind === 'tree' ? treeSlots({ x: n.x, y: n.y, climate }) : nodeCount(climate, n.kind))) return { error: 'bad-node' };
 
   const row = trackRows[0] ?? null;
   const rank = rankOfXp(Number(row?.xp ?? 0));
@@ -293,7 +302,12 @@ export async function harvestNode(ctx, player, env, body = {}) {
   let tier, key2, qty, clean, gem = null, extra = null, extraQty = 1, trophy = 0, schooled = 0;
   let grade = 'sound';
   let xpTier = /** @type {number|null} */ (null);
-  if (isHaul) {
+  if (isRain) {
+    tier = 1;
+    clean = false;
+    key2 = RAIN_KEY;
+    qty = act.units;
+  } else if (isHaul) {
     tier = haulTier(rank);
     const net = netOf(act);
     clean = net.clean;
@@ -381,20 +395,20 @@ export async function harvestNode(ctx, player, env, body = {}) {
   // The Firmament, territory, levy, and silver dice are drawn after every roll above, so those rolls stay
   // unchanged.
   const firm = firmStatsFrom(firmRows?.[0], player, env);
-  const firmYield = yieldPct(firm, profession);
+  const firmYield = isRain ? 0 : yieldPct(firm, profession);
   if (firmYield) qty = scaleQty(qty, firmYield, dice(rand));
-  if (body?.territory === true) qty = scaleQty(qty, TERRITORY_YIELD_PCT, dice(rand));
+  if (body?.territory === true && !isRain) qty = scaleQty(qty, TERRITORY_YIELD_PCT, dice(rand));
   // A critter friend out with the player helps with her own trade (src/world/critters/palLaw.js). Her die is drawn
   // only when she helps, so a harvest without one draws what it always drew.
-  if (contentOn('critterPals') && palHelps(body?.pal, profession, kind)) qty = scaleQty(qty, palYieldPct(body?.palLv), dice(rand));
+  if (!isRain && contentOn('critterPals') && palHelps(body?.pal, profession, kind)) qty = scaleQty(qty, palYieldPct(body?.palLv), dice(rand));
   // BUNNYFALL (2026-12-12, mine traits): a cave vein pays by its mine's traits (src/net/mine/mineTraits.js); the die is
   // drawn only where a trait changes the yield, so every other harvest draws what it always drew.
   if (isCave) { const yk = mineTraitKOf(n.mine, n.reset).yield; if (yk !== 1) qty = mineTraitQty(qty, yk, dice(rand)); }
-  const xp = scaleXp(harvestXp(xpTier ?? tier, rank, clean), xpPct(firm, profession));
+  const xp = isRain ? 0 : scaleXp(harvestXp(xpTier ?? tier, rank, clean), xpPct(firm, profession));
   const nonce = mintId(rand);
   const levy = levyKey == null ? 0 : Math.max(0, Math.min(levyOf(qty, dice(rand)), qty - 1));
   const kept = qty - levy;
-  const silver = gatherFindOf(dice(rand), dice(rand));
+  const silver = isRain ? 0 : gatherFindOf(dice(rand), dice(rand));
   const find = silver > 0 ? gatherStrikeStatement(ctx, player, env, { rid, nonce, amount: silver }) : null;
   const deepUnconfirmed = deep && !confirmed ? 1 : 0;
   const mine = 'player = ?1 AND rid = ?2 AND n = ?3';
@@ -414,10 +428,12 @@ export async function harvestNode(ctx, player, env, body = {}) {
         CASE WHEN ${storedExtra} < ?11 THEN ?18 END, ?19, CASE WHEN ${storedExtra} < ?11 THEN MIN(?22, ?11 - ${storedExtra}) ELSE 1 END, ?23, ?24, ?25
       WHERE (?15 = 0 OR (SELECT COUNT(*) FROM node_harvests WHERE player = ?1 AND day = ?6 AND deep_unconfirmed = 1) < ?16)
         AND (?9 <> 'hunting' OR ?19 < ?20 OR ${huntedHigh} < ?21)
-        AND ?11 - ${stored} >= 1`)
+        AND ?11 - ${stored} >= 1
+        AND (?26 = 0 OR (NOT EXISTS (SELECT 1 FROM node_harvests WHERE node = ?7 AND player = ?1)
+          AND (SELECT COUNT(*) FROM node_harvests WHERE player = ?1 AND day = ?6 AND kind = 'water') < ?27))`)
       .bind(player.id, rid, nonce, character, key2, day, node, kind, profession, kept, ROOM, xp, at, gem,
         deepUnconfirmed, DEEP_UNCONFIRMED_PER_DAY, PROF_XP_MAX, extra,
-        tier, HIGH_HIDE_TIER, HIGH_HIDES_PER_DAY, extraQty, trophy, carry ? 1 : 0, schooled),
+        tier, HIGH_HIDE_TIER, HIGH_HIDES_PER_DAY, extraQty, trophy, carry ? 1 : 0, schooled, isRain ? 1 : 0, RAIN_CATCHES_PER_DAY),
     db.prepare(`INSERT INTO ${T} (player, char_id, material, origin, qty)
       SELECT player, char_id, material, 'own', qty FROM node_harvests WHERE ${mine}
       ON CONFLICT (player, char_id, material, origin) DO UPDATE SET qty = ${T}.qty + excluded.qty`).bind(player.id, rid, nonce),
@@ -454,7 +470,7 @@ export async function harvestNode(ctx, player, env, body = {}) {
   const made = rows[decided.length - 1][0] ?? null;
   if (made?.n === nonce) {
     // Territory credit (D-5 a) goes to the node's region only on confirmed ground, like the March; hides and cave veins have no ground.
-    const workRegion = noGround || !confirmed ? null : factConfirmed(fact) ? fact.region : region;
+    const workRegion = noGround || isRain || !confirmed ? null : factConfirmed(fact) ? fact.region : region;
     if (workRegion != null) await creditWork(ctx, player, { character, kind: 'harvest', region: workRegion }).catch((e) => console.warn('[territory] work credit failed', e?.message ?? e));
     return answerOf(made, readsBy(answer, rows, decided.length), nowS, { ...(levy > 0 ? { levy: { qty: levy, key: levyKey } } : {}), ...(n.kind === 'tree' && !carry ? { grade } : {}) }, rank);
   }
@@ -468,6 +484,11 @@ export async function harvestNode(ctx, player, env, body = {}) {
   if (deepUnconfirmed) {
     const d = await db.prepare('SELECT COUNT(*) AS n FROM node_harvests WHERE player = ?1 AND day = ?2 AND deep_unconfirmed = 1').bind(player.id, day).first();
     if (Number(d?.n ?? 0) >= DEEP_UNCONFIRMED_PER_DAY) return { error: 'prof-deep-cap' };
+  }
+  if (isRain) {
+    if (await db.prepare('SELECT 1 AS y FROM node_harvests WHERE node = ?1 AND player = ?2').bind(node, player.id).first()) return { error: 'node-taken' };
+    const caught = await db.prepare("SELECT COUNT(*) AS n FROM node_harvests WHERE player = ?1 AND day = ?2 AND kind = 'water'").bind(player.id, day).first();
+    if (Number(caught?.n ?? 0) >= RAIN_CATCHES_PER_DAY) return { error: 'rain-day-full' };
   }
   return { error: carry ? 'carried-full' : 'stores-full', material: key2 };
 }

@@ -625,8 +625,13 @@ export const TRANSMUTE_RECIPES = Object.freeze(TRANSMUTE_LADDER.slice(0, -1).map
   ...recipe(`transmute:${from.slice('metal:'.length)}`, TRANSMUTE_LADDER[i + 1], [[from, TRANSMUTE_IN], ['metal:mercury', TRANSMUTE_MERCURY]], { station: 'alchemy', xp: null }),
   spec: TRANSMUTER,
 })));
+// BUNNYFALL (rain catching): rain water boiled and caught again at an alchemy station comes out as Pure Water.
+export const DISTIL_IN = 2;
+export const DISTIL_RECIPES = Object.freeze([
+  recipe('distil:water', 'reagent:pure-water', [['reagent:rain-water', DISTIL_IN]], { station: 'alchemy', xp: null }),
+]);
 export const workSpecOk = (r, specs) => !r?.spec || specs?.[r.spec.rank] === r.spec.id;
-export const WORK_RECIPES = Object.freeze([...SMELT_RECIPES, ...BURN_RECIPES, ...SAW_RECIPES, ...CURE_RECIPES, ...WEAVE_RECIPES, ...SPIN_RECIPES, ...MASON_RECIPES, ...TRANSMUTE_RECIPES]);
+export const WORK_RECIPES = Object.freeze([...SMELT_RECIPES, ...BURN_RECIPES, ...SAW_RECIPES, ...CURE_RECIPES, ...WEAVE_RECIPES, ...SPIN_RECIPES, ...MASON_RECIPES, ...TRANSMUTE_RECIPES, ...DISTIL_RECIPES]);
 export const smeltRecipe = (id) => WORK_RECIPES.find((r) => r.id === id) ?? null;
 export const EMBER_MADE = Object.freeze([...new Set(WORK_RECIPES.filter((r) => workEmbers(r, 1) > 0).map((r) => r.out))]);
 export const workOpen = (r, rank) => !!r && rank >= (r.rank ?? 0);
