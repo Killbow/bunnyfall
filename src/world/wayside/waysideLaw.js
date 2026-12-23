@@ -37,11 +37,11 @@ const A = WAYSIDE_ARCHIVE;
  * the rest are classic flats about it.
  */
 export const KINDS = Object.freeze({
-  wreck: Object.freeze({ weight: 25, act: 'search', pieces: [[A, 'cart', 0, 0], [205, 18, -1.9, 0.9], [205, 24, -2.4, -0.8], [205, 19, 1.8, -1.3]] }),
+  wreck: Object.freeze({ weight: 25, act: 'search', pieces: [[A, 'cart', 0, 0], [205, 18, -2.6, 0.9], [205, 24, -3, -0.8], [205, 19, 2.6, -1.3]] }),
   fallen: Object.freeze({ weight: 20, act: 'search', pieces: [[A, 'cloaked', 0, 0], [205, 17, 1.6, 0.6]] }),
-  camp: Object.freeze({ weight: 20, act: 'search', pieces: [[A, 'camp-cold', 0, 0], [205, 29, -2, 0.9], [211, 56, -1.3, -1.7]] }),
-  cache: Object.freeze({ weight: 15, act: 'open', pieces: [[A, 'cairn', 0, 0, 'cairn-open'], [205, 38, 1.5, 0.5], [205, 37, -1.4, 0.6]] }),
-  grave: Object.freeze({ weight: 20, act: 'respects', pieces: [[A, 'grave', 0, 0, 'grave-tended'], [205, 40, 1.4, -0.4]] }),
+  camp: Object.freeze({ weight: 20, act: 'search', pieces: [[A, 'camp-cold', 0, 0], [205, 29, -2.4, 0.9], [211, 56, -1.5, -1.9]] }),
+  cache: Object.freeze({ weight: 15, act: 'open', pieces: [[A, 'cairn', 0, 0, 'cairn-open'], [205, 38, 2.2, 0.5], [205, 37, -2.1, 0.6]] }),
+  grave: Object.freeze({ weight: 20, act: 'respects', pieces: [[A, 'grave', 0, 0, 'grave-tended'], [205, 40, 1.9, -0.4]] }),
   sign: Object.freeze({ weight: 0, act: 'read', pieces: [[A, 'signpost', 0, 0]] }),
 });
 /** @typedef {keyof typeof KINDS} Kind */

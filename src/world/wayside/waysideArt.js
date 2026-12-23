@@ -7,6 +7,12 @@ import { WAYSIDE_ARCHIVE } from './waysideLaw.js';
 
 /** Metres per picture pixel. */
 export const WAYSIDE_PX_METRES = 0.025;
+/**
+ * Pictures drawn larger than true size, as the classic flats are (a classic person stands about 2 m, a sack 1 m), so
+ * they read from the road beside them: the signpost stands about 3.2 m, the cart 2.5 m.
+ */
+export const WAYSIDE_PX_METRES_OF = Object.freeze({ signpost: 0.035, cart: 0.035, cairn: 0.03, 'cairn-open': 0.03, grave: 0.03, 'grave-tended': 0.03, 'camp-cold': 0.03 });
+export const waysidePxMetres = (/** @type {string} */ name) => WAYSIDE_PX_METRES_OF[name] ?? WAYSIDE_PX_METRES;
 
 export const waysideArtUrl = (/** @type {string} */ name, root = APP_ROOT ?? globalThis.document?.baseURI ?? 'http://localhost/') =>
   new URL(`art/bunnyfall-wayside/${encodeURIComponent(name)}.png`, root).href;
@@ -31,7 +37,8 @@ export function createWaysideArt({ renderer, fetchBytes = defaultFetch, decode =
       const p = fetchBytes(waysideArtUrl(name)).then(decode).then((img) => {
         const f = bottomUp(img);
         renderer.uploadTexture(WAYSIDE_ARCHIVE, name, { width: f.width, height: f.height, colors: new Uint32Array(f.data.buffer) });
-        sizes.set(name, { w: img.width * WAYSIDE_PX_METRES, h: img.height * WAYSIDE_PX_METRES });
+        const m = waysidePxMetres(name);
+        sizes.set(name, { w: img.width * m, h: img.height * m });
       }, (e) => { console.warn(`[wayside] ${name}: ${e?.message ?? e}`); sizes.set(name, null); });
       sizes.set(name, p);
       return null;
