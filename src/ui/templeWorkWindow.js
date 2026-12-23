@@ -3,6 +3,7 @@
 // the score and what it earned. Keys 1 to 6 tend candles, 1 to 4 answer signs.
 import { openWindow, uiButton, uiMeter, uiNote, h } from './kit/kit.js';
 import { t } from './textManager.js';
+import { candleArt, signArt } from '../systems/devotion/devotionArt.js';
 import { newVigil, stepVigil, tendCandle, vigilScore, CANDLES, VIGIL_S, CANDLE_GUTTER, newLitany, litanyShown, answerSign, litanyScore, SIGNS, LITANY_LENGTHS } from '../systems/devotion/templeGames.js';
 
 const SIGN_NAMES = [() => t('temple.sign.sun', 'Sun'), () => t('temple.sign.moon', 'Moon'), () => t('temple.sign.star', 'Star'), () => t('temple.sign.flame', 'Flame')];
@@ -18,6 +19,7 @@ const TICK_MS = 100;
  */
 export function openTempleWork(o) {
   const ww = o.words ?? {};
+  const pictures = !o.words; // the temple's own games show candles and sign tiles; a guild's or shop's words stay text
   const signName = (i) => ww.signs?.[i] ?? SIGN_NAMES[i]();
   const d = o.doc ?? globalThis.document;
   const view = d.defaultView ?? globalThis;
@@ -57,14 +59,24 @@ export function openTempleWork(o) {
       const btn = h('button', { doc: d, type: 'button', class: 'ui-tile', style: { display: 'flex', flexDirection: 'column', gap: '6px', alignItems: 'stretch' },
         onclick: () => press(i) }, h('span', { doc: d }, String(i + 1)), m.node);
       const word = h('span', { doc: d, class: 'ui-note' });
+      const img = pictures ? h('img', { doc: d, alt: '', style: { height: '96px', alignSelf: 'center', objectFit: 'contain' } }) : null;
+      if (img) btn.insertBefore(img, m.node);
       btn.append(word);
-      meters.push({ m, btn, word });
+      meters.push({ m, btn, word, img, outAt: -1 });
       row.append(btn);
     }
     const clock = uiMeter({ doc: d, value: 0, max: VIGIL_S, label: t('temple.vigil.time', 'Time') });
     body.append(uiNote(ww.how ?? t('temple.vigil.how', 'Gusts of wind put the candles out. Press a guttering candle (or its number) to shelter it, and relight any that go out. Pressing a candle that burns well wastes wax.'), null, d), row, clock.node);
+    const t0 = view.performance?.now?.() ?? Date.now();
     const paint = () => {
+      const ms = (view.performance?.now?.() ?? Date.now()) - t0;
       v.flames.forEach((f, i) => {
+        const c = meters[i];
+        if (c.img) {
+          if (f > 0) c.outAt = -1; else if (c.outAt < 0) c.outAt = ms;
+          const src = candleArt(f <= 0 ? 'out' : f < CANDLE_GUTTER ? 'gutter' : 'lit', ms, f <= 0 ? ms - c.outAt : 0, i);
+          if (c.img.getAttribute('src') !== src) c.img.setAttribute('src', src);
+        }
         meters[i].m.set(f);
         meters[i].m.node.dataset.kind = f <= 0 ? 'danger' : f < CANDLE_GUTTER ? 'warn' : 'ok';
         meters[i].btn.classList.toggle('on', f > 0);
@@ -87,11 +99,16 @@ export function openTempleWork(o) {
   }
 
   const l = newLitany(seed);
-  const signs = Array.from({ length: SIGNS }, (_, i) => h('button', { doc: d, type: 'button', class: 'ui-tile', onclick: () => press(i) }, `${i + 1}. ${signName(i)}`));
+  const signImgs = Array.from({ length: SIGNS }, (_, i) => (pictures ? h('img', { doc: d, alt: '', src: signArt(i, false), style: { width: '100%', maxWidth: '72px' } }) : null));
+  const signs = Array.from({ length: SIGNS }, (_, i) => h('button', { doc: d, type: 'button', class: 'ui-tile', style: pictures ? { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' } : undefined, onclick: () => press(i) },
+    signImgs[i], h('span', { doc: d }, `${i + 1}. ${signName(i)}`)));
   const status = uiNote('', null, d);
   body.append(uiNote(ww.how ?? t('temple.litany.how', 'Watch the signs light up, then press them in the same order (or their numbers). Each round adds one more sign.'), null, d),
     h('div', { doc: d, class: 'ui-grid', style: { display: 'grid', gridTemplateColumns: `repeat(${SIGNS}, 1fr)`, gap: '8px' } }, ...signs), status);
-  const light = (i) => signs.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
+  const light = (i) => signs.forEach((b, k) => {
+    b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i ? 'true' : 'false');
+    signImgs[k]?.setAttribute('src', signArt(k, k === i));
+  });
   let listening = false;
   const show = () => {
     listening = false;

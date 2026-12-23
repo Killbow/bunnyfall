@@ -17,6 +17,7 @@ files:
   - src/ui/templeWorkWindow.js
   - src/ui/covenWindow.js
   - src/ui/guildServiceWindow.js
+  - src/systems/devotion/devotionArt.js
 routes: []
 tables: []
 related:

@@ -4,6 +4,7 @@
 // temple's altar also offers temple work (ui/templeWorkWindow.js).
 import { openWindow, uiButton, uiPanel, uiNote, uiRow, uiChip, h, confirmDialog } from './kit/kit.js';
 import { godOf, prayerKind, tierOf, toNextTier, devotionTo, switchWaitDays, activeBlessing, workLeftToday } from '../net/devotionLaw.js';
+import { godArt } from '../systems/devotion/devotionArt.js';
 import { devotionWords as W, godTitle, blessingLine, untilMidnight } from '../systems/devotion/devotionWords.js';
 
 /**
@@ -32,12 +33,14 @@ export function openDevotionWindow(o) {
     draw();
   };
 
+  const medal = (god, px) => h('img', { doc: d, src: godArt(god), alt: '', width: px, height: px, style: { flex: '0 0 auto' } });
+
   function godCard(god) {
     const s = o.state(), g = godOf(god);
     if (!g) return null;
     const tier = tierOf(s, god), next = toNextTier(s, god);
     return uiPanel({ doc: d, heading: god, note: godTitle(god) },
-      h('p', { doc: d, class: 'ui-text' }, blessingLine(god, tier)),
+      h('div', { doc: d, style: { display: 'flex', alignItems: 'center', gap: '12px' } }, medal(god, 72), h('p', { doc: d, class: 'ui-text' }, blessingLine(god, tier))),
       g.kind === 'divine' ? uiChip(W.tier(tier), null, d) : null,
       uiNote(g.kind === 'prince' ? W.princeFlat() : next == null ? W.topTier() : W.nextTier(next), null, d),
       uiNote(g.kind === 'prince' ? W.howPrince() : W.howDivine(), null, d));
@@ -50,7 +53,7 @@ export function openDevotionWindow(o) {
       uiNote(s.patron ? W.patron(s.patron, devotionTo(s, s.patron)) : W.noPatron(), null, d),
       uiNote(blessing ? W.blessed(blessing.god, untilMidnight(now)) : W.notToday(), blessing ? 'ok' : null, d),
       single ? null : h('div', { doc: d, class: 'ui-list', role: 'list' }, uiNote(W.pickPrince(), null, d),
-        ...o.gods.map((god) => uiRow(/** @type {any} */ ({ doc: d, label: god, note: blessingLine(god, 1), title: godTitle(god), selected: god === picked,
+        ...o.gods.map((god) => uiRow(/** @type {any} */ ({ doc: d, lead: medal(god, 32), label: god, note: blessingLine(god, 1), title: godTitle(god), selected: god === picked,
           onPress: () => { picked = god; draw(); } })))),
       picked ? godCard(picked) : null,
       picked && prayerKind(s, picked, now) === 'wait' ? uiNote(W.waitTitle(switchWaitDays(s, now)), 'warn', d) : null,
