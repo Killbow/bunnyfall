@@ -17,4 +17,7 @@ pack, so no item is minted or taken; its place and fill live in app storage unde
   `RAIN_CATCHES_PER_DAY` (10) buckets an account a UTC day. Migration 0277 widened `node_harvests.kind`.
 - Distilling: work `distil:water` (2 Rain Water to 1 Pure Water) at an alchemy station, on `/v1/prof/smelt`, no
   experience. It is a chain work, so a brew short of Pure Water may distil it first.
-- Numbers are placeholders for the owner's review: holds 4, 60 s a unit, 10 a day, 2:1 distil, price 30.
+- Numbers approved by the owner on 2026-12-23: holds 4, 60 s a unit, 10 a day, 2:1 distil, price 30.
+- Art: `public/art/bunnyfall-rain/` (generated for the project, cut to the palette with `tools/critterSprites.mjs`),
+  archive 38411. `rainArtLaw.js` picks the record: the fill level, or a 6 fps rain loop when full and raining. Without
+  `host.art` the classic TEXTURE.205 record 30 stands instead.

@@ -32,6 +32,7 @@ import { createGatherHost } from './gatherHost.js';
 import { createProfHud } from '../ui/profHud.js';
 import { currentWeather, currentSnowShare } from '../weather/weatherSim.js';
 import { rainKind, installRainBucket } from './rainHost.js';
+import { installRainArt } from './rainArt.js';
 import { cursorActive, holdCursor, requestLook, setCursorActive } from '../player/pointerLock.js';
 import { deductGold, totalGoldAmount } from '../justice/court.js';
 import { disenchantableOf, setProfessionsPages } from '../ui/profPages.js';
@@ -92,6 +93,7 @@ export function createProfessionsBootWorld(shared) {
       const openHuntLoot = (key) => (shared.modeNow() === 'interior' ? shared.modes?.openInteriorBody?.(key)
         : key.startsWith('foeCorpse:') ? shared.openBodyLoot(key) : shared.modes?.dungeonCtx?.takeLoot(key, getInteractionMode()));
       const _fishSeaT = [0, 0, 0];
+      installRainArt();
       const rain = rainKind({ book: profBook, host: {
         character: () => characterIdOf(playerEntity), pixel: () => playerTravelPixel(), mode: () => shared.modeNow(),
         free: () => walkMode && !csaRuntime?.isSailing?.() && !shared.travelView?.active, feet: () => player.pos, yaw: () => cam.yaw,
@@ -99,6 +101,7 @@ export function createProfessionsBootWorld(shared) {
         ground: () => { try { const px = playerTravelPixel(); return { climate: maps.getClimateIndex(px.x, px.y), region: maps.getRegionIndexAt(px.x, px.y) }; } catch { return null; } },
         day: () => utcDayOfMs(Date.now() + shared._sharedOffsetMs), weather: () => currentWeather(), snow: () => currentSnowShare(),
         restand: (x, y) => shared.gatherHost?.restandAt(x, y), storage: () => appStorage(),
+        art: { upload: (archive, record) => uploadRecord(archive, record) },
       } });
       installRainBucket(rain);
       shared.gatherHost = createGatherHost({

@@ -94,7 +94,8 @@ export function aimAt(eyePos, at, view) {
  * @property {readonly string[]} professions
  * @property {(ctx: any) => any[]} nodesOf
  * @property {(ctx: any) => any[]} [dungeonNodesOf]
- * @property {(node: any) => Array<{ archive: number, record: number, scale: number, centers: number[][], tint?: ReadonlyArray<number>|null, dye?: number }>} flatsOf
+ * @property {(node: any) => Array<{ archive: number, record: number, scale: number, centers: number[][], tint?: ReadonlyArray<number>|null, dye?: number, pictured?: (batch: any) => void }>} flatsOf
+ *   `pictured` gets the flat's own batch once it stands outdoors (the kind may then change its record to animate it).
  * @property {(node: any) => boolean} gone
  * @property {(node: any, ctx: any) => any} plan
  * @property {(node: any, plan: any, ctx: any) => any} start
@@ -104,7 +105,7 @@ export function aimAt(eyePos, at, view) {
  * @property {(a: any, data: any) => string} cleanNote
  * @property {(report: any) => string} [actNote]
  * @property {(profession: string) => string} title
- * @property {(node: any, entry: any) => Array<{ archive: number, record: number, scale: number, centers: number[][], tint?: ReadonlyArray<number>|null, dye?: number }>} [goneFlatsOf]
+ * @property {(node: any, entry: any) => Array<{ archive: number, record: number, scale: number, centers: number[][], tint?: ReadonlyArray<number>|null, dye?: number, pictured?: (batch: any) => void }>} [goneFlatsOf]
  * @property {(entry: any, nodes: any[], landing?: (key: string) => boolean) => void} [stood]
  * @property {(node: any, at: { entry: any, from: number[], tr: number[] }) => void} [felled]
  * @property {(dt: number, ctx: { feet: number[], translation: (entry: any) => number[]|null, say?: (name: string, at?: number[]|null) => void }) => void} [frame]
@@ -358,8 +359,8 @@ export function createGatherHost(deps) {
       for (const f of shownGone(k, n) ? (k.goneFlatsOf?.(n, entry) ?? []) : k.flatsOf(n)) {
         if (!groups.has(f.archive)) groups.set(f.archive, new Map());
         const g = groups.get(f.archive);
-        const gk = `${f.record}:${f.scale}:${f.tint ?? ''}:${f.dye ?? 0}${lone ? `#${n.key}` : ''}`;
-        if (!g.has(gk)) g.set(gk, { record: f.record, scale: f.scale, tint: f.tint ?? null, dye: f.dye ?? 0, centers: [], node: lone ? n.key : null, owners: [] });
+        const gk = `${f.record}:${f.scale}:${f.tint ?? ''}:${f.dye ?? 0}${lone || f.pictured ? `#${n.key}` : ''}`;
+        if (!g.has(gk)) g.set(gk, { record: f.record, scale: f.scale, tint: f.tint ?? null, dye: f.dye ?? 0, centers: [], node: lone ? n.key : null, owners: [], pictured: f.pictured ?? null });
         const grp = g.get(gk);
         grp.owners.push(n.key, grp.centers.length, f.centers);
         grp.centers.push(...f.centers);
@@ -374,7 +375,7 @@ export function createGatherHost(deps) {
     for (const k of kinds) k.stood?.(entry, rec.nodes.filter((n) => n.kind === k.id), landingOn);
     for (const [archive, byRecord] of groups) {
       const t = textures.get(archive);
-      for (const { record, scale, tint, dye, centers, node, owners } of byRecord.values()) {
+      for (const { record, scale, tint, dye, centers, node, owners, pictured } of byRecord.values()) {
         if (!t || record >= t.recordCount) continue;
         deps.uploadRecord(archive, record);
         const base = deps.billboardSize(t, record);
@@ -387,6 +388,7 @@ export function createGatherHost(deps) {
         rec.batches.push(batch);
         if (node) holdCrack(node, batch);
         for (let i = 0; i < owners.length; i += 3) pictureOf(rec.pictures, owners[i]).push({ batch, first: owners[i + 1], count: owners[i + 2].length, centers: owners[i + 2] });
+        pictured?.(batch);
       }
     }
   }

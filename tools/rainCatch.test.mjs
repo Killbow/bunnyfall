@@ -121,12 +121,14 @@ async function clientKind(over = {}) {
   const storage = memoryStorage();
   const restands = [];
   const w = { mode: 'exterior', weather: 'rain', snow: 0, pixel: { x: 120, y: 200 }, free: true, ...over };
+  delete w.art;
   const book = { taken: () => false, counting: () => false, gone: () => false, held: () => 0, store: () => ({ own: 0 }), state: { caps: { stores: 100 } }, carrying: () => false };
   const kind = rainKind({ book, host: {
     character: () => 'char-0001', pixel: () => w.pixel, mode: () => w.mode, free: () => w.free, feet: () => [10, 5, 20], yaw: () => 0,
     pixelTranslation: (x, y, out) => { out[0] = 1000; out[1] = 0; out[2] = 2000; return out; }, groundY: () => 4.5,
     ground: () => ({ climate: 231, region: 17 }), day: () => day, weather: () => w.weather, snow: () => w.snow,
     restand: (x, y) => restands.push([x, y]), storage: () => storage, rand: (() => { let r = 0; return () => ((r += 0.37) % 1); })(),
+    art: over.art ?? null,
   } });
   return { kind, storage, restands, w };
 }
@@ -201,4 +203,49 @@ test('the service distils caught Rain Water into Pure Water, two for one, keepin
   const qty = (k) => Number(sqlite.prepare('SELECT COALESCE(SUM(qty), 0) AS q FROM prof_stores WHERE material = ?1').get(k).q);
   assert.equal(qty(RAIN_KEY), 0);
   assert.equal(qty('reagent:pure-water'), 2);
+});
+
+test('the new bucket art: one record per fill level, a rain loop only when full and raining', async () => {
+  const L = await import('../src/professions/rainArtLaw.js');
+  assert.deepEqual([0, 1, 2, 3, 4].map((n) => L.rainArtRecord(n, false)), [0, 1, 2, 3, 4]);
+  assert.deepEqual([0, 1, 2, 3].map((n) => L.rainArtRecord(n, true)), [0, 1, 2, 3], 'a filling bucket shows its level, not a full one');
+  const loop = new Set(Array.from({ length: 24 }, (_, i) => L.rainArtRecord(RAIN_BUCKET_HOLDS, true, i / 24)));
+  assert.deepEqual([...loop].sort(), [5, 6, 7, 8]);
+  assert.equal(L.RAIN_ART_FILES.length, 9);
+  const { existsSync } = await import('node:fs');
+  for (const f of L.RAIN_ART_FILES) assert.ok(existsSync(new URL(`../public/art/bunnyfall-rain/${f}.png`, import.meta.url)), f);
+  const { pseudoArchiveOwner, pseudoArchiveCollisions } = await import('../src/world/eliteGates/pseudoArchives.js');
+  assert.equal(pseudoArchiveOwner(L.RAIN_ART_ARCHIVE)?.name, 'RAIN_ART_ARCHIVE');
+  assert.deepEqual(pseudoArchiveCollisions(), []);
+});
+
+test('with the art the placed bucket flat follows its fill and loops in rain once full', async () => {
+  const L = await import('../src/professions/rainArtLaw.js');
+  const uploads = [];
+  const { kind, w } = await clientKind({ art: { upload: (a, r) => uploads.push([a, r]) } });
+  kind.setOut();
+  const node = () => kind.nodesOf({ px: 120, py: 200 })[0];
+  const [flat] = kind.flatsOf(node());
+  assert.equal(flat.archive, L.RAIN_ART_ARCHIVE);
+  assert.equal(flat.record, 0);
+  const batch = { record: flat.record };
+  flat.pictured(batch);
+  assert.equal(uploads.length, L.RAIN_ART_FILES.length, 'every record goes up once');
+  for (let i = 0; i < 2 * 60 * 10 + 5; i++) kind.frame(0.1, {});
+  assert.equal(batch.record, 2);
+  for (let i = 0; i < 3 * 60 * 10; i++) kind.frame(0.1, {});
+  const seen = new Set();
+  for (let i = 0; i < 20; i++) { kind.frame(0.1, {}); seen.add(batch.record); }
+  assert.deepEqual([...seen].sort(), [5, 6, 7, 8], 'full in the rain: the loop plays');
+  w.weather = 'sunny';
+  kind.frame(0.1, {});
+  assert.equal(batch.record, 4, 'full and dry: the full bucket');
+});
+
+test('without the art the classic bucket flat stands', async () => {
+  const { kind } = await clientKind();
+  kind.setOut();
+  const [flat] = kind.flatsOf(kind.nodesOf({ px: 120, py: 200 })[0]);
+  assert.deepEqual([flat.archive, flat.record], RAIN_BUCKET.icon);
+  assert.equal(flat.pictured, undefined);
 });

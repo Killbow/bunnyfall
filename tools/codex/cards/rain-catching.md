@@ -7,6 +7,8 @@ parent: professions-arc-overview
 files:
   - src/net/rainLaw.js
   - src/professions/rainHost.js
+  - src/professions/rainArtLaw.js
+  - src/professions/rainArt.js
   - server-account/src/profHarvest.js
   - src/net/professionLaw.js
   - server-account/migrations/0277_rain_catching.sql
@@ -25,6 +27,7 @@ invariants:
 traps:
   - "node_harvests.kind has a CHECK list: a new harvest kind needs a table rebuild migration like 0277."
   - "The bucket stays in the pack; only its place and fill are kept in app storage, so nothing is minted or removed."
+  - "The placed bucket's pictures are stand-in records of archive 38411 (`RAIN_ART_ARCHIVE`): records 0-4 per fill, 5-8 the full bucket's rain loop. The kind swaps its own batch's record through the flat's `pictured` callback, so every record is uploaded when the flat stands."
 tags:
   - rain
   - alchemy
@@ -41,4 +44,5 @@ pixel (not in a dungeon). Emptying it claims `/v1/prof/harvest`; the service in 
 bonus, levy and silver find for `water`. An empty bucket is picked up with no claim.
 
 Distilling is a work recipe (`DISTIL_RECIPES`) on `/v1/prof/smelt`, shown on the Alchemy Station page for everyone and
-usable by brew chains. Background: `docs/notes/rain-catching.md`.
+usable by brew chains. The bucket's art (generated for the project, `public/art/bunnyfall-rain/`) shows its fill and
+is also the item's picture (`registerOwnItemImage`). Background: `docs/notes/rain-catching.md`.

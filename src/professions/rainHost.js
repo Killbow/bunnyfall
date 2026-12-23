@@ -1,7 +1,8 @@
 // @ts-check
 // Rain catching (src/net/rainLaw.js): the Rain Bucket is used from the pack to set it out on open ground, fills while
 // it rains with the player near, and is emptied at the bucket like any gathering node. The bucket stays in the pack;
-// only its place and its fill are kept, per character, in app storage.
+// only its place and its fill are kept, per character, in app storage. With `host.art` the bucket shows the
+// pictures of rainArt.js (its fill, and a rain loop when full) instead of the classic bucket flat.
 import {
   RAIN_BUCKET, RAIN_KEY, RAIN_BUCKET_HOLDS, RAIN_UNIT_S, rainKey, rainUnits, rainFalls, rainNear, rainDayOk,
 } from '../net/rainLaw.js';
@@ -11,6 +12,7 @@ import { materialCountLabel } from './profItems.js';
 import { registerItemUseHandler } from '../items/itemTemplates.js';
 import { hudText } from '../ui/notify.js';
 import { t } from '../ui/textManager.js';
+import { RAIN_ART_ARCHIVE, RAIN_ART_FILES, RAIN_ART_SCALE, RAIN_ART_HALF_H, rainArtRecord } from './rainArtLaw.js';
 
 export const BUCKET_FLAT = RAIN_BUCKET.icon;
 export const BUCKET_SCALE = 0.55;
@@ -66,13 +68,19 @@ export const RAIN_LINES = Object.freeze({
  * @param {{ book: any, host: { character: () => string|null, pixel: () => ({ x: number, y: number }|null), mode: () => string, free: () => boolean,
  *   feet: () => number[], yaw: () => number, pixelTranslation: (px: number, py: number, out: number[]) => number[], groundY: (x: number, z: number) => number|null,
  *   ground: () => ({ climate: number, region: number }|null), day: () => number, weather: () => string, snow: () => number, restand: (px: number, py: number) => void,
- *   storage: () => any, rand?: () => number } }} deps
- * @returns {import('./gatherHost.js').GatherKind & { setOut: () => string, bucket: () => any, _setBucket: (b: any) => void }}
+ *   storage: () => any, rand?: () => number, art?: { upload: (archive: number, record: number) => void } | null } }} deps
+ * @returns {import('./gatherHost.js').GatherKind & { setOut: () => string, bucket: () => any, _setBucket: (b: any) => void, _shown: () => any }}
  */
 export function rainKind({ book, host }) {
   let bucket = /** @type {any} */ (null);
   let loadedFor = /** @type {string|null} */ (null);
   let unsaved = 0;
+  let clockS = 0;
+  /** The placed bucket's own batch (new art only), whose record frame() keeps in step. */
+  let shown = /** @type {any} */ (null);
+  const art = host.art ?? null;
+  const raining = () => rainFalls(host.weather(), host.snow());
+  const recordOf = (b) => rainArtRecord(rainUnits(b?.fillS ?? 0), raining(), clockS);
   const rand = host.rand ?? Math.random;
   function load() {
     const c = host.character();
@@ -97,6 +105,7 @@ export function rainKind({ book, host }) {
   function clear(b) {
     if (!b || bucket !== b) return;
     bucket = null;
+    shown = null;
     save();
     host.restand(b.px, b.py);
   }
@@ -126,7 +135,13 @@ export function rainKind({ book, host }) {
     id: 'rain',
     professions: Object.freeze(['provisioning']),
     nodesOf: ({ px, py }) => { const b = load(); return b && b.px === px && b.py === py ? [nodeOf(b)] : []; },
-    flatsOf: (n) => [{ archive: BUCKET_FLAT[0], record: BUCKET_FLAT[1], scale: BUCKET_SCALE, centers: [[n.local[0], n.local[1] + BUCKET_HALF_H, n.local[2]]] }],
+    flatsOf: (n) => (art
+      ? [{ archive: RAIN_ART_ARCHIVE, record: recordOf(n.bucket), scale: RAIN_ART_SCALE, centers: [[n.local[0], n.local[1] + RAIN_ART_HALF_H, n.local[2]]], pictured: (batch) => {
+        // Every record goes up once, so frame() only has to change the batch's record.
+        for (let r = 0; r < RAIN_ART_FILES.length; r++) art.upload(RAIN_ART_ARCHIVE, r);
+        shown = batch;
+      } }]
+      : [{ archive: BUCKET_FLAT[0], record: BUCKET_FLAT[1], scale: BUCKET_SCALE, centers: [[n.local[0], n.local[1] + BUCKET_HALF_H, n.local[2]]] }]),
     gone,
     mark: (n) => (gone(n) ? null : BUCKET_MARK),
     tools: Object.freeze([RAIN_BUCKET.templateIndex]),
@@ -135,6 +150,8 @@ export function rainKind({ book, host }) {
       const b = load();
       if (!b) return;
       const step = Math.max(0, Math.min(STEP_MAX_S, Number(dt) || 0));
+      clockS = (clockS + step) % 3600;
+      if (shown) { const r = recordOf(b); if (shown.record !== r) shown.record = r; }
       if (host.mode() === 'dungeon' || b.fillS >= RAIN_BUCKET_HOLDS * RAIN_UNIT_S) return;
       if (!rainNear(host.pixel(), { x: b.px, y: b.py }) || !rainFalls(host.weather(), host.snow())) return;
       const units = rainUnits(b.fillS);
@@ -173,6 +190,7 @@ export function rainKind({ book, host }) {
     title: () => t('rain.title', 'Rain Catcher'),
     setOut,
     bucket: () => load(),
+    _shown: () => shown,
     _setBucket: (b) => { load(); bucket = b; save(); },
   };
 }
