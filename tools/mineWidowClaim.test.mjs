@@ -57,7 +57,7 @@ test('the claim pays the rich mine\'s own ore to a master, doubled', async () =>
 });
 
 test('the mech part is the service\'s own roll: a receipt cannot ask for one', async () => {
-  assert.equal(WIDOW_MECH_CHANCE, 0.08);
+  assert.equal(WIDOW_MECH_CHANCE, 0.15);
   const lucky = rig(fills(WIDOW_MECH_CHANCE - 0.001)), plain = rig(fills(WIDOW_MECH_CHANCE));
   const a = await claimMineWidow(lucky.ctx, player, env, { receipt: await kill(), character: CHAR }, kp.publicKey);
   assert.equal(a.mech, 1);

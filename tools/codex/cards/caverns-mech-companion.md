@@ -22,7 +22,7 @@ related:
   - caverns-kit-ladder
   - caverns-vaskarra-the-ore-widow
 invariants:
-  - "Eight steps, bought in order, per character, with ore the character gathered (`origin = 'own'`) and, for steps 7 and 8, mech parts. One batch moves the step `n-1 -> n` and debits each ore and the parts, guarded, or nothing."
+  - "Eight steps, bought in order, per character, with ore the character gathered (`origin = 'own'`) and, for steps 7 and 8, mech parts (from Vaskarra's kill or the deep big hunter's `beast` find, 15% each per player). One batch moves the step `n-1 -> n` and debits each ore and the parts, guarded, or nothing."
   - "No cost asks more than `STORES_MAX` (5000) of one material, or it could never be paid."
   - "It fights as an allied Archer (mobile 141) spawned by `createCrewAshore`: health, damage and arrow chance scale by step, but only up to the step its maker's level allows (`mechFights`); the ally damage cap still applies. It never swings: `mechStood` sets `ai.rangedOnly`, so the attack choice (`enemyAttack.js`) shoots at any range up to 51 m and starts no melee strike, the movement code stops to shoot instead of closing in, and tactics keep it a shooter that steps back when it can. Every other Archer is unchanged."
   - "It is bloodless: `mechStood` sets the body's `bloodIndex` to `BLOODLESS_INDEX`, which the pools' bleed views, an enemy's blow on it (`applyDamageToNonPlayer`), and a fall read before the Archer row's red blood."

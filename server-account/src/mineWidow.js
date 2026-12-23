@@ -13,7 +13,8 @@ export const WIDOW_ORE_BASE = 6;
 export const WIDOW_ORE_PER_PART = 3;
 export const WIDOW_XP_BASE = 150;
 export const WIDOW_XP_PER_PART = 75;
-export const WIDOW_MECH_CHANCE = 0.08;
+// raised from 0.08 (2026-12-23): about one part in seven kills instead of one in twelve
+export const WIDOW_MECH_CHANCE = 0.15;
 
 /**
  * Her ore for a miner of `rank`: the highest-tier ore of the den's depth table (and a rich mine's own ore) the rank
