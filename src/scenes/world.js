@@ -194,7 +194,8 @@ import { findGateSite } from '../worldEvents/gateSite.js';
 import { createGatePool, GATE_TEXT } from '../worldEvents/gatePool.js';
 import { createEngineFallHost, engineStarClears, engineBoardRows, engineBossMark, engineBossSpell, engineMapMarksNow } from '../systems/engineFall/engineFallHost.js';
 import { createBossWiring } from '../bestiary/bossWiring.js';
-import { createDuskWiring } from '../systems/dusk/duskWiring.js';   // Dusk Dungeons: the amulet, the burn, the party's way in
+import { createDuskWiring } from '../systems/dusk/duskWiring.js';
+import { createStreetCrimeWiring } from '../justice/street/streetCrimeWiring.js';   // mugging, protection money, moon sugar   // Dusk Dungeons: the amulet, the burn, the party's way in
 import { createDutyWiring, dutyProbe } from '../systems/duty/dutyWiring.js'; import { dutyTemplates } from '../world/duty/dutyLocation.js';   // BUNNYFALL (2026-12-20): the Duty Finder
 import { withBossMarks } from '../bestiary/bossFound.js';
 import { createRiteHost } from '../worldEvents/riteHost.js';
@@ -2682,7 +2683,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     isBuildingQuestResource: (mapID, buildingKey) => topicTree.isBuildingQuestResource(mapID, buildingKey),
     ownsHouse: (buildingKey) => isHouseOwned(playerEntity.houses ?? [], _questRegionIndex(), buildingKey),
   };
+  let streetCrime = null;   // justice/street/streetCrimeWiring.js, made below once the watch exists
   const townTalk = createTownTalk({
+    streetCrime: { lean: (target, persons) => !!streetCrime?.host.lean(target, persons), pickedPocket: () => streetCrime?.host.pickedPocket() },
     talkEngine: () => talkEngineRef,
     renderer, canvas, fetchBytes, playerEntity, palette,
     theftAnchor: (at) => projectTheftTarget(canvas, at, _lastProj, _lastView),
@@ -7243,6 +7246,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   if (dutyWiring) worldAddons.register(dutyWiring);
   const duskWiring = params.has('online') || shotMode ? createDuskWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, online: () => params.has('online'), feet: () => (walkMode && playerSpawned ? player.feetAt() : null), saved: () => saveSoon.changed() }) : null;
   if (duskWiring) worldAddons.register(duskWiring);
+  streetCrime = createStreetCrimeWiring({ playerEntity, townTalk, modes: () => modes, drawn: () => !weaponRig.playerWeapon.sheathed, inTown: () => _isPlayerInTownStrict(), mapId: () => _questLoc()?.mapTableData?.mapId ?? 0, livePersons: () => _livePersons, crimeResponse: () => _crimeResponse(), saved: () => saveSoon.changed() });
+  worldAddons.register(streetCrime);
   const reachEvents = createCromwarkReachHost({
     blight: reachBlight, mask: wildMaskOf(maps), now: () => performance.now(), utc: () => Date.now(),
     ready: () => CROMWARK_ON && !params.has('nofoes') && walkMode && playerSpawned && _bootLoaded && !_loading && !_teleporting && !modes?.transitioning && _mode() === 'exterior' && !gamePaused() && wildZoneKind() === 'wroth',
@@ -8376,6 +8381,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       return true;
     },
     openDutyFinder: () => dutyWiring?.open() ?? false,
+    streetCrime: streetCrime?.host ?? null,   // justice/street/: Steal-mode clicks on people in buildings
     duskAmuletRow: () => duskWiring?.row() ?? null,   // the Mages Guild's Dusk Amulet row (systems/dusk/duskWiring.js)   // the Hunters' Lodge clerk's D (guilds/bunnyServices.js)
     openHallBoard: (focus) => { const p = playerTravelPixel(); return openNoticeBoard(noticeTownOf(p.x, p.y), [], focus); },
     openBounties: () => { const p = playerTravelPixel(); return bountyHost?.openBoard({ px: p.x, py: p.y, name: noticeTownOf(p.x, p.y)?.name ?? '' }) ?? false; },
