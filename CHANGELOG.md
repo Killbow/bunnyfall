@@ -5,6 +5,7 @@ the last release (scripts/changelogNotes.mjs).
 
 ## 2026-12-23
 
+- New: Enemies who can talk now say things in a fight, written over their heads the way townsfolk's talk is. Bandits, warriors, thieves, mages, orcs, vampires, liches and daedra each have their own voice, with about 330 lines in all. They call out when they first see you, now and then when you hit them, once when they are nearly beaten, every so often mid-fight (meaner when you are low on health), as they fall, and when your language skill talks them down. Only one speaks at a time, so a pack doesn't all shout at once. Animals and the city watch stay as they were.
 - Changed: Axe and Blunt Weapon past 100 now also add a little damage outside their half of a fight (Axe on healthy foes, Blunt on wounded ones), so over a whole fight they pay about as much as Long Blade and Archery do. Their bonus on their own half is unchanged.
 - Changed: Prospector (Mining 50) now finds gems half again as often, up from a tenth more often.
 - Changed: Charcoal Burner (Logging 100) now burns a log into 3 Charcoal instead of 2, and trees give you Resin twice as often.

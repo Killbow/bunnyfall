@@ -3274,7 +3274,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     csaOpenCargo, csaOpenListPicker, csaPixelAt, csaPoolFrame, csaPoseAhead, csaPreJump, csaSeaReach, csaSetFacing,
     csaShapeOf, csaShelfStocked, csaTerrainOf, csaUnityGain, csaUpdate, csaWord, ensureBankCabinLink, etherHost,
     etherPortNear, helmTurnKeys, legacyCabinItems, navalCapitals, navalCarry, navalCrew, navalCrewBars,
-    navalCrewFrame, navalCrewLines, navalDeckBody, navalFlames, navalFrame, navalHostileNear, navalHud, navalKeyName,
+    navalCrewFrame, navalCrewLines, foeBarkLines, navalDeckBody, navalFlames, navalFrame, navalHostileNear, navalHud, navalKeyName,
     navalLeash, navalOn, navalPadCodes, navalRelease, navalRender, navalStow, navalTags, navalTransition, navalWord,
     openShipyard, passage, playerAfloat, shipFlags,
   } = createSeasWorld({
@@ -8041,6 +8041,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
         : !gateAdmits(g.day, Date.now() + _sharedOffsetMs) ? GATE_TEXT.sealed : null),
     drawPeerNames: ({ proj, view, eye }) => drawPeerNames(proj, view, eye),
     drawCompanionBars: ({ proj, view, eye }) => navalCrewBars(proj, view, eye),
+    drawFoeBarks: ({ proj, view, eye, dt }) => foeBarkLines(proj, view, eye, dt),   // FOE-BARKS: the fight lines underground
     drawPeerBodies: ({ proj, view, eye }) => drawPeerBodies(proj, view, eye),
     drawLootLines: ({ proj, view, eye, finds }) => {
       if (lootLines.draw(finds, proj, view, eye, performance.now() / 1000, { mode: renderer._fogMode, density: renderer._fogDensity, range: renderer._fogRange, color: renderer._fogColor, camPos: renderer._camPos, focus: renderer._focus, haze: renderer._haze })) renderer.markForeignPass();

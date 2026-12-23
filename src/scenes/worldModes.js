@@ -11574,6 +11574,7 @@ export function createWorldModes(host) {
       // showed through every wall (dungeonContext.js's note at the draw).
       host.drawCompanionBars?.({ proj, view, eye: mwv.eye });   // CREW-COMPANIONS: my companions' bars
       host.drawPeerNames?.({ proj, view, eye: mwv.eye });   // ONLINE1: the names, last of the 3D
+      host.drawFoeBarks?.({ proj, view, eye: mwv.eye, dt });   // FOE-BARKS: what the foes shout, on the speech layer
       // STATUS-LIVE: ...AND A NON-PAUSING OCCUPANT, LAST OF ALL. The
       // branch above is the PAUSED arm and it returns, so a window the
       // game is not stopped for would never be ticked or painted at
