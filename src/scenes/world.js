@@ -1630,6 +1630,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const LEGACY_REMAINS_NEAR = 60 * 40;
   let legacyFirstSave = null;
   let legacyHost = null;
+  /** @type {ReturnType<typeof createDuskWiring> | null} */ let duskWiring = null;   // set in the add-ons below; the maps read its ring
   let _legacyMade = () => {};
   const {
     _respawnAtSite, cancelRestArm, closeDeathScreen, legacyAtPlace, legacyAtRest, legacyBoot, legacyCarried,
@@ -4886,7 +4887,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       arch: () => egClient?.archMapMark() ?? null,
       ketch: () => ketch?.mapMark() ?? null,
       quests: () => (marksOn() ? questMapMarks(questTracker.views, questTracker.shown()?.id ?? null, questPixel) : []),
-      bounties: () => [...(bountyHost?.mapMarks() ?? []), ...(legacyHost?.mapMarks() ?? [])],
+      bounties: () => [...(bountyHost?.mapMarks() ?? []), ...(legacyHost?.mapMarks() ?? []), ...(duskWiring?.mapMarks() ?? [])],
       revenants: () => revenantMapMarks(),
       lodes: () => lodeMapMarksNow(),
       pois: () => poiMapMarks(poiHost?.marks() ?? []),
@@ -7241,7 +7242,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   if (params.has('online')) worldAddons.register(createBossWiring({ renderer, state, exteriorFoes, surfaceAt, townTalk, playerEntity, modes: () => modes, online: () => online, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), toWire: (q) => sceneToOnline(q), getTexture, uploadRecord, region: _questRegionIndex, inTown: () => tvInTown(), saved: () => saveSoon.changed() }));   // BUNNYFALL: the bestiary kit's hidden bosses
   const dutyWiring = params.has('online') || shotMode ? createDutyWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, templates: _dutyTemplates, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), present: () => 1 + (peersNear({ presenceOnly: true })?.length ?? 0), peers: () => peersNear(), saved: () => saveSoon.changed() }) : null;   // BUNNYFALL: the Duty Finder (systems/duty/dutyWiring.js)
   if (dutyWiring) worldAddons.register(dutyWiring);
-  const duskWiring = params.has('online') || shotMode ? createDuskWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, online: () => params.has('online'), feet: () => (walkMode && playerSpawned ? player.feetAt() : null), saved: () => saveSoon.changed() }) : null;
+  duskWiring = params.has('online') || shotMode ? createDuskWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, online: () => params.has('online'), feet: () => (walkMode && playerSpawned ? player.feetAt() : null), saved: () => saveSoon.changed(), pixelOfMapId: (id) => _townOfMapId.get(id) ?? null }) : null;
   if (duskWiring) worldAddons.register(duskWiring);
   const reachEvents = createCromwarkReachHost({
     blight: reachBlight, mask: wildMaskOf(maps), now: () => performance.now(), utc: () => Date.now(),

@@ -9,7 +9,7 @@ import {
 } from '../src/net/dusk/duskLaw.js';
 import { duskBurn, duskState, duskEnter, duskRunAdmits } from '../server-account/src/dusk.js';
 import { harvestNode } from '../server-account/src/profHarvest.js';
-import { duskLocation, duskBurnRefusal, isDuskRun, duskProfIdentity } from '../src/world/dusk/duskLocation.js';
+import { duskLocation, duskBurnRefusal, isDuskRun, duskProfIdentity, duskSitePixel } from '../src/world/dusk/duskLocation.js';
 import { dungeonTier } from '../src/world/dungeonTier.js';
 import { dungeonSizeFor } from '../src/world/smallerDungeons.js';
 import { createDuskHost } from '../src/systems/dusk/duskHost.js';
@@ -268,4 +268,36 @@ test('a small dungeon refuses the amulet; medium and large take it', () => {
   setLoc(sized(5));
   assert.match(createDuskHost(d).useAmulet(), /too small/);
   assert.equal(log.amulets, 1, 'the amulet stays in the pack');
+});
+
+test('an open run is marked on the maps for its members until it closes', async () => {
+  const at = 1_000_000, site = 0x1234567;
+  let state = { run: { id: 5, site, burner: 'friend', members: ['friend', 'me'], at } }, nowMs = (at + 60) * 1000;
+  const { d, setLoc } = hostFixture({
+    api: { ...hostFixture().d.api, state: async () => ({ ok: true, data: state }) },
+    now: () => nowMs, pixelOfMapId: (id) => (id === site ? { px: 400, py: 120 } : null),
+  });
+  setLoc(null);
+  const host = createDuskHost(d);
+  assert.deepEqual(host.mapMarks(), [], 'nothing before the service answers');
+  await host.poll();
+  const [m] = host.mapMarks();
+  assert.deepEqual([m.cx, m.cy], [400.5, 120.5]);
+  assert.match(m.label, /Dusk Dungeon, 119 min left/);
+  nowMs = (at + 2 * 3600 + 1) * 1000;
+  assert.deepEqual(host.mapMarks(), [], 'gone once the run closes');
+  nowMs = (at + 60) * 1000;
+  state = { run: null };
+  await host.poll();
+  assert.deepEqual(host.mapMarks(), [], 'gone when the service has no run for me');
+  const off = createDuskHost({ ...d, online: () => false });
+  assert.deepEqual(off.mapMarks(), []);
+});
+
+test('a roadside run\'s site pixel comes from its id', () => {
+  assert.deepEqual(duskSitePixel(((1 << 20) | (231 * 1000 + 605)) >>> 0, () => null), { px: 605, py: 231 });
+  assert.deepEqual(duskSitePixel(0x1234567, (id) => (id === 0x1234567 ? { px: 3, py: 4 } : null)), { px: 3, py: 4 });
+  assert.equal(duskSitePixel(0x7654321, () => null), null);
+  const real = ((1 << 20) | 5) >>> 0;   // a dungeon from the map whose id falls in WORLD_SALT's range
+  assert.deepEqual(duskSitePixel(real, (id) => (id === real ? { px: 9, py: 8 } : null)), { px: 9, py: 8 });
 });

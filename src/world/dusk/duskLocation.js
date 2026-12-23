@@ -61,3 +61,15 @@ export function duskProfIdentity(loc) {
 
 /** A dungeon transition's hit for the run (scenes/worldModes.js dungeonTransition). @param {any} dfLocation @param {any} blocksFile */
 export const duskHit = (dfLocation, blocksFile) => ({ dfLocation, blocksFile, climateBase: 2, season: 0, group: `dusk:${dfLocation.dusk.run}`, door: null, dfBlock: null, recordIndex: -1 });
+
+/** A run's site on the world map: a dungeon from the map is looked up by its mapId first, because 11 of them have ids
+ *  in WORLD_SALT's range; otherwise a roadside dungeon's id holds its pixel (spawnedMapId).
+ *  @param {number} site @param {(mapId: number) => ({ px: number, py: number } | null)} pixelOfMapId */
+export function duskSitePixel(site, pixelOfMapId) {
+  const id = Number(site) >>> 0;
+  const known = pixelOfMapId(id);
+  if (known) return known;
+  if (id >>> 20 !== WORLD_SALT) return null;
+  const n = id & 0xfffff;
+  return { px: n % 1000, py: Math.floor(n / 1000) };
+}

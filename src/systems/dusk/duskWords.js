@@ -30,6 +30,7 @@ export const DUSK_TEXT = Object.freeze({
   joinGone: () => t('dusk.joinGone', 'That Dusk Dungeon has closed.'),
   cores: (/** @type {number} */ n) => t('dusk.cores', '{n, plural, one {You take a Dusk Core.} other {You take # Dusk Cores.}}', { n }),
   label: () => t('dusk.label', 'Dusk Dungeon'),
+  mapMark: (/** @type {number} */ min) => t('dusk.mapMark', 'Dusk Dungeon, {min} min left', { min }),
 });
 
 /** The words for a refusal from duskBurnRefusal (world/dusk/duskLocation.js) or the account service. @param {string} why @param {number} max */
