@@ -4573,6 +4573,7 @@ export function createWorldModes(host) {
         if (townTalk.tryFeed(target, witnesses, distance)) return;
       }
     }
+    if (interactionMode === 'steal' && mode === 'interior' && host.streetCrime && streetCrimeTarget(pn, people)) return;   // street crimes (justice/street/): protection money, moon sugar
     if (mode === 'interior' && interactionMode !== 'info' && interactionMode !== 'steal'
       && tavernService.activate(pn, plaqueActionFor(key))) return;
     // ASYNC NEVER DROPS: FACTION.TXT may still be loading on the first
@@ -4615,6 +4616,24 @@ export function createWorldModes(host) {
     if (!info && pn?.arenaRole === 'hallKeeper') { townTalk?.showOverlay?.(new ActionTextBox(hallOfChampions(playerEntity.arenaLadder, playerEntity.name || 'You', rosterGrandChampions(playerEntity.arenaLeague, Math.floor(worldMinutes()))))); return; }   // ARENA3: and the banners' Grand Champions this save has seen
     Promise.resolve(townTalk?.ensureFactions?.())
       .then(() => (info ? presentNpcInfo(pn) : (editorPersonSays(pn) || openStaticNpc(pn)))).catch(() => {});
+  }
+
+  /** Street crimes: a Steal-mode click on a plain person in a building. Shopkeepers and innkeepers can be leaned on for
+   *  protection money; anyone can be offered palmed moon sugar; a spiked tavern's patrons can be robbed. */
+  function streetCrimeTarget(pn, people) {
+    if (pn.questBehaviour || pn.bunnyClerk || pn.arenaRole || pn.bountyWarden || pn.fortMarshal || pn.bazaarMystic || pn.lamp || pn.witch) return false;
+    const data = staticNpcData(pn, staticNpcSceneCtx(pn));
+    if (isChildNPCData(data) || data.billboardArchiveIndex === DAEDRA_ARCHIVE) return false;
+    const b = interiorBuilding;
+    const route = staticNpcRouteIn({ npcFactionId: pn.factionID, dict: townTalk?.factionDict ?? null, building: b });
+    const merchant = route.kind === 'merchant' && (route.service === 'sell' || route.service === 'repair' || route.service === 'tavern');
+    const mapId = b?.townMapId ?? questSceneCtx?.()?.mapId ?? 0;
+    const others = people.filter((o) => o !== pn && o.active !== false && !o.dead).length + (host.livingInteriorWitnesses?.()?.length ?? 0);
+    return !!host.streetCrime.atStaticNpc({
+      id: staticFeedPerson(pn, data).interactionId, name: staticPersonName(pn, data), merchant,
+      shopKey: b && mapId ? `${mapId >>> 0}:${b.buildingKey >>> 0}` : null, shopName: b?.name || staticPersonName(pn, data),
+      quality: b?.quality ?? 10, alchemist: b?.buildingType === BUILDING_TYPES.Alchemist, others,
+    });
   }
 
   /** BUNNYFALL: a person with words from the Dungeon Editor says the next one (world/editorPeople.js), as a POI's person

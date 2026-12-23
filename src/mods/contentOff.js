@@ -141,6 +141,8 @@ export const CONTENT = Object.freeze({
   'quests.guildwork': true,
   // Off: no critters wander the wilderness, and none can be fed (world/critters/critterHost.js).
   critters: true,
+  // Off: no mugging, no protection money, and moon sugar can't be sold or stirred into a keg (justice/street/).
+  streetCrimes: true,
   // Off: no critter asks to come along, none is out, and no harvest gets a companion's help (world/critters/pals.js).
   critterPals: true,
   // Wayside finds (world/wayside/): broken carts, fallen travellers, camps, caches and graves beside the roads, and

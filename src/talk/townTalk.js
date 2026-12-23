@@ -91,7 +91,7 @@ export function rayPersonDistance(camPos, fwd, feet) {
   return t / fl * Math.hypot(fwd[0], fwd[1], fwd[2]);
 }
 
-export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, regionIndex, onCrime = null, topics = null, palette = null, rolls = Math.random, talkEngine = null, onBuildingList = null, otherOverlayActive = null, otherHudCovered = null, keysLive = null, questBuildingSource = null, livingTalk = null, livingTone = null, legacyTopics = null, vampireFeed = null, theftAnchor = null }) {
+export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, regionIndex, onCrime = null, topics = null, palette = null, rolls = Math.random, talkEngine = null, onBuildingList = null, otherOverlayActive = null, otherHudCovered = null, keysLive = null, questBuildingSource = null, livingTalk = null, livingTone = null, legacyTopics = null, vampireFeed = null, theftAnchor = null, streetCrime = null }) {
   // regionIndex is a number or a getter; the world host passes a getter so region-keyed answers follow the player.
   const regionNow = typeof regionIndex === 'function' ? regionIndex : () => regionIndex;
   const engine = () => (typeof talkEngine === 'function' ? talkEngine() : talkEngine);
@@ -368,6 +368,8 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
   function activate(target, dist, persons, anchor) {
     if (getInteractionMode() === 'steal') {
       if (tryFeed(target, persons, dist)) return;
+      // Street crimes (justice/street/): offering palmed moon sugar, or mugging with a weapon out.
+      if (dist <= PICKPOCKET_DISTANCE && streetCrime?.lean?.(target, persons)) return;
       // One pickpocket attempt per person; an attempted person gives no output at any range, as in classic.
       if (target.person.pickpocketAttempted) return;
       if (dist > PICKPOCKET_DISTANCE) { setMidScreenText(tooFarAwayText()); return; }
@@ -386,6 +388,7 @@ export function createTownTalk({ renderer, canvas, fetchBytes, playerEntity, reg
         }
         if (r.modal) showOverlay(new ActionTextBox(String(r.message).split('\n')));
         else hud.add(r.message);
+        if (r.success) streetCrime?.pickedPocket?.();
       };
       const challenge = playTheftChallenge(skillValue(playerEntity, SKILLS.Pickpocket), { anchor });
       if (challenge) challenge.then((r) => finish(r.detected));

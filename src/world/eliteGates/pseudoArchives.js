@@ -56,6 +56,7 @@ export const PSEUDO_ARCHIVES = Object.freeze([
   N(38361, 'render/magicTavernLook.js', 'MAGIC_OUTSIDE_ARCHIVE', 'port', "the blue taverns' outside walls and portal door, generated at runtime"),
   N(38362, 'render/magicTavernLook.js', 'MAGIC_STARS_ARCHIVE', 'port', "the Nowhere Tavern's star glass and night-blue cloth, generated at runtime"),
   N(38411, 'professions/rainArtLaw.js', 'RAIN_ART_ARCHIVE', 'port', "the Rain Bucket: its fill levels, the full bucket's rain loop and its item picture"),
+  N(38371, 'items/moonSugarArt.js', 'MOON_SUGAR_ARCHIVE', 'port', "Moon Sugar's picture, a paper twist of crystals (street crimes)"),
   N(38400, 'world/capitalShapes.js', 'CAPITAL_ARCHIVE', 'port', "the capitals past the Bay - their stone, roofs, domes and statues, painted at run time (TESA10, TESA-LORE)"),
   N(38421, 'systems/druid/druidArt.js', 'DRUID_ART_ARCHIVE', 'port', "the druid kit's own pictures: grove stones, the mushroom ring, the Commune flower, the Spore Bloom puff and the Grove Keeper"),
   N(38990, 'tools/abyssLab.js', 'LAB_ARCHIVE', 'port', "the abyss lab's walls and floor"),
