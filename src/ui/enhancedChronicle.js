@@ -6,6 +6,9 @@ import { questRail, questTitleOf } from './questRail.js';
 import { breakableNote } from './notebook.js';
 import { pageOfNote, pageRefusalText } from '../net/journalPage.js';
 import { t } from './textManager.js';
+import { diaryBook } from '../systems/diary/diaryHost.js';
+import { DIARY_KINDS } from '../systems/diary/diaryLaw.js';
+import { entryText, entryArt, entryArtUrl, dayHeading, dayKey, timeText, placeName, kindLabel, kindHint, diaryPlainText } from '../systems/diary/diaryWords.js';
 
 const el = (tag, cls, text) => {
   const n = document.createElement(tag);
@@ -22,9 +25,13 @@ let draft = '';
 let sharing = null;
 let shareWord = '';
 const folded = new Set();
+let diaryKind = 'all';
+let diarySettings = false;
+let diaryWord = '';
+let unwatchDiary = () => {};
 
 export const CHRONICLE_SECTIONS = Object.freeze([
-  ['quests', 'Quests'], ['notes', 'Notes'], ['messages', 'Messages'], ['history', 'History'],
+  ['quests', 'Quests'], ['diary', 'Diary'], ['notes', 'Notes'], ['messages', 'Messages'], ['history', 'History'],
 ]);
 export const PEOPLE_SECTION = Object.freeze(['people', 'People']);
 /** @param {any} d */
@@ -54,7 +61,8 @@ export function chronicleModel(d = {}) {
   const rail = d.questLog ? questRail(d.questLog() ?? null) : { active: [], finished: [] };
   const quests = rail.active.map((q) => ({ head: questTitleOf(q.name), body: [], uid: q.id }));
   const history = (d.entity?.backStory ?? []).map((l) => String(l ?? '')).filter((l) => l.length);
-  return { quests, notes, messages, history, ...(d.people ? { people: d.people() ?? { friends: [], enemies: [], known: [] } } : {}) };
+  const diary = (d.diary ?? diaryBook()).entries();
+  return { quests, notes, messages, history, diary, ...(d.people ? { people: d.people() ?? { friends: [], enemies: [], known: [] } } : {}) };
 }
 
 export const foldKey = (sec, index) => `${sec}:${index}`;
@@ -113,6 +121,115 @@ function shareStrip(share, index) {
   return box;
 }
 
+/** The kinds a filter row offers: every kind with an entry, and the one picked. @param {any[]} entries */
+export function diaryFilterKinds(entries, picked = 'all') {
+  const have = new Set(entries.map((e) => e.k));
+  return DIARY_KINDS.filter((k) => have.has(k) || k === picked);
+}
+
+/** The entries a filter shows, newest first, grouped by day. @param {any[]} entries oldest first @param {string} kind */
+export function diaryDays(entries, kind = 'all') {
+  /** @type {{ day: number, at: number, rows: any[] }[]} */
+  const days = [];
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i];
+    if (kind !== 'all' && e.k !== kind) continue;
+    const k = dayKey(e.at);
+    const last = days[days.length - 1];
+    if (last && last.day === k) last.rows.push(e); else days.push({ day: k, at: e.at, rows: [e] });
+  }
+  return days;
+}
+
+function diaryPage(detail, entries) {
+  const book = deps.diary ?? diaryBook();
+  if (diaryKind !== 'all' && !entries.some((e) => e.k === diaryKind)) diaryKind = 'all';
+  const bar = el('div', 'cr-dbar');
+  const chip = (id, label, n) => {
+    const b = el('button', `act${diaryKind === id ? ' on' : ''}`, `${label} \u00b7 ${n}`);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(diaryKind === id));
+    b.onclick = () => { diaryKind = id; render(); };
+    return b;
+  };
+  bar.append(chip('all', t('diary.filter.all', 'All'), entries.length));
+  for (const k of diaryFilterKinds(entries, diaryKind)) bar.append(chip(k, kindLabel(k), entries.filter((e) => e.k === k).length));
+  bar.append(el('span', 'cr-dgap'));
+  if (entries.length) {
+    const copy = el('button', 'act', t('diary.copy', 'Copy'));
+    copy.type = 'button';
+    copy.title = t('diary.copyTitle', 'Copy the whole diary as plain text');
+    copy.onclick = () => {
+      const text = diaryPlainText(entries);
+      const done = (ok) => { diaryWord = ok ? t('diary.copied', 'The diary was copied.') : t('diary.copyFailed', 'The diary could not be copied here.'); render(); };
+      try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch { done(false); }
+    };
+    bar.append(copy);
+  }
+  const gear = el('button', `act${diarySettings ? ' on' : ''}`, t('diary.settings', 'What to write'));
+  gear.type = 'button';
+  gear.setAttribute('aria-expanded', String(diarySettings));
+  gear.onclick = () => { diarySettings = !diarySettings; render(); };
+  bar.append(gear);
+  detail.append(bar);
+  if (diaryWord) detail.append(el('p', 'px-note', diaryWord));
+
+  if (diarySettings) {
+    const box = el('div', 'cr-dset');
+    box.append(el('p', 'px-note', t('diary.settingsNote', 'The diary writes itself as you play. Pick what it writes about. Entries already written stay.')));
+    for (const k of DIARY_KINDS) {
+      const row = el('label', 'cr-dopt');
+      const input = el('input');
+      input.type = 'checkbox';
+      input.checked = book.isOn(k);
+      input.onchange = () => { book.setOn(k, input.checked); };
+      const words = el('div');
+      words.append(el('b', null, kindLabel(k)), el('span', null, kindHint(k)));
+      row.append(input, words);
+      box.append(row);
+    }
+    detail.append(box);
+  }
+
+  const days = diaryDays(entries, diaryKind);
+  if (!days.length) {
+    detail.append(el('p', 'px-note', t('diary.none', 'Nothing written yet. The diary fills in by itself: hard fights, first kills, quests, new places, levels and the people you meet.')));
+    return;
+  }
+  for (const d of days) {
+    const line = el('div', 'sb-frame cr-dday');
+    line.append(el('span', 'sb-chip', dayHeading(d.at)));
+    detail.append(line);
+    const box = el('div', 'cr-entries');
+    for (const e of d.rows) {
+      const card = el('div', 'cr-entry');
+      const top = el('div', 'cr-head');
+      const place = placeName(e.p);
+      top.append(el('span', 'cr-when', place ? `${timeText(e.at)} \u00b7 ${place}` : timeText(e.at)));
+      top.append(el('span', 'cr-dkind', kindLabel(e.k)));
+      const rm = el('button', 'cr-rm', '\u00d7');
+      rm.type = 'button';
+      rm.title = t('diary.removeTitle', 'Remove this entry');
+      rm.setAttribute('aria-label', t('diary.removeTitle', 'Remove this entry'));
+      rm.onclick = () => { book.remove(e.id); };
+      top.append(rm);
+      const body = el('div', 'cr-dbody');
+      const art = entryArt(e);
+      if (art) {
+        const img = el('img', 'cr-dart');
+        img.src = entryArtUrl(art);
+        img.alt = '';
+        img.onerror = () => img.remove();
+        body.append(img);
+      }
+      body.append(el('p', null, entryText(e)));
+      card.append(top, body);
+      box.append(card);
+    }
+    detail.append(box);
+  }
+}
+
 function render() {
   if (!host) return;
   repaintKeepingScroll(host, paint);
@@ -121,7 +238,7 @@ function render() {
 function paint() {
   host.innerHTML = '';
   const model = chronicleModel(deps);
-  const counts = { quests: model.quests.length, notes: model.notes.length, messages: model.messages.length, history: model.history.length,
+  const counts = { quests: model.quests.length, diary: model.diary.length, notes: model.notes.length, messages: model.messages.length, history: model.history.length,
     people: model.people ? model.people.friends.length + model.people.enemies.length + model.people.known.length : 0 };
   const sections = chronicleSections(deps);
 
@@ -159,7 +276,9 @@ function paint() {
   title.append(el('span', 'px-qwing'), el('h3', null, label), el('span', 'px-qwing px-flip'));
   detail.append(title);
 
-  if (section === 'people') {
+  if (section === 'diary') {
+    diaryPage(detail, model.diary);
+  } else if (section === 'people') {
     const page = model.people ?? { friends: [], enemies: [], known: [] };
     if (!counts.people) detail.append(el('p', 'px-note', t('chronicle.people.none', 'No one in the Bay knows you yet.')));
     for (const [group, rows] of /** @type {[string, any[]][]} */ ([['Friends', page.friends], ['Enemies', page.enemies], ['Known', page.known]])) {
@@ -337,12 +456,15 @@ export function mountEnhancedChronicle(hostEl, d = {}) {
   draft = '';
   sharing = null; shareWord = '';
   folded.clear();
+  diaryKind = 'all'; diarySettings = false; diaryWord = '';
+  unwatchDiary = (d.diary ?? diaryBook()).watch(() => { if (section === 'diary') render(); });
   render();
   window.addEventListener('keydown', onKey, true);
   return {
     render,
     destroy() {
       window.removeEventListener('keydown', onKey, true);
+      unwatchDiary(); unwatchDiary = () => {};
       host = null; deps = {}; section = 'notes'; draft = ''; folded.clear(); sharing = null; shareWord = '';
     },
   };

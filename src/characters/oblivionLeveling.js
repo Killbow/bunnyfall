@@ -3,6 +3,7 @@ import { contentOn } from '../mods/contentOff.js';
 import { STAT_KEYS_ORDER, hitPointsPerLevelUp } from './chargen.js';
 import { refreshOnlineLayer } from './renownLayer.js';
 import { atLevelCap, releaseCapLatch } from './levelCap.js';
+import { tellDiary } from '../systems/diary/diaryBus.js';
 
 export const ORL_VENDOR = 'oblivion-remaster-leveling';
 
@@ -219,6 +220,7 @@ export function commitVirtueLevelUp(entity, deltas, purse, s, rolls = Math.rando
     if (d > 0) entity.stats[key] = entity.stats[key] + d;
   }
   entity.level += 1;
+  tellDiary('level', { level: entity.level });
   refreshOnlineLayer(entity, { keepHealth: true });
   rollOverLevelProgress(entity);
   entity.readyToLevelUp = false;

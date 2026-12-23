@@ -110,6 +110,7 @@ import { wildHallAt } from '../world/wildDungeons.js';
 import { worldViewportRect } from '../ui/hudLarge.js';
 import { YesNoBoxWindow } from '../ui/yesNoBox.js';
 import { setJourneyReader } from './journeyStamina.js';
+import { tellDiary } from '../systems/diary/diaryBus.js';
 
 /** @param {any} shared */
 export function createTravelViewWorld(shared) {
@@ -815,7 +816,10 @@ export function createTravelViewWorld(shared) {
     const n = shared.state.worldCoords(shared.player.pos);
     const g = dungeonToFind({ feet: { x: n.x, z: n.z }, list: travelViewFindList(), mid: (d) => d });
     if (!g) return;
-    if (discoverLocation(g.row.mapID, { regionName: maps.getRegionName(g.row.regionIndex), locationName: g.loc.name })) tvSay(dungeonFoundText(g.loc.name), 5);
+    if (discoverLocation(g.row.mapID, { regionName: maps.getRegionName(g.row.regionIndex), locationName: g.loc.name })) {
+      tvSay(dungeonFoundText(g.loc.name), 5);
+      tellDiary('found', { first: true, key: `m${g.row.mapID & 0xfffff}`, place: { n: g.loc.name, r: maps.getRegionName(g.row.regionIndex) } });   // BUNNYFALL (2026-12-23): the adventure diary
+    }
   }
   // WILD LANDS PART 4: reaching a landmark marks it (world/landmarks/landmarkMarks.js), on foot, riding or travelling.
   const _lmOrigin = [0, 0, 0];

@@ -127,6 +127,7 @@ import { messageBox } from '../ui/notify.js';
 
 import { getBytes, forgetBytes, storedMusicNames, loadMusicFile, registerTextureStore, registerMorrowindData } from './dataSource.js';
 import { bossFightOn } from '../combat/bossFight.js';
+import { tellDiary } from '../systems/diary/diaryBus.js';   // BUNNYFALL: the adventure diary
 
 
 export async function fetchBytes(name) {
@@ -889,8 +890,9 @@ export function raisePlayerSkills(entity, { say = () => {}, onLevelUp = null, ro
       announceMastery(id, { box, rows: () => expandRowValues(plainLines(lines?.(MASTERY_TEXT_ID)), null) });
       audio.playOneShot(SOUND.ArenaFanfareLevelUp, 1);
     },
-    (id) => announceSkillRaise(id, displaySkillValue(entity, id), { say }),
+    (id) => { const v = displaySkillValue(entity, id); tellDiary('skill', { id, value: v }); announceSkillRaise(id, v, { say }); },
     (id, ms) => {
+      tellDiary('skill', { id, value: ms.at, title: ms.title });
       announceSkillMilestone(id, ms, { say });
       audio.playOneShot(SOUND.ArenaFanfareLevelUp, 1);
     }) ?? [];

@@ -341,6 +341,8 @@ import { fortRecords } from '../world/forts/fortPixel.js';
 import { preloadCharSheetArt } from '../ui/charsheet.js';
 import { charSheetDoorReady, warmLevelUpWindow } from '../ui/charSheetDoor.js';
 import { announceLevelUp } from '../ui/levelNotice.js';
+import { installDiary } from '../systems/diary/diaryHost.js';   // BUNNYFALL (2026-12-23): the adventure diary
+import { tellDiary } from '../systems/diary/diaryBus.js';
 import { preloadQuestJournalArt } from '../ui/questJournal.js';
 import { setDialOpenHook } from '../ui/pixelDial.js';
 import { setClassicDialSource, refreshClassicDial } from '../ui/dialClassicArt.js';
@@ -2884,9 +2886,10 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     if (rrEnabled()) { const _px = playerTravelPixel(); for (const line of rrFortProximityLines(_px.x, _px.y)) townTalk.say(line, 5); }
     if (dfLocation) setLastLocationKeyTo(dfLocation.regionIndex, dfLocation.locationIndex ?? 0);
     if (dfLocation) {
-      discoverLocation(dfLocation.mapTableData.mapId, {
+      const _firstVisit = discoverLocation(dfLocation.mapTableData.mapId, {
         regionName: maps.getRegionName(dfLocation.regionIndex), locationName: dfLocation.name,
       });
+      tellDiary('arrive', { first: _firstVisit, key: `m${dfLocation.mapTableData.mapId & 0xfffff}`, place: { n: dfLocation.name, r: maps.getRegionName(dfLocation.regionIndex) } });
     }
     if (!cur || !dfLocation || !cur.locBlocks) { _talkPlayerPos = () => null; townTalk.setTopics(null); return; }
     const { px, py } = cur;
@@ -5707,6 +5710,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get renownQuestEnded() { return renownQuestEnded; },
     get social() { return social; },
   });
+  // BUNNYFALL (2026-12-23): the adventure diary (systems/diary), named by the quest place or the region's wilds
+  installDiary({ entity: playerEntity, where: () => { const loc = _questLoc(); return loc?.name ? { n: loc.name, r: maps.getRegionName(loc.regionIndex) ?? '' } : { r: REGION_NAMES[_questRegionIndex()] ?? '' }; } });
   for (const p of built.values()) await standPixelNpcs(p);
   townTalk.hudMessageSink = (t) => questBridge?.notebook?.addMessage(t);
   townTalk.notebookSink = (tokens) => questBridge?.notebook?.addNoteTokens(tokens);
@@ -6343,6 +6348,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     peerName: (id) => peerName(id),
     selfId: () => online?.id ?? '',
     near: tradeNear,
+    close: (s) => { if (s?._applied) tellDiary('trade', { who: s.peerName }); },
     escrow: realmSession ? realmTradeEscrow({ session: realmSession, checkpoint: () => onlineCheckpoint(), heldSaid: () => tradeHeldNotice(null, realmSession.tradeHeld, realmSession.tradeHeldWhy) }) : null,
     open: (session) => {
       tradeWin = createPlayerTradeWindow(session, { items: () => (playerEntity.items ??= []), entity: playerEntity, gold: () => tradePack.gold(),
@@ -6382,7 +6388,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     },
     onHp: (g) => duelHpIn(g),
     onBout: (d) => duelHudSay(d),
-    onEnd: (duel, end) => duelEnded(duel, end),
+    onEnd: (duel, end) => { tellDiary('duel', { who: peerName(duel.peer), won: !!end?.won, lost: !!end?.lost }); duelEnded(duel, end); },
     onReceipt: (rc) => { if (duelClaims.keep(rc)) duelClaims.offer({ force: true }); },
   });
   duelMgr.onChange = () => { duelPrompt?.render(); repaintDuelProfile(); };

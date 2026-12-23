@@ -197,6 +197,7 @@ import { stanceBits } from '../combat/coopStance.js';
 import { setCoverSource } from '../combat/shieldCover.js';
 import { guardState } from '../combat/shieldGuard.js';
 import { heldShield } from '../combat/meleeRework.js';
+import { tellDiary } from '../systems/diary/diaryBus.js';   // BUNNYFALL: the adventure diary
 
 /** @param {any} shared */
 export function createOnlineWorld(shared) {
@@ -471,6 +472,7 @@ export function createOnlineWorld(shared) {
     const was = shared.renownSaid ?? level - 1;
     shared.renownSaid = level;
     announceRenownRise(level, { stars: starsFor(level) - starsFor(was), say: (t) => townTalk.say(t) });
+    tellDiary('renown', { level });
   };
   const renownTracker = onlineOn ? createRenownTracker({
     report: (c, xp, name, rid, region) => renownAccount.report(c, xp, name, rid, region),
@@ -604,7 +606,11 @@ export function createOnlineWorld(shared) {
     // A final refused as 'busy' goes back on the pending finals; an ordinary sync never does,
     // since sent as a final it would end the party's copies early.
     link.onQuestBusy = (quest) => { questBusyAgain(shared.questBridge?.machine, quest, _questSyncSeen); };
-    shared.social.onNote = (note, text) => { if (text) shared.chatLog.push(partyNoteTab(note, shared.social, tab.id), { text, system: true }); };
+    shared.social.onNote = (note, text) => {
+      if (text) shared.chatLog.push(partyNoteTab(note, shared.social, tab.id), { text, system: true });
+      // BUNNYFALL (2026-12-23): someone else joining my party, or a friend request answered, goes in the adventure diary
+      if (note?.acct !== shared.social.acct && (note?.code === 'party.joined' || note?.code === 'friend.accepted')) tellDiary(note.code === 'party.joined' ? 'party' : 'friend', { who: note.name });
+    };
     shared.social.onError = (text) => { shared.chatLog.push(tab.id, { text: `Social: ${text}`, system: true }); };
     shared.mail = new MailBox({
       ioOf: () => {
