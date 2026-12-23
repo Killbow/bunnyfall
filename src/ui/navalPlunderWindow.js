@@ -161,7 +161,7 @@ export function mountNavalPlunderWindow(host, deps) {
   holdActs.append(takeAll, openHold);
   holdSec.append(holdHead, holdList, holdActs);
   const settle = (fate) => {
-    if (m.fate?.(fate) === false) { note = { text: t('sea.plunder.noDeck', 'No safe return deck is available. Stay here or claim the ship first.'), warn: true }; render(); return; }
+    if (m.fate?.(fate) === false) { note = { text: t('sea.plunder.noDeck', 'There is no safe deck to return to. Stay here, or claim the ship first.'), warn: true }; render(); return; }
     exit('fate');
   };
   const choiceSec = el('section', 'dfnaval-sec');

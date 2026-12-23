@@ -425,6 +425,7 @@ export function createGatherHost(deps) {
   const restandAt = (px, py) => { const s = stood.get(pixelKey(px, py)); if (s) stand(s.entry); };
   const restandOf = (a) => (a.dungeon ? standDungeon() : restandAt(a.px, a.py));
   function restandNode(key) {
+    if (typeof key === 'string' && key.startsWith('svein:')) { standDungeon(); return; }   // a Duskglass vein (net/dusk/duskLaw.js)
     const n = parseNodeKey(key);
     if (!n || n.kind === 'body' || n.kind === 'haul') return;
     if (n.kind === 'dvein') { if (dungeon?.id === n.dungeon) standDungeon(); } else if (n.kind === 'cvein') { if (dungeon?.id === n.mine) standDungeon(); } else restandAt(n.x, n.y);
@@ -680,7 +681,7 @@ export function createGatherHost(deps) {
       if (dungeon) this.leaveDungeon();
       if (!d) return;
       const known = Number.isSafeInteger(d.id) && Number.isSafeInteger(d.climate) && Number.isSafeInteger(d.region);
-      dungeon = { id: known ? d.id : null, info: known ? { climate: d.climate, region: d.region } : null, wall: d.wall, stand: d.stand, drop: d.drop, nodes: [], batches: [] };
+      dungeon = { id: known ? d.id : null, info: known ? { climate: d.climate, region: d.region, dusk: Number.isSafeInteger(d.dusk) ? d.dusk : null, own: d.own !== false } : null, wall: d.wall, stand: d.stand, drop: d.drop, nodes: [], batches: [] };
       standDungeon();
     },
     leaveDungeon() {

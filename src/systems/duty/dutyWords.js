@@ -7,11 +7,13 @@ export const dutyName = (key) => ({
   barrow: t('duty.name.barrow', 'The Sunken Barrow'),
   orcstone: t('duty.name.orcstone', 'Orcstone Hold'),
   ember: t('duty.name.ember', 'The Ember Vault'),
+  breach: t('duty.name.breach', 'The Breach'),
 })[key] ?? key;
 export const dutyBlurb = (/** @type {string} */ key) => ({
   barrow: t('duty.blurb.barrow', 'An old crypt the river took. Its warden still keeps the doors, and something older waits at the bottom.'),
   orcstone: t('duty.blurb.orcstone', 'An orc clan dug into the hills and stopped paying anyone. The Lodge wants the warlord and his captains gone.'),
   ember: t('duty.blurb.ember', 'A cult let Daedra into this temple. The fires below never went out, and their lord still sits on the altar.'),
+  breach: t('duty.blurb.breach', "The Great Cannon's shots broke a hole in Cromwark's outer wall. Its old warden still guards the passage behind it, and something deeper in hunts by shadow."),
 })[key] ?? '';
 
 export const DUTY_TEXT = Object.freeze({
@@ -40,7 +42,7 @@ export const DUTY_TEXT = Object.freeze({
   rewardLast: () => t('duty.rewardLast', 'The final boss drops twice as much, and a treasure.'),
   rewardDaily: (/** @type {number} */ n) => t('duty.rewardDaily', '{n} runs a day, and every run pays.', { n }),
   readyTitle: () => t('duty.readyTitle', 'Duty ready'),
-  commence: () => t('duty.commence', 'Commence'),
+  commence: () => t('duty.commence', 'Enter'),
   timeLeft: () => t('duty.timeLeft', 'Time to answer'),
   spent: () => t('duty.spent', 'You have used all your runs for today. They come back when the day turns over (midnight UTC).'),
   level: (/** @type {number} */ n) => t('duty.level', 'Level {n} and up', { n }),
@@ -54,7 +56,7 @@ export const DUTY_TEXT = Object.freeze({
   queuedFill: () => t('duty.queuedFill', 'Waiting for others to make four. Press Go now to start with who you have.'),
   leaveQueue: () => t('duty.leaveQueue', 'Leave the queue'),
   ready: (/** @type {string} */ name, /** @type {number} */ n) => t('duty.ready', 'Your duty is ready: {name}, {n} players.', { name, n }),
-  readyAsk: () => t('duty.readyAsk', 'Enter now? You go out of the Lodge and into the dungeon. Entering uses one of your runs for today.'),
+  readyAsk: () => t('duty.readyAsk', 'Enter now? You leave the Lodge and go into the dungeon. This uses one of today\'s runs.'),
   enter: () => t('duty.enter', 'Enter'),
   later: () => t('duty.later', 'Not yet'),
   inRun: (/** @type {string} */ name) => t('duty.inRun', 'You are in {name}.', { name }),
@@ -63,7 +65,7 @@ export const DUTY_TEXT = Object.freeze({
   leaveRun: () => t('duty.leaveRun', 'Leave the duty'),
   party: (/** @type {number} */ n) => t('duty.party', 'Your party: {n} players.', { n }),
   solo: () => t('duty.solo', 'You are on your own. Others who queue for the same duty can join you.'),
-  counted: (/** @type {number} */ left) => t('duty.counted', 'The Lodge marks your run. {left} left today.', { left }),
+  counted: (/** @type {number} */ left) => t('duty.counted', 'The Lodge counts this run. {left} left today.', { left }),
   meet: (/** @type {string} */ name) => t('duty.meet', '{name} stands before you.', { name }),
   phase: (/** @type {string} */ name) => t('duty.phase', '{name} changes how it fights.', { name }),
   falls: (/** @type {string} */ name) => t('duty.falls', '{name} falls.', { name }),
@@ -77,7 +79,7 @@ export const DUTY_TEXT = Object.freeze({
     'duty-run': t('duty.no.run', 'That run is gone.'),
     'duty-old': t('duty.no.old', 'That run closed. Queue again.'),
     'duty-not-yours': t('duty.no.yours', 'That run is for another party.'),
-    'not-leader': t('duty.no.leader', 'Your party leader queues for the party.'),
+    'not-leader': t('duty.no.leader', 'Only your party leader can queue for the party.'),
     'too-many': t('duty.no.many', 'A duty takes four players at most. Your party is too big.'),
     'no-session': t('duty.no.session', 'Sign in to use the Duty Finder.'),
     'no-place': t('duty.no.place', 'The way into the dungeon would not open. Try again in a moment.'),

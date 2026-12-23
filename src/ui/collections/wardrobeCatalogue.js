@@ -80,14 +80,14 @@ export const SPIRE_CHAMPIONS_TOP = 10;
 export const TABLE_CHAMPION_FLOOR = Object.freeze({ iliacchampion: Object.freeze({ games: 10, foes: 5 }), grandmaster: Object.freeze({ games: 10, foes: 5 }) });
 
 const bestowed = () => t('coll.how.bestowed', 'Made for one player and granted to them by name.');
-const patron = (/** @type {string} */ tier) => () => t('coll.how.patron', 'Support Bunnyfall on Patreon at the {tier} tier, then link Patreon from your profile. It can also be granted by name.', { tier: TITLE_TEXT[/** @type {keyof typeof TITLE_TEXT} */ (tier)] });
-const apostle = () => t('coll.how.apostle', 'A Patreon reward without an active pledge tier yet. For now, it is granted by name.');
+const patron = (/** @type {string} */ tier) => () => t('coll.how.patron', 'Support Embertales on Patreon at the {tier} tier, then link Patreon from your profile. It can also be granted by name.', { tier: TITLE_TEXT[/** @type {keyof typeof TITLE_TEXT} */ (tier)] });
+const apostle = () => t('coll.how.apostle', 'A Patreon reward with no pledge tier yet. For now, it is granted by name.');
 const developer = () => t('coll.how.developer', 'The game’s developers.');
 const dungeonMaster = () => t('coll.how.dungeonmaster', 'The game’s Dungeon Master, who may speak to chat in orange with /dm.');
 const broker = (/** @type {string} */ id) => () => t('coll.how.broker', 'Buy it from the Sigil Broker for {price} Deadlands Embers. You earn Embers by closing Dagon\'s Breaches, killing Sea Serpents, and taking Elite Breach Redoubts.', { price: insigniaById(id)?.price ?? 0 });
 const wyrd = (/** @type {string} */ id) => () => t('coll.how.wyrdSister', 'Buy it from a Wyrd Sister for {price} Soul Cakes during the Witches’ Festival.', { price: wareById(id)?.price ?? 0 });
 const remnant = (/** @type {keyof typeof REMNANT_ODDS} */ k) => () => t('coll.how.remnant', 'A one in {n} chance each time you help break the Brass Remnant in an Abyss Dungeon.', { n: REMNANT_ODDS[k] });
-const serpent = (/** @type {keyof typeof SERPENT_ODDS} */ k) => () => t('coll.how.serpent', 'A one in {n} chance each time a Sea Serpent you fought is slain. Your own fire must deal a real share of the damage from your ship.', { n: SERPENT_ODDS[k] });
+const serpent = (/** @type {keyof typeof SERPENT_ODDS} */ k) => () => t('coll.how.serpent', 'A one in {n} chance each time a Sea Serpent you fought is slain. Your ship’s own fire must deal a real share of the damage.', { n: SERPENT_ODDS[k] });
 const society = (/** @type {string} */ id) => () => t('coll.how.society', 'Buy it from the Cartographers’ Society for {price} Survey Seals, earned by completing its ore contracts.', { price: SOCIETY_WARES.find((w) => w.id === id)?.seals ?? 0 });
 const redoubt = (/** @type {keyof typeof REDOUBT_OF} */ k) => () => t('coll.how.redoubt', 'Take Redoubt {n} or a deeper one in the Elite Breach (a Rehearsal does not count).', { n: REDOUBT_OF[k] });
 const hoursFirst = () => t('coll.how.hoursfirst', 'Granted by name to the first company to break an Abyss Dungeon.');
@@ -131,7 +131,7 @@ export const WARDROBE = Object.freeze({
     penitent: E('bestowed', 'bestowed', bestowed, { with: ['glyph:penitent'] }),
     gatebreaker: E('broker', 'open', broker('title:gatebreaker')),
     cromwarksurvivor: E('broker', 'open', () => t('coll.how.cromwarksurvivor', 'Buy it from Nyx in the magical tavern for {price} Dusk Tokens. Dusk Tokens drop from the monsters of the Wrothgarian Mountains.', { price: insigniaById('title:cromwarksurvivor')?.price ?? 0 })),
-    heartwarden: E('broker', 'open', () => t('coll.how.heartwarden', 'Be in the Heart when the purple haze counter reaches ten minutes, then buy it from Nyx for {price} Dusk Tokens.', { price: insigniaById('title:heartwarden')?.price ?? 0 })),
+    heartwarden: E('broker', 'open', () => t('coll.how.heartwarden', 'Stay in the Heart of the Cromwark reach for ten minutes without leaving, then buy it from Nyx for {price} Dusk Tokens.', { price: insigniaById('title:heartwarden')?.price ?? 0 })),
     herald: E('patrons', 'patron', patron('herald'), { with: ['glyph:herald'] }),
     warden: E('seats', 'open', () => t('coll.how.warden', 'Lead a company that holds a town’s palace seat. Your captain character wears it as “Warden of” the town.')),
     protector: E('seats', 'open', () => t('coll.how.protector', 'Lead a company that holds a kingdom’s crown seat. Your captain character wears it as “Protector of” the kingdom.')),
@@ -158,7 +158,7 @@ export const WARDROBE = Object.freeze({
     legendarybartender: E('world', 'open', () => t('coll.how.legendarybartender', 'Buy from the Bards’ Guild for 500 Favor Tokens.'), { with: ['aura:beaconlight'] }),
     furrowhand: E('world', 'open', () => t('coll.how.furrowhand', 'Complete 3,000 farm work on a Company farm by tending beds, harvesting, and carrying sacks to the wagon. Up to 400 counts per day.')),
     harvestwarden: E('world', 'open', () => t('coll.how.harvestwarden', 'Complete 15,000 farm work on a Company farm. Up to 400 counts per day.')),
-    sheafsovereign: E('world', 'open', () => t('coll.how.sheafsovereign', 'Do 45,000 farm work on a Company farm. At most 400 counts a day.'), { with: ['aura:firstlight'] }),
+    sheafsovereign: E('world', 'open', () => t('coll.how.sheafsovereign', 'Complete 45,000 farm work on a Company farm. Up to 400 counts per day.'), { with: ['aura:firstlight'] }),
     peddler: E('world', 'open', () => t('coll.how.peddler', 'Earn 10,000 gold selling at your own shop counter.')),
     shopkeeper: E('world', 'open', () => t('coll.how.shopkeeper', 'Earn 100,000 gold selling at your own shop counter.')),
     tradesmerchant: E('world', 'open', () => t('coll.how.tradesmerchant', 'Earn 500,000 gold selling at your own shop counter.')),
@@ -178,7 +178,7 @@ export const WARDROBE = Object.freeze({
     beaconlighter: E('spire', 'open', redoubt('beaconlighter')),
     kynbane: E('spire', 'open', redoubt('kynbane'), { with: ['aura:beaconlight'] }),
     unfallen: E('spire', 'open', () => t('coll.how.unfallen', 'Take Redoubt {n} of the Elite Breach without falling yourself, in a breach begun at Hall 1 (a Rehearsal does not count).', { n: REDOUBT_OF.unfallen })),
-    lonebeacon: E('spire', 'open', () => t('coll.how.lonebeacon', 'Fell a Court alone while in a company of four or more in the Elite Breach (a Rehearsal does not count).')),
+    lonebeacon: E('spire', 'open', () => t('coll.how.lonebeacon', 'Defeat a Court alone while in a company of four or more in the Elite Breach (a Rehearsal does not count).')),
     battlemage: E('spire', 'open', redoubt('battlemage')),
     wellheadwalker: E('spire', 'open', redoubt('wellheadwalker'), { with: ['aura:burningstair'] }),
     mastergallery: E('spire', 'open', () => t('coll.how.mastergallery', 'Win every feat against the lords of the Galleries in the Elite Breach (a Rehearsal does not count).')),
@@ -186,7 +186,10 @@ export const WARDROBE = Object.freeze({
     mastershade: E('spire', 'open', () => t('coll.how.mastershade', 'Win every feat against the lords of the Shade in the Elite Breach (a Rehearsal does not count).')),
     masterwellhead: E('spire', 'open', () => t('coll.how.masterwellhead', 'Win every feat against the lords of the Wellhead in the Elite Breach (a Rehearsal does not count).')),
     spirechampion: E('spire', 'ranked', () => t('coll.how.spirechampion', 'End a season in the top {n} companies of a Descent bracket on the Elite Breach’s boards. It must be an unwagered breach started at Hall 1, not a Rehearsal.', { n: SPIRE_CHAMPIONS_TOP }), { note: () => t('coll.availLine.spirechampion', 'Held through the whole season after the one you earned it in.') }),
-    lakewarden: E('world', 'open', () => t('coll.how.lakewarden', 'Lay to rest the drowned knight who keeps the water below the Eternal Beacon. Only your first victory over him counts.')),
+    lakewarden: E('world', 'open', () => t('coll.how.lakewarden', 'Lay to rest the drowned knight who guards the water below the Eternal Beacon. Only your first victory over him counts.')),
+    lampwarden: E('world', 'open', () => t('coll.how.lampwarden', 'Kill Ysolde the Lampkiller, who comes for a lit Hooded Lantern on the roads round Cromwark at night. Only your first victory over her counts.')),
+    trailbreaker: E('world', 'open', () => t('coll.how.trailbreaker', 'Kill Harrow Greycoat, who comes for a lit Hooded Lantern on the roads round Cromwark at night. Only your first victory over him counts.')),
+    nightwatcher: E('world', 'open', () => t('coll.how.nightwatcher', 'Kill Sister Maudrey, who comes for a lit Hooded Lantern on the roads round Cromwark at night. Only your first victory over her counts.')),
     bannerbearer: E('broker', 'open', () => t('coll.how.bannerbearer', 'Give {n} pieces of arms and armor to Sentinel’s envoy at the edge of the Cromwark reach.', { n: SENTINEL_DONOR_PIECES })),
     spirefirst: E('spire', 'retired', spireFirst, { with: ['aura:firstlight'] }),
     wikimaid: E('bestowed', 'bestowed', bestowed, { with: ['aura:lilacwarren', 'glyph:wikimaid'] }),

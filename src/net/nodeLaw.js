@@ -6,7 +6,7 @@ import { SEASONS, seasonValue, dateFromClassicMinutes } from '../world/gameDate.
 import { basketBlock, BASKET_BLOCKS } from '../professions/foragingCore.js';
 import {
   herbKey, materialOf, foodKey, WRIT_UNITS, WRIT_TIER_WEIGHTS, writPay, writRenown, minedMaterial, CUT_RATIO,
-  DEEP_DELVER_MULT, GEM_CHANCE, PROSPECTOR_GEM, HEARTWOOD_CHANCE, FORESTER_MULT, RESIN_CHANCE, RESIN, HEARTWOOD,
+  DEEP_DELVER_MULT, GEM_CHANCE, PROSPECTOR_GEM, HEARTWOOD_CHANCE, FORESTER_MULT, RESIN_CHANCE, CHARCOAL_BURNER_RESIN, RESIN, HEARTWOOD,
   HIDE_YIELD, ACT_YIELD_MAX, PART_CHANCE, BUTCHERY,
   PEARL, SLAUGHTERFISH_SCALES, SCHOOL_FISH, FISH_CHANCE,
 } from './professionLaw.js';
@@ -314,8 +314,8 @@ export function treeYield({ roll, march = false, tideMult = 1 }, chance) {
   return Math.max(1, wholeYield(y, chance));
 }
 /** @returns {{ resin: string|null, heartwood: string|null }} */
-export function treeFinds({ cuts, confirmed, forester = false }, dice) {
-  const resin = dice() < RESIN_CHANCE ? RESIN.key : null;
+export function treeFinds({ cuts, confirmed, forester = false, charcoalBurner = false }, dice) {
+  const resin = dice() < RESIN_CHANCE * (charcoalBurner ? CHARCOAL_BURNER_RESIN : 1) ? RESIN.key : null;
   let heartwood = null;
   if (confirmed) {
     const chance = HEARTWOOD_CHANCE * (forester ? FORESTER_MULT : 1);

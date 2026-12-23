@@ -23,6 +23,8 @@ export const MATERIAL_STATS = Object.freeze([
   m('ingot:orichalcum', 'Orichalcum (Orcish)', 'ingot', 6, 8, 10, 3, 5),
   m('ingot:warforged', 'Warforged Steel', 'ingot', 6, 6, 10, 6, 4),
   m('ingot:daedric', 'Daedric', 'ingot', 7, 10, 9, 4, 6),
+  // Duskglass sits past the tier's budget (29) by two, the step over Daedric (net/dusk/duskLaw.js).
+  m('ingot:duskglass', 'Duskglass', 'ingot', 7, 10, 9, 5, 7),
 
   m('plank:pine', 'Pine', 'plank', 1, 1, 2, 7, 1),
   m('plank:oak', 'Oak', 'plank', 2, 4, 7, 2, 1),

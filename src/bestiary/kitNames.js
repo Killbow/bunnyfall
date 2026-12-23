@@ -18,6 +18,13 @@ export const KIT_NAME_TEXT = Object.freeze({
   'duty-cinder-matron': () => t('bestiary.enemy.dutyCinderMatron', 'The Cinder Matron'),
   'duty-ashen-seducer': () => t('bestiary.enemy.dutyAshenSeducer', 'The Ashen Seducer'),
   'duty-kragh-lord-of-embers': () => t('bestiary.enemy.dutyKraghLordOfEmbers', 'Kragh, Lord of Embers'),
+  'shadow-hunter-ysolde': () => t('bestiary.enemy.shadowHunterYsolde', 'Ysolde the Lampkiller'),
+  'shadow-hunter-harrow': () => t('bestiary.enemy.shadowHunterHarrow', 'Harrow Greycoat'),
+  'shadow-hunter-maudrey': () => t('bestiary.enemy.shadowHunterMaudrey', 'Sister Maudrey'),
+  'lightless-shade': () => t('bestiary.enemy.lightlessShade', 'Lightless Shade'),
+  'breach-wall-warden': () => t('bestiary.enemy.breachWallWarden', 'The Wall Warden'),
+  'breach-lampless-abbess': () => t('bestiary.enemy.breachLamplessAbbess', 'The Lampless Abbess'),
+  'breach-long-shadow': () => t('bestiary.enemy.breachLongShadow', 'The Long Shadow'),
 });
 
 /** A kit enemy's name by id, slug or file; null for an id that is no kit file. @param {number|string|any} of */

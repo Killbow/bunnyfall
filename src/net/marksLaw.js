@@ -89,6 +89,7 @@ export const MARKS_KINDS = Object.freeze({
   firmament: 'burn',
   sevent: 'mint',
   'craft-writ': 'mint',
+  daily: 'mint',
 });
 
 export const MARKS_SWITCH = Object.freeze(['off', 'dev', 'on']);

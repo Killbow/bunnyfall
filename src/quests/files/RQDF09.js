@@ -55,17 +55,17 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_dora_', text: 'Talk to _dora_' }],
       talk: {
         _dora_: [
-          { id: 'hello', by: '_dora_', say: 'Do you hear it? Three knocks. My mother always knocked three times. She has been dead a year and she has not stopped.', replies: [
+          { id: 'hello', by: '_dora_', say: 'Do you hear it? Three knocks. My mother always knocked three times. She has been dead a year and she hasn\'t stopped.', replies: [
             { text: 'What do you want done?', to: 'charm' },
             { text: 'The dead knock when something is left undone.', gate: { skill: 'Mysticism', at: 30 }, to: 'undone', else: 'charm' },
             { text: 'Ask a priest.' },
           ] },
-          { id: 'undone', by: '_dora_', say: 'Something left undone. A hundred things. She was a hard woman, and I was not a good daughter. That is why I went to the witches and not the temple.', replies: [
+          { id: 'undone', by: '_dora_', say: 'Something left undone. A hundred things. She was a hard woman, and I wasn\'t a good daughter. That\'s why I went to the witches and not the temple.', replies: [
             { text: 'What did the witches give you?', to: 'charm' },
           ] },
-          { id: 'charm', by: '_dora_', say: 'A charm. Use it in her house and it takes what is in there. The witches want it back after, with whatever it holds. That is their price. I cannot go in there. Will you?', replies: [
-            { text: 'I will go in.', do: [{ choose: ['help', 'yes'] }] },
-            { text: 'Witches\' bargains are not mine to keep.' },
+          { id: 'charm', by: '_dora_', say: 'A charm. Use it in her house and it takes what\'s in there. The witches want it back after, with whatever it holds. That\'s their price. I can\'t go in there. Will you?', replies: [
+            { text: 'I\'ll go in.', do: [{ choose: ['help', 'yes'] }] },
+            { text: 'Witches\' bargains aren\'t mine to keep.' },
           ] },
         ],
       },
@@ -105,12 +105,12 @@ export default {
           ] },
         ],
         _dora_: [
-          { id: 'back', by: '_dora_', say: 'It is quiet. For the first time in a year it is quiet. Is she in there? In that little thing?', replies: [
-            { text: 'She is. I am going to break it and let her go, whatever the witches say.', do: [{ choose: ['price', 'broken'] }], to: 'broken' },
+          { id: 'back', by: '_dora_', say: 'It\'s quiet. For the first time in a year it\'s quiet. Is she in there? In that little thing?', replies: [
+            { text: 'She is. I\'m going to break it and let her go, whatever the witches say.', do: [{ choose: ['price', 'broken'] }], to: 'broken' },
             { text: 'Not yet.' },
           ] },
           { id: 'broken', by: '_dora_', say: 'And bring the coven down on Ripmore? You fool. You kind fool. Go on, then. Let her go. And go, before they come to collect from me.', replies: [
-            { text: 'She is free.', do: [{ take: '_charm_' }, { gold: 100 }, { stage: 'success' }] },
+            { text: 'She\'s free.', do: [{ take: '_charm_' }, { gold: 100 }, { stage: 'success' }] },
           ] },
         ],
       },

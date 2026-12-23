@@ -861,7 +861,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
   search.type = 'text'; search.maxLength = CHAT_FIND_MAX; search.placeholder = t('chat.findPlaceholder', 'Find a player'); search.autocomplete = 'off'; search.spellcheck = false;
   search.setAttribute('role', 'searchbox');
   search.setAttribute('aria-label', t('chat.findLabel', 'Find a player in the chat'));
-  search.title = t('chat.findTitle', 'Type a name or part of one to find lines from or about them on every tab, and who is online. Add a #tag for one player of a shared name.');
+  search.title = t('chat.findTitle', "Type all or part of a name to find lines from or about that player on every tab, and to see whether they're online. If several players share the name, add their #tag.");
   const findCount = el('span', 'dfchat-find-count');
   findCount.setAttribute('aria-live', 'polite');
   const findClear = el('button', 'dfchat-find-clear', '✕'); findClear.type = 'button';
@@ -1705,7 +1705,7 @@ export function createChatPanel({ log, onSend, roster = null, canOpen = () => tr
     popDoc = pd;
     lookKey = null; syncLook();
     for (const l of doc.querySelectorAll?.('link[rel="stylesheet"][href*="fonts.googleapis"]') ?? []) pd.head?.append(l.cloneNode(true));
-    pd.title = t('chat.popTitle', 'Bunnyfall chat');
+    pd.title = t('chat.popTitle', 'Embertales chat');
     const gone = pd.getElementById('dfchat-pop-gone');
     if (gone) gone.textContent = t('chat.popGone', 'The game window closed. You can close this window.');
     menu.close(); setEmojiOpen(false); setChanOpen(false); hideChatItemTip(); clearSuggest();

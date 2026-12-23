@@ -24,6 +24,7 @@ import './staff/pages/contentReports.js';   // RP10
 import './staff/pages/inbox.js';
 import './staff/pages/notices.js';
 import './staff/pages/moments.js';
+import './staff/pages/realmEvents.js';   // BUNNYFALL: realm events, read only
 import './staff/pages/venues.js';   // BUNNYFALL RP: venue audit
 import './staff/pages/audit.js';
 import './staff/pages/bestiary.js';
@@ -94,7 +95,7 @@ state.onSignedOut = signedOut;
 
 /** Pages a staff member may open. @param {import('./staff/nav.js').Page} p */
 const allowed = (p) => (!p.owner || isOwner()) && (!p.admin || isAdmin());
-const NAV = ['home', 'chars', 'skins', 'events', 'reports', 'inbox', 'sanctions', 'watch', 'notices', 'audit', 'bestiary', 'tool'];
+const NAV = ['home', 'chars', 'skins', 'events', 'realm-events', 'reports', 'inbox', 'sanctions', 'watch', 'notices', 'audit', 'bestiary', 'tool'];
 const navBadge = /** @type {Record<string, any>} */ ({});
 function drawNav(/** @type {string} */ at) {
   put($('nav'), NAV.map((k) => PAGES.get(k)).filter((p) => p && allowed(p)).map((p) => h('a', {
@@ -122,7 +123,7 @@ function route() {
   root.replaceChildren();
   window.scrollTo(0, 0);
   if (!p || !allowed(p)) { root.append(h('div', { class: 'card' }, p ? 'That page needs a higher staff role.' : 'No such page.', ' ', h('a', { href: '#home' }, 'Go home'))); return; }
-  document.title = `${p.key === 'char' ? 'Player' : p.label} · Bunnyfall staff`;
+  document.title = `${p.key === 'char' ? 'Player' : p.label} · Embertales staff`;
   leave = p.draw(root, arg);
 }
 window.addEventListener('hashchange', route);

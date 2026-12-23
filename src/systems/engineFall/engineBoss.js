@@ -128,7 +128,7 @@ export const EF_BOSS_TEXT = Object.freeze({
   arrive: () => t('engineFall.boss.arrive', 'It bursts from the star'),
   sky: () => t('engineFall.boss.sky', 'Out of reach. Dodge the shards'),
   crash: () => t('engineFall.boss.crash', 'The cage is open. Strike!'),
-  ground: () => t('engineFall.boss.ground', 'It hops the circle. Strike!'),
+  ground: () => t('engineFall.boss.ground', 'It hops around the circle. Strike!'),
   fallen: () => t('engineFall.boss.fallen', 'The Heart is still'),
   reach: () => t('engineFall.boss.reach', 'Out of reach'),
   fighters: (n) => t('engineFall.tracker.fighters', '{n, plural, =0 {Nobody in the circle} one {1 fighter in the circle} other {# fighters in the circle}}', { n }),

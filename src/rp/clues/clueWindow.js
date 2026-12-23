@@ -24,7 +24,7 @@ export function openClueWindow({ api, refusal }) {
     const clues = r.data.clues ?? [];
     body.append(clues.length ? uiPanel({ heading: t('clue.yours', 'Your clues') }, ...clues.map((/** @type {any} */ c) => uiRow({ label: c.title,
       note: clueAsWord(c.revealed && c.as !== 'author' ? 'revealed' : c.as), onPress: () => void read(c.id) })))
-      : uiEmpty(t('clue.none', 'You have no clues.'), t('clue.noneHint', 'Write one below, or be handed one by its author.')));
+      : uiEmpty(t('clue.none', 'You have no clues.'), t('clue.noneHint', 'Write one below, or wait for someone to hand you one.')));
     const title = uiInput({ maxLength: CLUE_TITLE_MAX, label: t('clue.newTitle', 'Title') });
     const text = uiInput({ maxLength: CLUE_BODY_MAX, multiline: true, label: t('clue.newBody', 'Words') });
     body.append(uiPanel({ heading: t('clue.write', 'Write a clue') }, uiField(t('clue.newTitle', 'Title'), title), uiField(t('clue.newBody', 'Words'), text),

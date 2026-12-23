@@ -111,7 +111,7 @@ export function createStarMenu(deps) {
     if (fired) return;
     const bal = deps.balance();
     purse.textContent = [t('royal.purse', '{n} gold', { n: deps.purse().toLocaleString('en-US') }),
-      bal ? t('royal.balance', '{c} cinders, {h} hearts', { c: bal.cinders, h: bal.hearts }) : t('royal.balanceUnread', 'cinders unread')].join(' · ');
+      bal ? t('royal.balance', '{c} cinders, {h} hearts', { c: bal.cinders, h: bal.hearts }) : t('royal.balanceUnread', 'balance unavailable')].join(' · ');
     noteLine.textContent = note?.text ?? '';
     noteLine.className = `broker-note${note?.ok ? ' ok' : ''}`;
     if (!note?.text) noteLine.setAttribute('hidden', ''); else noteLine.removeAttribute('hidden');

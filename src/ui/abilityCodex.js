@@ -321,7 +321,7 @@ export function buildAbilityCodex(entity, size) {
     }
     let text = profile?.description ?? '';
     if (profile?.weakPointBonus) text += ' ' + t('abilities.text.weakPoint', 'A weak point is a hit in the top 22% of the enemy’s height.');
-    if (profile?.counterBonus) text += ' ' + t('abilities.text.counter', 'Counter during an enemy wind-up or its overreach after an attack.');
+    if (profile?.counterBonus) text += ' ' + t('abilities.text.counter', 'Counter while an enemy winds up, or while it overreaches after an attack.');
     if (item.capstone && (kind === 'weapon' || kind === 'combination')) {
       text += ' ' + t('abilities.text.capstoneWait', 'Using any capstone makes every capstone wait {s} seconds.',
         { s: CAPSTONE_RECOVERY_MS / 1000 });

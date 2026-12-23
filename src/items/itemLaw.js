@@ -21,6 +21,7 @@ import { BROKER_PRICES } from '../worldEvents/sigilBroker.js';
 import { ENCHANTMENT_TYPES } from '../formats/magicDef.js';
 import { enchantmentSettings, forcedEnchantments, hasItemMakerFlag, ITEM_MAKER_FLAGS, ENCHANTMENT_EXCLUSIONS, SOUL_COUNT, retiredMakerPick, isUsedLeech, usedLeechFits } from '../magic/enchantmentCatalogue.js';
 import { itemEnchantmentPower, craftedJewelRecipe, MAX_ENCHANTMENTS } from '../magic/enchanting.js';
+import { soulStampFits, soulbinderCost } from '../net/soulStamp.js';
 import { isStackable, ARROW_TEMPLATE, GOLD_TEMPLATE, GLASS_BOTTLE_TEMPLATE, LETTER_OF_CREDIT_TEMPLATE } from './inventory.js';
 import { setItemLaw, LOOT_STACK_MAX, ITEM_GROUP_NAME_BY_CLASS } from './loot.js';
 import { CREATE_ITEM_ROWS, MENS_PLAIN_ROBES, WOMENS_PLAIN_ROBES } from './createItemRows.js';
@@ -40,6 +41,7 @@ import { DEEP_WATERS_FISH_TEMPLATES } from '../underwater/deepWatersFishRows.js'
 import { WEIR_KEY_LAW_ROW } from '../systems/eliteGates/weirKeyRow.js';
 import { SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW } from '../systems/festival/festivalRows.js';
 import { STARGLASS_LAW_ROW } from './starglassRow.js';
+import { DUSK_AMULET_LAW_ROW } from './duskAmuletRow.js';
 import { LOCKPICK_LAW_ROW } from '../systems/lockpick/lockpickRow.js';
 // Shop and reward templates, and the shop Legendary and imprint records, whose homes need the UI (EQP-12).
 import { SHOP_LAW_ROWS } from './lawShopRows.js';
@@ -48,6 +50,7 @@ import '../professions/profTemplates.js';
 import '../systems/survival/items.js';
 import './crossbow.js';
 import '../systems/heavyGear.js';
+import '../systems/gadgets/gadgetItems.js';
 import '../systems/scrolls/spellScrolls.js';
 import '../worldEvents/gateSpoils.js';
 import './ayleidStones.js';
@@ -68,11 +71,13 @@ import '../trade/overland/landGoods.js'; // BUNNYFALL: overland trade goods
 // alone, and an Item Maker row laid from law 18 never joins an imprint (EQP-06). Older imprints and rows keep their pairs.
 // A two-handed melee weapon (lootRarity.js holdsTwoPowers) holds an imprint and Item Maker rows together at any law: the
 // rule was relaxed for it, not tightened, so no version step was needed.
-export const ITEM_LAW_VERSION = 18;
+// 19: a Soulbinder's soul (Enchanting 100): a SoulBound row laid from law 19 may carry a stamp (`bind`, net/soulStamp.js)
+// naming its piece's uid and its soul, and then counts SOULBINDER_PCT more points. A stamp anywhere else is a finding.
+export const ITEM_LAW_VERSION = 19;
 
 const T = ENCHANTMENT_TYPES;
 const TYPE_KEY = Object.freeze(Object.fromEntries(Object.entries(T).map(([k, v]) => [v, k])));
-const LAW_ONLY = new Map(/** @type {any[]} */ ([...RRI_TEMPLATES, ...FORAGING_TEMPLATES, ...REST_ITEM_ROWS, ...DEEP_WATERS_FISH_TEMPLATES, WEIR_KEY_LAW_ROW, SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW, STARGLASS_LAW_ROW, LOCKPICK_LAW_ROW, ...SHOP_LAW_ROWS]).map((t) => [t.index, t]));
+const LAW_ONLY = new Map(/** @type {any[]} */ ([...RRI_TEMPLATES, ...FORAGING_TEMPLATES, ...REST_ITEM_ROWS, ...DEEP_WATERS_FISH_TEMPLATES, WEIR_KEY_LAW_ROW, SOUL_CAKE_LAW_ROW, HEARTH_OFFERING_LAW_ROW, STARGLASS_LAW_ROW, DUSK_AMULET_LAW_ROW, LOCKPICK_LAW_ROW, ...SHOP_LAW_ROWS]).map((t) => [t.index, t]));
 export const lawTemplate = (/** @type {unknown} */ i) => (Number.isInteger(i) ? templateByIndex(i) ?? LAW_ONLY.get(/** @type {number} */ (i)) ?? null : null);
 
 const CLASSIC_GROUPS = (() => {
@@ -231,9 +236,12 @@ function tierFindings(/** @type {any} */ item) {
     if (has(item, 'legendary') || item.exalted === true) out.push('rarity');
     if (has(item, 'reforged') && !(item.reforged < own.length)) out.push('reforged');
     if (tier === 'rare') {
+      // The flavour may be gone, removed at the Item Maker (enchantRemoval.js); then only a curse row may stay. The rule
+      // was relaxed, not tightened, so no version step was needed.
       const flavour = firstOwnRow(item);
       const flavours = RARE_FLAVOURS[item.group] ?? RARE_FLAVOURS.Jewellery;
-      if (!flavour || !flavours.some((f) => f.type === flavour.type && f.param === flavour.param)) out.push('enchantments');
+      const curseOnly = flavour && (Array.isArray(item.enchantments) ? item.enchantments : []).filter((e) => !isMakerRow(e)).length === 1 && isCursed(item) && flavour.type === item.cursed.type && flavour.param === item.cursed.param;
+      if (flavour && !curseOnly && !flavours.some((f) => f.type === flavour.type && f.param === flavour.param)) out.push('enchantments');
     }
     return out;
   }
@@ -420,8 +428,9 @@ function makerFindings(/** @type {any} */ item, /** @type {any[]} */ rows, /** @
     const row = key ? enchantmentSettings(key, e.param, { parent }) : null;
     if (!row || !rowLawOk(e)) return ['enchantments'];
     if (rowLaw(e) >= MAKER_ERA_LEECH && !parent && retiredMakerPick(key, e.param)) return ['enchantments'];
+    if (e.bind !== undefined && (key !== 'SoulBound' || parent || !soulStampFits(item, e))) return ['enchantments'];
     if (parent) forcedBy.set(parent, [...(forcedBy.get(parent) ?? []), { key, param: e.param }]);
-    else chosen.push({ key, param: e.param, cost: row.enchantCost });
+    else chosen.push({ key, param: e.param, cost: e.bind !== undefined ? soulbinderCost(row.enchantCost) : row.enchantCost });
   }
   for (const [parent, got] of forcedBy) {
     const m = /^SoulBound:(-?\d+)$/.exec(parent);

@@ -189,6 +189,10 @@ export function openLayer({ node, host = null, modal = false, escape = true, out
 }
 
 export const openLayerCount = (doc = globalThis.document) => (doc ? stackOf(doc).layers.length : 0);
+// True while a window stands open (a window, a dialog or a question; not a menu): the controller then drives the cursor,
+// not the character (ui/gamepadInput.js).
+const WINDOW_RUNGS = new Set(['window', 'windowOver', 'modal', 'system']);
+export const windowLayerOpen = (doc = globalThis.document) => !!doc && stackOf(doc).layers.some((l) => WINDOW_RUNGS.has(l.rung));
 export const topLayer = (doc = globalThis.document) => { const l = stackOf(doc).layers; return l.length ? l[l.length - 1].handle : null; };
 
 // Closes every layer, top first: a scene change, a sign-out. A layer whose onClose refuses stays.

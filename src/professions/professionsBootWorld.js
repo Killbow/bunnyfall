@@ -23,7 +23,7 @@ import {
 import { controllerLook } from '../player/lookFilter.js';
 import {
   craftedText, essenceReforgeRefusal, mintPieces, REFORGE_LOST_TEXT, reforgeItem, storedText, TEMPER_LOST_TEXT,
-  TEMPER_MOVED_TEXT, temperItem,
+  TEMPER_MOVED_TEXT, temperItem, runeChoices, runeItem,
 } from './smithItems.js';
 import { craftXpText } from '../ui/craftXpWords.js';
 import { createCraftHost } from './craftHost.js';
@@ -57,7 +57,7 @@ import { overlayOpen } from '../ui/enhancedOverlays.js';
 import { pieceQuality, reforgeEssence, temperRecipeOf, temperRefusal, withTemperGold } from '../net/temperLaw.js';
 import { plaqueActionFor, plaqueStep } from '../items/quickLoot.js';
 import { playerEntity } from '../characters/playerEntity.js';
-import { professionName, smeltRecipe, stockOf, trackOf } from '../net/professionLaw.js';
+import { professionName, smeltRecipe, stockOf, trackOf, RUNECASTER } from '../net/professionLaw.js';
 import { realmGoldAct } from '../saves/realmSaves.js';
 import { registerPlayerKillListener } from '../player/playerKills.js';
 import { reticleAnchor, worldPlaqueOn } from '../ui/worldPlaque.js';
@@ -72,6 +72,8 @@ import { trophyDoor } from '../systems/hunt/trophies.js';
 import { utcDayOfMs } from '../net/nodeLaw.js';
 
 /** @param {any} shared */
+const RUNE_READ_MS = 30_000;
+
 export function createProfessionsBootWorld(shared) {
   const {
     actKeyWord, BAG_DEPOSIT_KEPT_TEXT, built, cam, canvas, collider, cookFireHere, craftStation, csaRuntime,
@@ -80,6 +82,7 @@ export function createProfessionsBootWorld(shared) {
     realmSession, renderer, saveSoon, seatHere, state, toldBalance, townTalk, uploadRecord, walkMode, workbenchHere,
   } = shared;
   if (profBook) {
+    const runeRead = { at: -Infinity, busy: false, pieces: /** @type {{ provenance: string, record: string }[]} */ ([]) };
     const hud = createProfHud({ anchor: () => reticleAnchor(canvas, fieldOfView()) });
     if (hud) {
       const bodyStamps = createBodyStamps({ nowMs: () => Date.now() + shared._sharedOffsetMs });
@@ -155,7 +158,9 @@ export function createProfessionsBootWorld(shared) {
       setProfessionsPages({
         reforgeKit: () => shared.modes?.enchantHere?.() ? shared.modes.workshopReforgeDeps() : null,
         ...createCraftHost({ player: () => playerEntity, forge: () => shared.modes?.forgeHere?.() ?? null, book: () => profBook, saved: () => saveSoon.changed(), nameOf: (it) => itemLongName(it), worn: (it) => isEquipped(it), gold: () => totalGoldAmount(playerEntity), pay: (n) => deductGold(playerEntity, n) }),
-        book: profBook, name: (k) => materialLabel(k), provision: (body) => profBook.provMake({ ...body, seat: alchemyHall().seat }, profMintCraft), wearer: () => ({ gender: playerEntity.gender ?? 'male', race: artRaceOf(playerEntity) }), withdraw: (k, n) => profBook.withdraw(k, n, profMint),
+        book: profBook, name: (k) => materialLabel(k), provision: (body) => profBook.provMake({ ...body, seat: alchemyHall().seat }, profMintCraft),
+        // The service makes a Company feast at a hall its Company holds, the seat provision sends; the pot preview reads the same.
+        feastHere: () => alchemyHall().seat != null, wearer: () => ({ gender: playerEntity.gender ?? 'male', race: artRaceOf(playerEntity) }), withdraw: (k, n) => profBook.withdraw(k, n, profMint),
         picture: (k, wake) => materialPicture(k, { onReady: wake }),
         settle: () => profBook.settle(profMint, profMintCraft),
         deposit: async (plan) => (await profBook.depositMany(plan)).map((r, i) => (r?.ok ? { ok: true, text: `${plan[i].qty} ${materialCountLabel(plan[i].material, plan[i].qty)} put in the Stores.` }
@@ -290,6 +295,33 @@ export function createProfessionsBootWorld(shared) {
           saveSoon.changed();
           if (!took) return { ok: false, text: TEMPER_LOST_TEXT };
           return { ok: true, text: `${name} is ${QUALITY_NAMES[r.data.quality]} now (+${r.data.xp} ${professionName(r0.profession)} experience)${f.fee > 0 ? `, and paid the ${who} ${f.fee} gold` : ''}.` };
+        },
+        // Runecaster (Enchanting 100): the account service's list of this character's Masterworks waiting for a rune,
+        // read again at most every RUNE_READ_MS, each with its three possible pieces.
+        runeOffers: (wake) => {
+          if (profBook.track('enchanting')?.specs?.[100] !== RUNECASTER) return [];
+          const now = Date.now();
+          if (!runeRead.busy && now - runeRead.at > RUNE_READ_MS) {
+            runeRead.busy = true;
+            profBook.runes().then((r) => { if (r?.ok) runeRead.pieces = r.data?.pieces ?? []; }).catch(() => {})
+              .finally(() => { runeRead.busy = false; runeRead.at = Date.now(); wake?.(); });
+          }
+          const held = new Map((playerEntity.items ?? []).filter((it) => typeof it?.provenance === 'string').map((it) => [it.provenance, it]));
+          return runeRead.pieces.filter((p) => held.has(p.provenance)).map((p) => ({
+            item: held.get(p.provenance), name: itemLongName(held.get(p.provenance)), provenance: p.provenance,
+            choices: runeChoices(p.record).map((it) => ({ name: itemLongName(it), lines: (it.affixes ?? []).map((_, i) => affixLine(it, i)) })),
+          })).filter((o) => o.choices.length > 0);
+        },
+        pickRune: async (offer, pick) => {
+          const pack = playerEntity.items, it = offer?.item;
+          if (!pack?.includes(it)) return { ok: false, text: TEMPER_MOVED_TEXT };
+          const r = await profBook.rune(offer.provenance, pick);
+          if (r?.elsewhere || pack !== playerEntity.items) return { ok: false, text: 'Your character changed while choosing. Look again when you return.' };
+          if (!r?.ok) return { ok: false, text: accountRefusalText(r?.error) };
+          runeRead.pieces = runeRead.pieces.filter((p) => p.provenance !== offer.provenance);
+          const took = pack.includes(it) && runeItem(it, r.data?.record);
+          saveSoon.changed();
+          return took ? { ok: true, text: `${itemLongName(it)} carries the property you chose.` } : { ok: false, text: TEMPER_LOST_TEXT };
         },
         reforgeable: () => (playerEntity.items ?? []).filter((it) => it && reforgeEssence(it.rarity) && !essenceReforgeRefusal(it, reforgeableLines(it)[0]))
           .map((it) => ({

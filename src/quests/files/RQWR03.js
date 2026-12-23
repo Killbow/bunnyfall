@@ -47,15 +47,15 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_hesther_', text: 'Talk to _hesther_' }],
       talk: {
         _hesther_: [
-          { id: 'hello', by: '_hesther_', say: 'Rats. In the town grain. I went down with a lamp and they looked at me like I was dinner. Big as dogs, some of them. I am not going back down.', replies: [
-            { text: 'I will clear them out.', to: 'yes' },
-            { text: 'Rats that big do not come by themselves. Something let them in.', gate: { skill: 'Streetwise', at: 30 }, to: 'in', else: 'yes' },
+          { id: 'hello', by: '_hesther_', say: 'Rats. In the town grain. I went down with a lamp and they looked at me like I was dinner. Big as dogs, some of them. I\'m not going back down.', replies: [
+            { text: 'I\'ll clear them out.', to: 'yes' },
+            { text: 'Rats that big don\'t come by themselves. Something let them in.', gate: { skill: 'Streetwise', at: 30 }, to: 'in', else: 'yes' },
             { text: 'Get a cat.' },
           ] },
           { id: 'in', by: '_hesther_', say: 'Let them in? Who would let rats into the town grain? Unless somebody wants the price of bread to go up. Look, if you see anything down there, tell me.', replies: [
-            { text: 'I will look.', to: 'yes' },
+            { text: 'I\'ll look.', to: 'yes' },
           ] },
-          { id: 'yes', by: '_hesther_', say: 'The grain cellar is under the house across the lane. Kill every one you see. I will pay by the tail if I have to.', replies: [
+          { id: 'yes', by: '_hesther_', say: 'The grain cellar is under the house across the lane. Kill every one you see. I\'ll pay by the tail if I have to.', replies: [
             { text: 'Every one.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
@@ -83,14 +83,14 @@ export default {
       objectives: [{ id: 'tell', kind: 'choose', ref: 'hole', text: 'Tell _hesther_ what you found' }],
       talk: {
         _hesther_: [
-          { id: 'back', by: '_hesther_', say: 'You are covered in it. Is it done? Are they gone?', replies: [
+          { id: 'back', by: '_hesther_', say: 'You\'re covered in it. Is it done? Are they gone?', replies: [
             { text: 'Gone. And someone knocked a hole through from the next cellar, with tools.', do: [{ choose: ['hole', 'told'] }], to: 'told' },
-            { text: 'Gone. Wall up the old drain and they will not come back.', do: [{ choose: ['hole', 'drain'] }], to: 'drain' },
+            { text: 'Gone. Wall up the old drain and they won\'t come back.', do: [{ choose: ['hole', 'drain'] }], to: 'drain' },
           ] },
-          { id: 'told', by: '_hesther_', say: 'With tools. The corn factor owns the next house. I will have the bailiff in by dinner. Here, by the tail, as promised, and a bit over.', replies: [
+          { id: 'told', by: '_hesther_', say: 'With tools. The corn factor owns the next house. I\'ll have the bailiff in by dinner. Here, by the tail, as promised, and a bit over.', replies: [
             { text: 'Good hunting with the bailiff.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
-          { id: 'drain', by: '_hesther_', say: 'The old drain. I knew it. I will have a mason at it tomorrow. Here, by the tail, as promised.', replies: [
+          { id: 'drain', by: '_hesther_', say: 'The old drain. I knew it. I\'ll have a mason at it tomorrow. Here, by the tail, as promised.', replies: [
             { text: 'Mind the grain.', do: [{ gold: 200 }, { stage: 'success' }] },
           ] },
         ],

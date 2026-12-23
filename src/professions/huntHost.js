@@ -157,6 +157,7 @@ export function huntKind({ book, bodies, openLoot = null, trophy = null }) {
         act: createTraceAct({
           tier: b.tier, rank: rank('hunting'),
           band: knifeBand({ intelligence: liveStat(entity, 'intelligence'), agility: liveStat(entity, 'agility') }),
+          tracker: book.track('hunting')?.specs?.[50] === 'tracker',
           gentle: getPref('gentleActs') === true,
         }),
         harvest: plan.harvest, tool: foragingToolIn(entity, SKINNING_KNIFE.templateIndex), profession: 'hunting', label: used ? '' : keyLabel('Interact'),

@@ -14,9 +14,9 @@ export default {
   },
   pickup: { by: 'giver', who: '_nia_' },
   rumours: [
-    'The sacred fish of the Syrogubu oasis are all gone. Priestess Nia at the Oasis Shrine says it is because nobody remembered to feed them.',
-    'When there were fish in the oasis, the dates grew fat. That is what the old people say.',
-    'Priestess Nia is the last of the oasis keepers. She is looking for someone who can fish.',
+    'The sacred fish of the Syrogubu oasis are all gone. Priestess Nia at the Oasis Shrine says it\'s because nobody remembered to feed them.',
+    'When there were fish in the oasis, the dates grew fat. That\'s what the old people say.',
+    'Priestess Nia is the last of the oasis keepers. She\'s looking for someone who can fish.',
   ],
   messages: {
     1001: [
@@ -50,9 +50,9 @@ export default {
             { text: 'Dates are dates.' },
           ] },
           { id: 'clean', by: '_nia_', say: 'Morwha\'s blessing, or clean water. It comes to the same thing. You understand.', replies: [
-            { text: 'I will bring fish.', to: 'yes' },
+            { text: 'I\'ll bring fish.', to: 'yes' },
           ] },
-          { id: 'yes', by: '_nia_', say: 'Four fish, alive, from any water. Bring them here and we will put them in.', replies: [
+          { id: 'yes', by: '_nia_', say: 'Four fish, alive, from any water. Bring them here and we\'ll put them in.', replies: [
             { text: 'Four fish.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
@@ -73,14 +73,14 @@ export default {
       objectives: [{ id: 'pool', kind: 'choose', ref: 'fish', text: 'Give the fish to _nia_' }],
       talk: {
         _nia_: [
-          { id: 'back', by: '_nia_', say: 'Alive! Give them here, quickly. Though... the Sefa family down the lane have not eaten fish in a year. Morwha would understand, if you gave them there. I would not.', replies: [
+          { id: 'back', by: '_nia_', say: 'Alive! Give them here, quickly. Though... the Sefa family down the lane haven\'t eaten fish in a year. Morwha would understand if you took them there instead. I\'m not sure I would.', replies: [
             { text: 'Into the pool.', do: [{ choose: ['fish', 'pool'] }], to: 'pool' },
             { text: 'To the Sefas. The pool can wait for the next catch.', do: [{ choose: ['fish', 'family'] }], to: 'family' },
           ] },
           { id: 'pool', by: '_nia_', say: 'Look at them go. Look! Morwha\'s pool has fish in it. Here, from the shrine\'s alms; the goddess pays her debts.', replies: [
             { text: 'Fat dates, priestess.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
-          { id: 'family', by: '_nia_', say: 'The Sefas. Yes. Morwha is a mother; she would feed children first. I will pray it was right. Here, from the alms.', replies: [
+          { id: 'family', by: '_nia_', say: 'The Sefas. Yes. Morwha is a mother; she would feed children first. I\'ll pray it was right. Here, from the alms.', replies: [
             { text: 'Bring them the next catch.', do: [{ gold: 150 }, { stage: 'success' }] },
           ] },
         ],

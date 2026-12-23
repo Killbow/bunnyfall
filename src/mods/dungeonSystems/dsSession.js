@@ -18,21 +18,21 @@ const len = (a) => Math.hypot(a[0], a[1], a[2]);
 /** Words the player reads (English; the host passes them through t()). */
 export const DS_WORDS = Object.freeze({
   planks: 'Planks are nailed across it.',
-  pryHint: ' Break them, pull them off (Grab) or draw the nails (Steal).',
+  pryHint: ' Break them, pull them off (Grab) or pry out the nails (Steal).',
   spellBlast: 'The spell blasts the planks apart.',
   spellHold: 'The spell scorches the planks, but they hold.',
   tired: 'You are too tired to pull at the planks.',
   pulled: 'You wrench the planks free.',
   strain: 'You strain, but the planks hold.',
   wait: 'You cannot work these nails loose yet.',
-  nails: 'You fail to draw the nails.',
-  picked: 'You draw the nails and the planks fall away.',
+  nails: 'You fail to pry out the nails.',
+  picked: 'You pry out the nails and the planks fall away.',
   locked: 'It is locked.',
   secret: 'You found a secret place! ({0} of {1})',
   drink: 'You drink from the fountain and feel refreshed.',
   full: 'You are not thirsty.',
   dry: 'The fountain is dry.',
-  manned: 'The ballista is manned.',
+  manned: 'The ballista is still crewed. Deal with its crew first.',
 });
 
 /**

@@ -13,6 +13,7 @@ import { isAetheric } from '../items/aetheric.js';
 import { isGilded } from '../items/gilded.js';
 import { isCursed, lootRarityOn, RARE_FLAVOURS, holdsTwoPowers } from '../items/lootRarity.js';
 import { stampSpellLevel } from '../items/strikeLevel.js';
+import { MAKER_ERA_SOULBIND, soulStampFits, soulbinderCost } from '../net/soulStamp.js';
 
 export const MAX_ENCHANTMENTS = 10;
 
@@ -73,29 +74,39 @@ export const makerLaid = (e) => e?.enchantCost !== undefined;
 // The item law version a row is laid under. The law judges a stamped row by the rules of its version and leaves
 // unstamped rows (laid before law 17) as they were. Raise it with ITEM_LAW_VERSION when the law adds a maker rule.
 // 18: a row laid from law 18 never joins an imprinted Rare (EQP-06).
-export const MAKER_ROW_LAW = 18;
+// 19: a Soulbinder's SoulBound row may carry its stamp (net/soulStamp.js).
+export const MAKER_ROW_LAW = MAKER_ERA_SOULBIND;
 export function rareKeeps(item) {
   // An unidentified Rare stays out, since the item maker would show its rows and identify it for free.
   if (!lootRarityOn() || item?.rarity !== 'rare' || item.magic === true || item.artifact === true || item.isIdentified !== true) return false;
-  const [flavour, ...rest] = (item.enchantments ?? []).filter((e) => !makerLaid(e));
+  const own = (item.enchantments ?? []).filter((e) => !makerLaid(e));
+  // At most one curse row, after the flavour. The flavour may be gone, removed at the Item Maker (enchantRemoval.js).
+  const curse = isCursed(item) ? own.findLastIndex((e) => e?.type === item.cursed.type && e?.param === item.cursed.param) : -1;
+  if (curse >= 0 && curse !== own.length - 1) return false;
+  const [flavour, ...rest] = curse >= 0 ? own.slice(0, curse) : own;
   const flavours = RARE_FLAVOURS[item.group] ?? RARE_FLAVOURS.Jewellery;
   if (flavour && !flavours.some((f) => f.type === flavour.type && f.param === flavour.param)) return false;
-  if (!rest.length) return true;
-  return rest.length === 1 && isCursed(item) && rest[0]?.type === item.cursed.type && rest[0]?.param === item.cursed.param;
+  return rest.length === 0;
 }
+// A piece whose every row the Item Maker laid comes back to it, so a row can be removed or another added.
+export const makerOnly = (item) => item?.magic !== true && item?.artifact !== true && item?.rarity !== 'legendary' && item?.isIdentified === true
+  && (item?.enchantments ?? []).length > 0 && item.enchantments.every(makerLaid);
 // null means the item maker refuses the item, as classic refuses any enchanted item.
 export function keptEnchantments(item) {
   if (item?.rarity === 'legendary') return null;
   const list = item?.enchantments ?? [];
   if (!list.length) return [];
   const jewel = craftedJewelRecipe(item) != null;
-  if (!jewel && !rareKeeps(item)) return null;
+  if (!jewel && !rareKeeps(item) && !makerOnly(item)) return null;
   const out = [];
-  for (const e of list) {
+  for (const [at, e] of list.entries()) {
     const parent = typeof e?.parentEnchantment === 'string' ? e.parentEnchantment : 0;
     const row = enchantmentSettings(TYPE_KEY[e?.type] ?? e?.type, e?.param, { parent });
     if (!row) return null;
-    out.push({ ...row, kept: true });
+    // `at` is the row's place in item.enchantments, so the window can remove it (enchantRemoval.js).
+    out.push({ ...row, kept: true, at });
+    // A Soulbinder's stamped soul counts what the item law counts for it (itemLaw.js makerFindings).
+    if (e?.bind !== undefined && soulStampFits(item, e)) out[out.length - 1].enchantCost = soulbinderCost(row.enchantCost);
     // Rare flavor rows are rolled without regard to item points, so the rolled rows cost nothing.
     if (!jewel && !makerLaid(e)) out[out.length - 1].enchantCost = 0;
   }
@@ -140,7 +151,9 @@ export const NO_MORE_SIDE_EFFECTS = 'No further side-effects may be enchanted in
 export const imprintedPiece = (item) => typeof item?.imprint === 'string' && !holdsTwoPowers(item);
 export const itemMakerRefuses = (item) => isAetheric(item) || isGilded(item) || imprintedPiece(item);
 export const AETHERIC_TAKES_NO_ENCHANTMENT = 'An Aetheric piece takes no enchantment.';
-export const IMPRINT_TAKES_NO_ENCHANTMENT = 'An imprinted piece holds its one power and takes no enchantment.';
+export const GILDED_TAKES_NO_ENCHANTMENT = 'A Gilded piece takes no enchantment.';
+export const POWERS_OWN_TAKES_NO_ENCHANTMENT = 'That piece holds powers of its own and takes no enchantment.';
+export const IMPRINT_TAKES_NO_ENCHANTMENT = 'An imprinted piece keeps its single power and can\'t be enchanted.';
 
 export function openPickerDecision(selectingPowers, { item = null, powers = [], sideEffects = [] } = {}) {
   if (!item) return { kind: 'refuse', text: ITEM_MUST_BE_SELECTED };
@@ -154,7 +167,9 @@ export function openPickerDecision(selectingPowers, { item = null, powers = [], 
 export function enchantDecision(item, powers = [], sideEffects = [], { gold = 0, discountPct = 0, souls = null } = {}) {
   if (!item) return { kind: 'noItem', text: ITEM_MUST_BE_SELECTED };
   if (imprintedPiece(item)) return { kind: 'refused', text: t('enchant.imprinted', IMPRINT_TAKES_NO_ENCHANTMENT) };
-  if (itemMakerRefuses(item)) return { kind: 'refused', text: AETHERIC_TAKES_NO_ENCHANTMENT };
+  if (itemMakerRefuses(item)) return { kind: 'refused', text: isGilded(item) ? GILDED_TAKES_NO_ENCHANTMENT : AETHERIC_TAKES_NO_ENCHANTMENT };
+  // A legendary or an enchanted piece whose rows cannot be kept is refused here, not only by the window's filter.
+  if (keptEnchantments(item) === null) return { kind: 'refused', text: POWERS_OWN_TAKES_NO_ENCHANTMENT };
   if (powers.length === 0 && sideEffects.length === 0) {
     return { kind: 'noEnchantments', text: localizedText('noEnchantments', NO_ENCHANTMENTS_PREPARED) };
   }

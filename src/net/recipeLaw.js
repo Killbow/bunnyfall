@@ -12,14 +12,21 @@ import { GEM_GRADE_PRICE } from '../items/gemGrades.js';
 import { POTION_RECIPES } from '../items/potionRecipes.js';
 import { GROUP_TEMPLATE_INDICES } from '../items/itemTemplatesData.js';
 import { CLOTHING_DYES } from '../characters/dyes.js';
+import { GADGET } from '../systems/gadgets/gadgetIds.js';
 import { textCaught } from './nameFilter.js';
 
 export const INGOT_MATERIAL = Object.freeze({
   'ingot:iron': 0, 'ingot:steel': 1, 'ingot:silver': 2, 'ingot:moonstone': 3, 'ingot:dwarven': 4, 'ingot:mithril': 5,
   'ingot:adamantium': 6, 'ingot:ebony': 7, 'ingot:orichalcum': 8, 'ingot:daedric': 9, 'ingot:warforged': 7,
+  'ingot:duskglass': 9,
 });
 const METAL_WORDS = Object.freeze(['Iron', 'Steel', 'Silver', 'Elven', 'Dwarven', 'Mithril', 'Adamantium', 'Ebony', 'Orcish', 'Daedric']);
 export const WARFORGED = 'ingot:warforged';
+// BUNNYFALL (Dusk Dungeons): Duskglass pieces stand on Daedric's material with one step more (items/duskglassGear.js).
+export const DUSKGLASS = 'ingot:duskglass';
+// Metals of our own, sitting on a classic material: never a repair kit's metal or a material upgrade's.
+export const OWN_METALS = Object.freeze([WARFORGED, DUSKGLASS]);
+const OWN_METAL_WORDS = Object.freeze({ [WARFORGED]: 'Warforged', [DUSKGLASS]: 'Duskglass' });
 export const ARMOR_LEATHER = 0x0000;
 export const ARMOR_CHAIN = 0x0100;
 export const ARMOR_PLATE = 0x0200;
@@ -90,7 +97,7 @@ export const KIT_HIGH_QUALITY = 3;
 export const kitReach = (kit) => (Number.isInteger(kit?.quality) && kit.quality >= KIT_HIGH_QUALITY ? KIT_CEILING_HIGH : KIT_CEILING);
 
 const SMITH_INGOTS = Object.freeze(INGOTS.map((i) => i.key));
-const KIT_INGOTS = Object.freeze(SMITH_INGOTS.filter((k) => k !== WARFORGED));
+const KIT_INGOTS = Object.freeze(SMITH_INGOTS.filter((k) => !OWN_METALS.includes(k)));
 
 /**
  * @typedef {{ id: string, product: string, name: string, kind: string, family: string,
@@ -105,7 +112,7 @@ function recipeOf(p, metal) {
   const m = INGOT_MATERIAL[metal];
   const tier = p.kind === 'tool' ? (TOOL_TIER[p.id] ?? 1) : minedMaterial(metal).tier;
   const material = p.kind === 'plate' || p.kind === 'shield' ? ARMOR_PLATE + m : p.kind === 'chain' ? ARMOR_CHAIN : p.kind === 'weapon' ? m : 0;
-  const word = metal === WARFORGED ? 'Warforged' : METAL_WORDS[m];
+  const word = OWN_METAL_WORDS[metal] ?? METAL_WORDS[m];
   const name = p.kind === 'chain' ? `Chain ${p.name}` : p.kind === 'tool' ? p.name : `${word} ${p.name}`;
   return Object.freeze({
     id: `${p.id}:${metal.slice('ingot:'.length)}`, product: p.id, name, kind: p.kind, family: FAMILY[p.kind], profession: 'smithing',
@@ -126,6 +133,8 @@ export const STAFF_TEMPLATE = 115, SHORT_BOW_TEMPLATE = 129, LONG_BOW_TEMPLATE =
 export const ARROWS_STACK = 20;
 export const TWIGS_NORTH = 'p1:8', TWIGS_SOUTH = 'p2:8';
 export const RAM_KIT_TEMPLATE = 690;
+/** The expedition's pieces (Embertales Chapter III): the Cart Brace's own template, and the classic Lantern's. */
+export const CART_BRACE_TEMPLATE = 691, HOODED_LANTERN_TEMPLATE = 248;
 export const RAM_KIT_RANK = 60;
 const woodName = (id) => WOODS.find((w) => w.id === id)?.name ?? id;
 const woodTier = (id) => WOODS.find((w) => w.id === id)?.tier ?? 1;
@@ -157,6 +166,15 @@ export const CARPENTRY_RECIPES = Object.freeze([
   ...FURNITURE_WOODS.map(([w, i]) => carpentry({ id: `chair:${w}`, name: `${woodName(w)} Chair`, kind: 'furniture', family: 'furniture', templateIndex: 229 + i, wood: w, inputs: [[plank(w), 2]], pattern: 'Chair' })),
   ...BEDS.map(([p, name, t, w]) => carpentry({ id: `${p}:${w}`, name, kind: 'furniture', family: 'furniture', templateIndex: t, wood: w, inputs: [[plank(w), 8], [LINEN.key, 2]] })),
   carpentry({ id: 'basket:pine', name: 'Basket', kind: 'tool', family: 'tools', templateIndex: 1607, wood: 'pine', inputs: [[PINE_PLANK.key, 2]] }),
+  // BUNNYFALL (2026-12-22, Embertales Chapter III): the expedition's pieces (professions/expeditionItems.js). A Cart Brace
+  // braces the broken supply cart in The Last Watch; the Hooded Lantern is the shadow hunts' lantern (items/hoodedLantern.js).
+  carpentry({ id: 'cartbrace:pine', name: 'Cart Brace', kind: 'expedition', family: 'tools', templateIndex: CART_BRACE_TEMPLATE, wood: 'pine', inputs: [[PINE_PLANK.key, 2], [LINEN.key, 1]] }),
+  carpentry({ id: 'hoodedlantern:pine', name: 'Hooded Lantern', kind: 'expedition', family: 'tools', templateIndex: HOODED_LANTERN_TEMPLATE, wood: 'pine', inputs: [[PINE_PLANK.key, 1], ['ingot:iron', 1], [LINEN.key, 1]], madeOf: 'Iron and Linen' }),
+  // BUNNYFALL (2026-12-22): the traversal toys (systems/gadgets/), minted as batches by gadgetItems.js mintGadgetPiece.
+  carpentry({ id: 'slopeboard:pine', name: 'Slope Board', kind: 'expedition', family: 'tools', templateIndex: GADGET.SlopeBoard, wood: 'pine', inputs: [[PINE_PLANK.key, 3], [RESIN.key, 1]] }),
+  carpentry({ id: 'rollingbarrel:oak', name: 'Rolling Barrel', kind: 'expedition', family: 'tools', templateIndex: GADGET.RollingBarrel, wood: 'oak', inputs: [[plank('oak'), 4], ['ingot:iron', 1]] }),
+  carpentry({ id: 'fireworks:pine', name: 'Fireworks', kind: 'expedition', family: 'tools', templateIndex: GADGET.Fireworks, wood: 'pine', inputs: [[PINE_PLANK.key, 1], [LINEN.key, 1], [COPPER, 1]], madeOf: 'Pine, Linen and Copper' }),
+  carpentry({ id: 'blinkstone:jade', name: 'Blink Stone', kind: 'expedition', family: 'tools', templateIndex: GADGET.BlinkStone, tier: 2, inputs: [['gem:jade', 1], [RESIN.key, 1]], madeOf: 'Jade and Resin' }),
   carpentry({ id: 'ramkit:oak', name: 'Ram Kit', kind: 'siege', family: 'siege', templateIndex: RAM_KIT_TEMPLATE, wood: 'oak', tier: 5, rank: RAM_KIT_RANK, inputs: [[plank('oak'), 40], ['ingot:iron', 20], [BEAR_HIDE.key, 4]] }),
 ]);
 
@@ -220,6 +238,12 @@ export const OUTFITTING_RECIPES = Object.freeze([
     templateIndex: /** @type {number} */ (t), tier: tierOfKey(p), inputs: [[p, /** @type {number} */ (n)]],
     pattern: /** @type {string} */ (name), madeOf: HIDES.find((h) => h.key === p)?.name ?? p,
   }))),
+  // BUNNYFALL (2026-12-22): the traversal toys (systems/gadgets/), minted as batches by gadgetItems.js mintGadgetPiece.
+  outfitting({ id: 'glidercloak:linen', name: 'Glider Cloak', kind: 'expedition', family: 'tools', templateIndex: GADGET.GliderCloak, tier: CURED_LEATHER.tier, inputs: [[LINEN.key, 4], [CURED_LEATHER.key, 1], [PINE_PLANK.key, 1]], madeOf: 'Linen and Leather' }),
+  outfitting({ id: 'springboots:leather', name: 'Spring Boots', kind: 'expedition', family: 'tools', templateIndex: GADGET.SpringBoots, tier: CURED_LEATHER.tier, inputs: [[CURED_LEATHER.key, 2], ['ingot:iron', 2]], madeOf: 'Leather and Iron' }),
+  outfitting({ id: 'ziplinekit:linen', name: 'Zipline Kit', kind: 'expedition', family: 'tools', templateIndex: GADGET.ZiplineKit, tier: LINEN.tier, inputs: [[LINEN.key, 2], ['ingot:iron', 1]], madeOf: 'Linen and Iron' }),
+  outfitting({ id: 'gustbomb:linen', name: 'Gust Bomb', kind: 'expedition', family: 'tools', templateIndex: GADGET.GustBomb, tier: LINEN.tier, inputs: [[LINEN.key, 1], [RESIN.key, 1], [TIN, 1]], madeOf: 'Linen, Resin and Tin' }),
+  outfitting({ id: 'decoydoll:wool', name: 'Decoy Doll', kind: 'expedition', family: 'tools', templateIndex: GADGET.DecoyDoll, tier: WOOL.tier, inputs: [[WOOL.key, 1], [LINEN.key, 1]], madeOf: 'Wool and Linen' }),
   outfitting({ id: 'fishingnet:linen', name: 'Fishing-Net', kind: 'tool', family: 'tools', templateIndex: FISHING_NET_TEMPLATE, tier: LINEN.tier, inputs: [[LINEN.key, 2]], madeOf: 'Linen' }),
 ]);
 export const GARMENT_DYES = CLOTHING_DYES;
@@ -244,6 +268,7 @@ export const MASONRY_RECIPES = Object.freeze(STONE_DECOR.map((d) => Object.freez
 
 /**
  * @typedef {{ id: string, name: string, templateIndex: number, tier: number, herb: number|null, herbName: string|null,
+ *   south?: { herb: number, herbName: string },
  *   inputs: readonly (readonly (string|number)[])[],
  *   effect: { stats?: Readonly<Record<string, number>>, stamina?: number, minutes: number, party?: boolean } }} Dish
  */
@@ -256,28 +281,35 @@ export const DISHES = Object.freeze([
     inputs: Object.freeze([Object.freeze(['food:fish', 2]), Object.freeze(['food:egg', 1])]),
     effect: Object.freeze({ stats: Object.freeze({ agility: 5 }), minutes: 120 }) }),
   Object.freeze({ id: 'tart', name: 'Orchard Tart', templateIndex: 687, tier: 2, herb: 17, herbName: 'Yellow Berries',
+    // Yellow Berries grow only in Woodlands, which no southern region has, so the southern tart takes Fig (tier 2 there).
+    south: Object.freeze({ herb: 31, herbName: 'Fig' }),
     inputs: Object.freeze([Object.freeze(['food:apple', 2]), Object.freeze(['food:egg', 1])]),
     effect: Object.freeze({ stamina: 20, minutes: 240 }) }),
   Object.freeze({ id: 'feast', name: 'Feast of the Hearth', templateIndex: 688, tier: 6, herb: null, herbName: null,
     inputs: Object.freeze([Object.freeze(['food:meat', 4]), Object.freeze(['food:fish', 4]), Object.freeze(['food:apple', 2]),
       Object.freeze(['food:orange', 2]), Object.freeze(['food:mushroom', 2]), Object.freeze(['food:egg', 2])]),
     effect: Object.freeze({ stats: Object.freeze({ strength: 5, endurance: 5, willpower: 5 }), minutes: 1440, party: true }) }),
+  // BUNNYFALL (2026-12-22, Embertales Chapter III): the expedition's warming meal for the cold road at Sentinel's post
+  // (systems/embertales/). Eating it drinks a plain Resist Frost potion's effect (cookItems.js dishUse) besides its stamina.
+  Object.freeze({ id: 'watchstew', name: 'Watch Fire Stew', templateIndex: 689, tier: 1, herb: null, herbName: null,
+    inputs: Object.freeze([Object.freeze(['food:meat', 1]), Object.freeze(['food:mushroom', 1]), Object.freeze(['food:egg', 1])]),
+    effect: Object.freeze({ stamina: 10, resist: 'resistFrost', minutes: 120 }) }),
 ]);
 export const DISH_TEMPLATES = Object.freeze(DISHES.map((d) => d.templateIndex));
 export const dishOf = (what) => (typeof what === 'number' ? DISHES.find((d) => d.templateIndex === what)
   : typeof what === 'string' ? DISHES.find((d) => d.id === what || what.startsWith(`${d.id}:`)) : null) ?? null;
 /** @returns {Recipe} */
-function dishRecipe(d, suffix, herbKey, word) {
+function dishRecipe(d, suffix, herbKey, word, herbName = d.herbName) {
   return Object.freeze({
-    id: `${d.id}:${suffix}`, product: d.id, name: word ? `${d.name} (${word} ${d.herbName})` : d.name, kind: 'dish', family: 'dishes',
+    id: `${d.id}:${suffix}`, product: d.id, name: word ? `${d.name} (${word} ${herbName})` : d.name, kind: 'dish', family: 'dishes',
     profession: 'cooking', templateIndex: d.templateIndex, metal: null, material: 0, tier: d.tier, rank: TIER_RANKS[d.tier - 1],
-    pattern: d.name, madeOf: word ? `${word} ${d.herbName}` : '',
+    pattern: d.name, madeOf: word ? `${word} ${herbName}` : '',
     inputs: Object.freeze([...d.inputs, ...(herbKey ? [[herbKey, 1]] : [])].map(([key, n]) => Object.freeze({ key: String(key), n: Number(n) }))),
   });
 }
 /** @type {readonly Recipe[]} */
 export const COOKING_RECIPES = Object.freeze(DISHES.flatMap((d) => (d.herb == null ? [dishRecipe(d, 'hearth', null, null)]
-  : [dishRecipe(d, 'north', `p1:${d.herb}`, 'northern'), dishRecipe(d, 'south', `p2:${d.herb}`, 'southern')])));
+  : [dishRecipe(d, 'north', `p1:${d.herb}`, 'northern'), dishRecipe(d, 'south', `p2:${d.south?.herb ?? d.herb}`, 'southern', d.south?.herbName ?? d.herbName)])));
 export const COOK = 'cook', CHEF = 'chef', PROVISIONER = 'provisioner';
 export const CHEF_FEAST = 1.5;
 export const HAND_CHEF = 1, HAND_PROVISIONER = 2;
@@ -309,7 +341,7 @@ export function dishEffectText(d, hand = null) {
   if (!d) return '';
   const m = dishMinutes(d, hand);
   const span = m === 1440 ? 'a day' : m === 2160 ? 'a day and a half' : `${m / 60} hours`;
-  if (d.effect.stamina) return `Stamina lasts a fifth longer for ${span}`;
+  if (d.effect.stamina) return `Stamina lasts a fifth longer for ${span}${d.effect.resist === 'resistFrost' ? ', and it resists frost like a Resist Frost potion' : ''}`;
   const names = Object.keys(d.effect.stats).map((k) => k[0].toUpperCase() + k.slice(1));
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
   return `${list} +${Object.values(d.effect.stats)[0]} for ${span}${d.effect.party ? ', for the whole party at your table' : ''}`;
@@ -428,7 +460,7 @@ export const QUALITY_ROWS = Object.freeze([
   Object.freeze({ upTo: 44, odds: Object.freeze([0, 20, 50, 28, 2]) }),
   Object.freeze({ upTo: Infinity, odds: Object.freeze([0, 0, 40, 52, 8]) }),
 ]);
-export const MASTERWRIGHT_POINTS = 5;
+export const MASTERWRIGHT_POINTS = 15;
 export function qualityOdds(margin, { masterwright = false } = {}) {
   const odds = [...QUALITY_ROWS.find((r) => Math.max(0, margin) <= r.upTo).odds];
   if (masterwright) {
@@ -461,7 +493,7 @@ export const QUALITY_EFFECTS = Object.freeze([
   Object.freeze({ condition: 1.3, weight: 0.9, rarity: 'rare' }),
 ]);
 export const TOOL_LIFE = Object.freeze([37, 50, 57, 65, 65]);
-export const takesQuality = (r) => r.kind !== 'kit' && r.kind !== 'arrows' && r.kind !== 'siege' && r.kind !== 'dish';
+export const takesQuality = (r) => r.kind !== 'kit' && r.kind !== 'arrows' && r.kind !== 'siege' && r.kind !== 'dish' && r.kind !== 'expedition';
 export const rollsQuality = (r) => takesQuality(r) || r?.kind === 'kit';
 export const carriesMark = (r, quality, spec100 = null) => quality === MASTERWORK || (r?.family === 'furniture' && spec100 === 'master-joiner');
 

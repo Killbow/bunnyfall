@@ -1,11 +1,8 @@
 import { injectEnhancedStyle, injectEnhancedFonts } from './enhancedStyle.js';
-import {
-  JUNCTION_MAP_WIDTH, JUNCTION_MAP_HEIGHT, JUNCTION_MAP_W2, JUNCTION_MAP_H2,
-  JUNCTION_HERE_PT, junctionDirectionIndex, drawMapSection, DOT_SCALE, packRGBA,
-} from './travelPathsOverlay.js';
 import { TRAVEL_OPTIONS_TEXT as T } from '../travel/travelOptionsText.js';
 import { t } from './textManager.js';
 import { buildPaceControls, paceControlsCss } from './travelPaceControls.js';
+import { paintJunctionInk, JUNCTION_CSS_PX } from './junctionInk.js';
 
 export const ENHANCED_TRAVEL_ID = 'enhanced-travel';
 const PACE_STYLE_ID = 'enhanced-travel-pace-style';
@@ -71,7 +68,7 @@ function build(doc, hooks) {
       </div>
     </div>
     <div class="travelpanel-msg"></div>
-    <canvas class="travelpanel-junction" width="${JUNCTION_MAP_WIDTH * DOT_SCALE}" height="${JUNCTION_MAP_HEIGHT * DOT_SCALE}"></canvas>
+    <canvas class="travelpanel-junction" width="${JUNCTION_CSS_PX * 2}" height="${JUNCTION_CSS_PX * 2}"></canvas>
   `;
   doc.body.append(root);
   const bar = root.querySelector('.travelpanel-bar');
@@ -110,35 +107,6 @@ export function distanceText(from, to) {
   const dx = to.x - from.x, dy = to.y - from.y;
   const d = Math.round(Math.sqrt(dx * dx + dy * dy));
   return d <= 0 ? 'arriving' : `${d} pixel${d === 1 ? '' : 's'} out`;
-}
-
-export function paintJunction(canvas, buf, { mapPixel, direction, settings, deps }) {
-  if (!canvas?.getContext) return false;
-  drawMapSection(buf, {
-    originX: mapPixel.x - JUNCTION_MAP_W2, originY: mapPixel.y - JUNCTION_MAP_H2,
-    width: JUNCTION_MAP_WIDTH, height: JUNCTION_MAP_HEIGHT,
-    circular: settings?.junctionMapCircular !== false,
-  }, {
-    pathsAt: (x, y, type) => deps.pathsAt?.(x, y, type) ?? 0,
-    locationAt: (x, y) => deps.locationAt?.(x, y) ?? null,
-    colorOf: (t) => deps.locationColorOf?.(t) ?? null,
-    onlyLargeDots: !(settings?.variableSizeDots ?? false),
-    markedMapId: deps.markedMapId?.() ?? -1,
-    markColor: settings?.markLocationColor ? packRGBA(...settings.markLocationColor) : null,
-    showPaths: [true, true, false, false],
-  });
-  const player = settings?.playerColor ? packRGBA(...settings.playerColor) : packRGBA(255, 0, 0, 255);
-  buf[JUNCTION_HERE_PT] = player;
-  const pip = junctionDirectionIndex(direction);
-  if (pip > 0 && pip < buf.length) buf[pip] = player;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return false;
-  const w = JUNCTION_MAP_WIDTH * DOT_SCALE, h = JUNCTION_MAP_HEIGHT * DOT_SCALE;
-  const img = ctx.createImageData(w, h);
-  const out = new Uint32Array(img.data.buffer);
-  for (let row = 0; row < h; row++) out.set(buf.subarray((h - row - 1) * w, (h - row) * w), row * w);
-  ctx.putImageData(img, 0, 0);
-  return true;
 }
 
 let hudEl = null;
@@ -184,7 +152,7 @@ export function drawEnhancedTravelControl(state = {}, hooks = {}) {
     const key = `${j.mapPixel.x},${j.mapPixel.y},${j.direction}`;
     if (last.junctionKey !== key) {
       last.junctionKey = key;
-      paintJunction(parts.junction, j.buf, j);
+      paintJunctionInk(parts.junction, j);
     }
   }
   return parts.root;

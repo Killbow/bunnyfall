@@ -49,21 +49,21 @@ function loadClips(audio) {
 
 const WORDS = {
   planks: () => t('dungeonsystems.planks', 'Planks are nailed across it.'),
-  pryHint: () => t('dungeonsystems.pryHint', ' Break them, pull them off (Grab) or draw the nails (Steal).'),
+  pryHint: () => t('dungeonsystems.pryHint', ' Break them, pull them off (Grab) or pry out the nails (Steal).'),
   spellBlast: () => t('dungeonsystems.spellBlast', 'The spell blasts the planks apart.'),
   spellHold: () => t('dungeonsystems.spellHold', 'The spell scorches the planks, but they hold.'),
   tired: () => t('dungeonsystems.tired', 'You are too tired to pull at the planks.'),
   pulled: () => t('dungeonsystems.pulled', 'You wrench the planks free.'),
   strain: () => t('dungeonsystems.strain', 'You strain, but the planks hold.'),
   wait: () => t('dungeonsystems.wait', 'You cannot work these nails loose yet.'),
-  nails: () => t('dungeonsystems.nails', 'You fail to draw the nails.'),
-  picked: () => t('dungeonsystems.picked', 'You draw the nails and the planks fall away.'),
+  nails: () => t('dungeonsystems.nails', 'You fail to pry out the nails.'),
+  picked: () => t('dungeonsystems.picked', 'You pry out the nails and the planks fall away.'),
   locked: () => t('dungeonsystems.locked', 'It is locked.'),
   secret: () => t('dungeonsystems.secret', 'You found a secret place! ({0} of {1})'),
   drink: () => t('dungeonsystems.drink', 'You drink from the fountain and feel refreshed.'),
   full: () => t('dungeonsystems.full', 'You are not thirsty.'),
   dry: () => t('dungeonsystems.dry', 'The fountain is dry.'),
-  manned: () => t('dungeonsystems.manned', 'The ballista is manned.'),
+  manned: () => t('dungeonsystems.manned', 'The ballista is still crewed. Deal with its crew first.'),
 };
 
 /**

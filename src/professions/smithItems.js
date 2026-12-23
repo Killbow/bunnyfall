@@ -1,14 +1,16 @@
 // @ts-check
 // A crafted piece is minted as the classic game mints it, then its quality is laid on.
 // Rolls come from the record seed, so every client mints the same piece.
+import { mintExpeditionPiece } from './expeditionItems.js';
 import {
   recipeById, QUALITY_EFFECTS, TOOL_LIFE, MASTERWORK, REPAIR_KIT_TEMPLATE, KIT_REPAIR, FIELD_KIT_REPAIR, KIT_CEILING, kitReach, INGOT_MATERIAL, ARMOR_PLATE,
-  ARMOR_CHAIN, PROVENANCE_RE, makerMark, QUALITY_NAMES,
+  ARMOR_CHAIN, PROVENANCE_RE, makerMark, QUALITY_NAMES, DUSKGLASS,
   jewelPoints, jewelPointsPct,
   jewelHandOk,
 } from '../net/recipeLaw.js';
 import { enchantmentRowCost } from '../magic/enchanting.js';
 import { clampArmorVariant } from '../items/armorMaterials.js';
+import { DUSKGLASS_CONDITION, DUSKGLASS_VALUE } from '../items/duskglassGear.js';
 import { minedMaterial, WOODS } from '../net/professionLaw.js';
 import { weaponOfMaterial, armorOfMaterial, createWeapon } from '../combat/enemyEquipment.js';
 import { setItemFields, mintCondition, templateByIndex, registerItemUseHandler, conditionPercentage, conditionShare, mendOrder, itemBaseValue } from '../items/itemTemplates.js';
@@ -19,7 +21,7 @@ import './profTemplates.js';
 import { applyRarity, rarityEligible, RARE_FLAVOURS, reforgeAffix, reforgeableLines, reforgesSpent, lastPass, rarityName, affixesWorth } from '../items/lootRarity.js';
 import { pieceQuality, temperRefusal, temperStep, reforgeEssence } from '../net/temperLaw.js';
 import { upgradeRecipeOf, upgradeRefusal } from '../net/upgradeLaw.js';
-import { readProductRecord, mintVersionOf, MINT_V_LAST_PASS, MINT_V_LINES, MINT_V_ARMOR_LEAN, MINT_V_JEWEL_KIN, MINT_V_MASTER, masterLinesOf, lookOf, modsOf } from '../net/productRecord.js';
+import { readProductRecord, mintVersionOf, MINT_V_LAST_PASS, MINT_V_LINES, MINT_V_ARMOR_LEAN, MINT_V_JEWEL_KIN, MINT_V_MASTER, masterLinesOf, lookOf, modsOf, runeOf, runeSeed, RUNE_PICKS } from '../net/productRecord.js';
 import { masterLinesOfRecord } from '../net/masterLaw.js';
 import { itemIsIdentified } from '../trade/tradeModes.js';
 import { isEquipped } from '../characters/equip.js';
@@ -84,12 +86,13 @@ const armourLook = (r, look) => clampArmorVariant(r.templateIndex, r.material, M
 
 const WOOD_NAMES = Object.freeze(Object.fromEntries(WOODS.map((w) => [w.id, w.name])));
 
-export function mintPiece({ recipe, quality, seed, maker = null, marked = false, dye = null, hand = null, version = 0, lines = null, look = null, mods = null }, provenance) {
+export function mintPiece({ recipe, quality, seed, maker = null, marked = false, dye = null, hand = null, version = 0, lines = null, look = null, mods = null, rune = null }, provenance) {
   const r = recipeById(recipe);
   if (!r || typeof provenance !== 'string' || !PROVENANCE_RE.test(provenance)) return null;
   const mark = makerMark(maker);
   if (r.kind === 'siege') return null;
   if (r.kind === 'dish') return mintDish({ recipe, maker, hand }, provenance);
+  if (r.kind === 'expedition') return mintExpeditionPiece(r, provenance, mark);
   if (r.kind === 'arrows') {
     const arrows = createWeapon(r.templateIndex, 0, () => 0);
     arrows.stackCount = r.stack ?? 1;
@@ -135,7 +138,7 @@ export function mintPiece({ recipe, quality, seed, maker = null, marked = false,
     const fits = r.kind === 'jewel' ? ((f) => (enchantmentRowCost(f) ?? Infinity) <= jewelPoints(r, templateByIndex(r.templateIndex)?.enchantmentPoints ?? 0, hand)) : null;
     const master = q === MASTERWORK && Number.isSafeInteger(version) && version >= MINT_V_MASTER && Array.isArray(lines) && applyMasterWork(item, lines);
     if (!master && eff.rarity && rarityEligible(item)) {
-      const rolls = seededRng(seed >>> 0);
+      const rolls = seededRng(runeSeed(seed, rune));
       // Records before MINT_V_LINES, MINT_V_ARMOR_LEAN, MINT_V_JEWEL_KIN, or MINT_V_LAST_PASS mint as
       // they always did.
       const at = (v) => Number.isSafeInteger(version) && version >= v;
@@ -150,6 +153,10 @@ export function mintPiece({ recipe, quality, seed, maker = null, marked = false,
     if (eff.weight !== 1 || lMul !== 1) item.weightInKg = Math.round(unitWeightInKg({ ...item, weightInKg: undefined }) * eff.weight * lMul * 100) / 100;
     if (q === MASTERWORK && mark) item.name = templateByIndex(r.templateIndex)?.name ?? item.name;
     if (r.kind === 'jewel') setJewel(item, r, hand);
+  }
+  if (r.metal === DUSKGLASS && item.group !== 'UselessItems2') {
+    item.maxCondition = item.currentCondition = Math.max(1, Math.round(item.maxCondition * DUSKGLASS_CONDITION));
+    if (Number.isFinite(item.value)) item.value = Math.round(item.value * DUSKGLASS_VALUE);
   }
   if ((r.kind === 'staff' || r.kind === 'bow') && typeof r.wood === 'string') item.woodName = WOOD_NAMES[r.wood.replace(/^plank:/, '')] ?? null;
   item.quality = q;
@@ -174,7 +181,7 @@ export function asMinted(item) {
 }
 
 /** @param {any} data */
-export const mintPieces = (data) => (data?.pieces ?? []).map((p) => mintPiece({ ...data, version: mintVersionOf(p.record), lines: masterLinesOf(p.record), look: lookOf(p.record), mods: modsOf(p.record) }, p.provenance)).filter(Boolean);
+export const mintPieces = (data) => (data?.pieces ?? []).map((p) => mintPiece({ ...data, version: mintVersionOf(p.record), lines: masterLinesOf(p.record), look: lookOf(p.record), mods: modsOf(p.record), rune: runeOf(p.record) }, p.provenance)).filter(Boolean);
 
 export function pieceOfRecipe(item, recipeId) {
   if (typeof item?.recipe === 'string') return item.recipe === recipeId;
@@ -205,7 +212,7 @@ export function temperItem(item, { quality, record = null } = {}, rolls = Math.r
   // A record re-signed by a temper before the fix lost its mods, so the piece's own mods stand in (EQP-13).
   const mods = modsOf(record) ?? heldMods(item);
   const fresh = c && c.p === item.provenance && c.r === item.recipe && c.q === quality
-    ? mintPiece({ recipe: c.r, quality: c.q, seed: c.c, maker: c.m, marked: c.a === 1, dye: c.u ?? null, hand: c.f ?? null, version: c.v ?? 0, lines: c.l ?? null, look: Number.isInteger(c.x) ? c.x : null, mods }, c.p) : null;
+    ? mintPiece({ recipe: c.r, quality: c.q, seed: c.c, maker: c.m, marked: c.a === 1, dye: c.u ?? null, hand: c.f ?? null, version: c.v ?? 0, lines: c.l ?? null, look: Number.isInteger(c.x) ? c.x : null, mods, rune: c.z ?? null }, c.p) : null;
   if (fresh) {
     for (const k of TEMPER_MINTED) { if (fresh[k] === undefined) delete item[k]; else item[k] = fresh[k]; }
   } else {
@@ -213,7 +220,12 @@ export function temperItem(item, { quality, record = null } = {}, rolls = Math.r
     item.maxCondition = Math.max(1, Math.round(item.maxCondition * step.condition));
     if (step.weight !== 1) item.weightInKg = Math.round(unitWeightInKg(item) * step.weight * 100) / 100;
     item.quality = quality;
-    if (quality >= 3 && rarityEligible(item)) applyRarity(item, quality >= 4 ? 'rare' : 'magic', rolls);
+    if (quality >= 3 && rarityEligible(item)) {
+      const before = Number.isFinite(item.value) ? item.value : 0;
+      applyRarity(item, quality >= 4 ? 'rare' : 'magic', rolls);
+      // The temper's rolled worth is power, not price: counters take it off as they do an imbue's (craftedRarityWorth).
+      item.imbueWorth = (Number.isInteger(item.imbueWorth) ? Math.max(0, item.imbueWorth) : 0) + Math.max(0, Math.round(item.value - before));
+    }
   }
   item.currentCondition = Math.max(0, Math.min(item.maxCondition, Math.round(item.maxCondition * share)));
   // The found-piece mark is scaled to the new maximum, so the temper's kept share does not read as a mend.
@@ -228,7 +240,8 @@ export function upgradeMaterialItem(item, next) {
   if (!old || !fresh) return false;
   const share = item.maxCondition > 0 ? conditionShare(item) : 1, oldMax = item.maxCondition;
   item.material = next.material;
-  if (old.value > 0 && Number.isFinite(item.value)) item.value = Math.max(1, Math.round(item.value * (fresh.value / old.value)));
+  // Only the metal's own worth moves; rolled lines, gems and other worth on top of it stay as they were.
+  if (Number.isFinite(item.value)) item.value = Math.max(1, Math.round(item.value + fresh.value - old.value));
   if (old.maxCondition > 0 && item.maxCondition > 0) item.maxCondition = Math.max(1, Math.round(item.maxCondition * (fresh.maxCondition / old.maxCondition)));
   if (isWeapon) { item.minDamage = fresh.minDamage; item.maxDamage = fresh.maxDamage; }
   item.currentCondition = Math.max(0, Math.min(item.maxCondition, Math.round(item.maxCondition * share)));
@@ -243,6 +256,32 @@ export function essenceReforgeRefusal(item, index) {
   if (reforgesSpent(item)) return 'spent';
   return null;
 }
+// Runecaster (Enchanting 100): the three pieces a pending Masterwork's record can become, pick 0 first.
+/** @param {unknown} record */
+export function runeChoices(record) {
+  const c = readProductRecord(record);
+  if (!c || !Number.isInteger(c.z)) return [];
+  const out = [];
+  for (let z = 0; z < RUNE_PICKS; z++) {
+    const it = mintPiece({ recipe: c.r, quality: c.q, seed: c.c, maker: c.m, marked: c.a === 1, dye: c.u ?? null, hand: c.f ?? null, version: c.v ?? 0, look: Number.isInteger(c.x) ? c.x : null, mods: modsOf(record), rune: z }, c.p);
+    if (!it) return [];
+    out.push(it);
+  }
+  return out;
+}
+// A held piece still as its record mints takes the picked record's mint; a piece changed since keeps its own lines.
+/** @param {any} item @param {unknown} record */
+export function runeItem(item, record) {
+  const c = readProductRecord(record);
+  if (!item || !c || c.p !== item.provenance || !Number.isInteger(c.z) || c.z < 0 || !asMinted(item)) return false;
+  const fresh = mintPiece({ recipe: c.r, quality: c.q, seed: c.c, maker: c.m, marked: c.a === 1, dye: c.u ?? null, hand: c.f ?? null, version: c.v ?? 0, look: Number.isInteger(c.x) ? c.x : null, mods: modsOf(record) ?? heldMods(item), rune: c.z }, c.p);
+  if (!fresh) return false;
+  const share = item.maxCondition > 0 ? conditionShare(item) : 1;
+  for (const k of TEMPER_MINTED) { if (fresh[k] === undefined) delete item[k]; else item[k] = fresh[k]; }
+  item.currentCondition = Math.max(0, Math.min(item.maxCondition, Math.round(item.maxCondition * share)));
+  return true;
+}
+
 export const TEMPER_MOVED_TEXT = 'That piece has changed. Look again.';
 export const TEMPER_LOST_TEXT = 'The temper was paid for, but the piece left your pack or changed before it could be tempered.';
 export const REFORGE_LOST_TEXT = 'The Essence was spent, but the piece left your pack or changed before it could be reforged.';

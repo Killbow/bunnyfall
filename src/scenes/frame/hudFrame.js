@@ -23,6 +23,7 @@ import { syncWaypointGroups } from '../../maps/mapWaypoints.js';
 import { TERRAIN_SIZE } from '../../world/terrainSampler.js';
 import { worldHoverFrame } from '../../ui/worldPlaque.js';
 import { stealthIndicatorState } from '../../ui/stealthIndicator.js';
+import { drawQuestBeacon } from '../../ui/questBeacon.js';
 
 /** @param {any} shared */
 export function createHudFrame(shared) {
@@ -32,9 +33,9 @@ export function createHudFrame(shared) {
     drawPeerNames, droppedTorches, duelMgr, dwLootTargets, egClient, enchantFeet, exteriorFoes, frame, gamePaused,
     gateCompassMark, gatePool, gateVeil, hcc, hoverPicks, magic, modes, mountRig, myGuildTag, navalCrewBars, navalCrewLines,
     navalOn, navalTags, palette, partyCompass, player, playerTravelPixel, pointerSurfaces, professionMarks,
-    profHoverOver, questCompassMark, queue, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, renderer,
+    profHoverOver, project, questMark, queue, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, renderer,
     rideOnTheRoad, riteHost, rrRidingContacts, sdCompassMark, serpentCompassMark, shipPortraits, shotMode,
-    sigilBroker, socialLink, springTargets, state, toggleTravelMap, townQuestCompassMark, townTalk,
+    sigilBroker, socialLink, springTargets, state, surfaceAt, toggleTravelMap, townTalk,
     travelControlUI, travelJunctionMap, travellerOnRoad, upkeep, vendorCompassMark, walkMode, weaponRig,
     wildMarksFrame, yards,
   } = shared;
@@ -55,7 +56,7 @@ export function createHudFrame(shared) {
   };
   const hudOpts = {
     font: null, cursorActive: false, reticleHidden: false, windowCoversHud: false, hudHidden: false, detected: null, playerXZ: null,
-    stealth: null, gate: null, arch: null, serpent: null, sd: null, eventBoss: null, quest: null, party: null, ships: null,
+    stealth: null, gate: null, arch: null, serpent: null, sd: null, eventBoss: null, quest: null, questLabel: '', party: null, ships: null,
     boats: null, nodes: null, largeHud: null, readied: null, weapon: null,
     quickUse: (n) => quickUse(n), quickSwap: () => quickSwap(), quickOffHand: () => quickOffHand(), quickSpell: () => quickSpell(), quickSwitchHand: () => quickSwitchHand(),
     grip: null, steed: null, healthBar: null, weaponSheathed: false,
@@ -116,7 +117,10 @@ export function createHudFrame(shared) {
       o.serpent = serpentCompassMark();
       o.sd = sdCompassMark();
       o.eventBoss = _mode() === 'exterior' ? shared.eventPillar?.bossMark?.(enchantFeet()) ?? null : null;
-      o.quest = vendorCompassMark() ?? townQuestCompassMark() ?? questCompassMark();
+      const _vendor = vendorCompassMark(), _qm = _vendor ? null : questMark();
+      o.quest = _vendor ?? _qm?.at ?? null;
+      o.questLabel = _qm?.label ?? '';
+      drawQuestBeacon({ mark: _qm, feet: enchantFeet(), hidden: !!tvf || o.windowCoversHud || o.hudHidden || o.cursorActive, ground: surfaceAt, project });
       o.track = shared.townGo?.compassTrack() ?? null;   // TOWN-GO: the building picked on the town map
       o.party = partyCompass();
       o.ships = navalOn() && _mode() === 'exterior' ? shared.naval?.compassShips() ?? null : null;

@@ -93,7 +93,7 @@ export function createPoiNpcUi(c) {
       };
       batch();
     }
-    const archSel = c.select(String(NPC_ARCHIVES.includes(archive) ? archive : 'other'), [...NPC_ARCHIVES.map((a) => [String(a), `${a}`]), ['other', t('poi.npc.otherArchive', 'Another...')]], (v) => {
+    const archSel = c.select(String(NPC_ARCHIVES.includes(archive) ? archive : 'other'), [...NPC_ARCHIVES.map((a) => [String(a), `${a}`]), ['other', t('poi.npc.otherArchive', 'Other...')]], (v) => {
       if (v === 'other') { otherIn.style.display = ''; return; }
       otherIn.style.display = 'none'; archive = Number(v); loadArchive();
     });

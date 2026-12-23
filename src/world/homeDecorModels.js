@@ -11,6 +11,7 @@ import { registerRoyalDecor } from './royalDecorModels.js';
 import { registerCounterFlexArt } from '../trade/counter/counterFlexArt.js';
 import { registerMoreDecor } from './homeDecorMore.js';
 import { registerRedLantern } from './redLanternDecor.js';
+import { registerPropsKit } from './propsKitDecor.js';
 import { decorKey } from '../homes/decorCatalogue.js';
 import { decorNaming } from '../homes/decorNames.js';
 import { mulberry32 } from '../combat/bloodArt.js';
@@ -329,8 +330,8 @@ export function registerHomeDecor() {
   return addVendorTextures(homeDecorTextures());
 }
 
-/** The royal, home, Red Lantern and Merchants' League pieces, registered at boot so a placed piece draws in any room
+/** The royal, home, Red Lantern, kit and Merchants' League pieces, registered at boot so a placed piece draws in any room
  *  before a scan. */
 export function registerBuiltDecor() {
-  return registerRoyalDecor() + registerHomeDecor() + registerMoreDecor() + registerRedLantern() + registerCounterFlexArt();
+  return registerRoyalDecor() + registerHomeDecor() + registerMoreDecor() + registerRedLantern() + registerPropsKit() + registerCounterFlexArt();
 }

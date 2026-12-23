@@ -259,10 +259,10 @@ function leftBankMoved(entity) {
   const title = t('hotbar.leftTitle', 'Left-hand skills');
   if (r.placed.length) {
     const where = r.placed.map((p) => `${presetLabel(p.set)}-${p.slot + 1}`).join(', ');
-    toast(t('hotbar.leftMoved', 'Your left weapon\'s skills are on the hotbar now (set-slot): {where}. Move them like any other entry.', { where }), { title, ms: 9000 });
+    toast(t('hotbar.leftMoved', 'Your left weapon\'s skills are now on the hotbar at {where} (set-slot). You can move them like any other entry.', { where }), { title, ms: 9000 });
   }
   if (r.left.length) {
-    toast(t('hotbar.leftNoRoom', 'No free hotbar slot for left weapon rank {ranks}. Place them from the Abilities codex with the Left weapon binding.', { ranks: r.left.join(', ') }), { title, kind: 'warn', ms: 12000 });
+    toast(t('hotbar.leftNoRoom', 'No free hotbar slot for your left weapon\'s rank {ranks} skills. Place them from the Abilities codex using the Left weapon binding.', { ranks: r.left.join(', ') }), { title, kind: 'warn', ms: 12000 });
   }
 }
 

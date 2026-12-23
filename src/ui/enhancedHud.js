@@ -65,7 +65,7 @@ import { regenPausedMs } from '../worldEvents/courtRules.js';
 import { bindAdvanceTiles, drawAdvanceTiles } from './hudAdvance.js';
 import { mountHotbarDock, drawEnhancedHotbar, detachHotbarDock, hotbarMode, hotbarHeld } from './enhancedHotbar.js';
 import { setEnhancedMidTextScale } from './enhancedHudText.js';
-import { QUEST_MARK_CSS } from './questMarks.js'; import { TOWN_GO_MARK_CSS } from '../travel/townGo.js'; import { nodeMarkCss } from './nodeMarks.js';
+import { QUEST_MARK_CSS } from './questMarks.js'; import { beaconDistanceText } from './questBeacon.js'; import { TOWN_GO_MARK_CSS } from '../travel/townGo.js'; import { nodeMarkCss } from './nodeMarks.js';
 import { WAY_MARK_CSS, WAY_BODY_CSS } from '../player/wayOut.js';
 import { BOAT_GLYPH_URL } from './boatMarks.js';
 import { SERPENT_RING_MAP_CSS } from './serpentMapMark.js';
@@ -244,19 +244,37 @@ function drawSdMark(sd, playerXZ, heading01) {
 const questMarkCss = () => 'position:absolute;top:50%;box-sizing:border-box;width:10px;height:10px;margin:-5px 0 0 -5px;'
   + `transform:rotate(45deg);border:2px solid ${QUEST_MARK_CSS};background:rgba(10,12,17,0.7);`
   + 'box-shadow:0 0 3px 1px rgba(0,0,0,0.85);pointer-events:none';
-function drawQuestMark(quest, playerXZ, heading01) {
+// The quest mark carries its place's name and distance under the strip while it is in view; under the town-map
+// track's own words when both show.
+const questWordCss = () => 'position:absolute;top:100%;margin-top:14px;transform:translateX(-50%);white-space:nowrap;'
+  + `font-size:calc(11px * var(--hud-scale, 1));color:${QUEST_MARK_CSS};text-shadow:var(--ui-text-shadow);pointer-events:none`;
+function drawQuestMark(quest, playerXZ, heading01, label = '', trackShown = false) {
   if (!parts.questMark) {
     const node = el('i', 'hud-quest');
     node.style.cssText = questMarkCss();
-    parts.compass.append(node);
+    const word = el('span', 'hud-quest-word');
+    word.style.cssText = questWordCss();
+    parts.compass.append(node, word);
     parts.questMark = node;
+    parts.questWord = word;
   }
-  const node = parts.questMark;
-  if (!quest || !playerXZ) { if (node.style.display !== 'none') node.style.display = 'none'; return; }
-  if (node.style.display === 'none') node.style.display = '';
-  const at = Math.min(1, Math.max(0, compassMarkerLerp(quest, playerXZ, heading01)));
+  const node = parts.questMark, word = parts.questWord;
+  if (!quest || !playerXZ) {
+    if (node.style.display !== 'none') { node.style.display = 'none'; word.style.display = 'none'; }
+    return;
+  }
+  if (node.style.display === 'none') { node.style.display = ''; word.style.display = ''; }
+  const raw = compassMarkerLerp(quest, playerXZ, heading01);
+  const at = Math.min(1, Math.max(0, raw));
   const l = `${(at * 100).toFixed(1)}%`;
-  if (node.style.left !== l) node.style.left = l;
+  if (node.style.left !== l) { node.style.left = l; word.style.left = l; }
+  const m = Math.hypot(quest[0] - playerXZ[0], quest[1] - playerXZ[1]);
+  const text = label ? `${label} \u00b7 ${beaconDistanceText(m)}` : beaconDistanceText(m);
+  if (word.textContent !== text) word.textContent = text;
+  const shown = raw > 0 && raw < 1 ? '' : 'hidden';
+  if (word.style.visibility !== shown) word.style.visibility = shown;
+  const top = trackShown ? 'calc(28px * var(--hud-scale, 1))' : '14px';
+  if (word.style.marginTop !== top) word.style.marginTop = top;
 }
 
 // TOWN-GO: the building picked on the town map (travel/townGo.js), teal like its line on the street, with its name and
@@ -735,7 +753,7 @@ function build(doc) {
   cells.main.cell.addEventListener('pointerdown', tap(() => { liveOpts.quickSwitchHand?.(); }));
 
   doc.body.append(root);
-  return { root, bottom, bars, compass, marks, detectMarks: [], partyMarks: [], shipMarks: [], nodeMarks: [], boatMarks: [], gateMark: null, archMark: null, serpentMark: null, sdMark: null, questMark: null, trackMark: null, trackWord: null, wayOutMark: null, foe, foeName, foeTraits, foeWard, foeFill, foeGhost, foeChunks, foeBladeFull, foePoise, foePoiseFill, foePoiseWord, magicka, health, fatigue,
+  return { root, bottom, bars, compass, marks, detectMarks: [], partyMarks: [], shipMarks: [], nodeMarks: [], boatMarks: [], gateMark: null, archMark: null, serpentMark: null, sdMark: null, questMark: null, questWord: null, trackMark: null, trackWord: null, wayOutMark: null, foe, foeName, foeTraits, foeWard, foeFill, foeGhost, foeChunks, foeBladeFull, foePoise, foePoiseFill, foePoiseWord, magicka, health, fatigue,
     temp: { el: temp, glyph: tempGlyph, num: tempNum, word: tempWord, mark: tempMark },
     stat, quickCap: cap, quickDiamond: diamond, top,
     renown, renownBox, renownFill, renownGhost, renownNum, adv,
@@ -831,7 +849,7 @@ export function drawEnhancedHud(vitals, heading01, dt = 0, opts = {}) {
   drawSerpentMark(opts.serpent ?? null, opts.playerXZ ?? null, heading01);
   drawSdMark(opts.sd ?? null, opts.playerXZ ?? null, heading01);
   drawEventBossMark(opts.eventBoss ?? null, opts.playerXZ ?? null, heading01);
-  drawQuestMark(opts.quest ?? null, opts.playerXZ ?? null, heading01);
+  drawQuestMark(opts.quest ?? null, opts.playerXZ ?? null, heading01, opts.questLabel ?? '', !!opts.track?.at);
   drawTrackMark(opts.track ?? null, opts.playerXZ ?? null, heading01);
   drawWayOutMark(opts.wayOut ?? null, opts.playerXZ ?? null, heading01);
   drawPartyMarks(opts.party ?? null, opts.playerXZ ?? null, heading01);

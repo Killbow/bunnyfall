@@ -24,8 +24,13 @@ import {
 import { deductGold, totalGoldAmount } from '../justice/court.js';
 import { splitStack } from '../items/inventory.js';
 import { enumerateFilledTraps } from '../magic/mysticism.js';
-import { localizedText } from './textManager.js';
+import { localizedText, t } from './textManager.js';
+import { removalDecision, removeEnchantmentRow, removalPrice, removalTier } from '../magic/enchantRemoval.js';
 import { shownItemName } from '../items/itemInfo.js';
+import { isAmmunition } from '../items/itemTemplates.js';
+import { soulbinderCost } from '../net/soulStamp.js';
+import { mintItemId } from '../items/itemIds.js';
+import { ITEM_UID_RE } from '../items/itemLaw.js';
 
 export const TAB_PAGES = Object.freeze(['WeaponsAndArmor', 'MagicItems', 'ClothingAndMisc', 'Ingredients']);
 
@@ -59,6 +64,12 @@ export const ENCH_SCROLLER_STEP = 8;
 export const enchContentH = (list) => rowLayout(list).reduce((a, r) => Math.max(a, r.y + r.h + ROW_GAP), 0);
 export const SECONDARY_INDENT = '  ';
 export const FORCED_TEXT_COLOR = [186 / 255, 207 / 255, 125 / 255, 1];
+// A kept row pressed once, waiting for the second press that removes it.
+export const ARMED_TEXT_COLOR = [230 / 255, 120 / 255, 100 / 255, 1];
+export const rowWords = (e) => {
+  const sub = enchantmentParams(e.type).length > 0 && e.param !== PARAM_NONE ? enchantmentParamName(e.type, e.param) : '';
+  return sub ? `${enchantmentName(e.type)} (${sub})` : enchantmentName(e.type);
+};
 
 export function itemMakerFilter(item, tabPage, selected = null) {
   if (!item || item === selected) return false;
@@ -66,7 +77,7 @@ export function itemMakerFilter(item, tabPage, selected = null) {
   if (itemMakerRefuses(item)) return false;
   if (item.potionRecipe !== undefined && item.potionRecipe !== null) return false;
   const isWeaponOrArmor = (item.group === 'Weapons' || item.group === 'Armor')
-    && !(item.group === 'Weapons' && item.name === 'Arrow');
+    && !isAmmunition(item);
   switch (tabPage) {
     case 'WeaponsAndArmor': return isWeaponOrArmor;
     case 'MagicItems': return false;
@@ -139,6 +150,8 @@ export class ItemMakerWindow {
     this.box = null;
     this.picker = null;
     this._pickerType = null;
+    this.armed = null;
+    this.paying = false;
     this._icon = makeIconDrawer(hooks.icons, () => hooks.entity);
   }
 
@@ -166,6 +179,7 @@ export class ItemMakerWindow {
 
   _deselect() {
     audio.playOneShot(SOUND.ButtonClick, 1);
+    this.armed = null;
     this.selected = null;
     this.powers = [];
     this.sideEffects = [];
@@ -183,6 +197,7 @@ export class ItemMakerWindow {
 
   _selectItem(item) {
     audio.playOneShot(SOUND.ButtonClick, 1);
+    this.armed = null;
     this.selected = item;
     this.powers = [];
     this.sideEffects = [];
@@ -250,19 +265,94 @@ export class ItemMakerWindow {
 
   _add(settings) {
     if (!settings) return;
-    (this.selectingPowers ? this.powers : this.sideEffects).push(settings);
+    // A Soulbinder's soul counts more points; the account service signs the bind when the piece is enchanted.
+    const row = settings.type === 'SoulBound' && this.hooks.soulbinder?.() && typeof this.hooks.soulStamp === 'function'
+      ? { ...settings, enchantCost: soulbinderCost(settings.enchantCost), soulbinder: true } : settings;
+    (this.selectingPowers ? this.powers : this.sideEffects).push(row);
+  }
+
+  // Asks a stamp for each Soulbinder soul on the piece (net/soulStamp.js), then enchants. A refusal enchants nothing.
+  _bindSouls(rows) {
+    const owner = this.hooks.player ?? this.hooks.entity;
+    if ((this.selected.stackCount ?? 1) > 1) this.selected = splitStack(owner?.items ?? [], this.selected, 1) ?? this.selected;
+    const item = this.selected;
+    if (!(typeof item.uid === 'string' && ITEM_UID_RE.test(item.uid))) item.uid = mintItemId();
+    this.paying = true;
+    (async () => {
+      for (const e of rows) {
+        const r = await this.hooks.soulStamp(item.uid, e.param);
+        if (!r?.ok) return r?.text ?? t('enchant.soulbind.failed', 'The soul could not be bound.');
+        e.bind = r.stamp;
+      }
+      return null;
+    })().then((refused) => refused, () => t('enchant.soulbind.failed', 'The soul could not be bound.')).then((refused) => {
+      this.paying = false;
+      if (this.done || this.selected !== item) return;
+      if (refused) { this._say(refused); return; }
+      for (const e of rows) delete e.soulbinder;
+      this._enchant();
+    });
   }
 
   _removeRow(entry) {
     audio.playOneShot(SOUND.ButtonClick, 1);
+    this.armed = null;
     this.powers = removeEnchantment(this.powers, entry);
     this.sideEffects = removeEnchantment(this.sideEffects, entry);
   }
 
+  removalPrice() { return removalPrice(this.masterEnchanter()); }
+  masterEnchanter() { return !!this.hooks.masterEnchanter?.(); }
+  // Online the removal is paid in Imperial Argents through hooks.removal; a page with no Argent account pays gold.
+  paysArgents() { return !!this.hooks.removal; }
+  removalCurrency() { return this.paysArgents() ? t('enchant.remove.argents', 'Argents') : t('enchant.remove.gold', 'gold'); }
+  removalFunds() { if (!this.paysArgents()) return this.gold(); const b = this.hooks.removal.balance?.(); return Number.isSafeInteger(b) ? b : Infinity; }
+
+  // A row the piece already holds is removed on a second press (enchantRemoval.js).
+  _pressKept(entry) {
+    audio.playOneShot(SOUND.ButtonClick, 1);
+    if (this.paying) return;
+    const owner = this.hooks.player ?? this.hooks.entity;
+    const master = this.masterEnchanter();
+    const argents = this.paysArgents();
+    const d = removalDecision(this.selected, entry.at, { funds: this.removalFunds(), master, argents });
+    if (d.kind !== 'remove') { this.armed = null; this._say(d.text); return; }
+    const name = rowWords(entry);
+    if (this.armed !== entry.at) {
+      // The row itself asks (both faces draw it armed), so a second press on it is the answer, not a dismissal.
+      this.armed = entry.at;
+      return;
+    }
+    this.armed = null;
+    if ((this.selected.stackCount ?? 1) > 1) this.selected = splitStack(owner?.items ?? [], this.selected, 1) ?? this.selected;
+    const item = this.selected, at = entry.at;
+    const done = (r) => {
+      this.paying = false;
+      if (!r?.ok) { this._say(r?.text ?? t('enchant.remove.failed', 'The enchantment could not be removed.')); return; }
+      audio.playOneShot(SOUND.MakeItem, 1);
+      this._say(t('enchant.remove.done', 'Removed {name} for {price} {currency}.', { name, price: d.price, currency: this.removalCurrency() }));
+      this.hooks.onEnchanted?.();
+    };
+    if (!argents) { removeEnchantmentRow(item, at, { owner, master, funds: this.gold(), payGold: true }); done({ ok: true }); return; }
+    // The account service burns the Argents first; the row comes off only once it answers (worldModes buyGearUpgrade).
+    const apply = (target, payer, preview) => {
+      const r = removalDecision(target, at, { master });
+      if (r.kind !== 'remove') return { ok: false, text: r.text };
+      if (!preview) removeEnchantmentRow(target, at, { owner: payer, master });
+      return { ok: true };
+    };
+    this.paying = true;
+    Promise.resolve(this.hooks.removal.pay(item, removalTier(master), at, apply)).then(done, () => done(null));
+  }
+
   _enchant() {
     audio.playOneShot(SOUND.ButtonClick, 1);
+    this.armed = null;
+    if (this.paying) return;
     const d = enchantDecision(this.selected, this.powers, this.sideEffects, { gold: this.gold(), discountPct: this.goldDiscountPct(), souls: this._souls });
     if (d.kind !== 'enchant') { this._say(d.text); return; }
+    const unsigned = [...this.powers, ...this.sideEffects].filter((e) => e.soulbinder === true);
+    if (unsigned.length) { this._bindSouls(unsigned); return; }
     deductGold(this.hooks.player ?? this.hooks.entity, d.goldCost);
     if ((this.selected.stackCount ?? 1) > 1) {
       const items = (this.hooks.player ?? this.hooks.entity)?.items ?? [];
@@ -325,7 +415,8 @@ export class ItemMakerWindow {
       [ITEM_RECTS.sideEffectsList, shown.sideEffects, 'sideEffectsScroll']]) {
       if (!inRect(rect, vx, vy)) continue;
       const hit = rowLayout(list, this[scrollKey]).find((r) => vy >= rect[1] + r.y && vy < rect[1] + r.y + r.h);
-      if (hit && !hit.entry.kept && (hit.entry.parentEnchantment ?? 0) === 0) this._removeRow(hit.entry);
+      if (hit?.entry.kept) this._pressKept(hit.entry);
+      else if (hit && (hit.entry.parentEnchantment ?? 0) === 0) this._removeRow(hit.entry);
       return true;
     }
 
@@ -367,8 +458,9 @@ export class ItemMakerWindow {
       const scrolled = list.length > ROWS_VISIBLE;
       for (const row of rowLayout(list, this[scrollKey])) {
         if (row.y + row.h <= 0 || row.y >= rect[3]) continue;
-        const opts = row.entry.parentEnchantment !== 0 || row.entry.kept ? { color: FORCED_TEXT_COLOR } : undefined;
-        shadowText(renderer, font, enchantmentName(row.entry.type), m, rect[0], rect[1] + row.y + 2, opts);
+        const armed = row.entry.kept && row.entry.at === this.armed;
+        const opts = armed ? { color: ARMED_TEXT_COLOR } : row.entry.parentEnchantment !== 0 || row.entry.kept ? { color: FORCED_TEXT_COLOR } : undefined;
+        shadowText(renderer, font, armed ? t('enchant.remove.sure', 'Sure? Press again') : enchantmentName(row.entry.type), m, rect[0], rect[1] + row.y + 2, opts);
         const names = enchantmentParams(row.entry.type);
         if (names.length > 0 && row.entry.param !== PARAM_NONE) {
           shadowText(renderer, font, SECONDARY_INDENT + enchantmentParamName(row.entry.type, row.entry.param),

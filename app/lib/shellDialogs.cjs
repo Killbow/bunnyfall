@@ -14,7 +14,7 @@ const leaves = (choice) => choice === 0;
 const restartAsk = (version) => ({
   type: 'question',
   message: `Restart to install v${version}?`,
-  detail: 'Bunnyfall closes, installs the update and reopens by itself. Save your game first - progress since your last save is lost.',
+  detail: 'Embertales closes, installs the update and reopens by itself. Save your game first - progress since your last save is lost.',
   buttons: ['Restart', 'Not now'],
   defaultId: 0,
   cancelId: 1,
@@ -22,7 +22,7 @@ const restartAsk = (version) => ({
 
 const reinstallAsk = () => ({
   type: 'question',
-  message: 'Reinstall Bunnyfall?',
+  message: 'Reinstall Campfire: Embertales?',
   detail: 'The newest installer downloads in your browser. Install it over this copy - your saves, settings and game files stay where they are.',
   buttons: ['Download', 'Cancel'],
   defaultId: 0,
@@ -32,7 +32,7 @@ const reinstallAsk = () => ({
 const installFailedAsk = () => ({
   type: 'warning',
   message: 'The update could not be installed',
-  detail: 'Bunnyfall stays open on this version. Get the installer and run it yourself - your saves, settings and game files stay where they are.',
+  detail: 'Embertales stays open on this version. Get the installer and run it yourself - your saves, settings and game files stay where they are.',
   buttons: ['Get the installer', 'Not now'],
   defaultId: 0,
   cancelId: 1,

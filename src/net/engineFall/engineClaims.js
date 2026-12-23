@@ -16,7 +16,7 @@ export const ENGINE_CLAIM_MENDABLE = Object.freeze(['signature', 'verify-threw',
 export const ENGINE_CLAIM_TEXT = Object.freeze({
   paid: (/** @type {number} */ n, /** @type {number} */ total) => t('engineFall.claim.paid', '+{n} Star Cinders. You hold {total}.', { n, total }),
   heart: () => t('engineFall.claim.heart', 'A Heart Cinder came out of the ashes.'),
-  guest: () => t('engineFall.claim.guest', 'Cinders not kept. Add a username within a week to keep them.'),
+  guest: () => t('engineFall.claim.guest', 'Your cinders are not saved yet. Add a username within a week to keep them.'),
 });
 
 /** @param {any} answer @returns {'done'|'keep'} */

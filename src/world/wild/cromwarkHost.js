@@ -2,10 +2,10 @@
 import { createHoldHost } from './hopersHold.js';
 import { createCampHost } from './hopersCamp.js';
 import { createFerryHost } from './hopersFerry.js';
-import { CROMWARK_ON, cromwarkPeace, createHazeClock, setHazeMult, setHazeWard, HAZE_RING, hazeClockText, HAZE_CSS, nyxCoinChance, NYX_RING_LUCK, CROMWARK_CAMP_UV, blightHere } from './cromwark.js';
+import { CROMWARK_ON, cromwarkPeace, createHazeClock, setHazeMult, setHazeWard, HAZE_RING, hazeClockText, HAZE_CSS, nyxCoinChance, NYX_RING_LUCK, CROMWARK_CAMP_UV, blightHere, heartStayStep } from './cromwark.js';
 import { setCromwarkMaps } from './cromwarkTowns.js';
 import { setCourtMaps, courtPosts } from './cromwarkCourts.js';
-import { NYX_GEAR, NYX_GARMENTS, HEART_WARDEN_S, nyxSale, nyxCoinsHeld, giveNyxCoins, nyxCoinsText, spendNyxCoins } from './nyxShop.js';
+import { NYX_GEAR, NYX_GARMENTS, NYX_HUNT, HEART_WARDEN_S, nyxSale, nyxCoinsHeld, giveNyxCoins, nyxCoinsText, spendNyxCoins } from './nyxShop.js';
 import { wildMaskOf } from '../wildZone.js';
 import { INSIGNIA } from '../../net/insignia.js';
 import { nyxFound, nyxTotal, nyxExchange, buyInsignia, equipTitle, equipAura } from '../../net/accountClient.js';
@@ -19,6 +19,8 @@ import { TITLE_TEXT, AURA_TEXT } from '../../ui/playerBadge.js';
 import { createNyxOverlay } from '../../ui/nyxWindow.js';
 import { createCannonHost } from '../../systems/naval/cannonHost.js';
 import { createSentinelHost } from './sentinelHost.js';
+import { createLastWatchHost } from '../../systems/embertales/lastWatchHost.js';
+import { createBreachMouth } from '../../systems/breach/breachMouth.js';
 import { noteAct } from '../../systems/questlines/qlActs.js';
 import { createWorldEventsBoard } from '../../ui/worldEventsBoard.js';
 import { markEventWaypoint, listWaypoints, removeWaypoint } from '../../maps/mapWaypoints.js';
@@ -46,6 +48,8 @@ export function createCromwarkHost(deps) {
   const ferry = createFerryHost(deps);   // the captain who sails players back to the mainland
   const cannon = createCannonHost(deps);
   const sentinel = createSentinelHost(deps);
+  const watch = createLastWatchHost(deps);   // Embertales Chapter III, The Last Watch, around the envoy
+  const breach = createBreachMouth(deps);   // The Breach: the hole in the wall, the Duty Finder's door
   const board = createWorldEventsBoard({ cannon: () => cannon.progress(), askCannon: () => cannon.ask(), sentinel: () => sentinel.progress(), askSentinel: () => sentinel.ask(), ready: () => !!deps.boardReady?.() });
   let lastT = null, heartS = 0, inHeart = false;
   let hud = null, hudShown = false, hudText = '';
@@ -80,11 +84,14 @@ export function createCromwarkHost(deps) {
     // Walking into the Heart is an act (Legend chapter 9 waits for it, src/quests/files/LG09.js).
     if (ring === 4 && !inHeart) noteAct('cromwark-heart');
     inHeart = ring === 4;
-    if (ring === 4) { heartS = clock.seconds; if (heartS >= HEART_WARDEN_S && store.get(HEART_KEY) !== '1') { store.set(HEART_KEY, '1'); deps.say?.(t('cromwark.heartWarden', 'You have endured the Heart. Nyx will sell you the title Warden of the Heart.')); } }
+    heartS = heartStayStep(heartS, ring, dt);
+    if (ring === 4) { if (heartS >= HEART_WARDEN_S && store.get(HEART_KEY) !== '1') { store.set(HEART_KEY, '1'); deps.say?.(t('cromwark.heartWarden', 'You have endured the Heart. Nyx will sell you the title Warden of the Heart.')); } }
     hudFrame();
     campFrame();
     try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); }
     try { sentinel.frame(); } catch (e) { console.warn('[sentinel]', e?.message ?? e); }
+    try { watch.frame(); } catch (e) { console.warn('[last watch]', e?.message ?? e); }
+    try { breach.frame(); } catch (e) { console.warn('[breach]', e?.message ?? e); }
     try { board.frame(); } catch (e) { console.warn('[events board]', e?.message ?? e); }
     owedFrame(now);
   }
@@ -154,11 +161,11 @@ export function createCromwarkHost(deps) {
     const w = deps.wardrobe?.() ?? { held: [], title: null, aura: null };
     return nyxTitles().map((o) => ({
       id: o.id, key: o.key, kind: o.kind, name: (o.kind === 'aura' ? AURA_TEXT : TITLE_TEXT)[o.key] ?? o.key, price: o.price, owned: (w.held ?? []).includes(o.id), worn: o.kind === 'aura' ? w.aura === o.key : w.title === o.key,
-      locked: o.key === 'heartwarden' && store.get(HEART_KEY) !== '1' ? t('nyx.heartLocked', 'Stand ten minutes on the haze counter in the Heart first') : null,
+      locked: o.key === 'heartwarden' && store.get(HEART_KEY) !== '1' ? t('nyx.heartLocked', 'Stay in the Heart for ten minutes without leaving first') : null,
     }));
   };
   function buy(id) {
-    const offer = [...NYX_GEAR, ...NYX_GARMENTS].find((o) => o.id === id);
+    const offer = [...NYX_GEAR, ...NYX_GARMENTS, ...NYX_HUNT].find((o) => o.id === id);
     const items = deps.items?.();
     if (!offer || !items) return { ok: false, text: t('nyx.gone', 'Nyx does not sell that.') };
     const r = nyxSale(offer, { items, gender: deps.gender?.() ?? 'male', canCarry: (it) => deps.canCarry?.(it) ?? true });
@@ -245,6 +252,7 @@ export function createCromwarkHost(deps) {
       purse: () => nyxCoinsHeld(deps.items?.() ?? []),
       gear: () => NYX_GEAR.map((g) => ({ id: g.id, name: g.name, brief: `${g.power.name}: ${g.power.brief}`, price: g.price })),
       garments: () => NYX_GARMENTS.map((g) => ({ id: g.id, name: g.name, price: g.price })),
+      hunt: () => NYX_HUNT.map((g) => ({ id: g.id, name: g.name, price: g.price })),
       titles: titleRows, buy, buyTitle, wearTitle, busy: () => busy,
       shards: () => ({ held: shardsHeld(deps.items?.() ?? []), tokens: nyxCoinsHeld(deps.items?.() ?? []), per: NYX_SHARDS_PER_TOKEN, lots: NYX_EXCHANGE_LOTS, taken: today?.taken ?? null, max: today?.max ?? NYX_EXCHANGE_DAY_MAX, online: !!deps.io?.() }),
       trade,
@@ -273,22 +281,24 @@ export function createCromwarkHost(deps) {
     openShop: () => { open(); return true; },
     /** Nyx's shard trade without her window (tests). */
     shardTrade: (/** @type {number} */ n) => trade(n),
-    cannonFrame() { try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); } try { sentinel.frame(); } catch (e) { console.warn('[sentinel]', e?.message ?? e); } },
+    cannonFrame() { try { cannon.frame(); } catch (e) { console.warn('[cannon]', e?.message ?? e); } try { sentinel.frame(); } catch (e) { console.warn('[sentinel]', e?.message ?? e); } try { watch.frame(); } catch (e) { console.warn('[last watch]', e?.message ?? e); } try { breach.frame(); } catch (e) { console.warn('[breach]', e?.message ?? e); } },
     particles: () => cannon.particles(),
-    batches: () => [...hold.batches(), ...camp.batches(), ...ferry.batches(), ...sentinel.batches(), ...(deps.poiNpcs?.()?.batches() ?? [])],
-    draw(r = renderer) { return cannon.draw(r); },
-    targets: () => [...hold.targets(), ...camp.targets(), ...ferry.targets(), ...cannon.targets(), ...sentinel.targets(), ...(deps.poiNpcs?.()?.targets() ?? [])],
-    hoverName: (key) => hold.hoverName(key) ?? camp.hoverName(key) ?? ferry.hoverName(key) ?? cannon.hoverName(key) ?? sentinel.hoverName(key) ?? deps.poiNpcs?.()?.hoverName(key),
+    batches: () => [...hold.batches(), ...camp.batches(), ...ferry.batches(), ...sentinel.batches(), ...watch.batches(), ...(deps.poiNpcs?.()?.batches() ?? [])],
+    draw(r = renderer) { return cannon.draw(r) + watch.draw(r) + breach.draw(r); },
+    targets: () => [...hold.targets(), ...camp.targets(), ...ferry.targets(), ...cannon.targets(), ...sentinel.targets(), ...watch.targets(), ...breach.targets(), ...(deps.poiNpcs?.()?.targets() ?? [])],
+    hoverName: (key) => hold.hoverName(key) ?? camp.hoverName(key) ?? ferry.hoverName(key) ?? cannon.hoverName(key) ?? sentinel.hoverName(key) ?? watch.hoverName(key) ?? breach.hoverName(key) ?? deps.poiNpcs?.()?.hoverName(key),
     activate(key, mode = 'grab') {
       if (hold.ours(key)) return hold.activate(mode);
       if (camp.ours(key)) return camp.activate(mode);
       if (ferry.ours(key)) return ferry.activate(mode);
       if (cannon.ours(key)) return cannon.activate(key, mode);
       if (sentinel.ours(key)) return sentinel.activate(key, mode);
+      if (watch.ours(key)) return watch.activate(key, mode);
+      if (breach.ours(key)) return breach.activate(key, mode);
       if (deps.poiNpcs?.()?.ours(key)) return deps.poiNpcs().activate(key, mode);
       return false;
     },
-    ours: (key) => hold.ours(key) || camp.ours(key) || ferry.ours(key) || cannon.ours(key) || sentinel.ours(key) || !!deps.poiNpcs?.()?.ours(key),
+    ours: (key) => hold.ours(key) || camp.ours(key) || ferry.ours(key) || cannon.ours(key) || sentinel.ours(key) || watch.ours(key) || breach.ours(key) || !!deps.poiNpcs?.()?.ours(key),
     state: () => ({ haze: { on: clock.on, s: clock.seconds, mult: clock.mult }, owed, heart: heartS }),
     died() { clock.reset(); setHazeMult(1); setHazeWard(0); },
     get hazeOn() { return clock.on; },

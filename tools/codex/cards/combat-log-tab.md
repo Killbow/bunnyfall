@@ -20,6 +20,7 @@ invariants:
   - "The damage door (foeDoor.js) tells a 'hit' note on the enemy's owner and a 'sent' note when it hands a blow to another player."
   - "Combat tab lines are pushed quiet, so they never raise the unread badge, and the tab is read-only."
   - "A strike spell (proc) on another player's enemy logs `'You cast at ...'` first, and the enemy's owner then sends back what the blow did to add the outcome lines to the Combat tab."
+  - "A taken-blow line names the striker through `foeTitle` (Elite, champion word, band), the same title the target frame shows; the death screen's last blows reuse `takenLine` online and offline."
 traps:
   - "The chat log exists only online, so the Combat tab does too."
   - "`wildWorld.js` mounts `src/ui/hitTextPlace.js` and clears its projector and locator on unmount; without them, rising hit text has no screen position."

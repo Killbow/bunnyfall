@@ -266,7 +266,8 @@ export function drawCraftWindow(detail, rerender, p, station, toOld, away = fals
   head.append(h('div', 'cw-title', S.name), h('div', 'cw-sub', `${prof[0].toUpperCase()}${prof.slice(1)} rank ${rank}${fee ? ` · fee 10% of the piece, up to ${fee} gold` : ''} · ${p.purse?.() ?? 0} gold carried`));
   root.append(head);
   const tabs = h('div', 'cw-tabs');
-  const shown = TABS.filter(([id]) => id !== 'stores' && (!away || id === 'craft' || options.workshop)).filter(([id]) => id !== 'upgrade' || S.temper || S.upgrade).filter(([id]) => id !== 'refine' || S.refine().length);
+  const runes = typeof p.runeOffers === 'function' ? p.runeOffers(rerender) : [];
+  const shown = TABS.filter(([id]) => id !== 'stores' && (!away || id === 'craft' || options.workshop)).filter(([id]) => id !== 'upgrade' || S.temper || S.upgrade || runes.length > 0).filter(([id]) => id !== 'refine' || S.refine().length);
   if (!shown.some(([id]) => id === _cw.tab)) _cw.tab = 'craft';
   for (const [id, word] of shown) tabs.append(button(`cw-tab${_cw.tab === id ? ' cw-on' : ''}`, word, () => { if (_cw.act) return; _cw.tab = id; _cw.word = null; rerender(); }));
   root.append(tabs);
@@ -275,7 +276,7 @@ export function drawCraftWindow(detail, rerender, p, station, toOld, away = fals
   const run = async (fn) => { if (_cw.busy) return; _cw.busy = true; rerender(); try { const r = await fn(); say(r?.text ?? t('craftWindow.done', 'Done.')); } catch { say(t('craftWindow.tryAgain', 'That did not go through. Try again.')); } };
 
   if (_cw.tab === 'craft') (S.prof === 'cooking' ? drawCraftOld : drawCraft)(root, rerender, p, station, run, away, options.workshop === true);
-  else if (_cw.tab === 'upgrade') drawUpgrade(root, p, station, run);
+  else if (_cw.tab === 'upgrade') drawUpgrade(root, p, station, run, runes);
   else if (_cw.tab === 'salvage') drawSalvage(root, p, run);
   else if (_cw.tab === 'refine') drawRefine(root, rerender, p, station, run);
 
@@ -681,7 +682,7 @@ function drawFormCard(card, rerender, p, station, form, rank, specs, run, away =
   }
   const asked = Object.fromEntries(Object.entries(chosen).filter(([, v]) => v != null));
   const plan = planOf(form.id, asked);
-  if (!plan.ok) { mats.append(h('p', 'cw-note', plan.error === 'craft-recipe' ? t('craftWindow.noOneMakes', 'No one makes it of that.') : t('craftWindow.pickMaterials', 'Pick the materials.'))); return; }
+  if (!plan.ok) { mats.append(h('p', 'cw-note', plan.error === 'craft-recipe' ? t('craftWindow.noOneMakes', 'It cannot be made from that.') : t('craftWindow.pickMaterials', 'Pick the materials.'))); return; }
   const r = plan.legacy;
   const st = planStanding(plan, book, rank, specs);
   const focus = typeof book.isFocus === 'function' ? book.isFocus(S.prof) : true;
@@ -799,11 +800,25 @@ function actOptions(kind, r, rank, p) {
   return {};
 }
 
-function drawUpgrade(root, p, station, run) {
+function drawUpgrade(root, p, station, run, runes = []) {
   const S = CW_STATIONS[station];
   const book = p.book;
   const fee = feeOf(p, station);
   const purse = p.purse?.() ?? 0;
+  if (runes.length) {
+    root.append(h('div', 'cw-label', t('craftWindow.runeHead', 'Runecaster: choose the property of each Masterwork you made. Until you choose, it keeps the first.')));
+    for (const o of runes) {
+      root.append(h('div', 'cw-label', o.name));
+      o.choices.forEach((c, i) => {
+        const line = h('div', 'cw-line');
+        const main = h('div', 'cw-line-main');
+        main.append(h('b', null, c.name));
+        for (const l of c.lines) main.append(h('span', 'cw-state', l));
+        line.append(main, button('cw-btn cw-primary', t('craftWindow.runePick', 'Choose'), () => run(() => p.pickRune(o, i)), _cw.busy));
+        root.append(line);
+      });
+    }
+  }
   if (S.temper && typeof p.temperable === 'function') {
     root.append(h('div', 'cw-label', t('craftWindow.raiseQuality', 'Raise quality: Crude, Standard, Fine, Superior, Masterwork. It never fails, and your rank sets the top.')));
     const pieces = p.temperable(S.temper);
@@ -870,7 +885,7 @@ function drawRefine(root, rerender, p, station, run) {
   const S = CW_STATIONS[station];
   const book = p.book;
   const works = S.refine();
-  root.append(h('p', 'cw-note', t('craftWindow.refineNote', 'Turn raw goods into what recipes ask for. Pick how many, then press.')));
+  root.append(h('p', 'cw-note', t('craftWindow.refineNote', 'Turn raw goods into what recipes ask for. Pick how many, then press Make.')));
   const counts = h('div', 'cw-chips');
   for (const n of [1, 5, 10, 25]) counts.append(button(`cw-chip${_cw.count === n ? ' cw-on' : ''}`, `x${n}`, () => { _cw.count = n; rerender(); }));
   root.append(counts);
@@ -915,7 +930,7 @@ const BENCH_HELP = Object.freeze([
   ['Potential and quality', 'Potential is the best quality the materials can give. Your rank over the item\'s rank rolls the quality, and it never goes above Potential. Your perk at rank 50 adds a step, and so does a Company hall in a town your guild holds. The odds bar shows your chances before you craft.'],
   [`Focus (${FOCUS_MAX} crafts)`, `Pick up to ${FOCUS_MAX} crafting professions as your Focus, here or on the Professions page. Only a Focus craft reaches Masterwork; other crafts stop at Superior and earn half experience from rank 50. Dropping a Focus craft costs ${FOCUS_CHANGE_MARKS} Imperial Argents.`],
   ['The Work (the minigame)', 'Craft (minigame) plays The Work. A clean run raises your quality odds, and every true strike pushes the material effects toward their best. Craft, skip the game makes the piece at your plain odds.'],
-  ['Material effects', `Each material leans a piece four ways. H is damage or armour, T is condition, L is weight and A is enchantment power, each up to ${CRAFT_SWING}% better or worse. The card shows the range before you craft.`],
+  ['Material effects', `Each material shifts a piece in four ways. H is damage or armour, T is condition, L is weight and A is enchantment power, each up to ${CRAFT_SWING}% better or worse. The card shows the range before you craft.`],
   ['Craftwork', `At rank 100 a Focus craft (${CRAFTWORK_TRACKS.map((x) => x[0].toUpperCase() + x.slice(1)).join(', ')}) can enter Craftwork once. Its rank goes back to 0 and it keeps its perks. It earns half experience, and its material effects reach up to ${CRAFTWORK_SWING}%.`],
   ['The other tabs', 'Upgrade raises the quality of a piece you carry. Salvage breaks gear into materials. Refine turns raw goods into materials at the stations that do it.'],
 ]);

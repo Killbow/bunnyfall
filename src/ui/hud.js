@@ -253,7 +253,7 @@ export function hideHudTextSurfaces(hudText = null) {
 }
 
 export function drawHud(renderer, canvas, art, vitals, heading01, dt = 0,
-  { font = null, cursorActive = false, reticleHidden = false, windowCoversHud = null, hudHidden = false, detected = null, playerXZ = null, gate = null, quest = null, track = null, wayOut = null, party = null, ships = null, nodes = null, boats = null, largeHud = null, hover = null,
+  { font = null, cursorActive = false, reticleHidden = false, windowCoversHud = null, hudHidden = false, detected = null, playerXZ = null, gate = null, quest = null, questLabel = '', track = null, wayOut = null, party = null, ships = null, nodes = null, boats = null, largeHud = null, hover = null,
     arch = null,
     serpent = null, sd = null, star = null, eventBoss = null,
     grip = null,
@@ -309,6 +309,7 @@ export function drawHud(renderer, canvas, art, vitals, heading01, dt = 0,
       serpent: serpent ?? null, sd: sd ?? null, star: star ?? null,
       eventBoss: eventBoss ?? null,
       quest: quest ?? null,
+      questLabel: questLabel ?? '',
       track: track ?? null,
       wayOut: wayOut ?? null,
       party: party ?? null,

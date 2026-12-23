@@ -170,7 +170,7 @@ export function exchangeText(x) {
   const band = x.band ? ` ${t('sea.exchange.band', 'Port economy: {band}. Exchange prices follow it.', { band: townBandWord(x.band) })}` : '';
   const lede = (x.weight == null ? `${x.port}'s exchange. Trade from the helm, into the hold.`
     : `${x.port}'s exchange. The hold carries ${Math.round(x.weight)} kg of goods${room}. You have ${g(x.gold)}.`) + band;
-  const STAND = { makes: t('sea.exchange.standMakes', 'Made here: cheap'), wants: t('sea.exchange.standWants', 'Wanted here: dear'), neither: '' };
+  const STAND = { makes: t('sea.exchange.standMakes', 'Made here: cheap'), wants: t('sea.exchange.standWants', 'Wanted here: expensive'), neither: '' };
   const CREW_STAND = { makes: t('sea.crew.standMakes', 'Sailors are plentiful here (cheap)'), wants: t('sea.crew.standWants', 'Sailors are scarce here (expensive)'), neither: t('sea.crew.standNeither', 'Sailors are at standard prices here') };
   const crewWords = (r) => [CREW_STAND[r.stand], r.sells > 0 ? CREW_TRADE_TEXT.buyAt(r.sell, r.sells) : CREW_TRADE_TEXT.noneToBuy, r.buys > 0 ? CREW_TRADE_TEXT.sellAt(r.buy, r.buys) : CREW_TRADE_TEXT.noneTaken].filter(Boolean).join(' - ');
   const rows = (x.rows ?? []).map((r) => {

@@ -194,7 +194,7 @@ export function mountWyrdWindow(host, deps) {
     render();
     const done = await Promise.resolve().then(() => (row.owned || row.worn ? deps.wear(row) : deps.buy(row.id))).catch(() => null);
     pending = null;
-    say(done?.ok ? (done.text || (row.owned || row.worn ? '' : t('festival.window.bought', 'Bought: {name}.', { name: row.name }))) : done?.text ?? t('festival.refusal.offline', 'The Wyrd cannot hear you right now.'), !!done?.ok);
+    say(done?.ok ? (done.text || (row.owned || row.worn ? '' : t('festival.window.bought', 'Bought: {name}.', { name: row.name }))) : done?.text ?? t('festival.refusal.offline', 'The Wyrd cannot hear you right now. Try again in a moment.'), !!done?.ok);
   };
   const render = () => {
     if (!alive) return;

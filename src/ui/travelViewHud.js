@@ -509,7 +509,7 @@ function paintSideFold() {
   const f = sideFolded();
   parts.side.className = f ? 'tview-side folded' : 'tview-side';
   parts.sideFold.textContent = f ? '▸' : '▾';
-  parts.sideHead.title = f ? t('travel.view.showFilters', 'Show the filters') : t('travel.view.foldFilters', 'Fold the filters away');
+  parts.sideHead.title = f ? t('travel.view.showFilters', 'Show the filters') : t('travel.view.foldFilters', 'Hide the filters');
   parts.sideHead.setAttribute?.('aria-expanded', f ? 'false' : 'true');
   furniture.at = -Infinity;
 }

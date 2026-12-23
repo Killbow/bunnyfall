@@ -7,7 +7,7 @@ export const CARGO_TEXT = Object.freeze({
   get leave() { return t('trade.lock.leave', 'Trade goods stay in the wagon until they are sold.'); },
   get summon() { return t('trade.lock.summon', 'Your wagon is loaded with trade goods. It stays where you left it.'); },
   get sendAway() { return t('trade.lock.sendAway', 'Your wagon is loaded with trade goods. It cannot be sent away.'); },
-  get journey() { return t('trade.lock.journey', 'Your wagon is loaded with trade goods. It waits here, as it cannot travel in an instant.'); },
+  get journey() { return t('trade.lock.journey', 'Your wagon is loaded with trade goods. It cannot fast travel, so it waits here.'); },
   get persistence() { return t('trade.lock.persistence', 'Your wagon is loaded with trade goods. It stays in the world until it is empty.'); },
   get modStaysOn() { return t('trade.lock.modStaysOn', 'Your wagon is loaded with trade goods. Horse Cart and Cargo stays on until it is empty.'); },
   get bringWagon() { return t('trade.lock.bringWagon', 'Bring your wagon closer to load trade goods.'); },

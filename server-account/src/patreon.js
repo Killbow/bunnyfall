@@ -286,7 +286,7 @@ export function patreonPage({ heading, lines = [], form = null }) {
   ].join('');
   return '<!doctype html><html lang="en"><head><meta charset="utf-8">'
     + '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
-    + `<title>${esc(heading)} - Bunnyfall</title><style>`
+    + `<title>${esc(heading)} - Campfire: Embertales</title><style>`
     + 'body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f0d0b;color:#e8dcc4;'
     + 'font:16px/1.5 Georgia,"Times New Roman",serif}main{max-width:30rem;margin:16px;padding:28px;border:1px solid #4a4036;'
     + 'background:#17130f}h1{margin:0 0 14px;font-size:22px;color:#c9a45c;letter-spacing:.04em}p{margin:0 0 10px;color:#b8ab93}'
@@ -323,7 +323,7 @@ export function patreonConfirmPage({ handle, name, titles, ticket, from = null }
     lines: [
       `Patreon account: ${name || 'yours'}`,
       `Game account: ${handle}`,
-      titles.length ? `Your pledge holds: ${titlesText(titles)}.` : 'No pledge holds a title yet - it arrives the moment one does.',
+      titles.length ? `Your pledge holds: ${titlesText(titles)}.` : 'Your pledge does not include a title yet. You will get one as soon as it does.',
       ...(from ? [`This Patreon is linked to ${from} now. Linking moves it to ${handle}.`] : []),
       'Not your game account? Close this page and nothing is linked.',
     ],
@@ -336,6 +336,6 @@ export function patreonLinkedPage({ handle, titles }) {
     heading: 'Patreon linked',
     lines: titles.length
       ? [`${handle} holds ${titlesText(titles)} now.`, 'Go back to the game and wear it from your account card.']
-      : [`${handle} is linked. Your title arrives the moment your pledge holds one.`, 'You can close this page.'],
+      : [`${handle} is linked. You will get your title as soon as your pledge includes one.`, 'You can close this page.'],
   });
 }

@@ -144,7 +144,7 @@ const GROWTH_CSS = `
 .px-qrow.on .gr-due { filter: brightness(1.15); }
 /* GROWTH-BOOK: one window for every page of the tab - the size never changes as the rail is pressed, and it is the
    pause book's own size (px-win-pause-wide), so the book does not grow when the Growth or Crafting tab opens */
-.px-win.px-win-growth { width: min(1320px, 96vw); height: min(860px, calc(100dvh - 136px)); }
+.px-win.px-win-growth { width: min(1320px, calc(96vw / var(--ui-wz, 1))); height: min(860px, calc((100dvh - 136px) / var(--ui-wz, 1))); }
 .px-win-growth > .px-body { padding: 10px 14px 12px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
 .px-journal.gr-book { flex: 1 1 auto; min-height: 0; height: auto; }
 .gr-book > .px-qrail { flex: 0 0 256px; display: flex; flex-direction: column; gap: 2px; padding: 4px 12px 4px 0; overflow-y: auto; }

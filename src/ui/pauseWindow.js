@@ -223,7 +223,7 @@ export class PauseOptionsWindow {
       px + r[0] + TICK_RECT[0], PAUSE_PANEL_Y + r[1] + TICK_RECT[1], TICK_RECT[2], TICK_RECT[3], TOGGLE_COLOR);
     tick(R.fullScreen);   // the classic Large HUD is retired, so the full-screen HUD is always on
     if (effBool('Controls', 'HeadBobbing')) tick(R.headBobbing);
-    const ver = UPDATE ? `Bunnyfall ${UPDATE} (${BUILD_TAG})` : `Bunnyfall ${BUILD_TAG}`;
+    const ver = UPDATE ? `Campfire: Embertales ${UPDATE} (${BUILD_TAG})` : `Campfire: Embertales ${BUILD_TAG}`;
     shadowText(renderer, font, ver, m, 320 - 2 - measureText(font.fnt, ver), 2,
       { color: [0.75, 0.75, 0.75, 1] });
     if (this.top) {

@@ -15,12 +15,23 @@ import dutyWarlordBrugash from './enemies/duty-warlord-brugash.js';
 import dutyCinderMatron from './enemies/duty-cinder-matron.js';
 import dutyAshenSeducer from './enemies/duty-ashen-seducer.js';
 import dutyKraghLordOfEmbers from './enemies/duty-kragh-lord-of-embers.js';
+// BUNNYFALL: the shadow hunts round Cromwark (systems/shadowHunts/), three roaming hunters and their shades
+import shadowHunterYsolde from './enemies/shadow-hunter-ysolde.js';
+import shadowHunterHarrow from './enemies/shadow-hunter-harrow.js';
+import shadowHunterMaudrey from './enemies/shadow-hunter-maudrey.js';
+import lightlessShade from './enemies/lightless-shade.js';
+// BUNNYFALL: the Breach's bosses (net/duty/dutyLaw.js `breach`); the Long Shadow's fight is systems/breach/longShadow.js
+import breachWallWarden from './enemies/breach-wall-warden.js';
+import breachLamplessAbbess from './enemies/breach-lampless-abbess.js';
+import breachLongShadow from './enemies/breach-long-shadow.js';
 
 /** @typedef {import('./bestiaryLaw.js').EnemyFile} EnemyFile */
 
 /** @type {readonly EnemyFile[]} */
 const SHIPPED = Object.freeze([magebreakerSentinel, rattler, sirAldric,
-  dutyGraveWarden, dutyWeepingBride, dutyOssricUnburied, dutyGutrakIronjaw, dutyShamanVrask, dutyWarlordBrugash, dutyCinderMatron, dutyAshenSeducer, dutyKraghLordOfEmbers]);
+  dutyGraveWarden, dutyWeepingBride, dutyOssricUnburied, dutyGutrakIronjaw, dutyShamanVrask, dutyWarlordBrugash, dutyCinderMatron, dutyAshenSeducer, dutyKraghLordOfEmbers,
+  shadowHunterYsolde, shadowHunterHarrow, shadowHunterMaudrey, lightlessShade,
+  breachWallWarden, breachLamplessAbbess, breachLongShadow]);
 
 let FILES = SHIPPED;
 let BY_ID = new Map(FILES.map((f) => [f.id, f]));

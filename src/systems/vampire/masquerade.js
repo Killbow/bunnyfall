@@ -158,7 +158,7 @@ export function askPenance(clan) {
   if (_s.penance != null || racialQuestLive(PENANCE_QUEST)) return [t('masq.penance.busy', 'You are already doing penance.')];
   if (!startNamedRacialQuest(PENANCE_QUEST)) return [t('masq.penance.wait', 'The Court will send for you. Come back later.')];
   _s.penance = clan;
-  return [t('masq.penance.given', 'Penance is given. A witch hunter has learned too much about the {clan}; silence them. A letter will tell you where.', { clan: clanName(clan) })];
+  return [t('masq.penance.given', 'Your penance: a witch hunter has learned too much about the {clan}. Silence them. A letter will tell you where.', { clan: clanName(clan) })];
 }
 export function penanceDone() {
   const clan = _s.penance;

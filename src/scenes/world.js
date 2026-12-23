@@ -194,6 +194,7 @@ import { findGateSite } from '../worldEvents/gateSite.js';
 import { createGatePool, GATE_TEXT } from '../worldEvents/gatePool.js';
 import { createEngineFallHost, engineStarClears, engineBoardRows, engineBossMark, engineBossSpell, engineMapMarksNow } from '../systems/engineFall/engineFallHost.js';
 import { createBossWiring } from '../bestiary/bossWiring.js';
+import { createDuskWiring } from '../systems/dusk/duskWiring.js';   // Dusk Dungeons: the amulet, the burn, the party's way in
 import { createDutyWiring, dutyProbe } from '../systems/duty/dutyWiring.js'; import { dutyTemplates } from '../world/duty/dutyLocation.js';   // BUNNYFALL (2026-12-20): the Duty Finder
 import { withBossMarks } from '../bestiary/bossFound.js';
 import { createRiteHost } from '../worldEvents/riteHost.js';
@@ -445,7 +446,7 @@ import { horseCareRules, wagonUpkeepRules } from '../systems/upkeep/upkeepSwitch
 import { setGallopGate, setRideWalk } from '../travel/transport.js';
 import { wagonKgFor, wagonTeamShort } from '../travel/wagonKinds.js';
 import { InputMessageBoxWindow } from '../ui/inputMessageBox.js';
-import { getBool, getInt, getFloat } from '../platform/settings.js';
+import { getInt, getFloat } from '../platform/settings.js';
 import { STREAMING_TERRAIN_SCALE, MAX_TERRAIN_HEIGHT, TERRAIN_SIZE } from '../world/terrainSampler.js';
 import { restrideGrid, gridBed } from '../world/terrainGen.js';
 import { getLocationTerrainTileOrigin } from '../world/terrainTiles.js';
@@ -496,6 +497,7 @@ import { setFirmamentOnline } from '../characters/firmamentLive.js';
 import { accountTokenMinter, storedSession, accountRefusalText, accountDuels, accountWild, accountRenown, accountRoll, accountHomes, accountDecor, accountGates, accountMarks, accountBoard, accountProf, accountRaids, accountSeats, accountSerpents, accountSds, accountLamp, nameWhyText } from '../net/accountClient.js';
 import { renownAnswer, renownStruckAt } from '../net/renownTracker.js';
 import { legendAdopt } from '../systems/legend/legendHost.js';
+import { arriveAtNowhereTavern, startOpening } from '../world/openingArrival.js'; import { OPENING_PARAM } from '../quests/openingLaw.js';
 import { createHallBook } from '../net/npcHallBook.js';
 import { createChapterSheet } from '../net/chapterSheet.js';
 import { rollPaceOf } from '../net/npcRollTracker.js';
@@ -1960,6 +1962,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     get _strangerRateNow() { return _strangerRateNow; }, set _strangerRateNow(v) { _strangerRateNow = v; },
     get _travelDrive() { return _travelDrive; },
     get _tvAttack() { return _tvAttack; }, set _tvAttack(v) { _tvAttack = v; },
+    get questDoorOf() { return questDoorOf; },   // a quest trip goes on to the quest's building (travelViewRouteTo)
     get _tvGround() { return _tvGround; },
     get _tvListsReady() { return _tvListsReady; },
     get _tvTownRects() { return _tvTownRects; },
@@ -2795,6 +2798,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     if (!questBridge) { _questStartPending = true; return; }
     _questStarted = true;
     questBridge.initAtGameStart();
+    if (params.has(OPENING_PARAM)) startOpening(questBridge);   // the new-player opening (world/openingArrival.js)
     startTutorialTour();
     betterAmbience.onStartGame();
     reportModCompatibilityIssues({ showText: (lines) => messageBox(lines) });
@@ -4663,6 +4667,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
         return c ? (((c[3] << 24) >>> 0) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0 : null;
       },
       markedMapId: () => travelMapMarkedMapId(),
+      waterAt: (x, y) => x < 0 || y < 0 || x >= 1000 || y >= 500 || seaPixel(x, y),
     })
     : null;
   if (travelJunctionMap) travelJunctionMap.deps = travelJunctionMap.deps ?? {};
@@ -5177,6 +5182,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     window.__look = (yaw, pitch) => { cam.yaw = yaw; cam.pitch = pitch; lookFilter.settle(); };
     window.__dutyRun = dutyProbe({ modes: () => modes, templates: _dutyTemplates });   // Duty Finder: into a run's dungeon (systems/duty/dutyWiring.js)
     window.__townGo = () => townGo;   // TOWN-GO: the click-to-go state, for probes
+    window.__tvRouteTo = (x, y) => { const s = tvPlaceSummary(x, y); return s ? travelViewRouteTo(s) : false; };   // an Overworld trip to a place, for probes
+    window.__questMark = () => questMark();   // the tracked quest's outdoor mark this frame (questWaypoint.js)
     window.__objectiveLine = () => ({ pts: objectiveLine?.points() ?? null, goal: objectiveLine?.goal() ?? null });   // OBJECTIVE-LINE: the red line's points this frame
     window.__heightAt = (x, z) => heightAt(x, z, true);   // dry ground only: -Infinity over deep water
     // GRAND CITIES float audit (tools/lib/floatAudit.mjs): the ground as drawn, a raised top's slab or else the terrain
@@ -5666,9 +5673,11 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   });
   let renownQuestEnded = null;
   const {
-    _questBoxHoldsFoes, _questLoc, _questStore, _regionFaction, giveReward, questCompassMark, questPixel,
-    questShareSeam, raidAshore, showQuestBox, talkFullName, townQuestCompassMark, vendorCompassMark,
+    _questBoxHoldsFoes, _questLoc, _questStore, _regionFaction, giveReward, questCompassMark, questMark, questPixel,
+    questDoorOf, questShareSeam, raidAshore, showQuestBox, talkFullName, vendorCompassMark,
   } = createQuestsWorld({
+    buildingDoors, shiftedDoor,
+    get doorGeneration() { return doorGeneration; },
     _foeInTownRect, _isPlayerInTownStrict, _makeEnemiesHostile, _mode, _musicInLocationRect, _musicLocationType,
     _questRegionIndex, _spawnGuards, _townOfMapId, actKeyWord, built, cam, cityGuards, collider, dropFeet,
     droppedLoot, duelEnemyNear, enchantFeet, etherSea, exteriorFoePool, exteriorFoes, foragingWait, keptBox,
@@ -7231,8 +7240,10 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   worldAddons.register(createChimneySmoke({ renderer, built: () => built.values(), translation: (px, py) => state.pixelTranslation(px, py), mode: _mode }));   // GRAND CITIES: chimney smoke
   if (params.has('online')) worldAddons.register(createEngineFallHost({ renderer, state, exteriorFoes, hitEffects, gateScanOf, warmGateScan, surfaceAt, gateGroundAt, player, gamePaused, townTalk, socialLink, _wodPeerSprung, wodPeerHeldAgo, wodForgetPeer, wodSprang, wodUnsprang, serpentSite: () => serpentOmen?.current?.()?.site ?? null, alive: () => playerEntity.health > 0 && !modes?.deathUp?.(), get collider() { return collider; }, get online() { return online; }, get walkMode() { return walkMode; }, get playerSpawned() { return playerSpawned; }, get _sharedOffsetMs() { return _sharedOffsetMs; } }));   // BUNNYFALL (2026-12-02): Engine Fall
   if (params.has('online')) worldAddons.register(createBossWiring({ renderer, state, exteriorFoes, surfaceAt, townTalk, playerEntity, modes: () => modes, online: () => online, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), toWire: (q) => sceneToOnline(q), getTexture, uploadRecord, region: _questRegionIndex, inTown: () => tvInTown(), saved: () => saveSoon.changed() }));   // BUNNYFALL: the bestiary kit's hidden bosses
-  const dutyWiring = params.has('online') || shotMode ? createDutyWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, templates: _dutyTemplates, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), saved: () => saveSoon.changed() }) : null;   // BUNNYFALL: the Duty Finder (systems/duty/dutyWiring.js)
+  const dutyWiring = params.has('online') || shotMode ? createDutyWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, templates: _dutyTemplates, feet: () => (walkMode && playerSpawned ? player.feetAt() : null), present: () => 1 + (peersNear({ presenceOnly: true })?.length ?? 0), peers: () => peersNear(), saved: () => saveSoon.changed() }) : null;   // BUNNYFALL: the Duty Finder (systems/duty/dutyWiring.js)
   if (dutyWiring) worldAddons.register(dutyWiring);
+  const duskWiring = params.has('online') || shotMode ? createDuskWiring({ townTalk, playerEntity, modes: () => modes, social: () => social, online: () => params.has('online'), feet: () => (walkMode && playerSpawned ? player.feetAt() : null), saved: () => saveSoon.changed() }) : null;
+  if (duskWiring) worldAddons.register(duskWiring);
   const reachEvents = createCromwarkReachHost({
     blight: reachBlight, mask: wildMaskOf(maps), now: () => performance.now(), utc: () => Date.now(),
     ready: () => CROMWARK_ON && !params.has('nofoes') && walkMode && playerSpawned && _bootLoaded && !_loading && !_teleporting && !modes?.transitioning && _mode() === 'exterior' && !gamePaused() && wildZoneKind() === 'wroth',
@@ -7300,7 +7311,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   const cromwark = createCromwarkHost({
     hazeWard: () => callingWorld.hazeWard(),
     poiNpcs: () => poiHost?.npcs ?? null,
-    renderer, meshes: { getGpuMesh, cpuModels }, getTexture, uploadRecordFrame, maps, roads: () => terrainGen.roads(),
+    renderer, meshes: { getGpuMesh, cpuModels }, getTexture, uploadRecord, uploadRecordFrame, maps, roads: () => terrainGen.roads(),
     pixelTranslation: (px, py) => state.pixelTranslation(px, py), heightAt: (x, z) => surfaceAt(x, z), standAt,
     feet: () => (walkMode && playerSpawned ? player.feetAt() : null), cam: () => cam.pos,
     kind: () => wildZoneKind(), ring: () => wildRing(), mode: () => _mode(), alive: () => playerEntity.health > 0 && !modes?.deathUp?.(),
@@ -7312,6 +7323,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     io: insigniaIo, wardrobe: () => _insignia, adopt: insigniaAdopt, self: insigniaSelf, loadWardrobe: insigniaLoad,
     boardReady: () => walkMode && playerSpawned && !gamePaused(),
     audio, shake: (k) => betterAmbience.weaponKick(k),
+    openDuty: dutyWiring ? (pick) => dutyWiring.open({ pick }) : null, collider: () => collider, floatingFrame: () => state,   // The Breach's mouth (systems/breach/breachMouth.js)
   });
   const hoverPicks = createWorldHoverTargets({
     cityGuards, exteriorFoes, dwLootTargets, droppedTorches, hcc, camps, reachEvents, yards, springTargets, gatePool, riteHost,
@@ -7805,7 +7817,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
   objectiveLine = createObjectiveLine({
     hidden: () => !playerSpawned || !!travelView?.active,
     feet: () => player.feetAt?.() ?? player.pos,
-    target: (feet) => objectiveTargetOf(modes?.mode ?? 'exterior', { outdoors: () => townQuestCompassMark() ?? questCompassMark(), dungeon: () => modes?.questLineMark?.(feet)?.at ?? null }),
+    target: (feet) => objectiveTargetOf(modes?.mode ?? 'exterior', { outdoors: () => questCompassMark(), dungeon: () => modes?.questLineMark?.(feet)?.at ?? null }),
     ground: (x, z) => surfaceAt(x, z),
     clear: (a, b) => kneeClear(csaModeCollider(), a, b),
     navMesh: () => modes?.dungeonCtx?.navMesh?.() ?? null,
@@ -7940,7 +7952,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
     extraBillboards: () => [...(remotePlayers?.batches() ?? []), ...(peerRiders?.batches() ?? []), ...(peerWalkers?.batches() ?? []), ...(gateCourt?.batches() ?? []), ...(sdSpoilsPool?.batches() ?? []), ...(csaOn() && !modes?.sailingCabin ? csa.batches() : []), ...((modes?.mode ?? 'exterior') === 'dungeon' ? arenaBouts.batches() : [])],
     drawModeMeshes: () => { if (csaOn() && !modes?.sailingCabin) { csa.draw(renderer); csaDrawParticlesOpaque(); } },
     csaDrawParticlesBlended: () => { if (csaOn() && !modes?.sailingCabin) csaDrawParticlesBlended(); },
-    modeLights: () => (csaOn() && !modes?.sailingCabin ? csa.lights(cam.pos) : []),
+    modeLights: () => [...(csaOn() && !modes?.sailingCabin ? csa.lights(cam.pos) : []), ...(dutyWiring?.lights() ?? [])],   // and a duty run's own (the Breach's cold light)
     csaActivationPick: (eye, dir) => csaActivationPick(eye, dir),
     csaActivate: (pick) => csaActivate(pick),
     livingBillboards: () => (livingIndoors?.batches() ?? []),
@@ -8162,7 +8174,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       if (!gatherHost) return;
       const id = ctx?.profIdentity?.();
       gatherHost.enterDungeon({
-        id: id?.id ?? null, climate: id?.climate ?? null, region: id?.region ?? null, wall: (m, b) => ctx.veinWall(m, b),
+        id: id?.id ?? null, climate: id?.climate ?? null, region: id?.region ?? null, dusk: id?.dusk ?? null, own: id?.own ?? true, wall: (m, b) => ctx.veinWall(m, b),
         stand: (a, r, s, c, o) => ctx.standProfFlats(a, r, s, c, o), drop: (b) => ctx.dropProfFlats(b),
       });
     },
@@ -8371,7 +8383,8 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       tryOpen();
       return true;
     },
-    openDutyFinder: () => dutyWiring?.open() ?? false,   // the Hunters' Lodge clerk's D (guilds/bunnyServices.js)
+    openDutyFinder: () => dutyWiring?.open() ?? false,
+    duskAmuletRow: () => duskWiring?.row() ?? null,   // the Mages Guild's Dusk Amulet row (systems/dusk/duskWiring.js)   // the Hunters' Lodge clerk's D (guilds/bunnyServices.js)
     openHallBoard: (focus) => { const p = playerTravelPixel(); return openNoticeBoard(noticeTownOf(p.x, p.y), [], focus); },
     openBounties: () => { const p = playerTravelPixel(); return bountyHost?.openBoard({ px: p.x, py: p.y, name: noticeTownOf(p.x, p.y)?.name ?? '' }) ?? false; },
     scryWhere,
@@ -8571,7 +8584,9 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       dwTeleported(performance.now() / 1000);
       csaOnTeleport();
     }
-  } else if (params.has('classic') && getBool('Startup', 'StartInDungeon') && startLoc.hasDungeon) {
+  } else if (params.has(OPENING_PARAM) && arriveAtNowhereTavern({ buildingDoors, startPixel, shiftedDoor, player, collider, cam, mapId: startLoc.mapTableData?.mapId })) {
+    playerSpawned = true; dwTeleported(performance.now() / 1000); csaOnTeleport();
+  } else if (params.has('classic') && startLoc.hasDungeon) {   // Startup/StartInDungeon is read by the front door (quests/openingLaw.js)
     status('entering the dungeon');
     const entered = await modes.startInDungeon({ holdOpen: true });
     if (!entered) console.warn('[world] no dungeon entrance at the start cell; starting outside');
@@ -9188,9 +9203,10 @@ const _pixelOrder = [];
     drawPeerNames, droppedTorches, duelMgr, dwLootTargets, egClient, enchantFeet, exteriorFoes, frame, gamePaused,
     gateCompassMark, gatePool, gateVeil, hcc, hoverPicks, magic, modes, mountRig, myGuildTag, navalCrewBars, navalCrewLines,
     navalOn, navalTags, palette, partyCompass, player, playerTravelPixel, pointerSurfaces, professionMarks,
-    profHoverOver, questCompassMark, queue, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, renderer,
+    profHoverOver, questMark, queue, quickOffHand, quickSpell, quickSwap, quickSwitchHand, quickUse, renderer,
     rideOnTheRoad, riteHost, rrRidingContacts, sdCompassMark, serpentCompassMark, shipPortraits, shotMode,
-    sigilBroker, socialLink, springTargets, state, toggleTravelMap, townQuestCompassMark, townTalk,
+    sigilBroker, socialLink, springTargets, state, surfaceAt, toggleTravelMap, townTalk,
+    project: frameProject.behind,
     travelControlUI, travelJunctionMap, travellerOnRoad, upkeep, vendorCompassMark, walkMode, weaponRig,
     wildMarksFrame, yards,
     get _strangerRateNow() { return _strangerRateNow; },

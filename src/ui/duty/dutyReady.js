@@ -1,6 +1,6 @@
 // @ts-check
 // BUNNYFALL: the "Duty ready" call (systems/duty/dutyWiring.js): the duty's banner, the matched seats, and the time
-// left to answer before the offer lapses (DUTY_READY_S). Resolves true for Commence, false otherwise.
+// left to answer before the offer lapses (DUTY_READY_S). Resolves true for Enter, false otherwise.
 import { openWindow, uiButton, uiMeter, h } from '../kit/kit.js';
 import { DUTY_READY_S } from '../../net/duty/dutyLaw.js';
 import { DUTY_TEXT } from '../../systems/duty/dutyWords.js';

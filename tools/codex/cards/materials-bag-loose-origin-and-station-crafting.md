@@ -12,6 +12,7 @@ files:
   - server-account/src/profSpend.js
   - server-account/src/alchemy.js
   - server-account/src/masterWork.js
+  - server-account/src/salvage.js
 routes:
   - /v1/stores/deposit
   - /v1/prof/craft
@@ -32,6 +33,7 @@ related:
 invariants:
   - "`LOOSE_ORIGIN` is `'loose'`. Only `looseOrder('work')` deposits may move units beyond the carried count, and those land as `loose` without touching `prof_carried`."
   - "`STATION_ORIGINS` spends in the order `loose`, `bought`, `own`. `WRIT_ORIGINS` (`own`, `bought`) is what writs, guild Stores, and the Drakes market read, so `loose` and `gold` are never spent there."
+  - "Material salvage (`server-account/src/salvage.js`) on a character with no realm record checks no piece, so its yields land as `loose`; a realm character's salvage takes the pieces from the record and lands as `own`."
   - "Products made from `loose` inputs are flagged `loose` (`bought_with = 'gold'`) in `server-account/src/profCraft.js`, which blocks them from Drakes listings, commissions, auctions, and writs."
 traps:
   - "`ensureInStores(inputs, { work: true })` checks every shortfall against `carriedWorkable` before moving anything, then sends them all through one `depositMany`; a later refusal leaves earlier inputs in Stores, and `movedFirstText` informs the player."

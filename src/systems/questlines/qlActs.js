@@ -57,6 +57,13 @@ export const ACT_KINDS = Object.freeze({
   'cromwark-heart': 'legend',
   'ilsabet-answered': 'legend',
   'rodney-fallen': 'legend',
+  // Embertales Chapter III, The Last Watch (src/systems/embertales/lastWatchHost.js): the courier heard, the bell rung and its
+  // volley over, the survivor brought to cover, the cart braced, and the dispatch taken.
+  'watch-courier': 'embertales',
+  'watch-bell': 'embertales',
+  'watch-cover': 'embertales',
+  'watch-brace': 'embertales',
+  'watch-back': 'embertales',
 });
 export const ACT_IDS = Object.freeze(Object.keys(ACT_KINDS));
 

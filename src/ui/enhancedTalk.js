@@ -213,6 +213,9 @@ export function talkKey(code, m, e = null) {
 export function mountEnhancedTalk(hostEl, d = {}) {
   injectEnhancedStyle();
   injectEnhancedFonts();
+  // One talk window at a time: a second open closes the first through its own door, or it would stay on screen dead.
+  if (host && host !== hostEl) { const prevExit = onExit; try { prevExit(); } catch (e) { console.warn('[talk] closing the earlier window threw', e); } }
+  const mine = hostEl;
   host = hostEl;
   model = d.model;
   onExit = d.onExit ?? (() => {});
@@ -225,6 +228,7 @@ export function mountEnhancedTalk(hostEl, d = {}) {
     frame() { paintFace(); },
     key(code, e = null) { act(() => talkKey(code, model, e)); },
     destroy() {
+      if (host !== mine) return;
       host = null; model = null; onExit = () => {}; relock = () => {};
       faceKey = null; faceCanvas = null; logEl = null; listEl = null;
     },

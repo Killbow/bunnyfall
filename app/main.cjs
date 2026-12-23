@@ -282,7 +282,7 @@ app.on('will-quit', () => gpuGone.flush());
 const { RELEASES_URL, latestDownloadUrl, releaseAssetUrl, manualDownloadFile } = require('./lib/downloads.cjs');
 const { fetchSitePage } = require('./lib/sitePage.cjs');
 const {
-  CHECK_TIMEOUT_MS, RECHECK_MS, INSTALL_NOTICE_MS, INSTALL_GIVEUP_MS, DOWNLOAD_STALL_MS, DETECT_DEADLINE_MS, JUDGE_DEADLINE_MS, PICK_DEADLINE_MS,
+  CHECK_TIMEOUT_MS, RECHECK_MS, retryDelay, INSTALL_NOTICE_MS, INSTALL_GIVEUP_MS, DOWNLOAD_STALL_MS, DETECT_DEADLINE_MS, JUDGE_DEADLINE_MS, PICK_DEADLINE_MS,
   initialState, reduce, nextStep, viewOf, newsFrom, cachedNews, notArena2Detail, installAttemptFor, directPlay,
 } = require('./lib/launcherState.cjs');
 
@@ -327,7 +327,7 @@ function onUpdaterEvent(kind, info) {
     if (installStarted && !leaveForUpdate) installFailed();
     return;
   }
-  if (kind === 'none') { launcherDispatch({ type: 'check-none' }); return; }
+  if (kind === 'none') { retryDone(); launcherDispatch({ type: 'check-none' }); return; }
   if (kind === 'progress') {
     if (stallTimer) watchDownload();
     launcherDispatch({ type: 'progress', percent: info?.percent, transferred: info?.transferred, total: info?.total });
@@ -341,6 +341,7 @@ function onUpdaterEvent(kind, info) {
   }
   if (kind === 'downloaded') {
     stopStallWatch();
+    retryDone();
     // The same download reported again, such as a manual check finding it in the cache, is not news twice.
     const again = updateReady?.version === version;
     if (!again) updateReady = { version, told: false };
@@ -357,6 +358,7 @@ function watchDownload() {
     stallTimer = null;
     downloading?.token?.cancel();
     launcherDispatch({ type: 'download-failed' });
+    retryLater();
   }, DOWNLOAD_STALL_MS);
   stallTimer.unref?.();
 }
@@ -371,11 +373,41 @@ function askUpdater() {
       const d = { token: r.cancellationToken };
       downloading = d;
       r.downloadPromise
-        .then(() => {}, () => { if (downloading === d) { stopStallWatch(); launcherDispatch({ type: 'download-failed' }); } })
+        .then(() => {}, () => { if (downloading === d) { stopStallWatch(); launcherDispatch({ type: 'download-failed' }); retryLater(); } })
         .finally(() => { if (downloading === d) downloading = null; });
     } else r?.downloadPromise?.catch(() => {});
     return r ?? null;
   });
+}
+
+// A check or download that fails is tried again on its own (retryDelay), for as long as the app runs, until it
+// finds the version, finds none, or the download lands. Only one try waits at a time.
+let retryTimer = null;
+let retryTries = 0;
+let launchChecking = false;
+function retryLater() {
+  if (retryTimer || !updateChecksEnabled()) return;
+  retryTimer = setTimeout(retryUpdate, retryDelay(retryTries));
+  retryTries++;
+  retryTimer.unref?.();
+}
+function retryDone() {
+  clearTimeout(retryTimer);
+  retryTimer = null;
+  retryTries = 0;
+}
+function retryUpdate() {
+  clearTimeout(retryTimer);
+  retryTimer = null;
+  if (!updateChecksEnabled() || installStarted || updateReady) return;
+  // A check or download still under way decides for itself; this try waits for the next turn.
+  if (launchChecking || downloading || gameJob) { retryLater(); return; }
+  if (launcher && !launcher.state.launch) { startLaunchCheck(); return; }
+  askGame().then((g) => {
+    if (g === 'offline') retryLater();
+    else if (g === 'installer') askInstaller();
+    else retryDone();
+  }, () => retryLater());
 }
 
 const NEWS_FILE = () => path.join(app.getPath('userData'), 'news.json');
@@ -471,6 +503,7 @@ function tellBox(opts) {
 async function checkForUpdatesViaUpdater() {
   let result;
   try { result = await askUpdater(); } catch {
+    retryLater();
     tellBox({
       type: 'warning',
       message: 'Could not check for updates',
@@ -500,7 +533,7 @@ async function checkForUpdatesViaUpdater() {
   tellBox({
     type: 'info',
     message: `You're up to date`,
-    detail: `Bunnyfall v${app.getVersion()} is the latest release.`,
+    detail: `Campfire: Embertales v${app.getVersion()} is the latest release.`,
   });
 }
 
@@ -555,7 +588,7 @@ async function checkForUpdates() {
     tellBox({
       type: 'info',
       message: `You're up to date`,
-      detail: `Bunnyfall v${app.getVersion()} is the latest release.`,
+      detail: `Campfire: Embertales v${app.getVersion()} is the latest release.`,
     });
     return;
   }
@@ -652,6 +685,7 @@ function downloadGame(manifest, packUrl) {
 }
 
 function gameArrived(version) {
+  retryDone();
   try {
     if (!gameWindow || gameWindow.isDestroyed()) {
       gameStore.activate(version);
@@ -673,8 +707,15 @@ function gameFailed(version, err) {
 }
 
 function askInstaller() {
-  if (currentUpdateTransport() === 'updater') askUpdater().catch(() => {});
-  else noticeCheck().then(tellNotice, () => {});
+  if (currentUpdateTransport() === 'updater') {
+    askUpdater().then((r) => { if (!r) retryLater(); }, () => retryLater());
+    return;
+  }
+  noticeCheck().then((r) => {
+    if (!r) { retryLater(); return; }
+    retryDone();
+    tellNotice(r);
+  }, () => retryLater());
 }
 
 function playReadyGame() {
@@ -698,7 +739,7 @@ async function checkForUpdatesLoudly() {
   if (g === 'installer') return currentUpdateTransport() === 'updater' ? checkForUpdatesViaUpdater() : checkForUpdates();
   const stays = 'your saves, settings and ARENA2 path all stay where they are.';
   if (g === 'offline') tellBox({ type: 'warning', message: 'Could not check for updates', detail: `GitHub was unreachable. The releases page is ${RELEASES_PAGE}.` });
-  else if (g === 'current') tellBox({ type: 'info', message: `You're up to date`, detail: `Bunnyfall v${gameVersion()} is the latest release.` });
+  else if (g === 'current') tellBox({ type: 'info', message: `You're up to date`, detail: `Campfire: Embertales v${gameVersion()} is the latest release.` });
   else if (gameJob) tellBox({ type: 'info', message: `Version ${gameJob.version} is downloading`, detail: `You have v${gameVersion()}. Only the files that changed come down, and it plays the next time the game starts - ${stays}` });
   else if (updateReady?.game) tellBox({ type: 'info', message: `Version ${updateReady.version} is ready`, detail: `It plays the next time the game starts, or now from File > Restart to Update - ${stays}` });
   else tellBox({ type: 'info', message: `Updated to v${gameVersion()}`, detail: `Only the files that changed came down; Play runs it - ${stays}` });
@@ -870,7 +911,7 @@ async function createWindow({ onShown = null } = {}) {
     width: 1280,
     height: 800,
     backgroundColor: '#111111',
-    title: 'Bunnyfall',
+    title: 'Campfire: Embertales',
     fullscreen: startsFullscreen(),
     show: !onShown,
     webPreferences: {
@@ -989,7 +1030,7 @@ function openLauncherWindow() {
     fullscreenable: false,
     show: false,
     backgroundColor: '#c8aa6c',
-    title: 'Bunnyfall',
+    title: 'Campfire: Embertales',
     webPreferences: {
       preload: path.join(__dirname, 'launcherPreload.cjs'),
       contextIsolation: true,
@@ -1147,27 +1188,36 @@ function judgeSaved(l, dir) {
   });
 }
 
+// The launcher's check, and each try after it fails. A check that runs past CHECK_TIMEOUT_MS lets the player in,
+// and the try after it waits for that check to end.
 function startLaunchCheck() {
-  setTimeout(() => launcherDispatch({ type: 'check-timeout' }), CHECK_TIMEOUT_MS).unref?.();
+  launchChecking = true;
+  const failed = () => { launchChecking = false; launcherDispatch({ type: 'check-failed' }); retryLater(); };
+  setTimeout(() => {
+    launcherDispatch({ type: 'check-timeout' });
+    if (launchChecking) retryLater();
+  }, CHECK_TIMEOUT_MS).unref?.();
   askGame().then((g) => {
-    if (g === 'current') launcherDispatch({ type: 'check-none' });
-    else if (g === 'offline') launcherDispatch({ type: 'check-failed' });
+    if (g !== 'installer') launchChecking = false;
+    if (g === 'current') { retryDone(); launcherDispatch({ type: 'check-none' }); } else if (g === 'offline') failed();
+    else if (g === 'game') retryDone();
     if (g !== 'installer') return;
     if (currentUpdateTransport() === 'updater') {
       askUpdater()
-        .then((r) => { if (!r) launcherDispatch({ type: 'check-failed' }); })
-        .catch(() => launcherDispatch({ type: 'check-failed' }));
+        .then((r) => { launchChecking = false; if (!r) failed(); }, failed);
       return;
     }
     noticeCheck().then((r) => {
-      if (!r) launcherDispatch({ type: 'check-failed' });
-      else if (!r.newer) launcherDispatch({ type: 'check-none' });
+      launchChecking = false;
+      if (!r) { failed(); return; }
+      retryDone();
+      if (!r.newer) launcherDispatch({ type: 'check-none' });
       else {
         launcherDispatch({ type: 'check-available', version: r.version, download: r.download });
         tellNotice(r);
       }
-    });
-  });
+    }, failed);
+  }, failed);
 }
 
 function runLauncher() {
@@ -1228,7 +1278,10 @@ async function runDirect(dir) {
     createWindow().catch(() => {});
   } finally { directStarting = false; }
   if (!updateChecksEnabled()) return;
-  askGame().then((g) => { if (g === 'installer') askInstaller(); });
+  askGame().then((g) => {
+    if (g === 'installer') askInstaller();
+    else if (g === 'offline') retryLater();
+  }, () => retryLater());
   startRechecks();
 }
 
@@ -1240,6 +1293,7 @@ ipcMain.on('launcher:act', async (e, msg) => {
   switch (action) {
     case 'play': launcherDispatch({ type: 'play' }); break;
     case 'play-now': stopStallWatch(); launcherDispatch({ type: 'play-now' }); break;
+    case 'retry-update': retryUpdate(); break;
     case 'download': if (st.update.download) shell.openExternal(st.update.download); break;
     case 'skip-setup':
       if (reduce(st, { type: 'skip-setup' }).setup.status !== st.setup.status) {

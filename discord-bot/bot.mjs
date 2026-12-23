@@ -45,8 +45,8 @@ const boards = {
 };
 const commands = [
   bugReportCommand, issueCommand,
-  option(command('player', 'Look up a Bunnyfall character'), 'name', 'Exact character name'),
-  command('leaderboard', 'Show the top ten Bunnyfall characters').addStringOption((o) => o
+  option(command('player', 'Look up an Embertales character'), 'name', 'Exact character name'),
+  command('leaderboard', 'Show the top ten Embertales characters').addStringOption((o) => o
     .setName('board').setDescription('Ranking').setRequired(true)
     .addChoices(...Object.entries(boards).map(([value, name]) => ({ name, value })))),
   command('tavern', 'Manage the two-way Tavern bridge').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
@@ -55,15 +55,15 @@ const commands = [
         .addChannelTypes(ChannelType.GuildText).setRequired(true)))
     .addSubcommand((c) => c.setName('status').setDescription('Show the connected channel'))
     .addSubcommand((c) => c.setName('disable').setDescription('Pause both directions')),
-  command('status', 'Bunnyfall server status panel').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+  command('status', 'Embertales server status panel').setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .addSubcommand((c) => c.setName('setup').setDescription('Post the live status panel in a channel (moves it if one exists)')
       .addChannelOption((o) => o.setName('channel').setDescription('Where to post it')
         .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setRequired(true)))
     .addSubcommand((c) => c.setName('stop').setDescription('Stop updating the status panel and delete it')),
   command('closeissue', 'Lock and archive the current forum post').setDefaultMemberPermissions(PermissionFlagsBits.ManageThreads),
-  command('link', 'Link the Bunnyfall character you are playing'),
-  command('me', 'Show your linked Bunnyfall character'),
-  command('unlink', 'Remove your Bunnyfall connection'),
+  command('link', 'Link the Embertales character you are playing'),
+  command('me', 'Show your linked Embertales character'),
+  command('unlink', 'Remove your Embertales connection'),
   command('lfg', 'Recruit a group').addSubcommand((c) => option(c.setName('create')
     .setDescription('Post a group listing'), 'activity', 'Dungeon, raid, or other activity')
     .addIntegerOption((o) => o.setName('slots').setDescription('Total players including you')
@@ -89,7 +89,7 @@ async function game(action, fields = {}) {
     signal: AbortSignal.timeout(8000),
   });
   const result = await response.json();
-  if (!response.ok && !copy[result.error]) throw new Error(`Bunnyfall API: ${response.status}`);
+  if (!response.ok && !copy[result.error]) throw new Error(`Embertales API: ${response.status}`);
   return result;
 }
 
@@ -204,12 +204,12 @@ async function interaction(i) {
     case 'link': {
       await i.deferReply({ flags: MessageFlags.Ephemeral });
       const { code } = await game('link', { discordId: i.user.id });
-      return i.editReply(`In Bunnyfall, enter this in chat on the character you want to link: \`/discordlink ${code}\`\nThe code expires in 10 minutes.`);
+      return i.editReply(`In Embertales, enter this in chat on the character you want to link: \`/discordlink ${code}\`\nThe code expires in 10 minutes.`);
     }
     case 'unlink':
       await i.deferReply({ flags: MessageFlags.Ephemeral });
       await game('unlink', { discordId: i.user.id });
-      return i.editReply('Your Bunnyfall account was unlinked.');
+      return i.editReply('Your Embertales account was unlinked.');
     case 'closeissue': {
       if (!i.memberPermissions?.has(PermissionFlagsBits.ManageThreads)) {
         return privateReply(i, 'Manage Threads permission is required.');
@@ -264,7 +264,7 @@ async function interaction(i) {
 client.on(Events.InteractionCreate, (i) => {
   void interaction(i).catch(async (error) => {
     console.warn('Interaction:', error.message);
-    const content = 'Bunnyfall could not complete that request. Try again shortly.';
+    const content = 'Embertales could not complete that request. Try again shortly.';
     try {
       if (i.isButton() && i.deferred && (i.customId.startsWith('lfg:') || i.customId === 'issues:clear')) await i.followUp({ content, flags: MessageFlags.Ephemeral });
       else if (i.deferred) await i.editReply(content);
@@ -330,7 +330,7 @@ async function poll() {
     }
     for (const line of lines) {
       await destination.send({
-        content: `**${escapeMarkdown(line.name)} [Bunnyfall]**: ${escapeMarkdown(line.text)}`,
+        content: `**${escapeMarkdown(line.name)} [Embertales]**: ${escapeMarkdown(line.text)}`,
         allowedMentions: mentions, flags: MessageFlags.SuppressEmbeds, nonce: `bf${line.id}`, enforceNonce: true,
       });
       await game('ack', { channel, floor, id: line.id });
@@ -347,7 +347,7 @@ client.once(Events.ClientReady, async () => {
     const guild = await client.guilds.fetch(DISCORD_GUILD_ID);
     for (const definition of commands) await guild.commands.create(definition.toJSON());
     await bugReports.refreshPanel(guild).catch((error) => console.warn('Ticket panel refresh:', error.message));
-    console.log(`Bunnyfall bot ready in ${guild.name}.`);
+    console.log(`Embertales bot ready in ${guild.name}.`);
     process.send?.('discord-ready');
     void poll();
     setInterval(() => void refreshPanel(), STATUS_EVERY_MS);

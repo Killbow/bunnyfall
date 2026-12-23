@@ -127,7 +127,7 @@ export function createCamps({
         // A question that opens late must not replace a window the player opened meanwhile.
         if (keeper.free && !keeper.free()) {
           if (capAsk === ask) capAsk = null;
-          say(t('camp.capWarn.notPlaced', 'Placing this would pack up your oldest camp and its decorations, so nothing was placed. Use it again to decide.'));
+          say(t('camp.capWarn.notPlaced', 'Placing this would pack up your oldest camp and its decorations, so nothing was placed. Use it again to choose.'));
           return false;
         }
         capAsk = ask;

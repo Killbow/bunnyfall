@@ -121,7 +121,7 @@ export function createFarmsteadActs(d) {
     const price = FARM_UPGRADES[key][tier], name = farmUpgradeName(key, tier);
     const line = t('farm.stead.upgradeLine', '{name}: {effect} {gold} gold and {argents} Argents, once {needed} of every crop has shipped.',
       { name, effect: farmUpgradeEffect(key, tier), gold: fmt(price.gold), argents: price.argents, needed: fmt(price.delivered) });
-    if (!d.mayManage()) { d.say(`${line} ${t('farm.stead.upgradeOfficer', 'An officer can order it.')}`); return; }
+    if (!d.mayManage()) { d.say(`${line} ${t('farm.stead.upgradeOfficer', 'A Captain or an Officer can order it.')}`); return; }
     d.wantFunds();
     if (!FARM_CROP_TYPES.every((c) => p.delivered[c] >= price.delivered)) { d.say(line); return; }
     const economy = d.economy();

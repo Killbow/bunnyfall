@@ -10,7 +10,7 @@ export const TRANSFER_SHOT_FILES = Object.freeze([
   ['Screenshot.png', 'image/png'],
   ['Screenshot.dataurl', null],
 ]);
-export const TRANSFER_ZIP_NAME = 'Bunnyfall-Saves.zip';
+export const TRANSFER_ZIP_NAME = 'Campfire-Embertales-Saves.zip';
 
 export function slotsOf(storage) {
   const out = [];

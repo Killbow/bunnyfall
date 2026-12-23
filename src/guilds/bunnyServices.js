@@ -67,9 +67,9 @@ export function bunnyHallServices(doors) {
       const price = mapPrice(rank);
       if (doors.revealLocation) {
         out.push({ code: 'KeyB', label: t('bguild.carto.buy', 'B - Buy a map ({price} gold)', { price }), action: () => {
-          if (goldPiecesOf(doors.entity) < price) { again(t('bguild.carto.poor', 'You cannot afford a map.')); return; }
+          if (goldPiecesOf(doors.entity) < price) { again(t('bguild.carto.poor', "You can't afford a map.")); return; }
           const found = doors.revealLocation?.();
-          if (!found) { again(t('bguild.carto.none', 'We have no map of this region that you do not already know.')); return; }
+          if (!found) { again(t('bguild.carto.none', "We have no maps of this region that you don't already know.")); return; }
           addGoldPieces(doors.entity, -price);
           again(t('bguild.carto.bought', 'The map shows the way to {place}.', { place: found.shown }));
         } });
@@ -77,7 +77,7 @@ export function bunnyHallServices(doors) {
       if (member) {
         const n = Math.max(0, discoveredLocationCount() - surveyedCount());
         out.push({ code: 'KeyS', label: t('bguild.carto.sell', 'S - Sell survey notes ({n} new places)', { n }), action: () => {
-          if (!n) { again(t('bguild.carto.nothing', 'You have found no new places since your last notes.')); return; }
+          if (!n) { again(t('bguild.carto.nothing', "You haven't found any new places since your last notes.")); return; }
           const gold = surveyPay(n, rank);
           addGoldPieces(doors.entity, gold);
           gainRep(doors.entity, key, Math.min(SURVEY_REP_MAX, Math.floor(n / SURVEY_REP_EVERY)));
@@ -111,7 +111,7 @@ export function bunnyHallServices(doors) {
       if (doors.openFavor) out.push({ code: 'KeyF', label: t('tavern.favor.shop', 'F - Favor Token shop'), action: doors.openFavor });
       out.push({ code: 'KeyP', label: t('bguild.bards.how', 'P - How to perform'), action: () => {
         again(member
-          ? t('bguild.bards.howMember', 'Speak to any innkeeper and ask to play. Each tavern will have you once a day.')
+          ? t('bguild.bards.howMember', 'Speak to any innkeeper and ask to play. Each tavern lets you play once a day.')
           : t('bguild.bards.howVisitor', 'Join us, and any innkeeper will let you play for the house.'));
       } });
     }
@@ -143,7 +143,7 @@ export function bunnyTavernRows({ entity, where, day, perform, notes, tavern = n
   const rows = [];
   if (m) {
     if (performedOn(where) === day) {
-      rows.push({ code: 'KeyP', label: t('bguild.bards.playedRow', 'P - Played here today'), action: later(() => say(t('bguild.bards.played', 'You have already played here today. Come back tomorrow.'))) });
+      rows.push({ code: 'KeyP', label: t('bguild.bards.playedRow', 'P - Played here today'), action: later(() => say(t('bguild.bards.played', "You've already played here today. Come back tomorrow."))) });
     } else {
       rows.push({ code: 'KeyP', label: t('bguild.bards.perform', 'P - Perform'), action: later(() => {
         social?.startPlaying?.();

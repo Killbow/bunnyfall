@@ -18,6 +18,7 @@ import { registerOverlay } from './enhancedOverlays.js';
 import { audio } from '../audio/audio.js';
 import { SOUND } from '../audio/soundClips.js';
 import { capturePointer } from './pointerCapture.js';
+import { pointInside, zoomOf } from './windowScale.js';
 
 export const FIRM_STYLE_ID = 'firmament-window-css';
 
@@ -282,7 +283,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
     view.x = Math.max(-reach, Math.min(reach, view.x));
     view.y = Math.max(-reach, Math.min(reach, view.y));
   };
-  const barFoot = () => { try { const r = bar.getBoundingClientRect(), o = root.getBoundingClientRect(); return Math.max(0, r.bottom - o.top); } catch { return 0; } };
+  const barFoot = () => { try { const r = bar.getBoundingClientRect(), o = root.getBoundingClientRect(); return Math.max(0, (r.bottom - o.top) / zoomOf(root)); } catch { return 0; } };
   const fit = () => {
     view.z = zFloor();
     view.x = (room() - vw()) / 2;
@@ -311,7 +312,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
   const placeSay = () => {
     const top = Math.round((barFoot() || 66) + 10);
     oweBox.style.top = `${top}px`;
-    sayBox.style.top = `${oweBox.classList.contains('on') ? top + Math.round(oweBox.getBoundingClientRect?.().height ?? 0) + 6 : top}px`;
+    sayBox.style.top = `${oweBox.classList.contains('on') ? top + Math.round(oweBox.offsetHeight ?? 0) + 6 : top}px`;
   };
   function say(text, refused = false, stay = false) {
     sayBox.textContent = text;
@@ -417,8 +418,8 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
       else {
         const c = firmCostOf(pathTo(pending, key));
         foot = !c.life ? t('firmament.tip.learnStars', 'Click to learn. Cost: {n} {n, plural, one {Star} other {Stars}}.', { n: c.combat })
-          : !c.combat ? t('firmament.tip.learnCraft', 'Click to learn. Cost: {n} {n, plural, one {point} other {points}}, Craft points first.', { n: c.life })
-            : t('firmament.tip.learnBoth', 'Click to learn. Cost: {stars} {stars, plural, one {Star} other {Stars}}, plus {craft} {craft, plural, one {point} other {points}} for craft stars, Craft points first.', { stars: c.combat, craft: c.life });
+          : !c.combat ? t('firmament.tip.learnCraft', 'Click to learn. Cost: {n} {n, plural, one {point} other {points}}. Craft points are spent first.', { n: c.life })
+            : t('firmament.tip.learnBoth', 'Click to learn. Cost: {stars} {stars, plural, one {Star} other {Stars}}, plus {craft} {craft, plural, one {point} other {points}} for craft stars. Craft points are spent first.', { stars: c.combat, craft: c.life });
       }
     }
     if (foot) parts.push(el('p', `ft${no ? ' no' : ''}`, foot));
@@ -692,7 +693,7 @@ export function mountFirmamentWindow(host, { book = firmamentBook(), preview = n
   let drag = null;
   let pinch = null;
   let longPress = 0;
-  const local = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const local = (e) => pointInside(canvas, e);
   canvas.addEventListener('pointerdown', (e) => {
     capturePointer(canvas, e.pointerId);
     const p = local(e);

@@ -27,12 +27,12 @@ export function traceLine(n, rng = Math.random) {
   return Object.freeze(out);
 }
 
-/** @param {{ tier: number, rank?: number, band?: number, gentle?: boolean, rng?: () => number }} o */
-export function createTraceAct({ tier, rank = 0, band = 1, gentle = false, rng = Math.random }) {
+/** @param {{ tier: number, rank?: number, band?: number, tracker?: boolean, gentle?: boolean, rng?: () => number }} o */
+export function createTraceAct({ tier, rank = 0, band = 1, tracker = false, gentle = false, rng = Math.random }) {
   const points = traceLine(tracePoints(tier), rng);
   const endYaw = points[points.length - 1][0];
   const st = {
-    kind: 'trace', points, tol: traceTolerance(rank, band), gentle, t: 0, done: false, cancelled: false,
+    kind: 'trace', points, tol: traceTolerance(rank, band, tracker), gentle, t: 0, done: false, cancelled: false,
     tracing: false, t0: /** @type {number|null} */ (null), reached: 0, far: 0, devs: /** @type {number[]} */ ([]),
     last: /** @type {{ yaw: number, pitch: number }|null} */ (null), path: /** @type {number[][]} */ ([]),
     aim: /** @type {{ yaw: number, pitch: number }|null} */ (null),

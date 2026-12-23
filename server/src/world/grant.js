@@ -5,6 +5,9 @@ import { isCellRoom, streamsFoes, isWorldRoom, cellRoomOfWire, mapPixelOfWire, s
 import { GRANT_STRIPS_SEEN_MAX } from '../room/constants.js';
 import { foldGrantTally, GRANT_RELAY_READER, newGrantMeasure, foldGrantAsk, GRANT_MEASURE_MS, grantMeasureBatch, sealGrantMeasure, GRANT_MEASURE_SIG_HEADER, GRANT_MEASURE_POST_MS } from '../../../src/net/grantMeasure.js';
 import { staffFoesStripped, staffReactAsk } from '../staffFeeds.js';
+import { staffEventKnown } from '../staffEvents.js';
+import { staffBossBoundOf, staffEventIdOf } from '../../../src/net/staffEvent/staffEventLaw.js';
+import { validRaidTags, validStaffBossTags } from '../../../src/world/raidShared.js';
 import { rand32 } from '../room/dice.js';
 import { inCover } from '../cellNodes.js';
 import { renownIssuable } from '../../../src/net/identityToken.js';
@@ -21,11 +24,12 @@ export class GrantPart {
     const asker = !!G?.askers?.has(a.id) || a.gv === 1;
     const allies = new Set([data.al, data.cw, data.cp].flatMap((x) => (Array.isArray(x) ? x : [])));
     const camps = new Set((Array.isArray(data.cz) ? data.cz : []).map((c) => (Array.isArray(c) ? c[0] : null)));
+    const boss = this._staffBossOf(data, now);
     let worst = null, stripped = 0;
     const keep = data.f.filter((r) => {
       if (!r || typeof r !== 'object') return false;
       const s = allies.has(r.i) ? null : foeStatsRefusal(r, { lane: kind === 'own' ? 'any' : 'street', camp: camps.has(r.i) });
-      if (s) { if (this._grantStripSeen(a, r)) stripped++; if (!worst || s.k - s.mx > worst.k - worst.mx) worst = s; return false; }
+      if (s && !boss(r, s)) { if (this._grantStripSeen(a, r)) stripped++; if (!worst || s.k - s.mx > worst.k - worst.mx) worst = s; return false; }
       if (!Array.isArray(r.gr)) return !asker || r.d === 1 || r.t === undefined || allies.has(r.i);
       const v = G?.live.get(r.gr[0]), i = r.gr[1];
       return !!v && v.gr.o === a.id && Number.isInteger(i) && i >= 0 && i < v.gr.n && (v.gr.h < 0 || i === v.gr.h) && grantMarksAllow(v.gr, i, r);
@@ -38,8 +42,31 @@ export class GrantPart {
     const allies = new Set([data.al, data.cw, data.cp].flatMap((x) => (Array.isArray(x) ? x : [])));
     const camps = new Set((Array.isArray(data.cz) ? data.cz : []).map((c) => (Array.isArray(c) ? c[0] : null)));
     const lane = kind === 'own' || !isCellRoom(a.key) ? 'any' : 'street';
-    const keep = data.f.filter((r) => !!r && typeof r === 'object' && (allies.has(r.i) || !foeStatsRefusal(r, { lane, camp: camps.has(r.i) })));
+    const boss = this._staffBossOf(data, Date.now());
+    const keep = data.f.filter((r) => {
+      if (!r || typeof r !== 'object') return false;
+      if (allies.has(r.i)) return true;
+      const s = foeStatsRefusal(r, { lane, camp: camps.has(r.i) });
+      return !s || boss(r, s);
+    });
     return keep.length === data.f.length ? data : { ...data, f: keep };
+  }
+  /**
+   * A staff event's boss may stream more health than its kind's bound: as much as its event allows
+   * (staffBossBoundOf), the client's own exemption (grantHost.js statsRefused). The record must carry both the
+   * frame's raid tag and its boss tag, as the client asks.
+   * @returns {(r: any, s: { k: number, mx: number }) => boolean}
+   */
+  _staffBossOf(data, now) {
+    const bosses = validStaffBossTags(data.sb);
+    if (!bosses.size) return () => false;
+    const raids = validRaidTags(data.rz);
+    return (r, s) => {
+      if (!bosses.has(r.i)) return false;
+      const id = staffEventIdOf(raids.get(r.i));
+      const e = id ? staffEventKnown(this, id, now) : null;
+      return !!e && s.k <= staffBossBoundOf(e, s.mx);
+    };
   }
   _grantStripSeen(a, r) {
     const seen = (this._grantStrips ??= new Set());

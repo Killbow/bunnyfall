@@ -38,7 +38,7 @@ export function rankLine(/** @type {(tag: string, cls?: string|null, text?: stri
     fill.style.width = `${Math.round(rankShare(rank) * 100)}%`;
     bar.append(fill);
     box.append(bar, el('span', 'bounty-ranknext', w.next));
-    if (rank.waiting > 0) box.append(el('span', 'bounty-rankwait', t('hunt.rank.waiting', '{n} still to count', { n: rank.waiting })));
+    if (rank.waiting > 0) box.append(el('span', 'bounty-rankwait', t('hunt.rank.waiting', '{n} not yet counted', { n: rank.waiting })));
   }
   return box;
 }
@@ -69,6 +69,6 @@ export function statsHunt(detail, { el, divider, meter }) {
   const acct = s.account?.clears;
   const title = HUNT_TITLES.find(([, n]) => (acct ?? 0) < n);
   if (Number.isSafeInteger(acct)) detail.append(el('p', 'px-note', title
-    ? t('hunt.standing.account', 'Your account: {n} bounties. The title {title} at {at}.', { n: acct, title: TITLE_TEXT[/** @type {keyof typeof TITLE_TEXT} */ (title[0])], at: title[1] })
+    ? t('hunt.standing.account', 'Your account: {n} bounties. Next title: {title}, at {at}.', { n: acct, title: TITLE_TEXT[/** @type {keyof typeof TITLE_TEXT} */ (title[0])], at: title[1] })
     : t('hunt.standing.accountAll', 'Your account: {n} bounties. Every hunt title is yours.', { n: acct })));
 }

@@ -10,6 +10,7 @@ import { stateDeathLoss, deathGoldLoss, deathPenaltyLine } from '../player/death
 import { goldPiecesOf } from '../items/inventory.js';
 import { wildDeath, wildDeathLines, WILD_DEATH_HOLD_S } from '../world/wildZone.js';
 import { noteFirstUse } from './tutorials.js';
+import { takeDeathBlows } from './deathBlows.js';
 import { t } from './textManager.js';
 
 const HINT_TEXT = Object.freeze({
@@ -56,6 +57,8 @@ export class DeathScreen {
     this.goldLoss = respawns && penalty !== false ? deathGoldLoss(goldPiecesOf(entity)) : 0;
     if (respawns) stateDeathLoss(this.goldLoss);
     this.goldLossLine = deathPenaltyLine(this.goldLoss);
+    /** The blows that led to this death, as the Combat tab words them (deathBlows.js). */
+    this.blows = takeDeathBlows();
     this.clock = 0;
     this._wall = wall;
     this._fellAt = wall();
@@ -113,7 +116,8 @@ export class DeathScreen {
     const hint = this.online ? (this.held ? t('death.risingInWild', 'RISING IN {n}', { n: this.respawnIn }) : t('death.risingIn', 'RISING IN {n}   ENTER now', { n: this.respawnIn })) : hintText(this.rises ? riseHint(this.hint) : this.hint);
     drawText(renderer, font, hint, (canvas.width - measureText(font.fnt, hint) * s) / 2, canvas.height / 2 + 6 * s, s, DIM);
     let wy = canvas.height / 2 + (this.goldLoss > 0 ? 38 : 22) * s;
-    for (const l of wildDeathLines(this.wild)) {
+    const wildLines = wildDeathLines(this.wild);
+    for (const l of wildLines.length ? wildLines : this.blows) {
       const up = l.toUpperCase();
       drawText(renderer, font, up, (canvas.width - measureText(font.fnt, up) * s) / 2, wy, s, [0.85, 0.35, 0.25, 1]);
       wy += 12 * s;

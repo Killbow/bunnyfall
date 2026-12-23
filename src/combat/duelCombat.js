@@ -1,7 +1,8 @@
 // @ts-check
 // Blows between players roll on the striker's machine against a neutral stand-in and go out as a number that
 // the relay referee clips. The defender's sheet never reaches a roll.
-import { calculateAttackDamage, baseDamageMax, damageModifier, WEAPON_MATERIAL_MODIFIER } from './formulas.js';
+import { calculateAttackDamage, baseDamageMax, damageModifier } from './formulas.js';
+import { weaponItemModifier } from '../characters/weapons.js';
 import { weaponDamageMods } from '../characters/entityMods.js';
 import { SWING_MODS, WEAPON_REACH } from './playerWeapon.js';
 import { createWeapon } from './enemyEquipment.js';
@@ -140,7 +141,7 @@ export function duelWearDamage(dmg, weapon, attacker) {
   const d = Number.isFinite(dmg) && dmg > 0 ? Math.trunc(dmg) : 0;
   if (!weapon || !d) return 0;
   const top = weaponDamageMods(weapon, baseDamageMax(weapon)) + damageModifier(liveStat(attacker, 'strength'))
-    + (WEAPON_MATERIAL_MODIFIER[weapon.material] ?? 0);
+    + weaponItemModifier(weapon);
   return Math.min(d, Math.max(1, top) * DUEL_WEAR_MULT);
 }
 

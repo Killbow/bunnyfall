@@ -142,7 +142,8 @@ import { createSifritDirector } from '../systems/sifrit/sifritDirector.js';
 import { sifritSound, sifritThemeStart, sifritThemeStop, sifritAudioWarm } from '../audio/sifritAudio.js';   // SIFRIT: her start sound, callouts and theme
 import { prepareSifritCourtView } from './sifritCourtView.js';   // SIFRIT-ARENA: her court seen through a hall's crack   // SIFRIT-ARENA: her fight's timeline
 import { createSifritArenaHost } from '../systems/sifrit/sifritArenaHost.js'; import { sifritArenaHit, isSifritArena } from '../world/sifritArena/sifritArenaLocation.js';   // SIFRIT-ARENA: the rift in an elite hall and the flat court beyond it
-import { dutyHit, isDutyRun } from '../world/duty/dutyLocation.js';   // BUNNYFALL (2026-12-20, Duty Finder): a run's made dungeon (systems/duty/dutyWiring.js)
+import { dutyHit, isDutyRun } from '../world/duty/dutyLocation.js';
+import { duskLocation, duskHit, isDuskRun } from '../world/dusk/duskLocation.js';   // Dusk Dungeons: a burned amulet's private copy   // BUNNYFALL (2026-12-20, Duty Finder): a run's made dungeon (systems/duty/dutyWiring.js)
 import { createLegendArenas } from '../systems/legend/legendArenaHosts.js'; import { setLegendSwing } from '../systems/legend/legendBus.js';   // BUNNYFALL (2026-12-10, Legend of the Bay): the chapters' boss arenas, made levels (systems/legend/legendStages.js)
 import { MINE_PRESET_LIGHT_LEVEL, mineHit, isMine } from '../world/mine/mineLocation.js';   // BUNNYFALL (2026-11-25, caverns)   // KETCH: the sky-ketch, a made level as the Hour is
 import { KT_ARRIVE } from '../net/ketch/ketchDeck.js';   // KETCH: where the anchor-lift sets a crew down, and its facing
@@ -439,7 +440,7 @@ import { openHomeTransfer, answerHomeTransfer } from '../ui/homeTransferWindow.j
 import { openHomeOwners } from '../ui/homeOwnersWindow.js';
 import { homeMayTransfer } from '../homes/homeOwnerLaw.js';
 import { VENDOR_STATION, VENDOR_COLD_LINE } from '../net/vendorLaw.js';   // HOME-VENDOR: a trader, and its word where none can trade
-import { forgeOffered, PROF_STATIONS, stationColdLine, enchantGoldPct, STORES_ACT_STATIONS, stationDoorAt, stationActLabel } from '../ui/profPages.js';   // AUDIT 29 B2: a Forge worked only where the Stores page is; PROF4: a Workbench
+import { forgeOffered, PROF_STATIONS, stationColdLine, enchantGoldPct, enchantMaster, enchantCharacter, enchantSoulbinder, soulbindStamp, STORES_ACT_STATIONS, stationDoorAt, stationActLabel } from '../ui/profPages.js';   // AUDIT 29 B2: a Forge worked only where the Stores page is; PROF4: a Workbench
 import { FORGE_FEE, WORKBENCH_FEE, LOOM_FEE, MASON_FEE, COOK_FIRE, JEWEL_FEE, ALCHEMY_FEE, ENCHANT_FEE } from '../net/professionLaw.js';   // PROF2: a smith's forge's use fee; PROF4: a furnisher's workbench's; PROF7: a tailor's loom's; PROF11: a General Store's mason's bench's; PROF10: a Pawn Shop's or a Gem Store's jeweller's bench's
 /** HOME-STATIONS: a station pressed whose maker's art has not landed yet. */
 const DECOR_STATION_NOT_READY = 'The station is not ready yet. Try again in a moment.';
@@ -1977,13 +1978,13 @@ export function createWorldModes(host) {
    *  loot (HOME1), so what a VISITOR left on another's floor stood on the visitor's screen alone - the owner never saw
    *  it. A visitor drops nothing in someone else's online home: the window says so, and so does a light dropped or
    *  thrown. The owner's own floor, an offline house and every other building are as they were. */
-  const HOME_VISITOR_DROP_TEXT = 'You cannot drop items in another\'s home.';
+  const HOME_VISITOR_DROP_TEXT = 'You cannot drop items in someone else\'s home.';
   const visitorDropRefusal = () => (mode === 'interior' && privateVisitRoom ? HOME_VISITOR_DROP_TEXT : interiorHome && !interiorHome.own && mode === 'interior' ? (interiorHome.hall ? HALL_DROP_TEXT : HOME_VISITOR_DROP_TEXT) : null);   // private visits keep no personal cache; refuse drops through the existing visitor gate
   /** HOME-MAGIC (2026-09-27, Discord: "Players can use magic in player non owned houses"): a VISITOR casts nothing in
    *  someone else's online home - no spell readied or fired, no item's spell - HOUSE-DROP's own test of who is a
    *  visitor (ACCOUNT-HOMES: never a character of the owner's account - a home is its account's). The owner's own home, an offline
    *  house and every other building are as they were. Asked by the cast engine through the host (`castRefusal`). */
-  const HOME_VISITOR_MAGIC_TEXT = 'You cannot cast spells in another\'s home.';
+  const HOME_VISITOR_MAGIC_TEXT = 'You cannot cast spells in someone else\'s home.';
   // AUDIT GUILD1d A7 (decided): a hall's MEMBER casts in it - the hall is the guild's, as a home is its owner's; anyone
   // else is its visitor, in the hall's own words
   const visitorMagicRefusal = () => (visitorDropRefusal() && !hallMemberHere() ? (interiorHome?.hall ? HALL_VISITOR_MAGIC_TEXT : HOME_VISITOR_MAGIC_TEXT) : null);   // the drop's own visitor
@@ -4712,6 +4713,7 @@ export function createWorldModes(host) {
       if (merchantRepairDoorReady()) {
         let win = null;
         win = createMerchantRepairWindow({
+          title: interiorBuilding?.name || null,   // the shop's own name, not "Repair Shop" in a general store (UI audit)
           onRepair: () => openRepairService({}),
           onTalk: () => openStaticNpc(pn, { forceTalk: true }),
           onSell: () => openMerchantSell(),
@@ -6472,6 +6474,7 @@ export function createWorldModes(host) {
       // HEAL-CURSE (the owner: "Add a button to the temple services under heal disease named heal curse"): the Cure
       // Disease priest's second row - the curse's offer as a Yes/No box, its rite paid and done on the Yes
       healCurse: service === 'CureDisease' ? () => shutBox() ?? healCurseBox() : null,
+      dusk: route.guildGroup === GUILD_GROUPS.MagesGuild ? host.duskAmuletRow?.() ?? null : null,   // BUNNYFALL Dusk Dungeons: any Mages Guild sells the amulet (systems/dusk/duskWiring.js)
       fortune: route.guildGroup === GUILD_GROUPS.HolyOrder ? fortuneTempleHook({ entity: playerEntity }) : null,   // BUNNYFALL RP-ROLLS: any temple priest reads the cards
       leave: () => leaveGuildBox(memberships, guild, orderName ?? t('guild.leave.this', 'this guild')),   // BUNNYFALL GUILD-LEAVE: a member's way out
     });  win = enhancedWindow(win, 'guild');   // PORT4: the enhanced skin's face; the classic window unchanged
@@ -6482,12 +6485,12 @@ export function createWorldModes(host) {
   const gearPayments = new WeakMap();
   let payingGear = false;
 
-  async function buyGearUpgrade(service, item, selection, apply) {
+  async function buyGearUpgrade(service, item, selection, apply, { tier: priced = null, character = null } = {}) {
     if (!host.marks) return apply(item, playerEntity);
     if (payingGear) return { ok: false, text: 'An upgrade payment is in progress.' };
     const pack = playerEntity.items;
     if (!pack?.includes(item)) return { ok: false, reason: 'gone' };
-    const tier = service === 'imbue' ? imbueTarget(item) : item.exalted ? 'exalted' : item.rarity;
+    const tier = priced ?? (service === 'imbue' ? imbueTarget(item) : item.exalted ? 'exalted' : item.rarity);
     if (!upgradeArgents(service, tier)) return { ok: false, reason: 'not' };
     const copy = structuredClone(item);
     const preview = apply(copy, { ...playerEntity, items: pack.map((it) => it === item ? copy : { ...it }) }, true);
@@ -6499,9 +6502,9 @@ export function createWorldModes(host) {
     gearPayments.set(item, { key, rid });
     payingGear = true;
     try {
-      const result = await host.marks.gearUpgrade(service, tier, rid);
+      const result = await host.marks.gearUpgrade(service, tier, rid, character);
       if (!result?.ok) {
-        if (['marks-short', 'marks-closed', 'marks-need-account', 'marks-rid', 'bad-piece'].includes(result?.error)) gearPayments.delete(item);
+        if (['marks-short', 'marks-closed', 'marks-need-account', 'marks-rid', 'bad-piece', 'prof-rank'].includes(result?.error)) gearPayments.delete(item);
         return { ok: false, text: accountRefusalText(result?.error) };
       }
       host.gearBalance?.(result.data?.balance);
@@ -7031,6 +7034,10 @@ export function createWorldModes(host) {
       itemWin = new ItemMakerWindow({
         packItems: () => (playerEntity.items ??= []),
         goldDiscountPct: () => enchantGoldPct(),   // PROF12: Enchanting's layer - online, the share off by the rank (net/alchemyLaw.js)
+        masterEnchanter: () => enchantMaster(),
+        soulbinder: () => enchantSoulbinder(), soulStamp: soulbindStamp,   // Soulbinder (Enchanting 100): signed binds
+        // Online, removing an enchantment burns Imperial Argents first (magic/enchantRemoval.js); offline it is gold.
+        removal: host.marks ? { balance: () => host.marks.state.balance, pay: (item, tier, at, apply) => buyGearUpgrade('unenchant', item, at, apply, { tier, character: enchantCharacter() }) } : null,
         player: playerEntity,
         icons: { getTexture, uploadRecord, textures: renderer.textures },
         entity: playerEntity,
@@ -9963,6 +9970,14 @@ export function createWorldModes(host) {
     if (mode === 'exterior') go(); else if (mode === 'interior' && interiorCtx) pendingInteriorExit = go; else if (mode === 'dungeon' && dungeonCtx) pendingDungeonExit = go; else return false;
     return true;
   }
+  // Dusk Dungeons (systems/dusk/duskWiring.js): the run copies the dungeon the player stands in; out to its door, then in
+  function enterDuskRun(run, n = 1) {
+    const loc = mode === 'dungeon' && dungeonCtx ? duskLocation(dungeonLoc, run, n) : null;
+    if (!loc) return false;
+    pendingDungeonExit = () => { setTimeout(() => { if (mode === 'exterior' && playerEntity.health > 0) void gatedTransition((live) => dungeonTransition(duskHit(loc, blocks), [], true, live)); }, 0); };
+    return true;
+  }
+  const leaveDuskRun = () => { if (mode !== 'dungeon' || !dungeonCtx || !isDuskRun(dungeonLoc)) return false; pendingDungeonExit = true; return true; };
   const leaveDutyRun = () => { if (mode !== 'dungeon' || !dungeonCtx || !isDutyRun(dungeonLoc)) return false; pendingDungeonExit = true; return true; };
   const mineHost = createMineHost({ renderer, audio, art: { getTexture, uploadRecordFrame }, link: () => host.mine ?? null, say: (x) => say(x), shake: (k) => host.shakeCamera?.(k), leave: () => { if (mode === 'dungeon' && dungeonCtx && isMine(dungeonLoc)) pendingDungeonExit = true; }, moveTo: (at) => { if (mode !== 'dungeon' || !isMine(dungeonLoc) || !Array.isArray(at)) return false; player.freezeMotor = TELEPORT_FREEZE_S; player.spawn(at[0], at[1], at[2]); cam.pos = [...player.eye]; return true; },
     widow: { hurt: (share, dir, kind) => { if (!(playerEntity.health > 0)) return; const dmg = Math.max(1, Math.round((playerEntity.maxHealth || 50) * share)); hurtPlayer(playerEntity, dmg); flashPlayerDamage(dmg); if (kind === 'charge') queueBlowEffect(blowEffectOf('charge', true), dmg, dir, null); }, pickHeld: () => !!foragingToolIn(playerEntity, FT.PickAxe),
@@ -14501,7 +14516,8 @@ export function createWorldModes(host) {
     get insideOpenShop() { return !!interiorBuilding?.insideOpenShop; },
     get interiorCtx() { return interiorCtx; },
     get dungeonCtx() { return dungeonCtx; },
-    enterDutyRun, leaveDutyRun,   // Duty Finder (systems/duty/dutyWiring.js)
+    enterDutyRun, leaveDutyRun,
+    enterDuskRun, leaveDuskRun,   // Dusk Dungeons (systems/dusk/duskWiring.js)   // Duty Finder (systems/duty/dutyWiring.js)
     /** PARTY-PING: the plaque's list and its words, so a coffin, a shelf and a door are named as the plaque names them. */
     pingLook() { return mode === 'dungeon' ? { targets: dungeonCtx?.dungeonActivationTargets?.() ?? [], name: (k) => dungeonCtx?.hoverName?.(k)?.title ?? '' } : mode === 'interior' ? { targets: interiorActivationTargets(), name: (k) => interiorHoverName(k)?.title ?? '' } : mode === 'exterior' ? { targets: exteriorActivationTargets().targets, name: (k) => exteriorHoverName(k)?.title ?? '' } : null; },
     /** OBJECTIVE-LINE (player/objectiveLine.js): in a dungeon, the quest mark its compass shows (the Exact tier's). */

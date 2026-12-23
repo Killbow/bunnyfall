@@ -52,6 +52,7 @@ const guild = {
         { label: serviceLabel(w.hooks.service?.()) || t('enhancedPorts.guild.service', 'Service'), act: press(GUILD_RECTS.service), primary: member },
         ...(w.hooks.healCurse ? [{ label: HEAL_CURSE_ROW, act: () => w._healCurse() }] : []),
         ...(w.hooks.fortune ? [{ label: fortuneTempleLabel(), act: () => w._fortune() }] : []),   // BUNNYFALL RP-ROLLS
+        ...(w.hooks.dusk ? [{ label: w.hooks.dusk.label(), act: () => w._dusk() }] : []),   // BUNNYFALL Dusk Dungeons
         ...(w.hooks.reforge ? [{ label: REFORGE_ROW, act: () => w._reforge() }] : []),
         ...(!w.hooks.reforge && w.hooks.lift ? [{ label: LIFT_ROW, act: () => w._lift() }] : []),
         ...(member && w.hooks.leave ? [{ label: LEAVE_ROW, act: () => w._leave() }] : []),
@@ -238,8 +239,15 @@ const enchantRows = (w, list) => list.map((e) => {
   const secondary = enchantmentParams(e.type).length > 0 && e.param !== PARAM_NONE ? enchantmentParamName(e.type, e.param) : '';
   const forced = (e.parentEnchantment ?? 0) !== 0;
   const kept = e.kept === true;
+  // A row the piece already holds is removed for gold on a second press; a row it forced goes with its power.
+  if (kept && !forced) {
+    const armed = w.armed === e.at;
+    return { label: enchantmentName(e.type), sub: secondary, muted: !armed, on: armed,
+      value: armed ? t('enhancedPorts.itemMaker.removeSure', 'Sure? Press again') : t('enhancedPorts.itemMaker.removeFor', '\u2715 {price} {currency}', { price: w.removalPrice(), currency: w.removalCurrency() }),
+      hint: t('enhancedPorts.itemMaker.removeOwn', 'Remove this enchantment for {price} {currency}', { price: w.removalPrice(), currency: w.removalCurrency() }), act: () => w._pressKept(e) };
+  }
   return { label: enchantmentName(e.type), sub: secondary, muted: forced || kept, hint: kept ? t('enhancedPorts.itemMaker.pieceOwn', 'The piece\'s own') : forced ? t('enhancedPorts.itemMaker.addedWithPower', 'Added with its power') : t('enhancedPorts.itemMaker.remove', 'Remove'),
-    act: forced || kept ? null : () => w._removeRow(e) };
+    act: forced ? null : () => w._removeRow(e) };
 });
 const itemMaker = {
   kind: 'itemmaker',
@@ -334,7 +342,7 @@ const spellMaker = {
         { type: 'stats', items: [['Gold', L.money], [t('enhancedPorts.itemMaker.goldCost', 'Gold cost'), L.goldCost], [t('enhancedPorts.spellMaker.spellPointCost', 'Spell point cost'), L.spellPointCost], [t('enhancedPorts.spellMaker.maxSpellPoints', 'Your max spell points'), L.maxSpellPoints]] },
         { type: 'cols', template: 'minmax(0, 3fr) minmax(0, 2fr)', cols: [
           [{ type: 'rows', title: 'Effects', key: 'fx', items: slots },
-            { type: 'actions', layout: 'row', items: [{ label: t('enhancedPorts.spellMaker.addEffect', 'Add effect'), primary: !full, disabled: full, act: at(w, R.addEffect) }] },
+            { type: 'actions', layout: 'row', items: [{ label: t('enhancedPorts.spellMaker.addEffect', 'Add effect'), disabled: full, act: at(w, R.addEffect) }] },
             { type: 'field', label: 'Name', value: w.name, placeholder: 'Unnamed', button: { label: t('enhancedPorts.spellMaker.nameSpell', 'Name spell'), act: at(w, R.nameSpell) } }],
           [{ type: 'chips', label: 'Target', items: TARGET_BUTTONS.map((k, i) => ({ label: SPELL_MAKER_TIPS[k], on: w.rangeType === i,
             disabled: !(w.allowedTargets & flagOfIndex(i)), act: at(w, R[k]) })) },

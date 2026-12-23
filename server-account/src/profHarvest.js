@@ -27,6 +27,8 @@ import { CARRIED_MAX, heldOk, seenOk } from '../../src/net/bagLaw.js';
 import { PIXELS_READ_MAX, DUNGEONS_READ_MAX, asks, shut, trackView, trackStatement, originOf, withGold, storeStatement, carriedStatement, countFrom } from './profShared.js';
 import { clampStatements, todayStatement, todayFrom, writsStatement, madeStatement, madeFrom } from './profToday.js';
 import { focusFrom } from './profCraft.js';
+import { parseSveinKey, duskVein } from '../../src/net/dusk/duskLaw.js';
+import { duskRunAdmits, DUSK_HARVEST_GRACE_S } from './dusk.js';
 
 export async function profState({ db, nowS }, player, env, { character } = {}) {
   const refused = asks(player, { character, needRid: false }) ?? shut(player, env);
@@ -177,6 +179,8 @@ export const NODE_HARVESTS = Object.freeze({
   boulder: Object.freeze({ kinds: Object.freeze(['stone']), profession: 'mining' }),
   dvein: Object.freeze({ kinds: Object.freeze(['ore']), profession: 'mining' }),
   cvein: Object.freeze({ kinds: Object.freeze(['ore']), profession: 'mining' }),
+  // BUNNYFALL (Dusk Dungeons): a Duskglass vein, mined once by each member of its run (dusk.js).
+  svein: Object.freeze({ kinds: Object.freeze(['ore']), profession: 'mining' }),
   haul: Object.freeze({ kinds: Object.freeze(['fish']), profession: 'fishing' }),
 });
 export function climateHolds(nodeKind, climate) {
@@ -232,20 +236,26 @@ export async function harvestNode(ctx, player, env, body = {}) {
   if (prior) return harvestAnswer(db, player, env, prior, nowS, { repeat: true });
   const closed = shut(player, env);
   if (closed) return closed;
-  const n = parseNodeKey(node);
+  const n = parseNodeKey(node) ?? parseSveinKey(node);
   const law = n ? NODE_HARVESTS[n.kind] : null;
   if (!law) return { error: 'bad-node' };
   if (!law.kinds.includes(kind)) return { error: 'prof-kind' };
   const isBody = n.kind === 'body';
   const isHaul = n.kind === 'haul';
   const isCave = n.kind === 'cvein';
-  const noGround = isBody || isCave;
+  const isStar = n.kind === 'svein';
+  const noGround = isBody || isCave || isStar;
   const cave = isCave ? mineVeinOf(n.mine, n.reset, n.slot) : null;
   if (isCave && !cave) return { error: 'no-node' };
+  if (isStar) {
+    const admit = await duskRunAdmits(db, n.run, player.id, nowS, DUSK_HARVEST_GRACE_S);
+    if (admit.error) return { error: 'no-node' };
+    if (await db.prepare('SELECT 1 AS y FROM node_harvests WHERE node = ?1 AND player = ?2').bind(node, player.id).first()) return { error: 'node-taken' };
+  }
   if (!noGround && (!climateHolds(n.kind, climate) || !regionOk(region))) return { error: 'prof-pixel' };
   const day = utcDay(nowS);
   if (isCave && Number((await db.prepare("SELECT COUNT(*) AS n FROM node_harvests WHERE player = ?1 AND day = ?2 AND node LIKE 'cvein:%'").bind(player.id, day).first())?.n ?? 0) >= MINE_VEINS_PER_DAY) return { error: 'day-full' };
-  if (!isCave && n.day !== day) return { error: 'prof-day' };
+  if (!isCave && !isStar && n.day !== day) return { error: 'prof-day' };
   if (!Number.isSafeInteger(at) || at < nowS - HARVEST_LATE_S || at > nowS + HARVEST_EARLY_S || utcDay(at) !== day) return { error: 'prof-late' };
   const deep = n.kind === 'dvein';
   const hide = isBody ? hideOfFoe(foe) : null;
@@ -319,7 +329,7 @@ export async function harvestNode(ctx, player, env, body = {}) {
     grade = timberGrade(c.cuts, cutsMax(tier, specs[50] === 'lumberjack'), c.clean);
     key2 = found.material;
     qty = treeYield({ roll: roll(TREE_YIELD[0], TREE_YIELD[1]), march, tideMult: tideYield(tide, 'tree') }, dice(rand));
-    const finds = treeFinds({ cuts: c.cuts, confirmed, forester: specs[50] === 'forester' }, () => dice(rand));
+    const finds = treeFinds({ cuts: c.cuts, confirmed, forester: specs[50] === 'forester', charcoalBurner: specs[100] === 'charcoal-burner' }, () => dice(rand));
     gem = finds.heartwood;
     extra = finds.resin;
   } else if (n.kind === 'herb') {
@@ -349,7 +359,7 @@ export async function harvestNode(ctx, player, env, body = {}) {
     }
   } else {
     const surveyed = n.kind === 'vein' && !confirmed && specs[100] === SURVEYOR;
-    const found = isCave ? cave : n.kind === 'vein' ? vein({ x: n.x, y: n.y, day, slot: n.slot, climate, region, confirmed, surveyed })
+    const found = isCave ? cave : isStar ? duskVein({ run: n.run, slot: n.slot }) : n.kind === 'vein' ? vein({ x: n.x, y: n.y, day, slot: n.slot, climate, region, confirmed, surveyed })
       : n.kind === 'boulder' ? boulder({ x: n.x, y: n.y, day, slot: n.slot, climate })
         : dungeonVein({ dungeon: n.dungeon, day, slot: n.slot, climate, confirmed });
     if (!found) return { error: 'bad-node' };
@@ -364,7 +374,7 @@ export async function harvestNode(ctx, player, env, body = {}) {
     } else {
       key2 = found.material;
       qty = veinYield({ roll: roll(VEIN_YIELD[0], VEIN_YIELD[1]), deep, deepDelver: specs[50] === 'deep-delver', march, tideMult: tideYield(tide, 'vein') }, dice(rand));
-      gem = isCave ? null : veinGem({ kind: n.kind, climate, glints: s.glints, confirmed: confirmed || surveyed, prospector: specs[50] === 'prospector' }, () => dice(rand));
+      gem = isCave || isStar ? null : veinGem({ kind: n.kind, climate, glints: s.glints, confirmed: confirmed || surveyed, prospector: specs[50] === 'prospector' }, () => dice(rand));
     }
   }
   if (!key2) return { error: 'bad-node' };

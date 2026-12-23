@@ -14,9 +14,9 @@ export default {
   },
   pickup: { by: 'giver', who: '_hamza_' },
   rumours: [
-    'Old Hamza Wadi swore at his son\'s grave that he would see raiders broken before he died. He cannot ride any more. The Dervish Elder\'s House.',
+    'Old Hamza Wadi swore at his son\'s grave that he would see raiders broken before he died. He can\'t ride any more. The Dervish Elder\'s House.',
     'Raiders took Hamza\'s son at the spring market, ten years ago. Hamza has kept his sword oiled every day since.',
-    'In the Alik\'r an oath sworn at a grave is not broken. It is finished, or it finishes you.',
+    'In the Alik\'r an oath sworn at a grave isn\'t broken. It\'s finished, or it finishes you.',
   ],
   messages: {
     1001: [
@@ -45,15 +45,15 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_hamza_', text: 'Talk to _hamza_' }],
       talk: {
         _hamza_: [
-          { id: 'hello', by: '_hamza_', say: 'I swore it at my son\'s grave. I would see raiders broken before I died. That was ten years ago, and now I cannot sit a horse. An oath does not care about my knees.', replies: [
-            { text: 'Then I will break them for you.', to: 'yes' },
+          { id: 'hello', by: '_hamza_', say: 'I swore it at my son\'s grave. I\'d see raiders broken before I died. That was ten years ago, and now I can\'t sit a horse. An oath doesn\'t care about my knees.', replies: [
+            { text: 'Then I\'ll break them for you.', to: 'yes' },
             { text: 'An oath can be carried by another, if the swearer names them.', gate: { skill: 'Etiquette', at: 35 }, to: 'carry', else: 'yes' },
             { text: 'Let it go, old man.' },
           ] },
-          { id: 'carry', by: '_hamza_', say: 'You know the old law. Then I name you. Carry my oath. It is heavy; it has been on me ten years.', replies: [
-            { text: 'I will carry it.', to: 'yes' },
+          { id: 'carry', by: '_hamza_', say: 'You know the old law. Then I name you. Carry my oath. It\'s heavy; it has been on me ten years.', replies: [
+            { text: 'I\'ll carry it.', to: 'yes' },
           ] },
-          { id: 'yes', by: '_hamza_', say: 'Any raiders, anywhere. They are all the same raiders. Break one party, and come and tell me.', replies: [
+          { id: 'yes', by: '_hamza_', say: 'Any raiders, anywhere. They\'re all the same raiders. Break one party, and come and tell me.', replies: [
             { text: 'One party, broken.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
@@ -74,14 +74,14 @@ export default {
       objectives: [{ id: 'oath', kind: 'choose', ref: 'oath', text: 'Tell _hamza_ the raiders broke' }],
       talk: {
         _hamza_: [
-          { id: 'back', by: '_hamza_', say: 'They broke? They ran? Then it is done. Then I can put this down. Can I? Tell me I can put it down.', replies: [
+          { id: 'back', by: '_hamza_', say: 'They broke? They ran? Then it\'s done. Then I can put this down. Can I? Tell me I can put it down.', replies: [
             { text: 'Put it down, Hamza. Your son would want you to.', do: [{ choose: ['oath', 'lifted'] }], to: 'down' },
-            { text: 'It is done. But keep the sword sharp. There are always more.', do: [{ choose: ['oath', 'kept'] }], to: 'sharp' },
+            { text: 'It\'s done. But keep the sword sharp. There are always more.', do: [{ choose: ['oath', 'kept'] }], to: 'sharp' },
           ] },
           { id: 'down', by: '_hamza_', say: 'Down. Yes. Ten years. Here, this was the price on the raiders\' heads; it was always meant for whoever finished it.', replies: [
             { text: 'Rest, elder.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
-          { id: 'sharp', by: '_hamza_', say: 'More. Yes. There are always more. Very well; I will keep it oiled for the next one who needs it. Take this.', replies: [
+          { id: 'sharp', by: '_hamza_', say: 'More. Yes. There are always more. Very well; I\'ll keep it oiled for the next one who needs it. Take this.', replies: [
             { text: 'Rest, elder.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
         ],

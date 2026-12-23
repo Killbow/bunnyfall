@@ -14,9 +14,9 @@ export default {
   },
   pickup: { by: 'giver', who: '_corvin_' },
   rumours: [
-    'Brother Corvin at the Gatekeeper\'s House says every adventurer carries a ghost behind them: somebody they beat who will not stay beaten.',
+    'Brother Corvin at the Gatekeeper\'s House says every adventurer carries a ghost behind them: somebody they beat who won\'t stay beaten.',
     'The old gatekeeper of Vangate\'s graveyard has buried nine hundred people and says only one ever got up. He keeps asking travellers about theirs.',
-    'Ask Brother Corvin about revenants and you will be there till dark.',
+    'Ask Brother Corvin about revenants and you\'ll be there till dark.',
   ],
   messages: {
     1001: [
@@ -45,16 +45,16 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_corvin_', text: 'Talk to _corvin_' }],
       talk: {
         _corvin_: [
-          { id: 'hello', by: '_corvin_', say: 'You have one. I can see it on you. Some fighter you met who will not stay down. Everybody who carries a sword has one by the end.', replies: [
+          { id: 'hello', by: '_corvin_', say: 'You have one. I can see it on you. Some fighter you met who won\'t stay down. Everybody who carries a sword has one by the end.', replies: [
             { text: 'I have one. What of it?', to: 'kneel' },
-            { text: 'Arkay\'s law says the dead stay dead. These are not dead.', gate: { skill: 'Mysticism', at: 30 }, to: 'arkay', else: 'kneel' },
+            { text: 'Arkay\'s law says the dead stay dead. These aren\'t dead.', gate: { skill: 'Mysticism', at: 30 }, to: 'arkay', else: 'kneel' },
             { text: 'I have no idea what you mean.' },
           ] },
-          { id: 'arkay', by: '_corvin_', say: 'Not dead. Not finished, either. Arkay keeps a door, and they stand in it, half in. You do not kill them out of the door. You bring them to their knees, and then they choose.', replies: [
-            { text: 'Then I will bring one to its knees.', to: 'kneel' },
+          { id: 'arkay', by: '_corvin_', say: 'Not dead. Not finished, either. Arkay keeps a door, and they stand in it, half through. Killing them won\'t push them out of it. You bring them to their knees, and then they choose.', replies: [
+            { text: 'Then I\'ll bring one to its knees.', to: 'kneel' },
           ] },
           { id: 'kneel', by: '_corvin_', say: 'Bring yours to its knees. Then you decide what it is: a grave or a mercy. Come and tell me which. I keep a ledger.', replies: [
-            { text: 'I will make it kneel.', do: [{ choose: ['help', 'yes'] }] },
+            { text: 'I\'ll make it kneel.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
       },
@@ -75,13 +75,13 @@ export default {
       talk: {
         _corvin_: [
           { id: 'back', by: '_corvin_', say: 'It knelt. Good. Which column, then? Grave, or mercy?', replies: [
-            { text: 'Grave. It will not get up again.', do: [{ choose: ['ledger', 'grave'] }], to: 'grave' },
-            { text: 'Mercy. It is walking at my back now, or gone home.', do: [{ choose: ['ledger', 'mercy'] }], to: 'mercy' },
+            { text: 'Grave. It won\'t get up again.', do: [{ choose: ['ledger', 'grave'] }], to: 'grave' },
+            { text: 'Mercy. It\'s walking at my back now, or gone home.', do: [{ choose: ['ledger', 'mercy'] }], to: 'mercy' },
           ] },
-          { id: 'grave', by: '_corvin_', say: 'Grave. A clean line in the book. That is the usual answer. Take this; the Order pays for every line.', replies: [
+          { id: 'grave', by: '_corvin_', say: 'Grave. A clean line in the book. That\'s the usual answer. Take this; the Order pays for every line.', replies: [
             { text: 'Write it down.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
-          { id: 'mercy', by: '_corvin_', say: 'Mercy. In forty years I have written that column twice. Three times now. Take this, and keep an eye behind you anyway.', replies: [
+          { id: 'mercy', by: '_corvin_', say: 'Mercy. In forty years I\'ve written that column twice. Three times now. Take this, and keep an eye behind you anyway.', replies: [
             { text: 'Write it down.', do: [{ gold: 250 }, { stage: 'success' }] },
           ] },
         ],

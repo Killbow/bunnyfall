@@ -383,7 +383,7 @@ try {
       if (shots) await page.screenshot({ path: `${shots}/theme-stall-${id}-${w}.png` });
       fits(r, label);
       assert.match(r.text, /Your market stall/);
-      assert.match(r.text, /Stands 2 h 10 min more/, `${label}: the time left`);
+      assert.match(r.text, /2 h 10 min left/, `${label}: the time left`);
       assert.ok(r.text.includes(`${goldOf(STALL_FEE)} gold`), `${label}: Renew at the band's fee`);
       assert.match(r.text, /Silver Longsword of the Lost Legion[\s\S]*Arrows × 30[\s\S]*Ebony Cuirass/, `${label}: the listings`);
       assert.match(r.text, /3 of 12/);

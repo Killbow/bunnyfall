@@ -22,7 +22,7 @@ export default {
   rumours: [
     'Three people stood up when Elsbeth Marlowe\'s banns were read in Broaddale. Three! The priest has never seen the like. Ask at the Marlowe House.',
     'Elsbeth Marlowe wants to marry the cooper\'s son, and half of Broaddale has an opinion about it.',
-    'Old Oswin Crane objects to every wedding where somebody owes him money. That is most weddings.',
+    'Old Oswin Crane objects to every wedding where somebody owes him money. That\'s most weddings.',
   ],
   messages: {
     1001: [
@@ -56,7 +56,7 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_elsbeth_', text: 'Talk to _elsbeth_' }],
       talk: {
         _elsbeth_: [
-          { id: 'hello', by: '_elsbeth_', say: 'Three objections. My aunt, a boy I danced with once, and a moneylender. Father Aldric will not marry us until they take them back, and none of them will listen to me.', replies: [
+          { id: 'hello', by: '_elsbeth_', say: 'Three objections. My aunt, a boy I danced with once, and a moneylender. Father Aldric won\'t marry us until they take them back, and none of them will listen to me.', replies: [
             { text: 'They might listen to a stranger.', do: [{ choose: ['help', 'yes'] }] },
             { text: 'Elope.' },
           ] },
@@ -71,15 +71,15 @@ export default {
       objectives: [{ id: 'aunt', kind: 'choose', ref: 'aunt', text: 'Persuade _aunt_ at _h1_ to withdraw' }],
       talk: {
         _aunt_: [
-          { id: 'hello', by: '_aunt_', say: 'A cooper! Her mother married a notary. I object on behalf of her mother, who cannot, being dead.', replies: [
+          { id: 'hello', by: '_aunt_', say: 'A cooper! Her mother married a notary. I object on behalf of her mother, who can\'t, being dead.', replies: [
             { text: 'Her mother married for love, madam, against her own family, as I recall.', gate: { skill: 'Etiquette', at: 35 }, else: 'cold', to: 'warm' },
-            { text: 'Please. She is happy.', to: 'cold' },
+            { text: 'Please. She\'s happy.', to: 'cold' },
           ] },
-          { id: 'warm', by: '_aunt_', say: 'Who told you that? Well. Well, it is true. And they were happy. Oh, very well. Tell Father Aldric I withdraw.', replies: [
+          { id: 'warm', by: '_aunt_', say: 'Who told you that? Well. Well, it\'s true. And they were happy. Oh, very well. Tell Father Aldric I withdraw.', replies: [
             { text: 'Thank you, madam.', do: [{ choose: ['aunt', 'won'] }] },
           ] },
-          { id: 'cold', by: '_aunt_', say: 'Happy. Happy does not keep a roof on. Fine. I withdraw. But I will not dance.', replies: [
-            { text: 'That is enough.', do: [{ choose: ['aunt', 'grudging'] }] },
+          { id: 'cold', by: '_aunt_', say: 'Happy. Happy doesn\'t keep a roof on. Fine. I withdraw. But I won\'t dance.', replies: [
+            { text: 'That\'s enough.', do: [{ choose: ['aunt', 'grudging'] }] },
           ] },
         ],
       },
@@ -114,10 +114,10 @@ export default {
       talk: {
         _lender_: [
           { id: 'hello', by: '_lender_', say: 'The groom\'s father owes me sixty crowns. A wedding costs money. Money that should come to me. I object.', replies: [
-            { text: 'A married cooper with a wife to keep works twice as hard. You will be paid sooner, with interest.', gate: { skill: 'Mercantile', at: 35 }, else: 'cold', to: 'warm' },
+            { text: 'A married cooper with a wife to keep works twice as hard. You\'ll be paid sooner, with interest.', gate: { skill: 'Mercantile', at: 35 }, else: 'cold', to: 'warm' },
             { text: 'Have a heart.', to: 'cold' },
           ] },
-          { id: 'warm', by: '_lender_', say: 'Twice as hard. With interest. You talk sense, stranger. I withdraw, and I will put it in writing that the debt is to be paid by the son as well.', replies: [
+          { id: 'warm', by: '_lender_', say: 'Twice as hard. With interest. You talk sense, stranger. I withdraw, and I\'ll put it in writing that the debt is to be paid by the son as well.', replies: [
             { text: 'Very wise.', do: [{ choose: ['lender', 'won'] }] },
           ] },
           { id: 'cold', by: '_lender_', say: 'A heart. I have one. I keep it in the strongbox. Oh, fine, I withdraw; Father Aldric was getting tiresome. The debt stands.', replies: [
@@ -142,11 +142,11 @@ export default {
             { text: 'Tobin is courting the miller\'s girl.', gate: { choice: ['rival', 'won'] }, to: 'crane' },
             { text: 'Tobin will sulk.', to: 'some' },
           ] },
-          { id: 'crane', by: '_elsbeth_', say: 'Ha! And old Crane? Do not tell me Crane is happy.', replies: [
+          { id: 'crane', by: '_elsbeth_', say: 'Ha! And old Crane? Don\'t tell me Crane is happy.', replies: [
             { text: 'Crane thinks your husband will make him rich.', gate: { choice: ['lender', 'won'] }, to: 'glad' },
             { text: 'Crane is Crane.', to: 'some' },
           ] },
-          { id: 'glad', by: '_elsbeth_', say: 'All three of them glad? You are a sorcerer. You must come to the wedding. And take this; my father insists.', replies: [
+          { id: 'glad', by: '_elsbeth_', say: 'All three of them glad? You\'re a sorcerer. You must come to the wedding. And take this; my father insists.', replies: [
             { text: 'Be happy.', do: [{ choose: ['gift', 'glad'] }, { gold: 300 }, { stage: 'success' }] },
           ] },
           { id: 'some', by: '_elsbeth_', say: 'Let them sulk. They can sulk at the back. Thank you, truly. Take this.', replies: [

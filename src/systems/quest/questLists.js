@@ -8,7 +8,7 @@ export const MEMBERSHIP_STATUS = Object.freeze({
   Kynareth: 'K', Mara: 'R', Stendarr: 'S', Zenithar: 'Z',
 });
 
-export const isMainQuestName = (questName) => /^S0000/.test(questName ?? '') || questName === '_BRISIEN';
+export { isMainQuestName } from './storyArcs.js';
 
 const INIT_AT_GAME_START = 'InitAtGameStart';
 

@@ -176,7 +176,7 @@ export function egHudModel(E, me, now, { inSpire = false, witness = false, potio
 export function egAskText(q, o) {
   if (q.startsWith('dec:')) { const fam = q.slice(4); return { title: `The next circle's ${FAMILY[fam] ?? fam} decree`, line: '', opts: o.map((id) => EG_DECREES[id]?.name ?? '?'), lines: o.map((id) => EG_DECREES[id]?.line ?? '') }; }
   if (q === 'bargain') return { title: t('eg.ask.bargainTitle', "Dagon's Bargain"), line: t('eg.ask.bargain', 'One more decree this circle. Each member who says yes gains a Reliquary.'), opts: ['No', 'Yes'] };
-  if (q === 'respite') return { title: t('eg.ask.respiteTitle', 'Take a respite?'), line: t('eg.ask.respite', 'The rest runs {min} minutes longer and the count holds.', { min: Math.round(EG_RESPITE_STEP_MS / 60_000) }), opts: ['No', 'Yes'] };
+  if (q === 'respite') return { title: t('eg.ask.respiteTitle', 'Take a respite?'), line: t('eg.ask.respite', 'The rest lasts {min} more minutes, and the count holds.', { min: Math.round(EG_RESPITE_STEP_MS / 60_000) }), opts: ['No', 'Yes'] };
   if (q === 'ready') return { title: t('eg.ask.readyTitle', 'Ready to descend?'), line: '', opts: [t('eg.ask.notYet', 'Not yet'), 'Ready'] };
   return { title: q, line: '', opts: o.map(String) };
 }

@@ -9,6 +9,8 @@ import { registry } from '../../src/bestiary/registry.js';
 import { TITLES } from '../../src/net/identityToken.js';
 
 export const BOSS_LOCK_S = 7 * 24 * 3600;          // a character's kill rewards again once its last rewarded one is this old
+/** A boss's own lock (its file's `rewards.againS`, the shadow hunts' 20 hours), else BOSS_LOCK_S. @param {string} slug */
+export const bossLockOf = (slug) => { const a = registry.bySlug(slug)?.boss?.rewards?.againS; return Number.isInteger(a) && a > 0 ? a : BOSS_LOCK_S; };
 export const BOSS_SPOILS = Object.freeze(['exclusive', 'ordinary', 'none']);
 export const BOSS_PLAQUES_ASK_MAX = 16;
 const SLUG_RE = /^[a-z][a-z0-9-]{1,47}$/;
@@ -48,7 +50,7 @@ export async function claimBoss({ db, nowS, subtle }, player, { receipt }, publi
       `INSERT OR IGNORE INTO boss_claims (boss, char_id, k, player, spoils, at)
        SELECT ?1, ?2, ?3, ?4, CASE WHEN bk.char_id IS NULL THEN 'exclusive' WHEN bk.last_at <= ?5 - ?6 THEN 'ordinary' ELSE 'none' END, ?5
        FROM (SELECT 1) LEFT JOIN boss_kills bk ON bk.char_id = ?2 AND bk.boss = ?1`,
-    ).bind(c.b, c.c, c.k, player.id, nowS, BOSS_LOCK_S),
+    ).bind(c.b, c.c, c.k, player.id, nowS, bossLockOf(c.b)),
     // changes() counts the insert just above: only a claim that wrote its row moves the kill, and only a rewarded one.
     db.prepare(
       `INSERT INTO boss_kills (char_id, player, boss, first_at, last_at)

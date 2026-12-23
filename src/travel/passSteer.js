@@ -206,9 +206,13 @@ export function createScenePass({ groundOf, heightAt, now = () => performance.no
   }
   /** @type {WeakMap<object, { best: number, since: number, pass: number[] | null, until: number }>} */
   const chase = new WeakMap();
+  /** Whether the ground between two scene points has a step too steep to walk, or water, across it. */
+  const blockedBetween = (from, to) => { const g0 = groundOf(from), g1 = groundOf(to); return lineBlocked(g0.gx, g0.gy, g1.gx, g1.gy, groundNear(from, g0)); };
   /**
-   * A chaser that makes no ground on its destination for 3 s, farther than 6 m from it, heads for the way through
-   * for up to 25 s or until it gets there. Returns the destination to use.
+   * A chaser that makes no ground on its destination for 3 s, farther than 6 m from it, with a cliff or water on the
+   * straight line to it, heads for the way through for up to 25 s, until it gets there, or until the line opens.
+   * A chaser held back with the line open (its fight brain keeping it at a distance, a target that backs away) keeps
+   * its destination: sending it to a pass made a foe turn and run off mid-fight. Returns the destination to use.
    */
   function chaseStep(ai, dest) {
     if (!dest || ai.flies || ai.levitating) return dest;
@@ -217,12 +221,13 @@ export function createScenePass({ groundOf, heightAt, now = () => performance.no
     if (!c) chase.set(ai, c = { best: Infinity, since: t, pass: null, until: 0 });
     const d = Math.hypot(dest[0] - ai.feet[0], dest[2] - ai.feet[2]);
     if (c.pass) {
-      if (t < c.until && Math.hypot(c.pass[0] - ai.feet[0], c.pass[2] - ai.feet[2]) > 3) return [c.pass[0], dest[1], c.pass[2]];
+      if (t < c.until && Math.hypot(c.pass[0] - ai.feet[0], c.pass[2] - ai.feet[2]) > 3 && blockedBetween(ai.feet, dest)) return [c.pass[0], dest[1], c.pass[2]];
       c.pass = null; c.best = d; c.since = t;
     }
     if (d < c.best - 1) { c.best = d; c.since = t; return dest; }
     if (t - c.since < 3 || d < 6) return dest;
     c.since = t; c.best = d;
+    if (!blockedBetween(ai.feet, dest)) return dest;
     const g0 = groundOf(ai.feet), g1 = groundOf(dest), p = passToward(g0.gx, g0.gy, g1.gx - g0.gx, g1.gy - g0.gy);
     if (p.why === 'none') return dest;
     c.pass = scenePoint(ai.feet, g0, p); c.until = t + 25;

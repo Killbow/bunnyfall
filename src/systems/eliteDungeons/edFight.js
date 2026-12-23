@@ -17,9 +17,16 @@ const CLAIM_RETRY_MS = 15_000;
 const CLAIM_TRIES = 30;
 const PORTAL_REOPEN_MS = 200_000;
 
-// The defenders a player has seen fall in an elite dungeon, by layout index, kept per dungeon key so a respawn or a
-// second visit does not take progress back. Kept in the browser: the portal is each client's own reading.
+// The defenders a player has seen fall in an elite dungeon, kept per dungeon key so leaving or a second visit does not
+// take progress back: the kills counted (`k`), and the layout indices lying dead when last seen (`d`), so the same body
+// is not counted twice. A defender that stands again (its respawn) leaves `d`, and its next death counts again. Kept in
+// the browser: the portal is each client's own reading.
 export const ED_FALLEN_PREFIX = 'bunnyfall.ed.fallen.';
+// A defender seen dead and then standing counts as respawned only once the run has settled (a joiner's copy stands
+// every foe alive until the room's frame says who is dead) and it has stood this long without a break.
+export const ED_SETTLE_S = 10;
+export const ED_STOOD_S = 3;
+const ED_KILLS_KEPT_MAX = 100000;
 const localStore = {
   get: (/** @type {string} */ k) => { try { return globalThis.localStorage?.getItem(k) ?? null; } catch { return null; } },
   set: (/** @type {string} */ k, /** @type {string} */ v) => { try { globalThis.localStorage?.setItem(k, v); } catch { } },
@@ -28,11 +35,31 @@ const localStore = {
 };
 /** @param {string | null} text */
 export const edFallenOf = (text) => new Set(String(text ?? '').split(',').filter((x) => /^\d+$/.test(x)).map(Number).filter((n) => Number.isSafeInteger(n) && n >= 0 && n < 4096));
+/**
+ * What is kept for one dungeon: `{"k":kills,"d":"i,j,..."}`, or the older bare list of indices (each one a kill).
+ * @param {string | null} text
+ * @returns {{ kills: number, down: Set<number> }}
+ */
+export function edProgressOf(text) {
+  const raw = String(text ?? '');
+  if (raw.startsWith('{')) {
+    let o = null;
+    try { o = JSON.parse(raw); } catch { o = null; }
+    const down = edFallenOf(typeof o?.d === 'string' ? o.d : '');
+    const k = Number.isSafeInteger(o?.k) && o.k >= 0 ? Math.min(o.k, ED_KILLS_KEPT_MAX) : 0;
+    return { kills: Math.max(k, down.size), down };
+  }
+  const down = edFallenOf(raw);
+  return { kills: down.size, down };
+}
+/** @param {{ kills: number, down: Set<number> }} p */
+export const edProgressText = (p) => JSON.stringify({ k: Math.min(p.kills, ED_KILLS_KEPT_MAX), d: [...p.down].join(',') });
 
 /**
  * The line at the top of the screen while a hall's defenders hold the way to Sifrit: how many are left to fall before
  * the rift opens, then that the rift is open. Nothing in her court, while she stands, or once the dungeon is cleansed
- * (her health bar and the chat say those). `dead` is the defenders fallen so far: a respawn does not take one back.
+ * (her health bar and the chat say those). `dead` is the defenders killed so far: a respawn does not take one back, and
+ * a respawned defender killed again counts again.
  * @param {{ dead: number, need: number, met: boolean, claimed?: boolean, arena?: boolean, sifritUp?: boolean, defeated?: boolean }} s
  * @returns {string | null}
  */
@@ -52,13 +79,13 @@ export function createEliteDungeonFight(deps) {
   /** @type {string | null} */
   let bannerShown = null;
   const store = deps.store ?? localStore;
-  /** @type {Map<string, Set<number>>} */
+  /** @type {Map<string, { kills: number, down: Set<number> }>} */
   const fallenByKey = new Map();
   /** @param {string} key */
   function fallenFor(key) {
-    let set = fallenByKey.get(key);
-    if (!set) { set = edFallenOf(store.get(ED_FALLEN_PREFIX + key)); fallenByKey.set(key, set); }
-    return set;
+    let p = fallenByKey.get(key);
+    if (!p) { p = edProgressOf(store.get(ED_FALLEN_PREFIX + key)); fallenByKey.set(key, p); }
+    return p;
   }
   /** Forget what is kept for dungeons no longer standing. */
   function pruneFallen() {
@@ -70,24 +97,37 @@ export function createEliteDungeonFight(deps) {
 
   function begin(loc) {
     const e = loc.eliteDungeon;
-    run = { loc, key: e.key, name: e.name, fallen: fallenFor(e.key), portalAt: 0, asked: false, askAt: 0, standing: false, seen: false, claimed: false, claimTries: 0, claimAt: 0, told: false, met: false, ringAt: 0, summonAt: 0, summons: new Set(), pending: 0 };
+    run = { loc, key: e.key, name: e.name, fallen: fallenFor(e.key), startedAt: now(), stood: new Map(), portalAt: 0, asked: false, askAt: 0, standing: false, seen: false, claimed: false, claimTries: 0, claimAt: 0, told: false, met: false, ringAt: 0, summonAt: 0, summons: new Set(), pending: 0 };
     if (loc.sifritArena) { run.met = true; deps.say(t('ed.arena', 'Sifrit the Forbidden One waits in her court.')); return; }   // her arena: nothing left to clear, she is the fight
     pruneFallen();
     deps.say(t('ed.enter', 'An elite dungeon held by Cromwark\'s creatures. Defeat them to draw out its keeper.'));
   }
 
-  /** Defenders in the layout, and those fallen: lying dead now, or seen dead before (a respawn keeps its count). */
-  function tally(foes, count, r) {
-    let total = 0, dead = 0, grew = false;
+  /**
+   * Defenders in the layout, and the kills counted so far. A body lying dead that is not yet in `down` is a kill (mine,
+   * a party member's, or one made while I was away); a defender in `down` that has stood again for ED_STOOD_S, once the
+   * run has settled, has respawned: it leaves `down`, so its next death is another kill.
+   */
+  function tally(foes, count, r, t0) {
+    const p = r.fallen;
+    let total = 0, grew = false;
+    const settled = t0 - r.startedAt >= ED_SETTLE_S;
     for (let i = 0; i < count; i++) {
       const f = foes[i];
       if (!f?.entity?.edFoe || f.entity.edSummon || f.entity.allied) continue;
       total++;
-      if (f.dead && !r.fallen.has(i)) { r.fallen.add(i); grew = true; }
-      if (r.fallen.has(i)) dead++;
+      if (f.dead) {
+        r.stood.delete(i);
+        if (!p.down.has(i)) { p.down.add(i); p.kills++; grew = true; }
+      } else if (p.down.has(i)) {
+        if (!settled) continue;
+        const since = r.stood.get(i);
+        if (since == null) r.stood.set(i, t0);
+        else if (t0 - since >= ED_STOOD_S) { p.down.delete(i); r.stood.delete(i); grew = true; }
+      }
     }
-    if (grew) store.set(ED_FALLEN_PREFIX + r.key, [...r.fallen].join(','));
-    return { total, dead };
+    if (grew) store.set(ED_FALLEN_PREFIX + r.key, edProgressText(p));
+    return { total, dead: p.kills };
   }
 
   async function ask(r) {
@@ -106,7 +146,7 @@ export function createEliteDungeonFight(deps) {
       else r.askAt = 0;
     } else if (res?.ok && !r.told) {
       r.told = true;
-      deps.say(t('ed.stirs', 'The Forbidden One stirs. She answers another\'s call.'));
+      deps.say(t('ed.stirs', 'The Forbidden One stirs. Another challenger has called her out.'));
     } else if (res && !res.ok && res.error === 'ed-cleansed') {
       cleansed(r, 0, 0);
       void claim(r);   // a fighter who was in her fight and never saw her fall: the claim pays their tokens all the same
@@ -206,7 +246,7 @@ export function createEliteDungeonFight(deps) {
         const t0 = now();
         if (!r.claimed) {
           const count = deps.layoutCount();
-          const { total, dead } = tally(foes, count ?? 0, r);
+          const { total, dead } = tally(foes, count ?? 0, r, t0);
           const need = edKillsNeeded(total);
           if (!r.met && count != null && dead >= need) { r.met = true; deps.say(t('ed.met', 'Enough defenders have fallen. Something stirs in the dark...')); }
           let sifrit = null;

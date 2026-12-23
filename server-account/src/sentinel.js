@@ -7,17 +7,27 @@ import { SENTINEL_DAILY_CAP, SENTINEL_DONOR_PIECES, cleanSide, cleanGive, sentin
 
 const DAY_S = 86400;
 
-/** The event row, begun on the first ask and settled once the month is over. */
+/** The event row for a write: begun on the first gift and settled once the month is over. */
 async function readEvent(db, nowS) {
   await db.prepare('INSERT OR IGNORE INTO sentinel_event (id, started_at) VALUES (1, ?)').bind(nowS).run();
   let row = await db.prepare('SELECT started_at, stay_pts, leave_pts, outcome FROM sentinel_event WHERE id = 1').first();
   const phase = sentinelPhase(nowS, Number(row.started_at));
   if (phase.over && !row.outcome) {
-    // once: the first reader after the month's end writes it, and a second finds it written
+    // once: the first writer after the month's end writes it, and a second finds it written
     await db.prepare('UPDATE sentinel_event SET outcome = ?1 WHERE id = 1 AND outcome IS NULL').bind(sentinelLeaning(Number(row.stay_pts), Number(row.leave_pts))).run();
     row = await db.prepare('SELECT started_at, stay_pts, leave_pts, outcome FROM sentinel_event WHERE id = 1').first();
   }
   return { row, phase };
+}
+
+/** The event row for a status read, which writes nothing (2026-12-22): a month never begun reads as not started, and a
+ *  finished month whose outcome is not written yet reads with the outcome its final counts give (no gift can change them). */
+async function peekEvent(db, nowS) {
+  const row = await db.prepare('SELECT started_at, stay_pts, leave_pts, outcome FROM sentinel_event WHERE id = 1').first();
+  if (!row) return { row: null, phase: null };
+  const phase = sentinelPhase(nowS, Number(row.started_at));
+  const outcome = row.outcome ?? (phase.over ? sentinelLeaning(Number(row.stay_pts), Number(row.leave_pts)) : null);
+  return { row: { ...row, outcome }, phase };
 }
 
 async function givenToday(db, account, day) {
@@ -33,19 +43,21 @@ async function mineOf(db, player, today) {
 }
 
 function shape(row, phase, mine) {
+  if (!row || !phase) return { ok: true, started: false, startedAt: 0, endsAt: 0, daysLeft: 0, dark: false, over: false, outcome: null, pct: sentinelPct(0, 0), mine };
   const stay = Number(row.stay_pts) || 0, leave = Number(row.leave_pts) || 0;
   // the last days the bar is dark: no percentages leave the service
   const pct = phase.dark && !phase.over ? null : sentinelPct(stay, leave);
   return {
-    ok: true, startedAt: Number(row.started_at), endsAt: phase.endsAt, daysLeft: phase.daysLeft, dark: phase.dark && !phase.over,
+    ok: true, started: true, startedAt: Number(row.started_at), endsAt: phase.endsAt, daysLeft: phase.daysLeft, dark: phase.dark && !phase.over,
     over: phase.over, outcome: phase.over ? row.outcome ?? null : null, pct, mine,
   };
 }
 
-/** The bar as it stands: `{ ok, startedAt, endsAt, daysLeft, dark, over, outcome, pct, mine }` - `pct` null while the bar is dark. */
+/** The bar as it stands: `{ ok, started, startedAt, endsAt, daysLeft, dark, over, outcome, pct, mine }` - `pct` null while the
+ *  bar is dark. A read only: it never begins the month or writes the outcome. */
 export async function sentinelStatus({ db: session, primary, nowS }, player) {
   const db = primary ?? session;
-  const { row, phase } = await readEvent(db, nowS);
+  const { row, phase } = await peekEvent(db, nowS);
   const today = player?.id ? await givenToday(db, player.id, Math.floor(nowS / DAY_S)) : 0;
   return shape(row, phase, await mineOf(db, player, today));
 }

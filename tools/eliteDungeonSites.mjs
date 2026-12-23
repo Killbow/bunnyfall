@@ -7,6 +7,7 @@ import { MapsFile, longitudeLatitudeToMapPixel } from '../src/formats/mapsFile.j
 import { isMainStoryDungeon } from '../src/world/dungeonTextures.js';
 import { WILD_REGION } from '../src/world/wildZone.js';
 import { edSiteOk } from '../src/net/eliteDungeonLaw.js';
+import { onlineDungeonSize } from '../src/world/smallerDungeons.js';
 
 const A = process.env.ARENA2_PATH;
 if (!A) { console.error('Set ARENA2_PATH to the ARENA2 folder.'); process.exit(1); }
@@ -20,7 +21,7 @@ for (let r = 0; r < m.regionCount; r++) {
     const loc = m.getLocation(r, l);
     const t = loc?.mapTableData;
     if (!loc?.hasDungeon || !t) continue;
-    if (!edSiteOk({ regionIndex: r, wildRegion: WILD_REGION, locationType: t.locationType, dungeonType: t.dungeonType, blocks: loc.dungeon?.blocks?.length ?? 0, interior: (loc.dungeon?.blocks ?? []).filter((b) => !/^B/i.test(String(b.blockName ?? ''))).length, mainStory: isMainStoryDungeon(t.mapId) })) continue;
+    if (!edSiteOk({ regionIndex: r, wildRegion: WILD_REGION, locationType: t.locationType, dungeonType: t.dungeonType, blocks: loc.dungeon?.blocks?.length ?? 0, interior: (loc.dungeon?.blocks ?? []).filter((b) => !/^B/i.test(String(b.blockName ?? ''))).length, mainStory: isMainStoryDungeon(t.mapId), size: onlineDungeonSize(loc) })) continue;
     const p = longitudeLatitudeToMapPixel(t.longitude, t.latitude);
     const px = Array.isArray(p) ? p[0] : p.x, py = Array.isArray(p) ? p[1] : p.y;
     rows.push([r, l, px, py, String(loc.name).replace(/[|\n]/g, ' ')].join('|'));

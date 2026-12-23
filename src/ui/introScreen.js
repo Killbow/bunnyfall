@@ -44,7 +44,7 @@ const STYLE = `${PIXELIFY_FIVE_FACE}
 .intro-credit img{display:block;max-width:62vw;max-height:29dvh;width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 3px 14px #0008)}
 .intro-credit[data-credit=nexus] img{max-width:45vw;max-height:17dvh}
 /* BR5: the box keeps BR4's height - 86vw and 1240px x 850/2112 x 526/322 for the DFO mark's 1.63:1; BR6: x 1232/1034 for the dragon mark's 1.19:1 */
-.intro-title{position:absolute;left:50%;top:48%;width:min(72vw,1000px);opacity:0;pointer-events:none;transform-origin:50% 50%;will-change:transform,opacity,filter}
+.intro-title{position:absolute;left:50%;top:48%;width:min(59vw,820px);opacity:0;pointer-events:none;transform-origin:50% 50%;will-change:transform,opacity,filter}
 .intro-title .brand-logo{display:block;width:100%;height:auto;transform:translateX(-2%)}
 .intro-title-fallback{font-size:clamp(28px,7vw,100px);text-align:center;margin:0;letter-spacing:.05em}
 .intro-light{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#ebd3a025,transparent 58%)}
@@ -61,17 +61,17 @@ const STYLE = `${PIXELIFY_FIVE_FACE}
 .intro-skip{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));z-index:3;min-height:44px;padding:10px 16px}
 .intro-footer{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:20px;right:20px;text-align:center;font-size:11px;line-height:1.5;letter-spacing:.18em;text-transform:uppercase;color:var(--ui-text-mute);pointer-events:none}
 @media(max-width:600px){.intro-narration{bottom:18dvh;padding:10px 12px}.intro-narration p{font-size:var(--ui-fs-xs, 12px);letter-spacing:.03em}.intro-credit img{max-width:80vw;max-height:24dvh}.intro-credit[data-credit=nexus] img{max-width:72vw}.intro-credit p{font-size:11px;letter-spacing:.18em}.intro-title{width:68.6vw}.intro-letterbox{border-width:4dvh 0}.intro-footer{font-size:11px}}
-@media(max-height:450px){.intro-title{width:min(62vw,820px)}.intro-footer{bottom:6px}.intro-gate{gap:12px}}
+@media(max-height:450px){.intro-title{width:min(51vw,672px)}.intro-footer{bottom:6px}.intro-gate{gap:12px}}
 /* TITLE-DOOR: the landed title steps under the menu (#enhanced-menu stands at 12) and rises a little to make room for
    the doors under it. The doors' band starts at --intro-doors-top (ui/uiCalmStyle.js TITLE_DOOR_CSS reads it): the
    mark's centre plus half its height - .42 of its width, the 1034 / 1232 file's half, rounded up */
-:root{--intro-title-y:36dvh;--intro-title-w:min(64vw,900px,190dvh);--intro-doors-top:calc(var(--intro-title-y) + var(--intro-title-w) * .14)}   /* BR7: the wide wordmark - its half height .12 of its width, rounded up */
+:root{--intro-title-y:36dvh;--intro-title-w:min(52vw,740px,156dvh);--intro-doors-top:calc(var(--intro-title-y) + var(--intro-title-w) * .17)}   /* The Campfire: Embertales wordmark (1600 x 534): its half height .167 of its width, rounded up */
 #intro.intro-landed{z-index:11}
 #intro.intro-landed .intro-title{top:var(--intro-title-y);width:var(--intro-title-w);transition:top .6s ease-out,width .6s ease-out}
 #intro.intro-landed .intro-footer{top:max(74px,calc(env(safe-area-inset-top) + 62px));bottom:auto}
-@media(max-height:620px){:root{--intro-title-y:37dvh;--intro-title-w:min(30vw,420px,52dvh)}}
-@media(max-width:600px){:root{--intro-title-y:33dvh;--intro-title-w:58vw}}
-@media(max-height:450px){:root{--intro-title-y:35dvh;--intro-title-w:min(24vw,280px)}}
+@media(max-height:620px){:root{--intro-title-y:37dvh;--intro-title-w:min(25vw,345px,43dvh)}}
+@media(max-width:600px){:root{--intro-title-y:33dvh;--intro-title-w:48vw}}
+@media(max-height:450px){:root{--intro-title-y:35dvh;--intro-title-w:min(20vw,230px)}}
 @media(prefers-reduced-motion:reduce){#intro.intro-landed .intro-title{transition:none}}
 `;
 
@@ -95,7 +95,7 @@ export async function runIntro({ theme, onReveal, doc = document, freezeAt = nul
   const win = doc.defaultView;
   const reduced = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const host = make(doc, 'section'); host.id = 'intro';
-  host.setAttribute('aria-label', t('menu.intro.aria', 'Bunnyfall introduction'));
+  host.setAttribute('aria-label', t('menu.intro.aria', 'Campfire: Embertales introduction'));
   const style = make(doc, 'style'); style.textContent = STYLE; host.append(style);
   injectEnhancedFonts(doc);
   wearKit(doc);
@@ -122,7 +122,7 @@ export async function runIntro({ theme, onReveal, doc = document, freezeAt = nul
   }
   const title = make(doc, 'div', 'intro-title');
   const logo = brandMark(doc); title.append(logo);
-  images.push(decodedImage(logo).then((ok) => { if (!ok) title.append(make(doc, 'h1', 'intro-title-fallback', 'Bunnyfall')); }));
+  images.push(decodedImage(logo).then((ok) => { if (!ok) title.append(make(doc, 'h1', 'intro-title-fallback', 'Campfire: Embertales')); }));
   const light = make(doc, 'div', 'intro-light');
   const narration = make(doc, 'div', 'intro-narration'); narration.setAttribute('aria-hidden', 'true');
   const narrationLine = make(doc, 'p'); narration.append(narrationLine);

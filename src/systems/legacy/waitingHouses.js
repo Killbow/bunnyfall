@@ -28,7 +28,7 @@ export function waitingHouses(families, { played = () => false, settings = null 
 export const houseWaitsTitle = (family) => `The house of ${family?.surname || 'your family'} waits`;
 export function houseWaitsLine(family, fallen) {
   const who = fallen ? fullNameOf(fallen.given, fallen.surname) : 'Its last member';
-  return `${who} ${family?.model === MODELS.enduring ? 'has died of their years' : 'has fallen'}, and the house's Succession was never answered. Choose who carries the line on.`;
+  return `${who} ${family?.model === MODELS.enduring ? 'has died of old age' : 'has fallen'}, and the house's Succession was never answered. Choose who carries the line on.`;
 }
 export const heirButtonLabel = (p) => `Carry on as ${fullNameOf(p.given, p.surname)}${p.minor ? ' (comes of age)' : ''}`;
 export const newbornButtonLabel = (fallen) => t('legacy.houseWaits.newborn', 'Raise a child of {name} as your heir', { name: fallen?.given || fallen?.surname || '' });

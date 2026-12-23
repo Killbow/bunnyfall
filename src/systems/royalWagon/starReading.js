@@ -53,23 +53,23 @@ const SECUNDA_LINES = [
   ],
   [
     () => t('royal.read.secunda10', 'Secunda is a sliver of rose-gold, new on the horizon.'),
-    () => t('royal.read.secunda11', 'A fine curve of Secunda; a word kept will soon be a word kindled.'),
+    () => t('royal.read.secunda11', 'A fine curve of Secunda; a promise kept will soon bear fruit.'),
     () => t('royal.read.secunda12', 'Secunda lifts her thin lamp, and the night forgives a little.'),
   ],
   [
-    () => t('royal.read.secunda20', 'Secunda stands half-lit, a lantern held at arm length.'),
+    () => t('royal.read.secunda20', "Secunda stands half-lit, a lantern held at arm's length."),
     () => t('royal.read.secunda21', 'Half of Secunda shines, and half is for tomorrow.'),
     () => t('royal.read.secunda22', 'Secunda divides the sky evenly, as a fair judge would.'),
   ],
   [
     () => t('royal.read.secunda30', 'Secunda gathers light, almost whole and almost glad.'),
-    () => t('royal.read.secunda31', 'Secunda grows round; what you planted is listening.'),
+    () => t('royal.read.secunda31', 'Secunda grows round; what you planted is taking root.'),
     () => t('royal.read.secunda32', 'Nearly full, Secunda leans over the rooftops to see.'),
   ],
   [
     () => t('royal.read.secunda40', 'Secunda is full, and the road is bright enough to read by.'),
     () => t('royal.read.secunda41', 'A full Secunda: say the thing you have been saving.'),
-    () => t('royal.read.secunda42', 'Secunda round and rose, and every window answers her.'),
+    () => t('royal.read.secunda42', 'Secunda is round and rose, and every window shines back at her.'),
   ],
   [
     () => t('royal.read.secunda50', 'Secunda wanes, and a fond thing is let go gently.'),

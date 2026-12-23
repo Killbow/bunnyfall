@@ -10,6 +10,7 @@ import { WIDOW_RECORDS } from '../src/world/mine/widowModel.js';
 import { MECH_RECORDS } from '../src/world/mine/mechModel.js';
 import { MINE_VENT_RECORD } from '../src/systems/mine/mineTraitStand.js';
 import { mineTextures } from '../src/world/mine/mineSurfaces.js';
+import { MINE_TRACK_RECORDS } from '../src/world/mine/mineTrack.js';
 import { CLIMATES } from '../src/formats/mapsTables.js';
 
 // tinted ores take records from 1000 (MINE_ORE_TINT_FROM, mineArt.js)
@@ -20,7 +21,7 @@ test('the mine archive\'s records never collide', () => {
   const sets = {
     drill: Object.values(MINE_DRILL_RECORDS), marks: [MINE_LAMP_MARK_RECORD, MINE_WALL_MARK_RECORD], rock: [...MINE_ROCK_CRACK_RECORDS],
     rope: [MINE_ROPE_RECORD], wayOut: [MINE_WAY_OUT_RECORD], widow: [WIDOW_RECORDS.body, WIDOW_RECORDS.legs, WIDOW_RECORDS.mark, ...WIDOW_RECORDS.parts],
-    mech: Object.values(MECH_RECORDS), vent: [MINE_VENT_RECORD], lowland: surf(CLIMATES.Woodlands), mountain: surf(CLIMATES.Mountain), frozen: (() => { const t = mineTextures(0, true); return [t.wall, t.floor, t.ceiling]; })(),
+    mech: Object.values(MECH_RECORDS), vent: [MINE_VENT_RECORD], track: [...MINE_TRACK_RECORDS], lowland: surf(CLIMATES.Woodlands), mountain: surf(CLIMATES.Mountain), frozen: (() => { const t = mineTextures(0, true); return [t.wall, t.floor, t.ceiling]; })(),
   };
   const seen = new Map();
   for (const [name, recs] of Object.entries(sets)) for (const r of recs) {

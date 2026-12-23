@@ -1,9 +1,9 @@
 // @ts-check
 // The account service refuses a new account unless the versions the form sends equal these (legalRefusal in
 // server-account/src/accounts.js). A new version is a deploy of both ends.
-export const TERMS_VERSION = '2026-10-17';
+export const TERMS_VERSION = '2026-12-21';
 
-export const PRIVACY_VERSION = '2026-10-17';
+export const PRIVACY_VERSION = '2026-12-21';
 
 export const LEGAL_VERSION_RE = /^\d{4}-\d{2}-\d{2}$/;
 

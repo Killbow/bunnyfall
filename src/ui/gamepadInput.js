@@ -10,6 +10,7 @@ import { padCursorAssist, createPadCursorState, stepPadCursor, linearPadCursorSt
 import { GAUNTLET_POINT, GAUNTLET_PRESS } from './plusCursor.js';
 import { dfuCursorUrl } from './cursor.js';
 import { overlayOpen } from './enhancedOverlays.js';
+import { windowLayerOpen } from './kit/layerStack.js';
 import { getInt, getBool } from '../platform/settings.js';
 import { quickLootSelection, quickLootWheel } from '../items/quickLoot.js';
 import { lookScale } from './lookSettings.js';
@@ -338,6 +339,8 @@ export function attachGamepad(canvas, hooks = {}, { getPads = null, dispatch = s
     domUp = false;
     const body = globalThis.document?.body;
     if (!body?.children) return false;
+    // A kit window (Duty Finder, clues, the name picker, body loot...) has no enhanced- id but stands on the layer stack.
+    try { if (windowLayerOpen(globalThis.document)) { domUp = true; return true; } } catch { }
     for (const n of body.children) {
       if (!n.id?.startsWith?.('enhanced-') || !n.getClientRects?.().length) continue;
       const cs = globalThis.getComputedStyle?.(n);

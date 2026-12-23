@@ -2,7 +2,7 @@
  "strings": {
   "credits.detailedShips.terms": 2,
   "guild.probation.in": 1,
-  "guild.probation.skills": 5,
+  "guild.probation.skills": 4,
   "notice.chapters.standing.words": 19,
   "season.book.cakes.about": 1
  },
@@ -14,7 +14,6 @@
   "credits.detailedShips.terms": 17,
   "credits.dex.terms": 3,
   "eg.cmd.inside": 4,
-  "guild.rankNeeds.seatMerit": 7,
   "guild.seatService": 2,
   "notice.chapters.standing.words": 4,
   "ql.journal.stepWitnessedTitle": 2

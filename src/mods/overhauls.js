@@ -91,7 +91,7 @@ export const OVERHAUL_PANELS = Object.freeze([
     online: null,
     options: Object.freeze([
       preset('classic', 'Classic', 'classic', SOUND_ROWS, { by: 'The original game', blurb: 'The original game\u2019s own sounds, for a retro feel.' }),
-      preset('enhanced', 'Enhanced', 'enhanced', SOUND_ROWS, { by: 'Bunnyfall and Immersive Footsteps', blurb: 'New and improved sounds and ambience.' }),
+      preset('enhanced', 'Enhanced', 'enhanced', SOUND_ROWS, { by: 'Embertales and Immersive Footsteps', blurb: 'New and improved sounds and ambience.' }),
     ]),
   }),
   Object.freeze({
@@ -102,7 +102,7 @@ export const OVERHAUL_PANELS = Object.freeze([
       themeOption(THEMES.classic),
       themeOption(THEMES.enhanced),
       themeOption(THEMES.grimoire, { by: `After ${G.author}’s GrimoireUI ${G.version}`, vendor: G.vendor }),
-      themeOption(THEMES['bunnyfall-grimoire'], { by: `Bunnyfall, in ${G.author}’s GrimoireUI ${G.version}`, vendor: G.vendor }),
+      themeOption(THEMES['bunnyfall-grimoire'], { by: `Embertales, in ${G.author}’s GrimoireUI ${G.version}`, vendor: G.vendor }),
     ]),
   }),
 ]);

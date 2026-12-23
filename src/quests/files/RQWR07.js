@@ -18,8 +18,8 @@ export default {
   pickup: { by: 'giver', who: '_agnes_' },
   rumours: [
     'Warlech Minster is lending its relic to a town with the coughing sickness. Sister Agnes at the Sacristan\'s House needs someone to carry it.',
-    'The Minster\'s saint has been in that box for two hundred years. Sister Agnes says it is time he went for a walk.',
-    'There is a sickness in one of the river towns. The priests there have asked the Minster for help.',
+    'The Minster\'s saint has been in that box for two hundred years. Sister Agnes says it\'s time he went for a walk.',
+    'There\'s a sickness in one of the river towns. The priests there have asked the Minster for help.',
   ],
   messages: {
     1001: [
@@ -52,16 +52,16 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_agnes_', text: 'Talk to _agnes_' }],
       talk: {
         _agnes_: [
-          { id: 'hello', by: '_agnes_', say: 'The coughing sickness is in the river towns. Their priest asked for our saint. I would carry him myself, but my knees are older than he is.', replies: [
-            { text: 'I will carry him.', to: 'yes' },
+          { id: 'hello', by: '_agnes_', say: 'The coughing sickness is in the river towns. Their priest asked for our saint. I\'d carry him myself, but my knees are older than he is.', replies: [
+            { text: 'I\'ll carry him.', to: 'yes' },
             { text: 'Can a bone cure a cough?', gate: { skill: 'Medical', at: 30 }, to: 'cure', else: 'yes' },
             { text: 'Send a cart.' },
           ] },
-          { id: 'cure', by: '_agnes_', say: 'A bone? No. But sick people who see the saint drink their broth and sleep, and the ones who sleep get up. You know the trade. You know that is half of it.', replies: [
-            { text: 'Then he will go.', to: 'yes' },
+          { id: 'cure', by: '_agnes_', say: 'A bone? No. But sick people who see the saint drink their broth and sleep, and the ones who sleep get up. You know the trade. You know that\'s half of it.', replies: [
+            { text: 'Then he\'ll go.', to: 'yes' },
           ] },
-          { id: 'yes', by: '_agnes_', say: 'Take him to their temple and lift him over the sick, slow, like this. Then come back and tell me. And bring him back, if they will let you.', replies: [
-            { text: 'I will carry the saint.', do: [{ choose: ['help', 'yes'] }] },
+          { id: 'yes', by: '_agnes_', say: 'Take him to their temple and lift him over the sick, slow, like this. Then come back and tell me. And bring him back, if they\'ll let you.', replies: [
+            { text: 'I\'ll carry the saint.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
       },
@@ -88,13 +88,13 @@ export default {
       objectives: [{ id: 'lend', kind: 'choose', ref: 'saint', text: 'Leave the relic with _priest_, or bring it to _agnes_' }],
       talk: {
         _priest_: [
-          { id: 'hello', by: '_priest_', say: 'They are sleeping. First time in a week. Leave him with us, until it passes. I will send him home myself, on my honour.', replies: [
+          { id: 'hello', by: '_priest_', say: 'They\'re sleeping. First time in a week. Leave him with us, until it passes. I\'ll send him home myself, on my honour.', replies: [
             { text: 'Keep him until it passes.', do: [{ take: '_relic_' }, { choose: ['saint', 'lent'] }, { gold: 200 }, { stage: 'success' }] },
             { text: 'Sister Agnes wants him home.' },
           ] },
         ],
         _agnes_: [
-          { id: 'back', by: '_agnes_', say: 'He is back. Did they sleep? Tell me they slept.', replies: [
+          { id: 'back', by: '_agnes_', say: 'He\'s back. Did they sleep? Tell me they slept.', replies: [
             { text: 'They slept. Here he is.', do: [{ take: '_relic_' }, { choose: ['saint', 'home'] }, { gold: 250 }, { stage: 'success' }] },
             { text: 'Not yet.' },
           ] },

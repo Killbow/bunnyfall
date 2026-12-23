@@ -178,7 +178,7 @@ const MOUSE_NAMES = Object.freeze({
 });
 
 export function swingHint(code, mode, readyCode) {
-  if (code == null) return t('controls.swingUnbound', 'Unbound. Nothing can swing your weapon.');
+  if (code == null) return t('controls.swingUnbound', 'Unbound. No key swings your weapon.');
   const side = { Mouse0: 'left', Mouse1: 'right', Mouse2: 'middle' }[code];
   const btn = side ? `the ${side} mouse button` : buttonText(code, true);
   const how = mode === 1 ? `Press ${btn} to swing.`

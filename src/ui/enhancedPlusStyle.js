@@ -319,7 +319,7 @@ body .dfchat-form .dfchat-close { min-width: 32px; padding: 4px 8px; }
    space before Stop. The vitals line sat on the button; now the rest reads top to bottom as a card: the mode as the
    window's heading, the hours in a large brass readout, a sunk meter with a banded brass fill, the vitals as three
    small stats, and Stop on its own band under an engraved rule. Tints only - every theme keeps its own stone. */
-.rest-shell .px-win { width: min(460px, 92vw); max-height: min(480px, 84dvh); }
+.rest-shell .px-win { width: min(460px, calc(92vw / var(--ui-wz, 1))); max-height: min(480px, calc(84dvh / var(--ui-wz, 1))); }
 .rest-shell .card h2 { margin: 0 0 16px; text-align: center; font-size: 20px; letter-spacing: 0.18em; text-indent: 0.18em;
   text-transform: uppercase; color: var(--ui-text); text-shadow: 1px 1px 0 var(--ui-text-edge), 2px 2px 0 rgba(0,0,0,0.5); }
 .rest-shell .meter { margin: 0 0 6px; }
@@ -588,9 +588,9 @@ body:has(.hud-foe.on.blade) .travelpanel { --tp-top: calc(18px + 28px * var(--hu
 .travelpanel-msg { top: calc(var(--tp-top) + 104px); max-width: calc(100vw - 48px); text-align: center; font-size: var(--ui-fs-sm, 14px);
   letter-spacing: 0.06em; color: var(--ui-mark);
   text-shadow: -1px 0 0 var(--ui-text-edge), 1px 0 0 var(--ui-text-edge), 0 -1px 0 var(--ui-text-edge), 0 1px 0 var(--ui-text-edge), 2px 2px 0 rgb(93,77,12); }
-/* the junction disc: a round socket - an outline, a stone ring lit from the top left, a brass lip, sunk inside */
+/* the junction disc: a round socket - an outline, a stone ring lit from the top left, a brass lip, sunk inside;
+   the parchment inside is the canvas's own (junctionInk.js) */
 .travelpanel-junction { top: calc(var(--tp-top) + 112px); border: 0;
-  background: color-mix(in srgb, var(--ink) 84%, transparent);
   box-shadow: inset 3px 3px 0 rgba(0,0,0,0.5), 0 0 0 2px ${FRAME_TONES.brass}, 0 0 0 3px ${FRAME_TONES.outline},
     -2px -2px 0 4px ${FRAME_TONES.stoneLit}, 2px 2px 0 4px ${FRAME_TONES.stoneDark}, 0 0 0 6px ${FRAME_TONES.outline},
     4px 4px 0 6px rgba(0,0,0,0.42); }

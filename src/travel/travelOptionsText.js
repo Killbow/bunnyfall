@@ -53,7 +53,8 @@ export const TRAVEL_OPTIONS_TEXT = Object.freeze({
 export const TRAVEL_NAV_TEXT = Object.freeze({
   MsgBlocked: "Paused the journey since the way ahead is blocked.",
   MsgStuck: "Paused the journey since you're making no headway.",
-  get MsgGatesShut() { return t('travel.nav.gatesShut', 'Paused the journey since the city gates are shut for the night.'); },
+  get MsgGatesShut() { return t('travel.nav.gatesShut', 'Journey paused: the city gates are shut for the night.'); },
+  arrivedAt: (place) => t('travel.nav.arrivedAt', 'You have arrived at {place}.', { place }),
 });
 
 export function format(template, ...args) {

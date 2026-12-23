@@ -6,6 +6,7 @@ import { STORES_MAX, PROF_XP_MAX, PROF_OPS_MAX, PROF_OPS_WINDOW_S } from '../../
 import { rollSalvage, descriptorOk, salvageRecipeOf, salvageDescriptor, SALVAGE_BATCH_MAX } from '../../src/net/salvageLaw.js';
 import { prepareRealmRecord, realmActFirst, recordMovedOf, mustChange, dropObjects, dropIfUnnamed } from './realm.js';
 import { tradeableRecord, realmTradePickOf } from '../../src/net/realmTradeLaw.js';
+import { LOOSE_ORIGIN } from '../../src/net/bagLaw.js';
 
 /** @param {any} save @param {number[]} picks @param {any[]} pieces */
 export function takePieces(save, picks, pieces) {
@@ -59,6 +60,9 @@ export async function salvagePieces(ctx, player, env, { character, rid, pieces, 
   const prep = side.at ? await prepareRealmRecord(ctx, player.id, side.at, (save) => takePieces(save, /** @type {number[]} */ (picks), pieces), { outbound: true }) : null;
   if (prep?.error) return prep;
   const nonce = mintId(rand);
+  // Without a realm record no piece is ever checked, so its yields go in as loose goods: usable at a station,
+  // never sold, sent on a writ or counted as the character's own.
+  const origin = side.at ? 'own' : LOOSE_ORIGIN;
   const decided = 'EXISTS (SELECT 1 FROM prof_salvages WHERE player = ?1 AND rid = ?2 AND n = ?3)';
   const xpJson = `json_object(${Object.entries(roll.xp).map(([t, x]) => `'${t}', ${focusXpSql('?1', '?3', t, String(x), halfXp(x))}`).join(', ')})`;
   const batch = [
@@ -66,9 +70,9 @@ export async function salvagePieces(ctx, player, env, { character, rid, pieces, 
     db.prepare(`INSERT OR IGNORE INTO prof_salvages (player, rid, char_id, pieces, yields, xp, at, n) VALUES (?1, ?2, ?3, ?4, ?5, ${xpJson}, ?6, ?7)`)
       .bind(player.id, rid, character, roll.broken, JSON.stringify(yields), nowS, nonce),
     ...yields.map((y) => db.prepare(`INSERT INTO prof_stores (player, char_id, material, origin, qty)
-      SELECT ?1, ?4, ?5, 'own', ?6 WHERE ${decided}
+      SELECT ?1, ?4, ?5, ?7, ?6 WHERE ${decided}
       ON CONFLICT (player, char_id, material, origin) DO UPDATE SET qty = MIN(${STORES_MAX}, prof_stores.qty + excluded.qty)`)
-      .bind(player.id, rid, nonce, character, y.key, y.n)),
+      .bind(player.id, rid, nonce, character, y.key, y.n, origin)),
     ...Object.entries(roll.xp).map(([track, xp]) => {
       const cap = PROF_XP_MAX;
       return db.prepare(`INSERT INTO prof_tracks (player, char_id, profession, xp, updated_at)

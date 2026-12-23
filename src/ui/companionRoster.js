@@ -247,7 +247,7 @@ function errandSheet(el, r, rerender, now) {
     list.append(line);
   }
   box.append(list);
-  box.append(el('span', 'cmp-foot', t('rvn.roster.abroadLaw', 'Danger runs from I to V, and rank and gear improve the odds. Hauls go to your purse, pack, and Materials Bag. Hard-won missions return {pct}% of the haul and need rest. Up to {n} can be abroad at once.', { pct: Math.round(ERRAND.HARD_SHARE * 100), n: ERRAND.MAX })));
+  box.append(el('span', 'cmp-foot', t('rvn.roster.abroadLaw', 'Danger runs from I to V, and rank and gear improve the odds. Hauls go to your purse, pack, and Materials Bag. Failures return {pct}% of the haul and need rest. Up to {n} can be abroad at once.', { pct: Math.round(ERRAND.HARD_SHARE * 100), n: ERRAND.MAX })));
   if (sharedClockOn()) box.append(el('span', 'cmp-foot', t('rvn.roster.abroadLived', 'Online missions run in real time and continue while you are away ({h, plural, one {# real hour} other {# real hours}} per day abroad). Resting, waiting, or traveling does not speed them up.', { h: ERRAND_REAL_HOURS_A_DAY })));
   return box;
 }

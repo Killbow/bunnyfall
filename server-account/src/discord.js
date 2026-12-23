@@ -98,7 +98,7 @@ export function caseCard({ c, name, target = null, lines, reasons, notes = [], s
   const said = notes.map(plain).filter(Boolean);
   if (said.length) fields.push({ name: 'Reporters\' notes', value: `\`\`\`\n${said.join('\n').slice(0, 1000)}\n\`\`\``, inline: false });
   if (spawn) fields.push({ name: 'Spawn grants', value: 'what the relay or players\' games counted against this account\'s foes (the lines above). A moderator decides.', inline: false });
-  if (c.auto) fields.push({ name: 'Done automatically', value: 'Muted 30 min - three reports that count.', inline: false });
+  if (c.auto) fields.push({ name: 'Done automatically', value: 'Muted for 30 minutes after three valid reports.', inline: false });
   const color = c.status !== 'open' ? 0x808080 : c.auto ? 0xe08020 : 0x3070d0;
   const embed = {
     title: `Case ${c.id}${spawn ? ' (opened by the spawn grants)' : ''}`,
@@ -178,7 +178,7 @@ const redraw = async (ctx, caseId) => ({ type: 7, data: await cardOf(ctx.db, cas
 
 async function onPress(ctx, env, body, actor, io) {
   const m = /^safe:(m30|m1d|m7d|b30|dis):([0-9a-f]{16})$/.exec(String(body?.data?.custom_id ?? ''));
-  if (!m) return say('That button is not one of the safety cards\'.');
+  if (!m) return say('That button does not belong to a safety card.');
   const [, act, caseId] = m;
   const c = await ctx.db.prepare('SELECT * FROM mod_cases WHERE id = ?1').bind(caseId).first();
   if (!c) return say('That case is gone.');

@@ -8,13 +8,15 @@ import { playerDamageKind } from '../combat/core/playerDoor.js';
 import { registerPlayerHurtListener, registerPlayerDoorOpen } from '../characters/playerEntity.js';
 import { pendingPlayerBlow } from '../items/sigilSetPowers.js';
 import { enemyDisplayName } from '../characters/enemyBasics.js';
+import { foeTitle } from '../characters/foeTitle.js';
 
 export const COMBAT_TAB = 'combat';
 export const COMBAT_TAB_ROW = Object.freeze({ id: COMBAT_TAB, get label() { return t('chat.tab.combat', 'Combat'); }, room: null, link: false, readOnly: true,
   get hint() { return t('chat.combat.hint', 'Shows your fights: hits, spells, wards, and damage taken. Only you can see this tab.'); } });
 
 const enemyName = (/** @type {any} */ note) => note?.name || enemyDisplayName(note?.foe?.mobileType) || t('chat.combat.enemy', 'the enemy');
-const bodyName = (/** @type {any} */ e) => e?.name || e?.career?.name || enemyDisplayName(e?.mobileType) || t('chat.combat.something', 'Something');
+// The striker's title as the target frame shows it (Elite, a champion's word, a band), so a death names what hit.
+const bodyName = (/** @type {any} */ e) => foeTitle(e, e?.name || e?.career?.name || enemyDisplayName(e?.mobileType)) || t('chat.combat.something', 'Something');
 const wardTitle = (/** @type {string} */ k) => (Object.hasOwn(WARD_TITLES, k) ? WARD_TITLES[/** @type {keyof typeof WARD_TITLES} */ (k)]() : t('spellDefense.ward.trait', 'Ward'));
 const amountOf = (/** @type {number} */ n, /** @type {number|null} */ el) => (Number.isInteger(el)
   ? t('chat.combat.amountElement', '{n} {element}', { n: Math.round(n), element: elementWord(el) })

@@ -786,10 +786,10 @@ function paneOnline(body) {
   const who = storedSession(appStorage());
   if (!who) {
     const c = el('div', 'card');
-    c.append(el('p', 'meta bad', t('menu.online.needsAccount', 'Online play requires an account so nobody else can take your name. You can continue as a guest in one click with no email required.')));
+    c.append(el('p', 'meta', t('menu.online.needsAccountPlain', 'Online play needs an account, so nobody else can take your name. Making one takes a username and a password, no email.')));
     const go = el('button', 'act primary');
     go.type = 'button';
-    go.textContent = t('menu.online.signIn', 'Sign in or continue as guest');
+    go.textContent = t('menu.online.signInOrCreate', 'Sign in or create an account');
     go.onclick = () => { section = 'home'; accountOpen = true; render(); };
     c.append(go);
     body.append(c);
@@ -854,7 +854,7 @@ function realmCard(who) {
         actions: [
           { label: save.unfinished ? t('menu.realm.neverSaved', 'Never saved') : t('menu.realm.play', 'Play'), primary: true, disabled: realmBusy || save.unfinished, onClick: () => { _pickedRealmId = row.id; onAction('online'); } },
           { label: t('menu.realm.copyOffline', 'Copy to offline'), disabled: realmBusy || save.unfinished, onClick: () => copyToOffline(row) },
-          { label: t('menu.realm.restore', 'Restore character'), disabled: realmBusy || save.unfinished, onClick: () => ask(t('menu.realm.restoreAsk', 'Restore {name}?', { name: row.name }), t('menu.realm.restoreBody', 'Use this if {name} is stuck or sends you back to the menu. The character loads into Gothway Garden instead of their saved location, taking over any old session with all items, gold, and progress intact.', { name: row.name }), t('menu.realm.restoreYes', 'Restore'), () => { _pickedRealmId = row.id; _pickedRealmRestore = true; onAction('online'); }) },
+          { label: t('menu.realm.restore', 'Restore character'), disabled: realmBusy || save.unfinished, onClick: () => ask(t('menu.realm.restoreAsk', 'Restore {name}?', { name: row.name }), t('menu.realm.restoreBody', 'Use this if {name} is stuck or sends you back to the menu. The character loads into Gothway Garden instead of their saved location and takes over any old session. All items, gold, and progress stay intact.', { name: row.name }), t('menu.realm.restoreYes', 'Restore'), () => { _pickedRealmId = row.id; _pickedRealmRestore = true; onAction('online'); }) },
           row.customs && save.unfinished ? { label: t('menu.realm.undo', 'Undo transfer'), disabled: realmBusy, onClick: () => ask(t('menu.realm.undoAsk', 'Undo bringing {name} online?', { name: row.name }), t('menu.realm.undoBody', '{name} never finished coming online because the first save did not complete. Undo removes this entry and returns their home and company place to the offline character (or click Bring online below to finish).', { name: row.name }), t('menu.realm.undoYes', 'Undo'), () => realmAct(() => realmUndo(realmIoNow(), row.id), () => [t('menu.realm.undone', '{name} is offline again. Their home and company place have been returned to the offline character.', { name: row.name })])) }
             : { label: t('menu.realm.delete', 'Delete character'), disabled: realmBusy, onClick: () => ask(t('menu.realm.deleteAsk', 'Delete {name}?', { name: row.name }), t('menu.realm.deleteBody', 'Deleting an online character permanently removes their Renown, professions, Stores, and company place, though any offline copies remain. Owned houses transfer to the first co-owner with room, or are lost to your account if there are no co-owners.'), t('menu.realm.deleteYes', 'Delete'), () => realmAct(() => realmDelete(realmIoNow(), row.id), () => [t('menu.realm.deleted', '{name} was deleted.', { name: row.name })])) },
         ],
@@ -1403,7 +1403,10 @@ function paneSettings(pane, { pause = false } = {}) {
     b.append(el('span', 'count', String(tabCount(cat, { pool, pause }))));
     b.onclick = () => {
       if (on) { pickedKey = null; pickedFeature = null; sheetOpen = true; } else { discardControlsStaging(); category = cat.id; pickedKey = null; pickedFeature = null; optQuery = ''; }
+      const scroller = list.isConnected ? list : null;
       render();
+      // A new category opens at its top, not at the last one's scroll (UI audit 2026-12-22); the list may be redrawn.
+      if (!on) for (const l of [scroller, pane.querySelector?.('.panes.opt .list')]) if (l) l.scrollTop = 0;
     };
     if (on) b.append(el('span', 'more-dot'));
     rail.append(unitOf(b, `${cat.id}=${on}`));
@@ -1643,7 +1646,7 @@ function write(key, next) {
 }
 
 const ONLINE_LOCK_NOTE = 'Always enabled online: the shared world uses every enhancement. Offline, your own choice applies.';
-const ONLINE_MODS_NOTE = 'Most mods remain your choice online, while those affecting terrain, combat, enemies, loot, leveling, and travel are shared for everyone. Shopkeeper appearance, your character’s leveling mode, and the travel map style still stay your choice.';
+const ONLINE_MODS_NOTE = 'Most mods remain your choice online, while those affecting terrain, combat, enemies, loot, leveling, and travel are shared for everyone. Shopkeeper appearance, your character’s leveling mode, and the travel map style are still your choice.';
 const ONLINE_GROUND_NOTE = 'Set for everyone online so all players share the same terrain, including roads, rivers, campsites, ship decks, and the seafloor. Offline, your own choice applies.';
 const ONLINE_GROUND_VENDORS = Object.freeze(['roads-hazelnut', 'world-of-daggerfall', 'detailed-ships', 'ocean-holes']);
 const ONLINE_GROUND_KEYS = Object.freeze({ 'iliac-puddle-no-more': Object.freeze(['Enabled', 'General.WaterDepth']) });
@@ -2375,7 +2378,7 @@ function paperdollGraphicsCard() {
   c.append(el('p', 'meta', t('menu.paperdoll.blurb', 'How characters are drawn in third person.')));
   c.append(choiceRow('Graphics.PlayerBody', t('menu.paperdoll.player', 'Your character'),
     t('menu.paperdoll.playerNote', 'Choose whether third-person view shows your front-and-back paperdoll or an eight-direction animated sprite.'),
-    [[0, t('mods.eyeOfTheBeholder.option.playerPaperdoll', 'Paperdoll for player')], [1, t('mods.eyeOfTheBeholder.option.playerSprite', '8 directional animated sprite')]],
+    [[0, t('mods.eyeOfTheBeholder.option.playerPaperdoll', 'Paperdoll')], [1, t('mods.eyeOfTheBeholder.option.playerSprite', '8-direction animated sprite')]],
     { home: true, read: () => modSetting('eye-of-the-beholder', 'Graphics.PlayerBody') ?? 0, write: (v) => setModSetting('eye-of-the-beholder', 'Graphics.PlayerBody', v) }));
   c.append(prefRow('graphics.paperdollback', t('menu.paperdoll.backs', 'Paperdoll backs for other players'), t('menu.paperdoll.backsNote', 'Show the generated rear view when another player turns away from you.'), { home: true }));
   c.append(prefRow('graphics.customskins', t('menu.paperdoll.skins', 'Custom paperdolls of other players'), t('menu.paperdoll.skinsNote', 'Show custom paperdolls worn by other players instead of their default appearance. You can also hide individual players from the Social tab.'), { home: true }));
@@ -3378,7 +3381,7 @@ function featureRow(f) {
 
 function paneAbout(body) {
   const c = el('div', 'card');
-  c.append(el('h3', null, 'Bunnyfall'));
+  c.append(el('h3', null, 'Campfire: Embertales'));
   c.append(el('p', 'meta', t('menu.about.tagline', 'An open-source reimplementation of a classic 1996 RPG.')));
   c.append(stats([
     [t('menu.about.update', 'Update'), UPDATE ?? t('menu.about.devBuild', 'a development build')],
@@ -4354,7 +4357,7 @@ function buildShell() {
   const h1 = el('h1');
   const homeMark = el('button', 'brand-home');
   homeMark.type = 'button';
-  homeMark.setAttribute('aria-label', t('menu.home.homeAria', 'Bunnyfall: main menu'));
+  homeMark.setAttribute('aria-label', t('menu.home.homeAria', 'Campfire: Embertales: main menu'));
   homeMark.append(brandMark());
   homeMark.onclick = () => go('home');
   h1.append(homeMark);

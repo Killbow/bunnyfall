@@ -76,6 +76,18 @@ ${stars()}<circle cx="500" cy="62" r="24" class="dfa-moon"/>
 <rect y="200" width="640" height="40" class="dfa-ground"/>
 <path class="dfa-crack" d="M40 214 l40 6 l30 -4 l44 10 M200 228 l50 -8 l36 6 M360 222 l48 8 l40 -10 l50 6 M520 232 l46 -8 l60 4"/>
 ${embers()}`,
+
+  breach: (/** @type {string} */ id) => `${sky(id, [446, 150, 170])}${stars()}
+<path class="dfa-far" d="M0 128 L70 82 L120 110 L190 58 L250 104 L300 76 L370 112 L440 64 L500 100 L560 70 L640 106 V240 H0Z"/>
+<path class="dfa-wall" d="M0 200 V100 ${merlons(0, 340, 100, 10)} L340 100 L360 112 L376 102 L394 124 L410 112 L430 132 L448 110 L466 126 L482 108 L500 118 L520 100 ${merlons(520, 640, 100, 10)} L640 100 V200Z"/>
+<path class="dfa-course" d="M0 122 H380 M502 122 H640 M0 144 H396 M494 144 H640 M0 166 H402 M490 166 H640 M0 188 H640 M40 100 V122 M110 122 V144 M180 144 V166 M70 166 V188 M220 100 V122 M150 166 V188 M290 122 V144 M330 166 V188 M260 144 V166 M560 100 V122 M600 144 V166 M530 166 V188"/>
+<path class="dfa-gap" d="M398 200 L392 170 L382 156 L394 140 L404 124 L422 132 L436 116 L452 128 L468 122 L474 144 L488 156 L478 176 L482 200Z"/>
+<ellipse cx="438" cy="172" rx="44" ry="40" fill="url(#${id}g)"/>
+<path class="dfa-pale" d="M428 200 L431 180 Q438 164 445 180 L448 200Z"/>
+<path class="dfa-crack" d="M394 140 l-26 -10 l-22 8 M382 156 l-36 12 l-24 -4 M404 124 l-10 -18 M468 122 l16 -16 l20 2 M488 156 l32 -6 l18 8 M478 176 l34 8"/>
+<rect y="198" width="640" height="42" fill="url(#${id}f)"/>
+<rect y="178" width="640" height="26" class="dfa-mist"/>
+<path class="dfa-near" d="M356 240 l10 -26 l26 -4 l8 12 l20 -10 l14 14 l22 -6 l22 8 l18 -14 l26 10 l12 16Z M300 240 l6 -14 l18 2 l4 12Z M560 240 l8 -18 l20 4 l6 14Z M0 240 V218 l40 -6 l30 10 l26 -4 l20 22Z M600 240 l14 -16 l26 -2 V240Z"/>`,
 };
 
 /** A duty's banner scene, or an empty frame for a key with no scene. @param {string} key @param {Document} [doc] */
@@ -89,6 +101,7 @@ const CRESTS = {
   barrow: '<path class="dfc-line" d="M6 29 V14 Q16 2 26 14 V29"/><circle class="dfc-fill" cx="16" cy="17" r="5.5"/><path class="dfc-fill" d="M12.5 21 h7 v4 h-7Z"/><circle class="dfc-hole" cx="14" cy="17" r="1.4"/><circle class="dfc-hole" cx="18" cy="17" r="1.4"/>',
   orcstone: '<path class="dfc-fill" d="M7 19 Q7 6 16 6 Q25 6 25 19 V24 H7Z"/><path class="dfc-hole" d="M10 15 h12 v2.4 h-12Z"/><path class="dfc-line" d="M11 24 q-2 4 1 6 M21 24 q2 4 -1 6 M16 6 V2"/>',
   ember: '<path class="dfc-fill" d="M16 3 Q24 12 21 19 Q26 17 24 24 Q22 30 16 30 Q10 30 8 24 Q6 17 11 19 Q8 12 16 3Z"/><path class="dfc-hole" d="M16 15 Q20 21 18 25 Q16 28 14 25 Q12 21 16 15Z"/>',
+  breach: '<path class="dfc-fill" d="M3 29 V11 h4 V7 h4 v4 h2 l3 3 l3 -3 h2 V7 h4 v4 h4 V29Z"/><path class="dfc-hole" d="M12 29 L11 23 L13 18 L16 15 L19 18 L21 23 L20 29Z"/><path class="dfc-line" d="M11 20 l-5 -2 M21 21 l5 -1 M16 15 V12"/>',
 };
 
 /** A duty's small crest. @param {string} key @param {Document} [doc] */

@@ -217,7 +217,7 @@ export function drawProvPage(detail, rerender, p, here, kit, options = {}) {
   body.append(ings);
   root.append(body);
 
-  const plan = /** @type {any} */ (provPlan({ kind, keys: _pv.keys, base: _pv.base }, rank, 0, false));
+  const plan = /** @type {any} */ (provPlan({ kind, keys: _pv.keys, base: _pv.base }, rank, 0, p.feastHere?.() === true));
   const sum = h('div', 'pv-sum');
   if (!plan.ok) {
     const msg = plan.error === 'prov-count' ? `Put in at least two ingredients (up to ${slots}).` : plan.error === 'prov-base' ? t('prov.pickBase', 'Pick a base for the cauldron.') : plan.error === 'prov-nothing' ? t('prov.nothingShared', 'Nothing in the cauldron shares a trait yet.') : plan.error === 'prov-twice' ? t('prov.plantInAlready', 'That plant is in already.') : t('prov.pickWhatGoesIn', 'Pick what goes in.');

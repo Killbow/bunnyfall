@@ -4,8 +4,8 @@
 // their indices.
 import { registerCustomTemplates, registerKitDye, registerCustomItemsForGroup, templateByIndex } from '../items/itemTemplates.js';
 import { DYE_COLORS } from '../characters/dyes.js';
-import { ORES, INGOTS, STONES, TIER_VALUES, WOOD_TEMPLATES, HIDE_TEMPLATES, SKINNING_KNIFE, SIEGE_GEM, MASONRY_TEMPLATES, ICON_LODESTONE, ESSENCE_TEMPLATES, PANTRY } from '../net/professionLaw.js';
-import { REPAIR_KIT_TEMPLATE, STONE_DECOR, DISHES } from '../net/recipeLaw.js';
+import { ORES, INGOTS, STONES, DUSK_CORE, TIER_VALUES, WOOD_TEMPLATES, HIDE_TEMPLATES, SKINNING_KNIFE, SIEGE_GEM, MASONRY_TEMPLATES, ICON_LODESTONE, ESSENCE_TEMPLATES, PANTRY } from '../net/professionLaw.js';
+import { REPAIR_KIT_TEMPLATE, CART_BRACE_TEMPLATE, STONE_DECOR, DISHES } from '../net/recipeLaw.js';
 import { SURVIVAL_TEMPLATES } from '../systems/survival/items.js';
 import { TEMPLATE as CC, FOOD, registerFoods } from '../systems/survival/food.js';
 import { isOnlinePage } from '../platform/onlineLane.js';
@@ -18,7 +18,7 @@ const priceOf = (m) => (m.key === 'stone:rough' ? 2 : m.key === 'stone:cut' ? 5
   : Math.round(8 * TIER_VALUES[m.tier - 1] * (m.key.startsWith('ingot:') ? 2.5 : 1)));
 const weightOf = (m) => WEIGHT[m.key] ?? (m.key.startsWith('ingot:') ? WEIGHT.ingot : WEIGHT.ore);
 
-export const MINING_TEMPLATE_ROWS = Object.freeze([...ORES, ...INGOTS, ...STONES].map((m) => Object.freeze({
+export const MINING_TEMPLATE_ROWS = Object.freeze([...ORES, ...INGOTS, ...STONES, DUSK_CORE].map((m) => Object.freeze({
   index: m.templateIndex,
   name: m.name,
   baseWeight: weightOf(m),
@@ -60,6 +60,11 @@ export const REPAIR_KIT_ROW = Object.freeze({
   playerTextureRecord: 0, stackable: false, kitDye: true,
 });
 registerCustomTemplates([REPAIR_KIT_ROW]);
+// BUNNYFALL (2026-12-22, Embertales Chapter III): the Cart Brace (recipeLaw.js CART_BRACE_TEMPLATE), pictured as pine planks.
+const PINE_PLANK_ROW = WOOD_TEMPLATE_ROWS.find((r) => r.name === 'Pine Plank') ?? WOOD_TEMPLATE_ROWS[0];
+export const CART_BRACE_ROW = Object.freeze({ ...REPAIR_KIT_ROW, index: CART_BRACE_TEMPLATE, name: 'Cart Brace', baseWeight: 3, basePrice: 15, kitDye: false,
+  worldTextureArchive: PINE_PLANK_ROW.worldTextureArchive, worldTextureRecord: PINE_PLANK_ROW.worldTextureRecord });
+registerCustomTemplates([CART_BRACE_ROW]);
 const KIT_DYES = Object.freeze(['Iron', 'Steel', 'Silver', 'Elven', 'Dwarven', 'Mithril', 'Adamantium', 'Ebony', 'Orcish', 'Daedric']);
 export const kitDye = (item) => (Number.isInteger(item?.kitMetal) ? DYE_COLORS[KIT_DYES[item.kitMetal]] ?? null : null);
 registerKitDye(kitDye);
@@ -119,7 +124,7 @@ registerCustomTemplates([BAG_ROW]);
 export const knifeCustomItemsForGroup = (group) => (group === PROF_ITEM_GROUP && isOnlinePage() ? [SKINNING_KNIFE.templateIndex] : []);
 registerCustomItemsForGroup(knifeCustomItemsForGroup);
 
-export const DISH_FOODS = Object.freeze({ stew: CC.Meat, supper: CC.CookedFish, tart: CC.Bread, feast: CC.Meat });
+export const DISH_FOODS = Object.freeze({ stew: CC.Meat, supper: CC.CookedFish, tart: CC.Bread, feast: CC.Meat, watchstew: CC.Meat });
 const ccRow = (t) => SURVIVAL_TEMPLATES.find((r) => r.index === t);
 export const DISH_TEMPLATE_ROWS = Object.freeze(DISHES.map((d) => {
   const food = /** @type {any} */ (ccRow(DISH_FOODS[d.id]));

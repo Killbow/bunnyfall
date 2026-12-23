@@ -32,6 +32,7 @@ import { questTracker, followOn } from '../../ui/questTracker.js';
 import { createQuestlines } from '../questlines/qlLayer.js';
 import { vampireActionTemplates } from '../vampire/vampireActions.js';
 import { legendActionTemplates } from '../legend/legendActions.js';
+import '../embertales/embertalesFoes.js';   // Embertales Chapter III: the Judge as a quest foe
 import { fortQuestActionTemplates } from '../../mods/forts/quests/fortQuestActions.js';
 import { fortMainQuestActionTemplates } from '../../mods/forts/quests/fortMainQuestActions.js';
 import { installFortQuests } from '../../mods/forts/quests/fortQuestOffers.js';
@@ -137,8 +138,8 @@ export function dropDoubledMainQuest(machine) {
   const copies = new Map();
   for (const q of [...machine.quests.values(), ...scheduled]) {
     const n = String(q?.questName ?? '').toUpperCase();
-    // S00005xx quests carry the main-quest prefix but belong to the guilds.
-    if (q.questComplete || q.questTombstoned || !isMainQuestName(n) || /^S00005/.test(n)) continue;
+    // isMainQuestName leaves out the S00005xx guild series, which carries the main-quest prefix (storyArcs.js).
+    if (q.questComplete || q.questTombstoned || !isMainQuestName(n)) continue;
     copies.set(n, [...(copies.get(n) ?? []), q]);
   }
   const set = (q) => [...q.tasks.values()].filter((t) => t.triggered).length;
@@ -402,14 +403,14 @@ export function createQuestBridge(ctx, { label = 'host' } = {}) {
         ctx.addHUDText?.(offerWaitingWords(offer));
         ctx.onQuestlineOffer?.(offer);
       },
-      onOfferDropped: (offer) => ctx.addHUDText?.(t('ql.reward.dropped', 'Too many rewards wait: the one for {title} is gone.', { title: offer.title })),
+      onOfferDropped: (offer) => ctx.addHUDText?.(t('ql.reward.dropped', 'Too many rewards were waiting, so the one for {title} was lost.', { title: offer.title })),
       nowSeconds: () => ctx.classicSeconds?.() ?? 0,
       online: () => serviceReady(qlService),
       expand: (q, text, key) => quietText(q, text, key),
       onHonour: ({ title, key, keys, keyHeld }) => {
         if (title) { announceHonour('title', title); ctx.addHUDText?.(t('ql.line.honourTitle', 'You have earned the title {title}.', { title: TITLE_TEXT[title] ?? title })); }
         if (key) ctx.addHUDText?.(t('ql.line.honourKey', 'A Weir Key is yours: it waits with your keys.'));
-        if (keyHeld && !key) ctx.addHUDText?.(t('ql.line.honourKeyHeld', 'The Covens\u2019 Hoard gives one Weir Key to an account, and yours was given already.'));
+        if (keyHeld && !key) ctx.addHUDText?.(t('ql.line.honourKeyHeld', 'The Covens\u2019 Hoard gives one Weir Key per account, and yours already has it.'));
         if (key && Number.isSafeInteger(keys) && ctx.playerEntity?.items) restackWeirKeys(ctx.playerEntity.items, keys);
       },
     },

@@ -17,9 +17,9 @@ export default {
   },
   pickup: { by: 'giver', who: '_yusra_' },
   rumours: [
-    'Since robbers took the founder\'s mask from his tomb, every well in Tsetissiara has gone bitter. Yusra, at the Tomb-Keeper\'s House, says it is no coincidence.',
+    'Since robbers took the founder\'s mask from his tomb, every well in Tsetissiara has gone bitter. Yusra, at the Tomb-Keeper\'s House, says it\'s no coincidence.',
     'The founder of Tsetissiara was buried with a mask of beaten gold. They say his guardian sleeps under it.',
-    'Grave robbers are fools in the Alik\'r. The old dead here do not stay down.',
+    'Grave robbers are fools in the Alik\'r. The old dead here don\'t stay down.',
   ],
   messages: {
     1001: [
@@ -54,14 +54,14 @@ export default {
         _yusra_: [
           { id: 'hello', by: '_yusra_', say: 'The founder\'s face. Gold, and wrapped, and older than the town. Robbers took it from his tomb, and since then the wells have tasted of iron.', replies: [
             { text: 'Where did they take it?', to: 'where' },
-            { text: 'A mask cannot sour a well. Robbers digging in the old tomb shafts can.', gate: { skill: 'Medical', at: 30 }, to: 'shafts', else: 'where' },
+            { text: 'A mask can\'t sour a well. Robbers digging in the old tomb shafts can.', gate: { skill: 'Medical', at: 30 }, to: 'shafts', else: 'where' },
             { text: 'Wells go bitter.' },
           ] },
-          { id: 'shafts', by: '_yusra_', say: 'The tomb shafts run under the wells. Maybe. You may be right. I would still like his face back where it belongs.', replies: [
-            { text: 'Then I will bring it back.', to: 'where' },
+          { id: 'shafts', by: '_yusra_', say: 'The tomb shafts run under the wells. Maybe. You may be right. I\'d still like his face back where it belongs.', replies: [
+            { text: 'Then I\'ll bring it back.', to: 'where' },
           ] },
-          { id: 'where', by: '_yusra_', say: 'I know where it went. Be careful lifting it. The founder\'s guardian was buried under him, and does not like strangers touching his face.', replies: [
-            { text: 'I will bring it back.', do: [{ choose: ['help', 'yes'] }] },
+          { id: 'where', by: '_yusra_', say: 'I know where it went. Be careful lifting it. The founder\'s guardian was buried under him, and doesn\'t like strangers touching his face.', replies: [
+            { text: 'I\'ll bring it back.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
       },
@@ -88,14 +88,14 @@ export default {
       objectives: [{ id: 'home', kind: 'choose', ref: 'face', text: 'Give the mask to _yusra_' }],
       talk: {
         _yusra_: [
-          { id: 'back', by: '_yusra_', say: 'His face. Let me see. Oh. It is not what the paintings show. He looks tired. Is that what he looked like?', replies: [
+          { id: 'back', by: '_yusra_', say: 'His face. Let me see. Oh. It isn\'t what the paintings show. He looks tired. Is that what he looked like?', replies: [
             { text: 'It is. An ordinary man who built a town.', do: [{ take: '_mask_' }, { choose: ['face', 'truth'] }], to: 'truth' },
             { text: 'The gold has dulled. He was a king in it once.', do: [{ take: '_mask_' }, { choose: ['face', 'legend'] }], to: 'legend' },
           ] },
-          { id: 'truth', by: '_yusra_', say: 'An ordinary man. I like him better. I will paint him that way. Here, from the tomb fund; he would want it paid.', replies: [
+          { id: 'truth', by: '_yusra_', say: 'An ordinary man. I like him better. I\'ll paint him that way. Here, from the tomb fund; he would want it paid.', replies: [
             { text: 'Rest well, founder.', do: [{ gold: 300 }, { stage: 'success' }] },
           ] },
-          { id: 'legend', by: '_yusra_', say: 'A king, once. Yes. I will polish it. Here, from the tomb fund.', replies: [
+          { id: 'legend', by: '_yusra_', say: 'A king, once. Yes. I\'ll polish it. Here, from the tomb fund.', replies: [
             { text: 'Rest well, founder.', do: [{ gold: 300 }, { stage: 'success' }] },
           ] },
         ],

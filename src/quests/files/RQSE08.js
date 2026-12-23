@@ -14,8 +14,8 @@ export default {
   },
   pickup: { by: 'giver', who: '_leyla_' },
   rumours: [
-    'Leyla Sarrah has two apprentices and one bench. She says she will let a stranger decide. The Gem-Cutter\'s House in Berbinbia.',
-    'Leyla\'s apprentices have not spoken to each other in a month. One of them will be gone by summer.',
+    'Leyla Sarrah has two apprentices and one bench. She says she\'ll let a stranger decide. The Gem-Cutter\'s House in Berbinbia.',
+    'Leyla\'s apprentices haven\'t spoken to each other in a month. One of them will be gone by summer.',
     'Leyla Sarrah cut the stones in the Queen\'s second crown. Or so Leyla Sarrah says.',
   ],
   messages: {
@@ -46,16 +46,16 @@ export default {
       objectives: [{ id: 'listen', kind: 'talk', ref: '_leyla_', text: 'Talk to _leyla_' }],
       talk: {
         _leyla_: [
-          { id: 'hello', by: '_leyla_', say: 'I love them both, and I can only keep one. I have looked at their settings until my eyes hurt. A stranger\'s eye, that is what I need. But not an ignorant eye.', replies: [
+          { id: 'hello', by: '_leyla_', say: 'I love them both, and I can only keep one. I\'ve looked at their settings until my eyes hurt. A stranger\'s eye, that\'s what I need. But not an ignorant eye.', replies: [
             { text: 'What would make my eye less ignorant?', to: 'test' },
-            { text: 'You are too close to it. Anyone would be.', gate: { skill: 'Etiquette', at: 25 }, to: 'close', else: 'test' },
+            { text: 'You\'re too close to it. Anyone would be.', gate: { skill: 'Etiquette', at: 25 }, to: 'close', else: 'test' },
             { text: 'Choose by drawing straws.' },
           ] },
           { id: 'close', by: '_leyla_', say: 'Yes. I taught them both. I see my own hands in their work, not theirs.', replies: [
             { text: 'Then let me look.', to: 'test' },
           ] },
-          { id: 'test', by: '_leyla_', say: 'Set a stone yourself. Any gem, any piece of gear. Then you will know what a good setting costs. Come back and judge.', replies: [
-            { text: 'I will set a stone.', do: [{ choose: ['help', 'yes'] }] },
+          { id: 'test', by: '_leyla_', say: 'Set a stone yourself. Any gem, any piece of gear. Then you\'ll know what a good setting costs. Come back and judge.', replies: [
+            { text: 'I\'ll set a stone.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
       },
@@ -77,12 +77,12 @@ export default {
         _leyla_: [
           { id: 'show', by: '_leyla_', say: 'Samir\'s ring, Hana\'s brooch. Samir\'s is brighter. Hana\'s is plainer. Which would you keep?', replies: [
             { text: 'Samir\'s. It shines.', do: [{ choose: ['pick', 'samir'] }], to: 'samir' },
-            { text: 'Hana\'s. Samir cut his stone thin to make it shine; it will crack.', gate: { skill: 'Mercantile', at: 35 }, else: 'samir', to: 'hana' },
+            { text: 'Hana\'s. Samir cut his stone thin to make it shine; it\'ll crack.', gate: { skill: 'Mercantile', at: 35 }, else: 'samir', to: 'hana' },
           ] },
-          { id: 'samir', by: '_leyla_', say: 'Samir, then. He will be pleased. I will find Hana a place somewhere; she deserves one. Here, for your eye.', replies: [
+          { id: 'samir', by: '_leyla_', say: 'Samir, then. He\'ll be pleased. I\'ll find Hana a place somewhere; she deserves one. Here, for your eye.', replies: [
             { text: 'Good luck to them both.', do: [{ choose: ['pick', 'samir'] }, { gold: 200 }, { stage: 'success' }] },
           ] },
-          { id: 'hana', by: '_leyla_', say: 'Thin. Gods. You are right, look, you can see the light through the back of it. I would have sold that. Hana stays. Here, and thank you.', replies: [
+          { id: 'hana', by: '_leyla_', say: 'Thin. Gods. You\'re right, look, you can see the light through the back of it. I\'d have sold that. Hana stays. Here, and thank you.', replies: [
             { text: 'Good luck to them both.', do: [{ choose: ['pick', 'hana'] }, { gold: 300 }, { stage: 'success' }] },
           ] },
         ],

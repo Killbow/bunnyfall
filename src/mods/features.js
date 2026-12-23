@@ -369,7 +369,7 @@ export const FEATURES = Object.freeze([
     id: 'combat-impact',
     group: 'sight',
     get title() { return t('features.combatImpact.title', 'Combat impact'); },
-    get note() { return t('features.combatImpact.note', 'Blows have weight. A hit you land holds the fight for a split second and nods the view. A hit you take jolts the view and lights the edge it came from. Low on health, the edges pulse.'); },
+    get note() { return t('features.combatImpact.note', 'Blows have weight. A hit you land freezes the fight for a split second and nudges the view. A hit you take jolts the view and lights the edge it came from. Low on health, the edges pulse.'); },
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'combatImpact', initial: true, online: 'player' }),
@@ -423,7 +423,7 @@ export const FEATURES = Object.freeze([
     id: 'quick-loot',
     group: 'loot',
     get title() { return t('features.quickLoot.title', 'Quick loot'); },
-    get note() { return t('features.quickLoot.note', 'Loot without opening a window: scroll with the mouse wheel, press Activate to take one item, or use Take everything. Take everything skips junk (filtered by Take gear), and turning this off uses the inventory window.'); },   // LOOT18: the take-all's tier and the junk, in the FT15 budget
+    get note() { return t('features.quickLoot.note', 'Loot without opening a window: scroll with the mouse wheel, press Activate to take one item, or use Take everything. Take everything skips junk (filtered by Take gear). Off uses the inventory window.'); },   // LOOT18: the take-all's tier and the junk, in the FT15 budget
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({
@@ -1029,7 +1029,7 @@ export const FEATURES = Object.freeze([
     group: 'interface',
     get title() { return t('features.nearDeathWarning.title', 'Near Death Warning'); },
     get note() { return t('features.nearDeathWarning.note2', 'The screen flickers red when you are hit below 40% health, and below 20% it keeps pulsing slowly '
-      + 'after the flicker. On by default in Daggerfall Unity. Accessibility, Screen flashes softens or stops it.'); },
+      + 'after the flicker. On by default in Daggerfall Unity. The Screen flashes setting under Accessibility softens or stops it.'); },
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['classic']),
     control: Object.freeze({ store: 'settings', key: 'Enhancements/NearDeathWarning' }),
@@ -1128,7 +1128,7 @@ export const FEATURES = Object.freeze([
     id: 'quest-marks',
     group: 'interface',
     get title() { return t('features.questMarks.title', 'Quest marks'); },
-    get note() { return t('features.questMarks.note', 'Marks known quest destinations on your map and shows your tracked quest on the compass. When off, the map and compass show no quest markers.'); },
+    get note() { return t('features.questMarks.note', 'Marks known quest destinations on your map, and shows where your tracked quest leads on the compass and over the place itself, with its distance. When off, no quest markers show.'); },
     get effect() { return t('features.effect.atOnce', 'Takes effect at once.'); },
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'questMarks', initial: true, online: 'player' }),
@@ -1137,9 +1137,9 @@ export const FEATURES = Object.freeze([
     id: 'quest-guidance',
     group: 'interface',
     title: 'Quest guidance',
-    note: 'Journal marks only places your map already knows. Town also circles the building your journal names, on the '
-      + 'Enhanced town map and your compass. Exact also marks a quest\u2019s item, person or foe in dungeons and buildings, '
-      + 'which can spoil the search.',
+    note: 'Journal marks only places your map already knows; your compass always leads to the place and building your '
+      + 'journal names. Town also circles that building on the Enhanced town map. Exact also marks a quest\u2019s item, '
+      + 'person or foe in dungeons and buildings, which can spoil the search.',
     effect: 'Takes effect at once.',
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'questGuidance', initial: 'journal', online: 'player', classic: 'journal', tiers: Object.freeze([['journal', 'Journal'], ['town', 'Town'], ['exact', 'Exact']]) }),
@@ -1149,7 +1149,7 @@ export const FEATURES = Object.freeze([
     group: 'interface',
     title: 'Objective line',
     note: 'Draw a red line on the ground toward the place your quest\u2019s compass mark points to: the place its latest '
-      + 'journal entry names, or with Town guidance the building in this town. In a dungeon it needs Exact guidance.',
+      + 'journal entry names, or the building in this town it names. In a dungeon it needs Exact guidance.',
     effect: 'Takes effect at once.',
     kinds: Object.freeze(['enhanced']),
     control: Object.freeze({ store: 'prefs', key: 'questObjectiveLine', initial: false, online: 'player' }),

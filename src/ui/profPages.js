@@ -3,7 +3,7 @@ import { upgradeSelect } from './upgradeSelect.js';
 // @ts-check
 import { clampCarried, carriedTotal, DEPOSIT_MAX, BAG_WORDS } from '../net/bagLaw.js';
 import {
-  PROFESSIONS, SPECIALISATIONS, SPEC_RANKS, RESPEC, xpForRank, rankName, PROF_RANK_MAX, TIER_RANKS, specTrialShown,
+  PROFESSIONS, SPECIALISATIONS, SPEC_RANKS, RESPEC, xpForRank, rankName, PROF_RANK_MAX, TIER_RANKS, specTrialShown, SOULBINDER,
   MATERIAL_FAMILIES, HIGH_HIDES_PER_DAY, WITHDRAW_MAX, professionName, SMELT_RECIPES, SMELT_MAX, FORGE_FEE,
   withdrawable, stockOf, STOCK_MAX, BURN_RECIPES, SAW_RECIPES, WORKBENCH_FEE, WOODS, workPer, workSpecRank, CURE_RECIPES,
   WEAVE_RECIPES, SPIN_RECIPES, LINEN, LOOM_FEE, WEAVERS_STOCK, STANDARD_SILK,
@@ -203,7 +203,7 @@ export const BAG_PAGE_WORDS = Object.freeze({
   kept: 'The counting-house is slow to answer. Your goods are on their way to the Stores.',
   allInDone: (n, refused = [], stop = null) => [
     `${n.toLocaleString('en-US')} put in the Stores.`,
-    ...refused.map((r) => `${r.name}: ${r.text ?? t('prof.page.stores.notPutIn', 'not put in.')}`),
+    ...refused.map((r) => `${r.name}: ${r.text ?? t('prof.page.stores.notPutIn', 'could not be put in.')}`),
     ...(stop ? [stop] : []),
   ].join(' '),
   uncountedSplit: (n) => `${n.toLocaleString('en-US')} loose`,
@@ -388,7 +388,7 @@ export function unlocksOf(track) {
 }
 const PRACTISED = Object.freeze(['herbalism', 'mining', 'hunting', 'fishing', 'logging', 'smithing', 'building', 'outfitting', 'provisioning', 'enchanting']);
 export const FISHING_HOW = 'Carry a Fishing-Net to fish in water or from a ship. Hold and release the use key to cast, then press it when the floats dip. Hold to raise the band and release to lower it, keeping the weight inside.';
-const GATHER_HOW_HERBALISM = 'Press the use key at a wilderness herb patch. Common herbs need no tool, but others need a Sickle in your pack, hotbar, or quick slots. A Basket finds food. From your pack, a tool only shows where it works.';
+const GATHER_HOW_HERBALISM = 'Press the use key at a wilderness herb patch. Common herbs need no tool, but others need a Sickle in your pack, hotbar, or quick slots. A Basket finds food. In your pack, a tool only shows where it works.';
 const GATHER_HOW_MINING = 'Press the use key at a boulder or vein in the wilderness, or a vein in a dungeon. You need a Pick-Axe in your pack, hotbar, or quick slots. Used from your pack, the pick only shows where it works.';
 const GATHER_HOW_LOGGING = 'Press the use key at a wilderness tree with a Wood-Axe in your pack, hotbar, or quick slots. Only some trees in each area can be felled each day. Used from your pack, the axe only shows where it works.';
 export const GATHER_HOW = Object.freeze({ herbalism: GATHER_HOW_HERBALISM, mining: GATHER_HOW_MINING, logging: GATHER_HOW_LOGGING });
@@ -423,13 +423,30 @@ export function potionMakerDoor() {
     brew: (/** @type {string} */ id, /** @type {string[]} */ keys) => /** @type {NonNullable<typeof p.brew>} */ (p.brew)(id, keys),
   });
 }
-export const ENCHANTING_HOW = (pct) => t('prof.page.how.enchanting', 'Raise Enchanting on the Crafting page by breaking crafted items into Arcane Essence at an enchanting station (a Mages Guild hall or your home). The item maker costs you {off, select, yes {{pct}% less} other {less from Journeyman on}}.',
+export const ENCHANTING_HOW = (pct) => t('prof.page.how.enchanting', 'Raise Enchanting on the Crafting page by breaking crafted items into Arcane Essence at an enchanting station (a Mages Guild hall or your home). Enchanting at the item maker costs you {off, select, yes {{pct}% less} other {less from Journeyman on}}.',
   { off: pct > 0 ? 'yes' : 'no', pct });
 export function enchantGoldPct() {
   if (!profPagesShown()) return 0;
   const t = _provider?.book?.track?.('enchanting');
   return enchantDiscountPct(t?.rank ?? 0, t?.specs?.[50] ?? null);
 }
+// A Master Enchanter (Enchanting at its top rank) pays the lower price to remove an enchantment (enchantRemoval.js).
+export function enchantMaster() {
+  if (!profPagesShown()) return false;
+  return (_provider?.book?.track?.('enchanting')?.rank ?? 0) >= PROF_RANK_MAX;
+}
+// Soulbinder (Enchanting 100): the item maker counts a bound soul's points higher and asks the account service to sign
+// each bind (net/soulStamp.js). The answer is { ok, stamp } or { ok: false, text }.
+export const enchantSoulbinder = () => profPagesShown() && _provider?.book?.track?.('enchanting')?.specs?.[100] === SOULBINDER;
+export async function soulbindStamp(/** @type {string} */ uid, /** @type {number} */ soul) {
+  const book = _provider?.book;
+  if (!enchantSoulbinder() || typeof book?.soulbind !== 'function') return { ok: false, text: accountRefusalText('prof-soulbinder') };
+  const r = await book.soulbind(uid, soul);
+  if (r?.elsewhere) return { ok: false, text: t('enchant.soulbind.moved', 'Your character changed while binding. Try again.') };
+  return r?.ok && typeof r.data?.stamp === 'string' ? { ok: true, stamp: r.data.stamp } : { ok: false, text: accountRefusalText(r?.error) };
+}
+// The character the account service checks a Master Enchanter's rank on.
+export const enchantCharacter = () => _provider?.book?.state?.character ?? null;
 const PARTLY = Object.freeze({});
 
 export function xpLine(track) {
@@ -1911,7 +1928,7 @@ function drawEnchantingStation(detail, rerender, kit, includeReforge = true) {
   const pct = enchantDiscountPct(rank, specs[50] ?? null);
   stationTrack(detail, kit, book, 'enchant');
   detail.append(el('p', 'px-note', [station.kind === 'shop' ? t('prof.page.enchant.shop', 'Guild enchanter fee: a tenth of the item value, up to {fee} gold.', { fee: station.fee }) : t('prof.page.enchant.home', 'Your enchanting station.'),
-    pct ? t('prof.page.enchant.pctAt', 'The item maker costs you {pct}% less.', { pct }) : ''].filter(Boolean).join(' ')));
+    pct ? t('prof.page.enchant.pctAt', 'Enchanting at the item maker costs you {pct}% less.', { pct }) : ''].filter(Boolean).join(' ')));
   const short = purseShort(station, 'enchanter');
   if (short) detail.append(el('p', 'px-note prof-short', short));
   const pieces = p.disenchantable();

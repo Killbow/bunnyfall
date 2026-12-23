@@ -80,7 +80,7 @@ export class SiegePart {
     if (!sp) return who.subject && Array.isArray(who.glyphs) && who.glyphs.includes('dev') && !s?.battle ? { side: null } : { no: 'the siege is not open' };
     if (!who.subject || !this._verifyKey) return { no: 'the siege is not open' };
     const r = await verifyOrder(sp, this._verifyKey, { subtle: crypto.subtle, nowS: Math.floor(now / 1000), kind: 'siege' });
-    if (!r.ok) return { no: 'that pass will not do' };
+    if (!r.ok) return { no: 'that pass is not valid' };
     const c = r.claims, room = battleOfRoom(key);
     if (c.s !== who.subject || !room || c.sk !== room.key || c.sw !== room.week) return { no: 'that pass is for another battle' };
     if ((room.kind === 'royal') !== (c.sn === 'royal')) return { no: 'that pass is for another battle' };
@@ -92,7 +92,7 @@ export class SiegePart {
     // Admit one only after the result, on the side it fought, to collect its receipt.
     if (now >= c.se * 1000) return s?.battle?.result && s.receipts?.[who.subject] && mine?.side === c.sd ? { side: c.sd } : { no: 'the siege is not open' };
     if (c.sd === 'watch') {
-      if (mine?.side) return { no: 'a fighter is always a fighter' };
+      if (mine?.side) return { no: 'you are fighting in this siege, so you cannot watch it' };
       let watching = 0;
       for (const [, b] of this._all()) if (b.id && b.sd === 'watch' && b.sub !== who.subject) watching++;
       if (watching >= SIEGE_SPECTATORS_MAX) return { no: 'the stands are full' };
@@ -110,7 +110,7 @@ export class SiegePart {
     if (!s?.battle) {
       const field = fieldOf(c.sf, c.st, c.sn);
       const works = worksOf(c.sx, c.st, c.sn);
-      if (!field || !works) return { no: 'that pass will not do' };
+      if (!field || !works) return { no: 'that pass is not valid' };
       this._siege = { ...(s ?? { fighters: {} }), of, battle: newBattle({ kind: c.sn, tier: c.st, startMs: c.sb * 1000, endMs: c.se * 1000, field, works }) };
       await this._siegeSave(now, true);
       await this._siegeArm(c.sn === 'royal' ? royalNextBeat(this._siege.battle, now) : now + SIEGE_TICK_MS);

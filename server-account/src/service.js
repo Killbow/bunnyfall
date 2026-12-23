@@ -22,7 +22,10 @@ import { busyRead, BUSY_SHED_MS } from '../../src/net/busyLaw.js';
 // acct218: ROLEPLAY (lane rp-social) - migration 0268 (board_notes.kind, starts_at): board listings with a category and a start; rpRead and rpLooking hidden from accounts the owner blocked; /v1/written/content/report and the staff panel's /v1/staff/content and /v1/staff/content/act (content reports and moderator unpublish). Deploy before the client.
 // acct219: RP VENUES - /v1/venue/* (migration 0269: venues, venue_staff, venue_audit), venue tips (/v1/tavern/tip `venue`), the token's `vh` claim (D-13); gold commissions /v1/commission/gold/* (migration 0270); clue documents /v1/clue/* (migration 0271). Deploy before the relay (world309) and the client.
 // acct220: DUTY FINDER - /v1/duty/state, /queue, /leave, /go and /enter (migration 0272: duty_queue, duty_runs, duty_entries): a party queues for a duty at a Hunters' Lodge, the state read forms runs of up to four, and entering a run counts one of a character's eight runs a UTC day. Deploy before the client.
-export const ACCOUNT_VERSION = 'acct220';
+// acct221: DUSK DUNGEONS - /v1/dusk/state, /burn and /enter (migration 0275: dusk_runs): a burned Dusk Amulet opens a run for the party, four burns a character a UTC day; a run's members mine its Duskglass veins (svein:<run>:<slot>). Deploy before the client.
+// acct222: DAILY ROAD - /v1/daily/state, /v1/daily/claim and /v1/daily/reroll (migration 0276, daily_road_rerolls): three errands a UTC day an account, read from records the game keeps, paid in Imperial Argents (marks kind 'daily').
+// acct223: RUNECASTER - /v1/prof/runes and /v1/prof/rune: a Runecaster's Masterwork record carries a pending rune (`z` -1) from the craft (profCraft.js), the maker lists those and picks one of three properties once, re-signing the record (runeWork.js); and SOULBINDER - /v1/prof/soulbind signs a Soulbinder's soul bind at the item maker (soulWork.js, net/soulStamp.js), the item law moves to 19 (a stamped SoulBound row counts 10% more points) and the realm checkpoint verifies the stamp's signature with IDENTITY_PUBLIC_KEY (verdict.js); no migration. Deploy BEFORE the site.
+export const ACCOUNT_VERSION = 'acct223';
 // acct203: HUNTERS-MARK and MARKS-OF-MASTERY (acct201, then acct202, on its branch, renumbered past JEWEL-KIN's acct197 and FIELD BUGS 2026-10-26r's acct198 at the merges; bible/06-Systems/Bounty-Boards.md section 12): /v1/hunt/state and /v1/hunt/clear (migration 0181, hunt_clears - 0178, then 0180, on its branch, renumbered at the merges), a seat's influence from a bounty's clear (migration 0182, the hunt source - 0179, then 0181, on its branch), the hunt's, the Masters' and the sea's sixteen titles derived at every ask, the account read's wardrobe carrying the Annals' pages kept, and the Trophy Hunter's harvest. A service without the routes leaves the client keeping its clears to send again, so either side may deploy first. AUDIT HORIZONTAL, in the same release (bible/01-Overview/audits/Audit-Horizontal.md): a Master's work signs its values (B1), a recruit is held by a character and the day's 24 in one statement (C2, C8), the hunt's day is 750 and says its day (F3), a mark's rung reads its week (F10), the Marks of Mastery ride letters and notes (F5), and a living Master needs a realm row.
 // acct202: APPEARANCES (acct200, then acct201, on its branch; bible/04-Characters/Wardrobe.md section 7): a piece's look (`appearance`, { t, m, v }) is a declared item field the judge reads and a receiver's mark the wire's clamp strips (systems/item/itemFields.js, net/realm/realmTradeLaw.js RECEIVER_MARKS, systems/loot/loot.js), so a trade's offer and its checkpoint agree on a piece that wears a look; and POWER-CEILING's two leaf modules (powerCeiling.js, sigil/setReach.js) join the bundle through lootRarity.js without running there. No route, table or migration; deploy the account service before the site (AUDIT HORIZONTAL E8: the new site offers a piece in a look without its look, which an acct199 record still holds, so acct199 refuses the trade, the listing and the vault).
 // acct201: SEA-OPEN (acct199, then acct200, on its branch) - CREW-SIGNED's /v1/crew/hall, /v1/crew/sign and /v1/crew/release (migration 0180, crew_signed; the hourly sweep): a crew hall's recruit held by the account that signed him for the day. A service without the routes leaves the client hiring as before, so either side may deploy first.
@@ -224,7 +227,7 @@ export const ROUTES = new Set([
   '/v1/calling', '/v1/calling/chapter', '/v1/calling/hall', '/v1/calling/act', '/v1/farms', '/v1/farms/buy', '/v1/farms/crop', '/v1/farms/release', '/v1/farms/chore', '/v1/farms/garden', '/v1/farms/market', '/v1/farms/pal',
   '/v1/staffcmd/vanish', '/v1/staffcmd/greed', '/v1/greed/mine', '/v1/greed/claim',
   '/v1/staffcmd/storyteller', '/v1/beacons/list', '/v1/beacons/open', '/v1/beacons/close', '/v1/staff/storyteller',   // BUNNYFALL RP: storyteller.js
-  '/v1/moments/set', '/v1/moments/list', '/v1/staff/moments', '/v1/staff/moments/clear',   // BUNNYFALL quest files: moments.js
+  '/v1/moments/set', '/v1/moments/list', '/v1/staff/moments', '/v1/staff/moments/clear', '/v1/staff/realm-events',   // BUNNYFALL quest files: moments.js
   '/v1/venue/set', '/v1/venue/drop', '/v1/venue/open', '/v1/venue/staff', '/v1/venue/list', '/v1/venue/get', '/v1/staff/venues',   // BUNNYFALL RP: venues.js
   '/v1/commission/gold/post', '/v1/commission/gold/fill', '/v1/commission/gold/withdraw', '/v1/commission/gold/decline', '/v1/commission/gold/mine',   // goldCommissions.js
   '/v1/clue/write', '/v1/clue/read', '/v1/clue/give', '/v1/clue/cast', '/v1/clue/reveal', '/v1/clue/mine',   // clues.js
@@ -369,7 +372,7 @@ export const ROUTES = new Set([
   '/v1/prof/brew', '/v1/prof/disenchant',
   '/v1/prof/temper', '/v1/prof/reforge',
   '/v1/prof/salvage', '/v1/prof/upgrade',
-  '/v1/prof/master',
+  '/v1/prof/master', '/v1/prof/rune', '/v1/prof/runes', '/v1/prof/soulbind',
   '/v1/stores/deposit',
   '/v1/prof/motherlodes',
   '/v1/writs/post', '/v1/writs/supply', '/v1/writs/withdraw', '/v1/writs/budget', '/v1/writs/commission', '/v1/writs/fulfil',
@@ -404,6 +407,8 @@ export const ROUTES = new Set([
   '/v1/legend/chapter',   // BUNNYFALL (2026-12-10, Legend ranks): a finished chapter of The Legend of the Bay (legend.js)
   '/v1/bestiary/claim', '/v1/bestiary/plaques',   // BUNNYFALL (2026-12-06, bestiary kit): a hidden boss's signed kill and its plaques (bestiary.js)
   '/v1/duty/state', '/v1/duty/queue', '/v1/duty/leave', '/v1/duty/go', '/v1/duty/enter',   // BUNNYFALL (2026-12-20, Duty Finder): queue, runs, daily entries (duty.js)
+  '/v1/dusk/state', '/v1/dusk/burn', '/v1/dusk/enter',   // BUNNYFALL: Dusk Dungeons (dusk.js)
+  '/v1/daily/state', '/v1/daily/claim', '/v1/daily/reroll',   // BUNNYFALL (2026-12-22, Daily Road): the day's errands, their pay and swap (dailyRoad.js)
   '/v1/society', '/v1/society/take', '/v1/society/turnin', '/v1/society/buy', '/v1/society/kit', '/v1/society/use', '/v1/society/sell-ore', '/v1/society/ladder', '/v1/society/mech',   // and the Cartographers' Society: contracts, Seals, its shop (society.js)
   '/v1/arena/attempt',
   '/v1/rp/profile/save', '/v1/rp/profile/read', '/v1/rp/status', '/v1/rp/relation', '/v1/rp/report', '/v1/rp/looking', '/v1/rp/staff',   // BUNNYFALL RP suite: who you are (rpProfile.js)

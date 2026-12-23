@@ -103,7 +103,7 @@ export function createSentinelOverlay(deps) {
       : t('sentinel.counter', 'You have given {n} of {at} pieces toward the title Sentinel’s Bannerbearer and its aura. Garrison Tokens: {tokens}.', { n: s.given, at: s.donorAt, tokens: s.tokens })));
     const busy = !!pending || !!deps.busy?.();
     if (!s.over) {
-      body.append(el('p', 'broker-set', t('sentinel.left', 'You may give {n} more today.', { n: Math.max(0, s.cap - s.today) })));
+      body.append(el('p', 'broker-set', t('sentinel.left', 'You can give {n} more today.', { n: Math.max(0, s.cap - s.today) })));
       body.append(el('div', 'sn-head', t('sentinel.pieces', 'Your arms and armor')));
       const list = deps.pieces();
       if (!list.length) body.append(el('p', 'broker-set', t('sentinel.none', 'You carry no arms or armor to give. Gear you wear is kept back.')));

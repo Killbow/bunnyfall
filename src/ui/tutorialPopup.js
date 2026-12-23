@@ -137,8 +137,9 @@ function rowsOf(entry) {
 }
 
 const ASK_ID = 'bf-tutorial-ask';
+// A HUD button just over the game: under every window, the older ones at z 11-14 too (ui/kit/layers.js), so an open window covers it.
 const ASK_CSS = `
-#${ASK_ID} { position: fixed; right: 14px; top: 38%; z-index: 40; width: 44px; height: 44px; border-radius: 50%;
+#${ASK_ID} { position: fixed; right: 14px; top: 38%; z-index: calc(var(--ui-z-hud) - 2); width: 44px; height: 44px; border-radius: 50%;
   border: 2px solid rgb(201,164,74); background: radial-gradient(circle at 35% 30%, rgb(78,58,28), rgb(32,22,10));
   color: rgb(243,226,150); font: 700 26px/40px Georgia, 'Times New Roman', serif; text-align: center; cursor: pointer;
   box-shadow: 0 0 0 1px rgb(40,28,10), 0 4px 14px rgba(0,0,0,0.55); text-shadow: 1px 1px 0 rgb(60,40,10); padding: 0;

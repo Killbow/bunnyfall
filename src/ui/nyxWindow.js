@@ -17,6 +17,7 @@ const el = (tag, cls = null, text = null) => {
 const NYX_CSS = `
 #nyx-vendor .broker-win { border-color: #8a4dd6; box-shadow: 0 0 0 1px #3b1a66, 0 12px 40px rgba(40, 10, 70, 0.6); }
 #nyx-vendor .broker-title h2 { color: #d4a8ff; }
+#nyx-vendor .nyx-terms { margin: 0 0 6px; font-size: 13px; opacity: 0.85; }
 #nyx-vendor .nyx-head { margin: 14px 0 4px; font-variant: small-caps; letter-spacing: 0.12em; color: #c79cff; }
 #nyx-vendor .broker-price { color: #d4a8ff; }
 #nyx-vendor .nyx-brief { opacity: 0.85; }
@@ -33,7 +34,7 @@ const NYX_CSS = `
 #nyx-vendor .nyx-head { display: block; font-size: 15px; }
 `;
 
-/** @param {{ shards?: () => { held: number, tokens: number, per: number, lots: readonly number[], taken: number | null, max: number, online: boolean }, trade?: (n: number) => Promise<{ ok: boolean, text: string }>, purse: () => number, gear: () => Array<{ id: string, name: string, brief: string, price: number }>, garments: () => Array<{ id: string, name: string, price: number }>, titles: () => Array<{ id: string, key: string, kind?: string, name: string, price: number, owned: boolean, worn: boolean, locked?: string | null }>, buy: (id: string) => { ok: boolean, text?: string | null }, buyTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, wearTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, load?: (() => Promise<void>) | null, busy?: (() => boolean) | null, onClose?: (() => void) | null, }} deps */
+/** @param {{ shards?: () => { held: number, tokens: number, per: number, lots: readonly number[], taken: number | null, max: number, online: boolean }, trade?: (n: number) => Promise<{ ok: boolean, text: string }>, purse: () => number, gear: () => Array<{ id: string, name: string, brief: string, price: number }>, garments: () => Array<{ id: string, name: string, price: number }>, hunt?: () => Array<{ id: string, name: string, price: number }>, titles: () => Array<{ id: string, key: string, kind?: string, name: string, price: number, owned: boolean, worn: boolean, locked?: string | null }>, buy: (id: string) => { ok: boolean, text?: string | null }, buyTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, wearTitle: (id: string) => Promise<{ ok: boolean, text?: string | null }>, load?: (() => Promise<void>) | null, busy?: (() => boolean) | null, onClose?: (() => void) | null, }} deps */
 export function createNyxOverlay(deps) {
   if (typeof document === 'undefined') return null;
   injectEnhancedStyle(); injectEnhancedFonts(); injectBrokerSkinStyle();
@@ -94,6 +95,13 @@ export function createNyxOverlay(deps) {
     const w = el('ul', 'broker-offers');
     for (const o of deps.garments()) w.append(row(o.name, t('nyx.garmentSub', 'Purple, bound to you'), coins(o.price), have >= o.price ? t('nyx.buy', 'Buy') : t('nyx.need', 'Need {n} more', { n: o.price - have }), () => say(deps.buy(o.id)), busy || have < o.price));
     body.append(w);
+    const hunt = deps.hunt?.() ?? [];
+    if (hunt.length) {
+      body.append(el('div', 'nyx-head', t('nyx.huntHead', 'For the shadow hunts')));
+      const h = el('ul', 'broker-offers');
+      for (const o of hunt) h.append(row(o.name, t('nyx.lanternSub', 'Light it on the roads round Cromwark at night, and a hunter comes for it'), coins(o.price), have >= o.price ? t('nyx.buy', 'Buy') : t('nyx.need', 'Need {n} more', { n: o.price - have }), () => say(deps.buy(o.id)), busy || have < o.price));
+      body.append(h);
+    }
     body.append(el('div', 'nyx-head', t('nyx.titleHead2', 'Titles and aura (kept by your account)')));
     const ti = el('ul', 'broker-offers');
     for (const o of deps.titles()) {
@@ -118,9 +126,10 @@ export function createNyxOverlay(deps) {
         const can = sh.online && sh.tokens >= n && (left == null || left >= n);
         const label = pending === `shards-${n}` ? t('nyx.trading', 'Trading...') : sh.tokens >= n ? t('nyx.buy', 'Buy') : t('nyx.need', 'Need {n} more', { n: n - sh.tokens });
         const act = () => { pending = `shards-${n}`; render(); deps.trade(n).then((r) => { pending = null; say(r); }, () => { pending = null; render(); }); };
-        sl.append(row(shardsOf(n * sh.per), sub, coins(n), label, act, busy || !can));
+        sl.append(row(shardsOf(n * sh.per), null, coins(n), label, act, busy || !can));
       }
-      body.append(sl);
+      // The terms are said once above the lots, not again on every row (UI audit 2026-12-22).
+      body.append(el('p', 'nyx-terms', sub), sl);
     }
   }
   const close = () => {

@@ -7,6 +7,7 @@ import { NYX_COIN_TEMPLATE, NYX_COIN, NYX_COIN_LAW_ROW, NYX_GEAR } from '../../i
 import { DYE_COLORS } from '../../characters/dyes.js';
 import { addItem } from '../../items/inventory.js';
 import { t } from '../../ui/textManager.js';
+import { mintHoodedLantern, HOODED_LANTERN_NAME } from '../../items/hoodedLantern.js';
 
 export { NYX_COIN_TEMPLATE, NYX_COIN };
 registerCustomTemplates([{ ...NYX_COIN_LAW_ROW, worldTextureArchive: CURRENCY_ARCHIVE, worldTextureRecord: DUSK_TOKEN_RECORD }]);
@@ -49,6 +50,10 @@ export const NYX_GARMENTS = Object.freeze([
   Object.freeze({ id: 'nyx-cloak', name: 'Nyx-dyed Cloak', templates: [155, 192], price: 20 }),
   Object.freeze({ id: 'nyx-robes', name: 'Nyx-dyed Robes', templates: [163, 200], price: 20 }),
 ]);
+// BUNNYFALL: what the shadow hunts need (systems/shadowHunts/): the Hooded Lantern, the one lure. Price for the owner's review.
+export const NYX_HUNT = Object.freeze([
+  Object.freeze({ id: 'hooded-lantern', kind: 'lantern', name: HOODED_LANTERN_NAME, price: 5 }),
+]);
 export function mintNyxGarment(/** @type {any} */ g, /** @type {string} */ gender) {
   const female = gender === 'female';
   const item = mintCondition(setItemFields({ group: female ? 'WomensClothing' : 'MensClothing', templateIndex: g.templates[female ? 1 : 0], dye: DYE_COLORS.Purple, variant: 0 }));
@@ -60,7 +65,7 @@ export const HEART_WARDEN_S = 600;
 
 export function nyxSale(/** @type {any} */ offer, /** @type {{ items: any[], gender?: string, canCarry?: (item: any) => boolean }} */ { items, gender = 'male', canCarry = () => true }) {
   if (!offer) return { ok: false, text: t('nyx.gone', 'Nyx does not sell that.') };
-  const piece = offer.make ? mintNyxGear(offer) : mintNyxGarment(offer, gender);
+  const piece = offer.kind === 'lantern' ? mintHoodedLantern() : offer.make ? mintNyxGear(offer) : mintNyxGarment(offer, gender);
   if (nyxCoinsHeld(items) < offer.price) return { ok: false, text: t('nyx.short', 'You need {coins}.', { coins: nyxCoinsText(offer.price) }) };
   if (!canCarry(piece)) return { ok: false, reason: 'heavy' };
   spendNyxCoins(items, offer.price);

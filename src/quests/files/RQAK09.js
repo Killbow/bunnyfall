@@ -18,8 +18,8 @@ export default {
   pickup: { by: 'giver', who: '_halima_' },
   rumours: [
     'Nomads hit the Ceran caravan on the dune road. The drivers ran into a ruin, and nobody has come out. Halima Ceran is asking for swords at the Caravanner\'s House.',
-    'Halima Ceran\'s husband carries the caravan seal on a cord round his neck. If he is alive, he still has it.',
-    'The dune road is dangerous again. The nomads have a new chief, and he is hungry.',
+    'Halima Ceran\'s husband carries the caravan seal on a cord round his neck. If he\'s alive, he still has it.',
+    'The dune road is dangerous again. The nomads have a new chief, and he\'s hungry.',
   ],
   messages: {
     1001: [
@@ -51,15 +51,15 @@ export default {
       talk: {
         _halima_: [
           { id: 'hello', by: '_halima_', say: 'Ten drivers and my husband. The nomads came at dawn, and the ones who got away ran into an old ruin. The nomads went in after them. That was four days ago.', replies: [
-            { text: 'Then I will go in after the nomads.', to: 'yes' },
-            { text: 'Nomads keep prisoners to ransom. Four days is not too late.', gate: { skill: 'Streetwise', at: 30 }, to: 'ransom', else: 'yes' },
-            { text: 'Four days. I am sorry.' },
+            { text: 'Then I\'ll go in after the nomads.', to: 'yes' },
+            { text: 'Nomads keep prisoners to ransom. Four days isn\'t too late.', gate: { skill: 'Streetwise', at: 30 }, to: 'ransom', else: 'yes' },
+            { text: 'Four days. I\'m sorry.' },
           ] },
-          { id: 'ransom', by: '_halima_', say: 'Ransom. Then they are alive. Then they are alive! Please. Bring them home, and bring me his seal; he would never give it up while he lived.', replies: [
-            { text: 'I will bring them home.', to: 'yes' },
+          { id: 'ransom', by: '_halima_', say: 'Ransom. Then they\'re alive. Then they\'re alive! Please. Bring them home, and bring me his seal; he would never give it up while he lived.', replies: [
+            { text: 'I\'ll bring them home.', to: 'yes' },
           ] },
-          { id: 'yes', by: '_halima_', say: 'Bring back his seal. If he has it, he is alive. If someone else has it, I will know that too.', replies: [
-            { text: 'I am going.', do: [{ choose: ['help', 'yes'] }] },
+          { id: 'yes', by: '_halima_', say: 'Bring back his seal. If he has it, he\'s alive. If someone else has it, I\'ll know that too.', replies: [
+            { text: 'I\'m going.', do: [{ choose: ['help', 'yes'] }] },
           ] },
         ],
       },
@@ -88,12 +88,12 @@ export default {
         _halima_: [
           { id: 'back', by: '_halima_', say: 'The seal. Who gave it to you? Was it him? Tell me it was him.', replies: [
             { text: 'It was the eldest driver. Your husband gave it to him before he died, so it would come home.', to: 'truth' },
-            { text: 'He is behind me on the road, slow and limping, and he made me run ahead with it.', gate: { skill: 'Etiquette', at: 40 }, else: 'truth', to: 'hope' },
+            { text: 'He\'s behind me on the road, slow and limping, and he made me run ahead with it.', gate: { skill: 'Etiquette', at: 40 }, else: 'truth', to: 'hope' },
           ] },
-          { id: 'truth', by: '_halima_', say: 'Before he died. So it would come home. That is him. That is exactly him. Thank you for telling me straight. Take this; he would have paid you.', replies: [
-            { text: 'I am sorry, Halima.', do: [{ take: '_seal_' }, { choose: ['news', 'truth'] }, { gold: 250 }, { stage: 'success' }] },
+          { id: 'truth', by: '_halima_', say: 'Before he died. So it would come home. That\'s him. That\'s exactly him. Thank you for telling me straight. Take this; he would have paid you.', replies: [
+            { text: 'I\'m sorry, Halima.', do: [{ take: '_seal_' }, { choose: ['news', 'truth'] }, { gold: 250 }, { stage: 'success' }] },
           ] },
-          { id: 'hope', by: '_halima_', say: 'Limping! He always was slow. I will put the kettle on. Take this, and go, I have to watch the road.', replies: [
+          { id: 'hope', by: '_halima_', say: 'Limping! He always was slow. I\'ll put the kettle on. Take this, and go, I have to watch the road.', replies: [
             { text: 'Watch the road.', do: [{ take: '_seal_' }, { choose: ['news', 'hope'] }, { gold: 250 }, { stage: 'success' }] },
           ] },
         ],

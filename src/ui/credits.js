@@ -69,6 +69,34 @@ export const CREDITS = Object.freeze({
       link: 'https://github.com/patch-gg/pixelfx',
     }),
     Object.freeze({
+      title: 'Binbun VFX (Battle, Stylized Hit and Explosion FX)',
+      author: 'Binbun3D',
+      get what() { return t('credits.binbunFx.what', 'The spell bursts by element and the charged heavy swing’s impact, rendered from the Godot effects into sprite sheets.'); },
+      get terms() { return t('credits.binbunFx.terms', 'CC0 1.0 (public domain). The sheets are in public/art/bunnyfall-battle-fx.'); },
+      link: 'https://bun3d.com',
+    }),
+    Object.freeze({
+      title: 'Binbun Loot VFX',
+      author: 'Binbun3D',
+      get what() { return t('credits.binbunLoot.what', 'The glow on the ground under Rare and better loot, rendered from the Godot effects into sprite sheets and recoloured to each rarity.'); },
+      get terms() { return t('credits.binbunLoot.terms', 'CC0 1.0 (public domain). The sheets are in public/art/bunnyfall-loot-fx.'); },
+      link: 'https://binbun3d.itch.io/loot-vfx',
+    }),
+    Object.freeze({
+      title: 'Fantasy Props MegaKit',
+      author: 'Quaternius',
+      get what() { return t('credits.quaterniusProps.what', 'Fifteen home pieces, from the anvil and the workbench to the market stall and the narrow bed, refitted to the game’s palette.'); },
+      get terms() { return t('credits.quaterniusProps.terms', 'CC0 1.0 (public domain), the free part of the kit. The baked pieces are in public/art/bunnyfall-props.'); },
+      link: 'https://quaternius.com',
+    }),
+    Object.freeze({
+      title: 'Mines and Caves Set',
+      author: 'Loafbrr',
+      get what() { return t('credits.loafbrrMines.what', 'The cavern mines’ cart track, timber frames and mine carts.'); },
+      get terms() { return t('credits.loafbrrMines.terms', 'CC0 1.0 (public domain). Baked into public/art/bunnyfall-mine/mine-track.bin.'); },
+      link: 'https://loafbrr.itch.io',
+    }),
+    Object.freeze({
       title: 'Across the Morning Tide',
       get author() { return t('credits.mainTheme.author', 'Made by the owner with Google Gemini'); },
       get what() { return t('credits.mainTheme.what', 'The main theme: the intro and the main menu.'); },
@@ -111,7 +139,7 @@ export const CREDITS = Object.freeze({
       get title() { return t('credits.mineArt.title', 'Mine entrance and ores'); },
       author: 'Killbow',
       get what() { return t('credits.mineArt.what', 'The low-poly mine entrance placed at every mine mouth in the wilds, along with the ore and crystal models.'); },
-      get terms() { return t('credits.mineArt.terms', 'Made for Bunnyfall by its owner.'); },
+      get terms() { return t('credits.mineArt.terms', 'Made for Embertales by its owner.'); },
     }),
   ]),
   mods: Object.freeze([

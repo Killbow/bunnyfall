@@ -5,6 +5,8 @@ domain: "player"
 kind: "overview"
 parent: null
 files:
+  - src/ui/deathBlows.js
+  - src/ui/enhancedDeath.js
   - "src/characters/playerEntity.js"
   - "src/scenes/frame/inputFrame.js"
   - "src/scenes/frame/motorFrame.js"
@@ -37,6 +39,7 @@ invariants:
   - "`_seasonStraightening` latches inside `_teleportToPixel` before its first `await` and clears in `finally`; `motorFrame.js` holds the motor (`holdFrame`) whenever `_seasonStraightening`, `_seasonHoldKey`, or `_partyArrivalPending` is active."
   - "Hosts supply `groundStands: (x, z) => Number.isFinite(heightAt(x, z))`; an enemy over unbuilt terrain calls `EnemyAI.holdFrame()`, clearing `inSight`, `detected`, and `wouldBeSpawned`."
   - "`restoreFall` must run after the placement's `spawn`, which clears every motion state. Calling it earlier loses the saved fall, and a fall saved just above the ground would load as a safe landing."
+  - "`src/ui/deathBlows.js` keeps the last `DEATH_BLOWS_KEPT` (3) hurts of the last `DEATH_BLOWS_WINDOW_MS` (20 s), worded by `takenLine`; `DeathScreen` takes them once at construction and shows them under 'What hit you' unless the wild zone's lines are up."
 traps:
   - "`hurtPlayer`'s full-health guard against a lethal enemy blow holds once per `ONE_SHOT_GUARD_S` (60 s), and `reviveForPlay` ends carried combat boons (`endDeathBoons`); see card `player-survival-guard-death-boons-and-saved-cooldowns`."
   - "Service windows mounted directly into a host slot can cover the death overlay, so keep the per-frame `presentPlayerDeath` check in `inputFrame.js` and keep `setDeathListener` callbacks idempotent."

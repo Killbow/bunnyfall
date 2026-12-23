@@ -109,7 +109,7 @@ const REFUSAL_WORDS = {
   tier: () => t('account.refusal.tier', 'The Spire does not recognize that dungeon.'),
   capped: () => t('account.refusal.capped', 'You have used today\'s chances to find a key in dungeons of this tier. Come back tomorrow.'),
   bits: () => t('account.refusal.bits', 'The Spire could not read those lines.'),
-  start: () => t('account.refusal.start', 'You may not start a breach that deep this season.'),
+  start: () => t('account.refusal.start', 'You cannot start a breach that deep this season.'),
   wager: () => t('account.refusal.wager', 'The Spire could not read that Wager.'),
   subs: () => t('account.refusal.subs', 'The Spire could not read that company.'),
   body: () => t('account.refusal.body', 'The account service could not read that request.'),
@@ -143,7 +143,7 @@ const REFUSAL_WORDS = {
   fenced: () => t('account.refusal.fenced', 'The Broker already settled that sale. Open her window again.'),
   bought: () => t('account.refusal.bought', 'You have already bought from the Panoply this week. Come back next week.'),
   piece: () => t('account.refusal.piece', 'The Broker does not sell that item. The game may need updating.'),
-  short: () => t('account.refusal.short', 'Your account has too few embers for that.'),
+  short: () => t('account.refusal.short', 'Your account does not have enough embers for that.'),
   guest: () => t('account.refusal.guest', 'Insignia need a registered account. Add a username and password first.'),
   'bad-banner': () => t('account.refusal.badBanner', 'The Arena only recognizes the Red Banner and the Blue Banner. The game may need an update.'),
   'order': () => t('account.refusal.order', 'That is not your next ladder bout. Open the Arena window to see your current place on the ladder.'),
@@ -168,7 +168,7 @@ const REFUSAL_WORDS = {
   'tip-amount': () => t('account.refusal.tipAmount', 'That is not an amount you can tip.'),
   'tip-to': () => t('account.refusal.tipTo', 'That player cannot receive tips.'),
   'tip-rate': () => t('account.refusal.tipRate', 'You have tipped as often as you can today.'),
-  'tip-realm': () => t('account.refusal.tipRealm', 'Tips are paid from a character in the online realm.'),
+  'tip-realm': () => t('account.refusal.tipRealm', 'Only an online realm character can send tips.'),
   'tip-failed': () => t('account.refusal.tipFailed', 'The tip could not be sent. Try again in a moment.'),
   'post-unclaimed': () => t('account.refusal.postUnclaimed', 'Claim the item in that message before deleting it.'),
   'lost-pieces': () => t('account.refusal.lostPieces', 'The Lost and Found could not take those spoils.'),
@@ -194,7 +194,7 @@ const REFUSAL_WORDS = {
   'no-letter': () => t('account.refusal.noLetter', 'That letter is no longer in your letterbox.'),
   'mail-rate': () => t('account.refusal.mailRate', 'You have sent too many letters. You can send {perHour} an hour, and {perPlayer} to one player.', { perHour: LETTERS_SENT_MAX, perPlayer: LETTERS_PAIR_MAX }),
   'no-subject': () => t('account.refusal.noSubject', 'A letter needs a subject.'),
-  'subject-long': () => t('account.refusal.subjectLong', 'A subject is at most {max} characters.', { max: LETTER_SUBJECT_MAX }),
+  'subject-long': () => t('account.refusal.subjectLong', 'A subject can be at most {max} characters long.', { max: LETTER_SUBJECT_MAX }),
   'no-body': () => t('account.refusal.noBody', 'A letter needs some words.'),
   'body-long': () => t('account.refusal.bodyLong', 'A letter can be at most {max} characters long.', { max: LETTER_BODY_MAX }),
   'body-lines': () => t('account.refusal.bodyLines', 'A letter can have at most {max} lines.', { max: LETTER_LINES_MAX }),
@@ -239,11 +239,11 @@ const REFUSAL_WORDS = {
   'venue-not-allowed': () => t('account.refusal.venueNotAllowed', 'Your place at this venue does not allow that.'),
   'venue-private': () => t('account.refusal.venuePrivate', 'Open the home to the public before you open the venue.'),
   'venue-staff-full': () => t('account.refusal.venueStaffFull', 'This venue has as many staff as it can.'),
-  'venue-staff-self': () => t('account.refusal.venueStaffSelf', 'The owner is not one of the staff.'),
+  'venue-staff-self': () => t('account.refusal.venueStaffSelf', 'The owner cannot be added as staff.'),
   'venue-not-staff': () => t('account.refusal.venueNotStaff', 'They do not work here.'),
   'venue-no-player': () => t('account.refusal.venueNoPlayer', 'No registered player goes by that name.'),
   'venue-role': () => t('account.refusal.venueRole', 'Choose bartender, host or steward.'),
-  'venue-rate': () => t('account.refusal.venueRate', 'You have changed this venue often this hour. Try again later.'),
+  'venue-rate': () => t('account.refusal.venueRate', 'You have changed this venue too often this hour. Try again later.'),
   'guestbook-soon': () => t('account.refusal.guestbookSoon', 'You signed this guestbook not long ago. Come back later.'),
   'bad-festival': () => t('account.refusal.badFestival', 'A festival needs a name (up to {name} characters) and a description (up to {text} characters).', { name: FEST_NAME_MAX, text: FEST_TEXT_MAX }),
   'festival-have': () => t('account.refusal.festivalHave', 'You are already hosting a festival.'),
@@ -287,7 +287,7 @@ const REFUSAL_WORDS = {
   'offer-closed': () => t('account.refusal.offerClosed', 'That offer is no longer open.'),
   'offer-wrong-char': () => t('account.refusal.offerWrongChar', 'This offer is for another of your characters.'),
   'home-heir-full': () => t('account.refusal.homeHeirFull', 'Every co-owner of one of this character\'s houses already owns {max} houses. Transfer that house first, or sell or transfer a house owned by one of its co-owners.', { max: HOME_CAP }),
-  'home-plan-changed': () => t('account.refusal.homePlanChanged', 'The houses owned by this character changed while deleting. Nothing was deleted. Try again.'),
+  'home-plan-changed': () => t('account.refusal.homePlanChanged', 'The houses owned by this character changed while it was being deleted. Nothing was deleted. Try again.'),
   'home-owners-full': () => t('housing.owners.full', 'This house already has {max} co-owners.', { max: HOME_OWNERS_MAX }),
   'home-no-char': () => t('account.refusal.homeNoChar', 'No character has that name.'),
   'offer-stale': () => t('account.refusal.offerStale', 'The room changed. Make the offer again.'),
@@ -331,7 +331,7 @@ const REFUSAL_WORDS = {
   receipt: () => t('account.refusal.receipt', 'That gate result could not be verified, or it has expired.'),
   'not-yours': () => t('account.refusal.notYours', 'That gate result belongs to another account.'),
   retired: () => t('account.refusal.retired', 'Duels are now recorded by the referee. The game may need updating.'),
-  grace: () => t('account.refusal.grace', 'The fallen player still has a moment to settle their own death. This will be tried again shortly.'),
+  grace: () => t('account.refusal.grace', 'The fallen player still has a moment to settle their own death. The game will try again shortly.'),
   nonce: () => t('account.refusal.nonce', 'That death could not be verified. Try again.'),
   room: () => t('account.refusal.room', 'That death report did not include a location for the remains. Try again.'),
   foe: () => t('account.refusal.foe', 'Dying to an enemy in the open zone drops nothing now. The game may need updating.'),
@@ -343,6 +343,11 @@ const REFUSAL_WORDS = {
   'escrow-wait': () => t('account.refusal.escrowWait', 'That piece is still reserved for your killer. It will return to you shortly.'),
   'marks-need-account': () => t('account.refusal.marksNeedAccount', 'Only registered accounts can hold Imperial Argents. Set a username to hold them.'),
   'marks-closed': () => t('account.refusal.marksClosed', 'Imperial Argents are not available yet.'),
+  'daily-slot': () => t('account.refusal.dailySlot', 'That errand is not one of today\'s.'),
+  'daily-not-done': () => t('account.refusal.dailyNotDone', 'That errand is not done yet.'),
+  'daily-paid': () => t('account.refusal.dailyPaid', 'You have already been paid for that errand today.'),
+  'daily-rerolled': () => t('account.refusal.dailyRerolled', 'You have already swapped an errand today.'),
+  'daily-one': () => t('account.refusal.dailyOne', 'There is no other errand of that kind to swap to.'),
   'marks-rid': () => t('account.refusal.marksRid', 'That request could not be read. Try again.'),
   'bad-marks': () => t('account.refusal.badMarks', 'Enter a valid amount of Imperial Argents.', {}),
   'marks-short': () => t('account.refusal.marksShort', 'You do not hold that many Imperial Argents.'),
@@ -438,7 +443,7 @@ const REFUSAL_WORDS = {
   'craft-pick': () => t('account.refusal.craftPick', 'That material does not go there.'),
   'craft-missing': () => t('account.refusal.craftMissing', 'Pick a material for every part.'),
   'craft-recipe': () => t('account.refusal.craftRecipe', 'You cannot make that item from those materials.'),
-  'craft-later': () => t('account.refusal.craftLater', 'Dishes are cooked at a fire.'),
+  'craft-later': () => t('account.refusal.craftLater', 'Dishes can only be cooked at a fire.'),
   'prof-cap': () => t('account.refusal.profCap', 'You have reached your daily gathering limit.'),
   'prof-account-cap': () => t('account.refusal.profAccountCap', 'Your account has reached today\'s gathering limit for this craft across all of your characters.'),
   'prof-deep-cap': () => t('account.refusal.profDeepCap', 'You can mine at most {max} veins a day in dungeons not yet confirmed by other players.', { max: DEEP_UNCONFIRMED_PER_DAY }),
@@ -469,6 +474,10 @@ const REFUSAL_WORDS = {
   'prof-foe': () => t('account.refusal.profFoe', 'That body cannot be skinned.'),
   'prof-dye': () => t('account.refusal.profDye', 'That cannot be dyed that way.'),
   'prof-sculptor': () => t('account.refusal.profSculptor', 'Only a Sculptor can carve stone decor. Choose it at Masonry 100, under Building.'),
+  'prof-rune': () => t('account.refusal.profRune', 'That piece has no rune to choose.'),
+  'prof-rune-done': () => t('account.refusal.profRuneDone', 'That piece\'s property has already been chosen.'),
+  'prof-soul': () => t('account.refusal.profSoul', 'That soul can\'t be bound.'),
+  'prof-soulbinder': () => t('account.refusal.profSoulbinder', 'Only a Soulbinder binds souls for more points.'),
   'prof-lapidary': () => t('account.refusal.profLapidary', 'Only a Lapidary can set a Siege-cracked Gem in a piece. Choose it at Jewelcrafting 100, under Smithing.'),
   'prof-transmuter': () => t('account.refusal.profTransmuter', 'Only a Transmuter can turn one metal into the next. Choose it at Alchemy 100, under Provisioning.'),
   'prof-embers': () => t('account.refusal.profEmbers', 'Each Daedric Ingot requires a Deadlands Ember, earned by closing Dagon\'s Breaches, slaying Sea Serpents, and taking Elite Breach Redoubts. Your account does not have enough left.'),
@@ -505,7 +514,7 @@ const REFUSAL_WORDS = {
   'craft-pieces': () => t('account.refusal.craftPieces', 'Only pieces you made yourself and never sold can fill this writ, and you do not have enough of them.'),
   'craft-goods-gone': () => t('account.refusal.craftGoodsGone', 'Your pack does not hold enough of what this writ asks for.'),
   'prof-spec': () => t('account.refusal.profSpec', 'That specialization is not available for this craft.'),
-  'prof-respec-pending': () => t('account.refusal.profRespecPending', 'This craft\'s specialization was changed less than {days} days ago. The next change opens {days} days after the last.', { days: RESPEC.days }),
+  'prof-respec-pending': () => t('account.refusal.profRespecPending', 'This craft\'s specialization was changed less than {days} days ago. You can change it again {days} days after the last change.', { days: RESPEC.days }),
   'prof-rate': () => t('account.refusal.profRate', 'You have done too much crafting this hour. Try again later.'),
   'market-closed': () => t('account.refusal.marketClosed', 'The market is not open yet.'),
   'bad-price': () => t('account.refusal.badPrice', 'A price must be between 1 and {max, number} Imperial Argents.', { max: MARKET_PRICE_MAX }),
@@ -642,7 +651,7 @@ const REFUSAL_WORDS = {
   'bad-clue': () => t('account.refusal.badClue', 'Give the clue a title and some words.'),
   'clue-not-yours': () => t('account.refusal.clueNotYours', 'Only the clue\'s author can do that.'),
   'clue-full': () => t('account.refusal.clueFull', 'That clue has as many readers as it can, or you have written as many clues as you can.'),
-  'clue-rate': () => t('account.refusal.clueRate', 'You have written many clues this hour. Try again later.'),
+  'clue-rate': () => t('account.refusal.clueRate', 'You have written too many clues this hour. Try again later.'),
   'clue-no-player': () => t('account.refusal.clueNoPlayer', 'No other registered player goes by that name.'),
   'clue-needs-account': () => t('account.refusal.clueNeedsAccount', 'Register your account to write and keep clues.'),
   'commission-not-made': () => t('account.refusal.commissionNotMade', 'A commission must be filled with a piece you made.'),
@@ -722,7 +731,7 @@ const REFUSAL_WORDS = {
   'sea-prize-realm': () => t('account.refusal.seaPrizeRealm', 'Only an online realm character can take a prize from a wreck.'),
   'sea-prize-moved': () => t('account.refusal.seaPrizeMoved', 'Those goods were already taken. Look at the board again.'),
   'crew-bad': () => t('account.refusal.crewBad', 'The crewmaster does not know that sailor.'),
-  'crew-day': () => t('account.refusal.crewDay', 'The crewmaster has a new day\'s roster.'),
+  'crew-day': () => t('account.refusal.crewDay', 'The crewmaster has started a new day\'s roster. Look at the table again.'),
   'crew-taken': () => t('account.refusal.crewTaken', 'That sailor has signed on elsewhere.'),
   'crew-many': () => t('account.refusal.crewMany', 'You have signed on as many sailors as you can today. Come back tomorrow.'),
   'cards-closed': () => t('account.refusal.cardsClosed', 'The realm is not holding stakes for card tables right now. Try again later.'),
@@ -745,9 +754,9 @@ const REFUSAL_WORDS = {
   'legend-character': () => t('account.refusal.legendCharacter', 'The account service could not tell which character finished that chapter.'),
   'legend-chapter': () => t('account.refusal.legendChapter', 'The account service does not know that chapter of The Legend of the Bay.'),
   'legend-order': () => t('account.refusal.legendOrder', 'This character has not finished the chapter before that one.'),
-  'legend-gate': () => t('account.refusal.legendGate', 'This character has not reached that chapter\'s Renown yet. Helping a party through it is fine; your own rank waits until you have.'),
+  'legend-gate': () => t('account.refusal.legendGate', 'This character has not reached that chapter\'s Renown yet. You can still help a party through it, but your own rank waits until you reach it.'),
   'progress-seat': () => t('account.refusal.progressSeat', 'Only your active realm character can earn that, and this character is now open on another device. Reopen the character here to keep earning.'),
-  'lineage-law': () => t('account.refusal.lineageLaw', 'The realm rejected that family record update because it was invalid. The realm will use its saved copy.'),
+  'lineage-law': () => t('account.refusal.lineageLaw', 'The realm could not accept that change to your family record, so it will keep its saved copy.'),
   'progress-play': () => t('account.refusal.progressPlay', 'You have reached the earning limit for your current playtime. Keep playing to unlock more.'),
   'piece-dupe': () => t('account.refusal.pieceDupe', 'Duplicate copies of that item were found in the realm. It cannot be traded, sold, or stored for other players.'),
   'piece-claimed': () => t('account.refusal.pieceClaimed', 'Another character in the realm also has that item on record. Wait a few minutes while the realm settles who owns it.'),
@@ -762,7 +771,7 @@ const REFUSAL_WORDS = {
   'firm-key': () => t('account.refusal.firmKey', 'One of those stars is unknown.'),
   'firm-start': () => t('account.refusal.firmStart', 'Choose a birthsign first.'),
   'firm-path': () => t('account.refusal.firmPath', 'One of those stars has no path back to your birthsign.'),
-  'firm-points': () => t('account.refusal.firmPoints', 'Not enough points.'),
+  'firm-points': () => t('account.refusal.firmPoints', 'You do not have enough points.'),
   'firm-rate': () => t('account.refusal.firmRate', 'Too many changes this hour. Try again later.'),
   'firm-stale': () => t('account.refusal.firmStale', 'Your stars changed in another session. Check them and try again.'),
   'firm-respec-empty': () => t('account.refusal.firmRespecEmpty', 'You have not learned any stars yet.'),
@@ -1397,6 +1406,29 @@ export function accountDuty({ fetch, storage }) {
   };
 }
 
+// BUNNYFALL: Dusk Dungeons (server-account/src/dusk.js): the open run, a burn, an entry.
+export function accountDusk({ fetch, storage }) {
+  const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
+  const go = (path, body = {}) => { const i = io(); return i ? call(i, path, body) : Promise.resolve({ ok: false, error: 'no-session' }); };
+  return {
+    state: () => go('/v1/dusk/state'),
+    burn: (site, members) => go('/v1/dusk/burn', { site, members }),
+    enter: (run) => go('/v1/dusk/enter', { run }),
+    me: () => storedSession(storage)?.id ?? null,
+  };
+}
+
+// BUNNYFALL (2026-12-22, Daily Road): the day's three errands, their pay and the day's swap (server-account/src/dailyRoad.js)
+export function accountDailyRoad({ fetch, storage }) {
+  const io = () => { const s = storedSession(storage); return s ? { fetch, base: serviceBase(storage), secret: s.secret } : null; };
+  const go = (path, body = {}) => { const i = io(); return i ? call(i, path, body) : Promise.resolve({ ok: false, error: 'no-session' }); };
+  return {
+    state: () => go('/v1/daily/state'),
+    claim: (slot) => go('/v1/daily/claim', { slot }),
+    reroll: (slot) => go('/v1/daily/reroll', { slot }),
+  };
+}
+
 export const claimSdReceipt = (io, receipt) => call(io, '/v1/sd/claim', { receipt });
 
 export function accountSds({ fetch, storage }) {
@@ -1657,7 +1689,7 @@ export function accountMarks({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
     account: () => storedSession(storage)?.id ?? null,
     balance: () => post('/v1/marks/balance', {}),
     exchange: (marks, rid) => post('/v1/marks/exchange', { marks, rid }),
-    gearUpgrade: (service, tier, rid, account) => post('/v1/marks/gear-upgrade', { service, tier, rid }, account),
+    gearUpgrade: (service, tier, rid, account, character = null) => post('/v1/marks/gear-upgrade', { service, tier, rid, ...(typeof character === 'string' ? { character } : {}) }, account),
     guildDeposit: (character, marks, rid) => post('/v1/marks/guild/deposit', { character, marks, rid }),
     guildWithdraw: (character, marks, rid) => post('/v1/marks/guild/withdraw', { character, marks, rid }),
     report: () => post('/v1/marks/report', {}),
@@ -1780,6 +1812,9 @@ export function accountProf({ fetch, storage, waitMs = ACCOUNT_ACT_WAIT_MS }) {
     stock: (character, material, qty, rid) => post('/v1/prof/stock', { character, material, qty, rid }),
     brew: (character, potion, keys, rid, seat = null) => post('/v1/prof/brew', { character, potion, keys, rid, ...(seat == null ? {} : { seat }) }),
     temper: (character, recipe, quality, provenance, rid) => post('/v1/prof/temper', { character, recipe, quality, rid, ...(provenance ? { provenance } : {}) }),
+    runes: (character) => post('/v1/prof/runes', { character }),
+    rune: (character, provenance, pick) => post('/v1/prof/rune', { character, provenance, pick }),
+    soulbind: (character, uid, soul) => post('/v1/prof/soulbind', { character, uid, soul }),
     master: (character, recipe, lines, name, rid, dye = null) => post('/v1/prof/master', { character, recipe, lines, name, rid, ...(dye == null ? {} : { dye }) }),
     reforge: (character, tier, rid) => post('/v1/prof/reforge', { character, tier, rid, choose: true }),
     disenchant: (character, provenance, rid, realm = null) => post('/v1/prof/disenchant', { character, provenance, rid, ...(realm ? { realm } : {}) }),

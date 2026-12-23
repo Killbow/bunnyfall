@@ -95,10 +95,10 @@ export function createMarksBook({ door, store = null, character = () => null, ri
 
   return {
     state,
-    async gearUpgrade(service, tier, requestId) {
+    async gearUpgrade(service, tier, requestId, character = null) {
       const origin = account();
       if (!origin) return { ok: false, error: 'no-session' };
-      const result = await ask(() => door.gearUpgrade(service, tier, requestId, origin));
+      const result = await ask(() => door.gearUpgrade(service, tier, requestId, origin, character));
       if (origin !== account()) return { ok: false, error: 'no-session' };
       if (result?.ok) noteAnswer(result.data);
       return result;

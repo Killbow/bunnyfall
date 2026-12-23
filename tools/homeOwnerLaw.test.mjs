@@ -86,7 +86,7 @@ test('refusals: known words, a plain line for unknown home codes, the account wo
 test('refusal words: the delete retry and a full co-owner list each have their own text', async () => {
   const { accountRefusalText } = await import('../src/net/accountClient.js');
   const server = accountRefusalText('server');
-  assert.equal(accountRefusalText('home-plan-changed'), 'The houses owned by this character changed while deleting. Nothing was deleted. Try again.');
+  assert.equal(accountRefusalText('home-plan-changed'), 'The houses owned by this character changed while it was being deleted. Nothing was deleted. Try again.');
   assert.equal(accountRefusalText('home-owners-full'), 'This house already has 8 co-owners.');
   assert.match(accountRefusalText('home-heir-full'), /sell or transfer a house owned by one of its co-owners/);
   for (const code of ['home-plan-changed', 'home-owners-full', 'home-heir-full']) assert.notEqual(accountRefusalText(code), server);

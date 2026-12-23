@@ -167,20 +167,20 @@ export const guildDeedsText = (n) => `Company deeds today: ${Math.max(0, Number(
 export const GUILD_LEDGER_WORDS = Object.freeze({ garrison: 'recruited soldiers for', farm: 'bought a farm for', 'farm-upgrade':t('farm.progress.goldUpgrade','improved a farm for'), 'farm-order':t('farm.progress.goldOrder','filled a bulk crop order for'), deposit: 'put in', withdraw: 'took out', hall: 'bought the hall for', 'hall-sale': 'sold the hall for', 'hall-piece': 'took down a hall piece, returned to the treasury:', rename: 'renamed the company for', grant: 'awarded the company' });
 export const GUILD_MARKS_LEDGER_WORDS = Object.freeze({
   deposit: 'put in', withdraw: 'took out', heraldry: 'changed the company\'s arms for',
-  deed: 'completed a company deed:', contract: 'put up a contract of', 'contract-return': 'came home with',
+  deed: 'completed a company deed:', contract: 'put up a contract of', 'contract-return': 'got back',
 });
 export const GUILD_SILVER_LINE_WORDS = Object.freeze({
   'farm-upgrade':t('farm.progress.argentUpgrade','paid for a farm improvement:'), 'farm-order':t('farm.progress.argentOrder','earned from a bulk crop order:'),
   'guild-deposit': 'put in', 'guild-withdraw': 'took out',
   heraldry: 'changed the company\'s arms for', 'guild-deed': 'completed a company deed:',
-  'contract-escrow': 'put up a contract of', 'contract-return': 'had a contract\'s unpaid pay come home:',
-  'writ-escrow': 'set aside a company writ\'s pay of', 'writ-return': 'had a company writ\'s unpaid pay come home:',
+  'contract-escrow': 'put up a contract of', 'contract-return': 'got back a contract\'s unpaid pay:',
+  'writ-escrow': 'set aside a company writ\'s pay of', 'writ-return': 'got back a company writ\'s unpaid pay:',
   tribute: 'paid Tribute of', 'seat-claim': 'paid a Charter\'s claim fee of', 'seat-upkeep': 'paid a Charter\'s upkeep of',
   'seat-edict': 'paid for an Edict:', fort: 'paid for the Works:', 'seat-strike-refund': 'had a struck Charter\'s fee refunded:',
-  tithe: 'collected a Tithe of', 'bounty-escrow': 'set a Bounty aside:', 'bounty-return': 'had a Bounty\'s unpaid Imperial Argents come home:',
-  'sellsword-escrow': 'hired a Sellsword for', 'sellsword-return': 'had a Sellsword\'s unpaid fee come home:',
-  'royal-escrow': 'put up a Royal Tourney prize of', 'royal-return': 'had a Royal Tourney prize come home:',
-  'patron-escrow': 'bid for a chapter\'s patronage:', 'patron-return': 'had a patronage bid come home:',
+  tithe: 'collected a Tithe of', 'bounty-escrow': 'set a Bounty aside:', 'bounty-return': 'got back a Bounty\'s unpaid Imperial Argents:',
+  'sellsword-escrow': 'hired a Sellsword for', 'sellsword-return': 'got back a Sellsword\'s unpaid fee:',
+  'royal-escrow': 'put up a Royal Tourney prize of', 'royal-return': 'got back a Royal Tourney prize:',
+  'patron-escrow': 'bid for a chapter\'s patronage:', 'patron-return': 'got back a patronage bid:',
   conscription: Object.freeze({ in: 'received Conscription of', out: 'paid Conscription of' }),
   'fealty-tribute': Object.freeze({ in: 'received a vassal\'s fealty share of', out: 'paid its liege a fealty share of' }),
 });
@@ -548,9 +548,9 @@ export function friendOrder(friends) {
 }
 
 const TROOP_ROLE_TEXT = {
-  spear: () => t('social.garrison.role.spear', 'The cheap body: counts once at the front and falls first.'),
-  xbow: () => t('social.garrison.role.xbow', 'On patrol, holds the blight back from a ring round the town.'),
-  knight: () => t('social.garrison.role.knight', 'At the front, pushes the blight as hard as two.'),
+  spear: () => t('social.garrison.role.spear', 'The cheapest soldier: counts once at the front and falls first.'),
+  xbow: () => t('social.garrison.role.xbow', 'On patrol, holds the blight back from a ring around the town.'),
+  knight: () => t('social.garrison.role.knight', 'At the front, counts as two soldiers when pushing the blight.'),
   mage: () => t('social.garrison.role.mage', 'On patrol, slows the blight\'s growth in the town\'s direction.'),
   healer: () => t('social.garrison.role.healer', 'At the front, saves one soldier a day from falling; pushes nothing.'),
 };
@@ -1432,7 +1432,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     const mine = F.mine();
     if (!mine) return [el('div', 'dfsocial-empty', 'Reading the farms...')];
     const out = [el('div', 'dfsocial-sec', `Your farms, ${mine.farms.length} of ${mine.max}`)];
-    out.push(el('div', 'dfsocial-note', t('farm.mode.companyHelp', 'Each farm supplies Company Stores daily. Enter Farming Mode at its farmhouse door. Working three different beds earns your daily care bonus; harvested crops also go into Company Stores. A farm your territory stops reaching is lost.')));
+    out.push(el('div', 'dfsocial-note', t('farm.mode.companyHelp', 'Each farm supplies the Company Stores daily. Enter Farming Mode at its farmhouse door. Working three different beds earns your daily care bonus, and harvested crops also go into the Stores. A farm your territory no longer reaches is lost.')));
     for (const f of mine.farms) {
       const crop = cropOf(f.crop);
       const lastGot = f.last?.got ? Object.values(f.last.got).reduce((a, n) => a + n, 0) : 0;
@@ -1450,7 +1450,7 @@ export function createSocialPanel({ social, send = null, mail = null, guild = nu
     }
     if (!mine.farms.length) out.push(el('div', 'dfsocial-empty', t('social.guild.yourCompanyHolds', 'Your Company holds no farm yet.')));
     out.push(el('div', 'dfsocial-sec', t('social.guild.farmsInYour', 'Farms in your territory')));
-    if (!v.hall) { out.push(el('div', 'dfsocial-note', t('social.guild.yourCompanyNeeds', 'Your Company needs a hall, and the territory round it, to buy a farm.'))); return out; }
+    if (!v.hall) { out.push(el('div', 'dfsocial-note', t('social.guild.yourCompanyNeeds', 'Your Company needs a hall, and the territory around it, to buy a farm.'))); return out; }
     const offers = F.offers();
     if (!offers.length) { out.push(el('div', 'dfsocial-note', t('social.guild.noFreeFarm', 'No free farm stands inside your territory or your Charter\'s yet. Territory grows as members earn Renown and work in the hall\'s region.'))); return out; }
     const d = guildUi.draft;

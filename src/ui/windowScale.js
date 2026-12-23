@@ -82,6 +82,30 @@ export const WINDOW_ROOTS = Object.freeze([
 
 export const WINDOW_SCALE_CSS = `
 /* WINDOW-SCALE (ui/windowScale.js): Interface size, in every theme. */
-:where(${WINDOW_ROOTS.join(', ')}) { zoom: var(${WINDOW_SCALE_VAR}, 1); }
+/* --ui-wz is the zoom a window's contents sit under (1 outside the roots). Inside a zoomed root a vw or dvh length is
+   zoomed too, so a window's size cap divides it by --ui-wz to stay inside the screen. */
+:root { --ui-wz: 1; }
+:where(${WINDOW_ROOTS.join(', ')}) { zoom: var(${WINDOW_SCALE_VAR}, 1); --ui-wz: var(${WINDOW_SCALE_VAR}, 1); }
 :where(${WINDOW_ROOTS.join(', ')}) :where(${WINDOW_ROOTS.join(', ')}) { zoom: 1; }
 `;
+
+/**
+ * How many page pixels one of `el`'s own CSS pixels covers: the window's Interface size zoom (and any zoom above it), or
+ * 1. getBoundingClientRect answers in page pixels while offsetWidth, clientWidth and style lengths are in `el`'s own,
+ * so a rect measured to place or hit-test something inside a zoomed window is divided by this first.
+ * @param {Element} el
+ */
+export function zoomOf(el) {
+  const w = /** @type {HTMLElement} */ (el)?.offsetWidth, r = el?.getBoundingClientRect?.();
+  return w > 0 && r?.width > 0 ? r.width / w : 1;
+}
+
+/**
+ * A pointer event's position inside `el`, in `el`'s own CSS pixels (the space clientWidth and drawing use).
+ * @param {Element} el
+ * @param {{ clientX: number, clientY: number }} e
+ */
+export function pointInside(el, e) {
+  const r = el.getBoundingClientRect(), k = zoomOf(el);
+  return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k };
+}

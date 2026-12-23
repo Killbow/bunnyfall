@@ -187,7 +187,7 @@ export function ambitionLine(r) {
   return a ? t('rvn.unq.page.ambition', 'Its ambition: {name} ({effect}).', { name: a.name, effect: a.effect }) : '';
 }
 export const bloodLine = (r) => ((r?.blood | 0) >= 1 && (r?.rank | 0) < REVENANT_MAX_RANK ? t('rvn.unq.page.blood', 'If it kills you once more, or fells one more companion, it grows bolder.') : '');
-export const tearLine = (r) => ((r?.tears | 0) >= 1 && (r?.rank | 0) < REVENANT_MAX_RANK ? t('rvn.unq.page.tears', 'If its will is still unbroken at your killing blow once more, it grows bolder.') : '');
+export const tearLine = (r) => ((r?.tears | 0) >= 1 && (r?.rank | 0) < REVENANT_MAX_RANK ? t('rvn.unq.page.tears', 'If you land the killing blow once more before its will is broken, it grows bolder.') : '');
 export const dreadStandLine = (r) => (r?.dread ? t('rvn.unq.page.dreadStand', 'Last stands: twice in a fight it rises again, at {first}% and at {second}% of its health.', { first: Math.round(lastStandHealth(r.rank) * 100), second: Math.round(DREAD.SECOND_STAND * 100) }) : '');
 export function scarWords(r) {
   const seen = new Set();

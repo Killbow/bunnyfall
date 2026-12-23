@@ -1,7 +1,8 @@
 // Each party member holds an independent copy of a shared quest, rebuilt from the sender's save envelope and kept
 // equal by resyncs while partied. The receiver mints its own uid, since uids come from each machine's counter.
 
-import { MEMBERSHIP_STATUS, isMainQuestName } from './questLists.js';
+import { MEMBERSHIP_STATUS } from './questLists.js';
+import { isUnshareableStoryQuest } from './storyArcs.js';
 import { TaskType } from './task.js';
 import { getInnerSymbolName } from './symbol.js';
 import { sharedActionMatches, takeLocalActions } from './shareActions.js';
@@ -32,7 +33,7 @@ export function prepareQuestShare(machine, uid) {
 
 export function prepareShareData(data) {
   if (!data) return { ok: false, reason: 'gone' };
-  if (isMainQuestName(data.questName)) return { ok: false, reason: 'mainQuest' };
+  if (isUnshareableStoryQuest(data.questName)) return { ok: false, reason: 'mainQuest' };
   if (lineStepOf(data.questName)) return { ok: false, reason: 'questline' };
   const slim = slimShareMarkers({ ...data, build: BUILD_TAG });
   const text = JSON.stringify(slim);
@@ -110,7 +111,7 @@ export function canReceiveSharedQuest(machine, questLists, questName, { membersh
   // A copy finished under a share is never received again this session, or its rewards would pay twice.
   if (shareId !== undefined ? machine.hasFinishedSharedCopy?.(questName, shareId) : machine.hasFinishedSharedQuestNamed?.(questName)) return { ok: false, reason: 'done' };
   if (lineStepOf(questName)) return { ok: false, reason: 'questline' };
-  if (isMainQuestName(questName)) return { ok: false, reason: 'mainQuest' };
+  if (isUnshareableStoryQuest(questName)) return { ok: false, reason: 'mainQuest' };
   if (isShelved(machine.sharedCandidateNamed?.(questName))) return { ok: false, reason: 'shelved' };
   if (machine.hasActiveQuestNamed(questName)) {
     // A resync updates only the same copy: a different known shareId keeps the receiver's own quest.
@@ -239,13 +240,13 @@ export const SHARE_REFUSAL_TEXT = Object.freeze({
   get gone() { return t('quest.share.gone', 'That quest is no longer active.'); },
   get tooLarge() { return t('quest.share.tooLarge', 'This quest is too complex to share.'); },
   get mainQuest() { return t('quest.share.mainQuest', 'The main quest cannot be shared.'); },
-  get questline() { return t('quest.share.questline', 'A questline is your own road. Its steps cannot be shared.'); },
+  get questline() { return t('quest.share.questline', 'Questline steps cannot be shared. Each player does their own.'); },
   get active() { return t('quest.share.active', 'already have this quest.'); },
   get done() { return t('quest.share.done', 'have already done this quest.'); },
   get mismatch() { return t('quest.share.mismatch', 'received a quest that did not match your own copy.'); },
   get unknown() { return t('quest.share.unknown', 'do not know this quest.'); },
   get guild() { return t('quest.share.guild', 'are not a member of the guild this quest requires.'); },
-  get repute() { return t('quest.share.repute', 'do not yet have the standing with its guild this quest asks for.'); },
+  get repute() { return t('quest.share.repute', 'do not yet have the guild standing this quest requires.'); },
 });
 
 export const SHARE_GUILD_NAMES = Object.freeze({
@@ -281,7 +282,7 @@ export const RECEIVER_REFUSAL_TEXT = Object.freeze({
   get gone() { return t('quest.share.receiver.gone', 'no longer have a copy of it to bring up to date.'); },
   get tooLarge() { return t('quest.share.receiver.tooLarge', 'were sent a quest too large to read.'); },
   get mainQuest() { return t('quest.share.receiver.mainQuest', 'cannot be given the main quest.'); },
-  get questline() { return t('quest.share.questline.receiver', 'cannot be given a step of a questline. Each player walks their own.'); },
+  get questline() { return t('quest.share.questline.receiver', 'cannot be given a questline step. Each player does their own.'); },
   get restore() { return t('quest.share.receiver.restore', 'could not rebuild it in your world.'); },
   get shelved() { return t('quest.share.receiver.shelved', 'have abandoned it. Reclaim it from the Quests tab of the pause menu to take it up again.'); },
 });
