@@ -6,6 +6,9 @@ the last release (scripts/changelogNotes.mjs).
 ## 2026-12-24
 
 - Changed: The Orrery Heart (the boss at a Starfall crater) can only be backstabbed while it lies crashed on the ground with its cage open, the 10 seconds after each time it falls from the sky. In that window every side counts as its back, as before: a swing can backstab it and abilities that do extra damage from behind (such as Kidney Step) get that bonus from any side. Once it starts hopping between spots, no side counts as its back, so swings never backstab it and those abilities hit for their normal damage. Before this, every hit on it in any phase could backstab (x2.5 damage at Backstabbing 100) and trained Backstabbing.
+- Fixed: Duskglass veins in Dusk Dungeons no longer stand in edge rooms you cannot walk into. About half of them used to. They now stand only in the dungeon's main rooms, never under water.
+- Changed: The three Duskglass veins of a Dusk Dungeon are now marked on screen from anywhere inside it, so you can head straight for them. The message when the dungeon turns says so.
+- Fixed: The limit of 4 Dusk Amulet burns a day now counts your whole account. Before, each of your characters could burn 4.
 
 ## 2026-12-23
 

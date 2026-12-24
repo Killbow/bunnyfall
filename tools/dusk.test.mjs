@@ -301,3 +301,42 @@ test('a roadside run\'s site pixel comes from its id', () => {
   const real = ((1 << 20) | 5) >>> 0;   // a dungeon from the map whose id falls in WORLD_SALT's range
   assert.deepEqual(duskSitePixel(real, (id) => (id === real ? { px: 9, py: 8 } : null)), { px: 9, py: 8 });
 });
+
+test('service: four burns a day per account, whichever character is seated', async () => {
+  const { db, sqlite } = d1Sqlite();
+  seedPlayer(sqlite, 'acct-a', 'acct-a');
+  sqlite.exec('PRAGMA foreign_keys = OFF');
+  const char = sqlite.prepare("INSERT INTO realm_characters (id, player, name, seq, lease, obj, created_at, updated_at, judged_seq) VALUES (?, 'acct-a', ?, 1, ?, 'o', 1, 1, 1)");
+  char.run('char-1', 'Ada', 'lease-1');
+  char.run('char-2', 'Bea', null);
+  let n = 500;
+  const ctx = { db, nowS: NOW, pick: () => n++ }, me = { id: 'acct-a' };
+  for (let i = 0; i < DUSK_BURNS_DAY; i++) assert.ok((await duskBurn(ctx, me, { site: 1234 })).run);
+  sqlite.exec("UPDATE realm_characters SET lease = NULL WHERE id = 'char-1'; UPDATE realm_characters SET lease = 'lease-2' WHERE id = 'char-2'");
+  assert.deepEqual(await duskBurn(ctx, me, { site: 1234 }), { error: 'dusk-spent' }, 'another character of the same account');
+  sqlite.exec("UPDATE realm_characters SET lease = NULL WHERE id = 'char-2'");
+  assert.deepEqual(await duskBurn(ctx, me, { site: 1234 }), { error: 'dusk-spent' }, 'no character seated');
+  assert.equal((await duskState(ctx, me)).left, 0);
+  const many = await Promise.all(Array.from({ length: 6 }, () => duskBurn({ ...ctx, nowS: NOW + 86_400 }, me, { site: 1234 })));
+  assert.equal(many.filter((r) => r.run).length, DUSK_BURNS_DAY, 'burns sent together still stop at the cap');
+});
+
+test('Duskglass veins stand by interior, dry markers and show across the run', async () => {
+  const { duskVeinMarkers } = await import('../src/world/dusk/duskDungeon.js');
+  const { standDungeonVeins, DEEP_DELVER_M } = await import('../src/professions/mineHost.js');
+  const blocks = [{ name: 'B0000002.RDB' }, { name: 'N0000074.RDB' }];
+  const { WATER_SPECIES } = await import('../src/characters/dungeonEnemies.js');
+  const foes = [{ blockIndex: 0, mobileType: 0 }, { blockIndex: 1, mobileType: 0 }, { blockIndex: 1, mobileType: [...WATER_SPECIES][0] }];
+  assert.deepEqual(duskVeinMarkers(foes, blocks), [foes[1]], 'the border block and the water foe are left out');
+  assert.deepEqual(duskVeinMarkers([foes[0]], blocks), [foes[0]], 'every marker when no interior one is left');
+  const asked = [];
+  const wall = (m, b, o) => { asked.push(o?.inner === true); return [0, 0, 0]; };
+  const veins = standDungeonVeins({ dungeon: 1, day: DAY, climate: 231, dusk: 21, own: false, wall });
+  assert.equal(veins.length, DUSK_VEINS);
+  assert.ok(asked.every(Boolean), 'each Duskglass vein asks for an interior marker');
+  const { mineKind } = await import('../src/professions/mineHost.js');
+  const kind = mineKind({ book: { taken: () => 0, counting: () => 0, closed: () => false } });
+  const specs = () => ({});
+  assert.equal(kind.mark(veins[0], { specs }).reach, DEEP_DELVER_M, 'a Duskglass vein is marked across the run');
+  assert.ok(!(kind.mark({ ...veins[0], star: undefined, key: 'dvein:1:2:0' }, { specs }).reach > 1000), 'a plain vein keeps its usual reach');
+});

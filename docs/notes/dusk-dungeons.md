@@ -33,6 +33,11 @@ elites alone give 4 cores. A longsword takes 3 ingots, a cuirass 6, a full plate
 
 ## Decisions taken without the owner
 
+- Owner's rule (2026-12-24): at most 4 burns a day per account, whichever character is seated. Joining a party member's
+  run does not count as a burn.
+- 2026-12-24: Duskglass veins stand by interior-block, dry foe markers only. Measured on the game's data (101 dungeons,
+  every online shape): with all markers, 40 to 55% of veins stood in border blocks, whose rooms are mostly sealed off;
+  with interior markers every vein still stands. They are marked at the Deep Delver reach for everyone in the run.
 - Owner's rule (2026-12-23): small dungeons (`dungeonSizeClass` 'small', the size the label shows) refuse the amulet;
   medium and large ones take it.
 
