@@ -62,6 +62,8 @@ export function createEngineHeart(o) {
       allyBucket = gate.bucket;
       return gate.pass && sendEngine(o.session(), { k: 'ah', n: live.site.n, px: live.site.px, py: live.site.py, d: n }, live.site.cell);
     },
+    // the crash (its cage open after a sky) is the one window its back is everywhere (engineBossHits.js foeBody)
+    open: () => !!live && engineBossPhase(live.st) === 'crash',
     share: () => engineShareOf(live?.st), collider: o.collider, audio: () => o.audio, hitEffects: o.hitEffects,
   };
 

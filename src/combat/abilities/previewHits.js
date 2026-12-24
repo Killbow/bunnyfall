@@ -153,8 +153,8 @@ export function previewDamage(blow, rolled, foe, { distance = 0, pos = null, sec
   }
   if (blow.counterBonus && (windupHolds(foe.ai) || overreachOpen(foe.ai))) lift += blow.counterBonus;
   const stealth = unaware && blow.unawareBonus ? blow.unawareBonus * blow.beatShare : 0;
-  if (blow.rearBonus && foe.ai?.allBack) lift += blow.rearBonus * blow.beatShare;   // a body with no face (the Orrery Heart)
-  else if (blow.rearBonus && Number.isFinite(foe.ai?.yaw) && foe.ai.feet) {
+  if (blow.rearBonus && foe.ai?.allBack) lift += blow.rearBonus * blow.beatShare;   // every side its back (the crashed Orrery Heart)
+  else if (blow.rearBonus && !foe.ai?.faceless && Number.isFinite(foe.ai?.yaw) && foe.ai.feet) {
     const dx = blow.feet[0] - foe.ai.feet[0], dz = blow.feet[2] - foe.ai.feet[2];
     const facing = dx * Math.sin(foe.ai.yaw) + dz * Math.cos(foe.ai.yaw);
     if (facing < -0.5 * Math.max(.01, Math.hypot(dx, dz))) lift += blow.rearBonus * blow.beatShare;
