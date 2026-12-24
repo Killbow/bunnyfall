@@ -6,7 +6,7 @@
 
 export const DUSK_AMULET_PRICE = 50;        // Dusk Tokens, at any Mages Guild
 export const DUSK_PARTY_MAX = 4;
-export const DUSK_BURNS_DAY = 4;            // burns a character may make each UTC day (the account service counts)
+export const DUSK_BURNS_DAY = 4;            // burns an account may make each UTC day, any character (the account service counts)
 export const DUSK_DAY_S = 86400;
 export const DUSK_RUN_LIFE_S = 2 * 3600;    // a member may enter, or come back to, a run this long after the burn
 export const DUSK_SALT = 41;                // the spawned-dungeon salt of a run's map id (world/spawnedDungeons.js)

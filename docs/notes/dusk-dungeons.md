@@ -10,7 +10,7 @@ numbers below were proposed with the build and approved by the owner on 2026-12-
 | What | Value | Where |
 | --- | --- | --- |
 | Amulet price | 50 Dusk Tokens (owner) | `DUSK_AMULET_PRICE` |
-| Burns per character per UTC day | 4 | `DUSK_BURNS_DAY` |
+| Burns per account per UTC day (joins are free) | 4 | `DUSK_BURNS_DAY` |
 | Party | up to 4, the burner's party when it burns | `DUSK_PARTY_MAX` |
 | Run open for entry | 2 hours after the burn | `DUSK_RUN_LIFE_S` |
 | Foes per marker | 2 | `DUSK_FOE_COPIES` |
