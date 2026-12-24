@@ -215,12 +215,14 @@ export function standMotherlodes({ lodes, samples, tilemap, locationRect = null,
   return out;
 }
 export const DUNGEON_SKIP = Object.freeze(['inside', 'town', 'daylight', 'sea']);
+/** A Duskglass vein stands by an interior marker (world/dusk/duskDungeon.js duskVeinMarkers). */
+const DUSK_WALL = Object.freeze({ inner: true });
 /** `dusk`: a Dusk Dungeon's run, whose Duskglass veins stand beside the dungeon's own (net/dusk/duskLaw.js).
- *  @param {{ dungeon: number, day: number, climate: number, confirmed?: boolean, dusk?: number|null, own?: boolean, wall: (marker: number, bearing: number) => (number[]|null) }} p */
+ *  @param {{ dungeon: number, day: number, climate: number, confirmed?: boolean, dusk?: number|null, own?: boolean, wall: (marker: number, bearing: number, opts?: { inner?: boolean }) => (number[]|null) }} p */
 export function standDungeonVeins({ dungeon, day, climate, confirmed = false, dusk = null, own = true, wall }) {
   const out = [];
   for (const v of dusk ? duskVeins({ run: dusk }) : []) {
-    const at = wall(v.marker, v.bearing);
+    const at = wall(v.marker, v.bearing, DUSK_WALL);
     if (at) out.push({ key: sveinKey({ run: dusk, slot: v.slot }), what: 'dvein', slot: v.slot, tier: v.tier, material: v.material, local: at, lift: 0.4, reach: 2.5, star: true });
   }
   for (const v of own ? dungeonVeins({ dungeon, day, climate, confirmed }) : []) {
@@ -341,7 +343,7 @@ export function mineKind({ book, lodes = null, marks = null, cave = null, struck
     mark(n, { specs }) {
       if (gone(n)) return null;
       if (n.what === 'motherlode') return MOTHERLODE_MARK;
-      if (n.what === 'dvein' && specs('mining')[50] === 'deep-delver') return DEEP_DELVER_MARK;
+      if (n.what === 'dvein' && (n.star || specs('mining')[50] === 'deep-delver')) return DEEP_DELVER_MARK;   // a Duskglass vein shows across its Dusk Dungeon
       return (specs('mining')[50] === 'prospector' && PROSPECTOR_MARKS[n.what]) || MINE_MARKS[n.what] || MINE_MARKS.vein;
     },
     overworldOne: (n, { specs }) => (n.what === 'vein' && specs('mining')[50] === 'prospector' ? mineNodeName(n) : null),

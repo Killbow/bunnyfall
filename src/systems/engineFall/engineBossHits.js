@@ -33,7 +33,7 @@ const MOBILE = MOBILE_TYPES.IronAtronach; // a construct: its sounds and blood (
  * player's companions' and summons') and the relay's health share.
  * @typedef {{ body: () => ({ feet: number[], height: number, radius: number } | null), land: (d: number) => boolean,
  *   landAlly?: (d: number) => boolean, share: () => number | null, collider: () => any, audio: () => any,
- *   hitEffects: () => any }} EngineTarget
+ *   hitEffects: () => any, open?: () => boolean }} EngineTarget
  */
 /** @type {EngineTarget | null} */ let target = null;
 /** @type {any} */ let standIn = null;
@@ -54,15 +54,19 @@ function entity() {
 const bodyNow = () => { try { return target?.body() ?? null; } catch { return null; } };
 const land = (/** @type {number} */ d) => { const n = engineHitWord(d); return n > 0 && !!target?.land(n); };
 
+/** Whether the Heart lies crashed with its cage open (the host's `open`): its only backstab window. */
+const openNow = () => { try { return !!target?.open?.(); } catch { return false; } };
+
 /**
  * The Heart as a foe-shaped record for the weapon's reach test and the abilities' aim, or null. It is a sphere with no
- * face: `allBack` says every side of it is its back (a backstab may roll from anywhere, and an ability's bonus from
- * behind always applies), so the short blade's flank strikes are not shut out of the fight.
+ * face (`faceless`: its fixed yaw is no front, so no side is its back). While it lies crashed (the crash phase, "The
+ * cage is open. Strike!") `allBack` makes every side its back: a backstab may roll from anywhere and an ability's bonus
+ * from behind applies, so the short blade's flank strikes have the burst window. In the ground phase neither applies.
  */
 function foeBody() {
   const b = bodyNow();
   if (!b) return null;
-  return { boss: true, engineHeart: true, dead: false, entity: entity(), mobileType: MOBILE, ai: { feet: b.feet, yaw: 0, height: b.height, radius: b.radius, centreOffset: b.height / 2, isHostile: true, allBack: true } };
+  return { boss: true, engineHeart: true, dead: false, entity: entity(), mobileType: MOBILE, ai: { feet: b.feet, yaw: 0, height: b.height, radius: b.radius, centreOffset: b.height / 2, isHostile: true, faceless: true, allBack: openNow() } };
 }
 // The abilities aim at the Heart as at any foe (Kidney Step's and Phantom Grip's dash, a locked strike).
 addAbilityTargetSource('engineHeart', () => foeBody());
@@ -87,7 +91,7 @@ export function engineBossSwing(playerWeapon, eye, lookDir, inViewFn) {
   if (!f || !playerWeapon?.resolveHit) return false;
   const audio = target?.audio(), fx = target?.hitEffects(), chest = [f.ai.feet[0], f.ai.feet[1] + f.ai.centreOffset, f.ai.feet[2]];
   let met = false;
-  for (const { foe, damage } of playerWeapon.resolveHit([f], playerEntity, (q) => sight(eye, inViewFn, q), Math.random, (q) => backstabChanceOf(playerEntity, true, q), null, null)) {
+  for (const { foe, damage } of playerWeapon.resolveHit([f], playerEntity, (q) => sight(eye, inViewFn, q), Math.random, (q) => backstabChanceOf(playerEntity, !!q.ai.allBack, q), null, null)) {
     if (foe !== f) continue;
     met = true;
     if (damage > 0) {

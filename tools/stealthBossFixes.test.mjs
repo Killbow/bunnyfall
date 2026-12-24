@@ -106,18 +106,25 @@ test('Vanish: Sifrit aims her next mechanic where she lost the player, not where
   }
 });
 
-test('the Orrery Heart has no back, and the abilities may aim at it while blows reach it', () => {
+test('the Orrery Heart has a back on every side only while it lies crashed, and the abilities may aim at it', () => {
   setEngineTarget(null);
   assert.equal(huntableFoes().some((f) => f.engineHeart), false);
-  setEngineTarget({ body: () => ({ feet: [0, 0, 6], height: 3.4, radius: 1.4 }), land: () => true, share: () => 1, collider: () => null, audio: () => null, hitEffects: () => null });
-  const heart = huntableFoes().find((f) => f.engineHeart);
-  assert.ok(heart, 'Kidney Step and Phantom Grip can lock on to it');
-  assert.equal(heart.ai.allBack, true);
-  // A strike from its front (yaw 0 faces +z; the player stands at +z) still takes the bonus from behind.
+  let open = true;
+  setEngineTarget({ body: () => ({ feet: [0, 0, 6], height: 3.4, radius: 1.4 }), land: () => true, share: () => 1, collider: () => null, audio: () => null, hitEffects: () => null, open: () => open });
+  const heartNow = () => huntableFoes().find((f) => f.engineHeart);
+  assert.ok(heartNow(), 'Kidney Step and Phantom Grip can lock on to it');
+  // A strike from its front (yaw 0 faces +z; the player stands at +z) and one from its -z side.
   const strike = { mult: 1, rearBonus: 0.55, beatShare: 1, feet: [0, 0, 9] };
+  const behind = { ...strike, feet: [0, 0, 3] };
   const faced = { entity: { health: 10, maxHealth: 10 }, ai: { feet: [0, 0, 6], yaw: 0 } };
   assert.equal(previewDamage(strike, 100, faced), 100, 'a foe that faces you gives no bonus');
-  assert.equal(previewDamage(strike, 100, heart), 155, 'the Heart gives it from every side');
+  assert.equal(heartNow().ai.allBack, true);
+  assert.equal(previewDamage(strike, 100, heartNow()), 155, 'the crashed Heart gives it from every side');
+  open = false;
+  const ground = heartNow();
+  assert.equal(ground.ai.allBack, false);
+  assert.equal(previewDamage(strike, 100, ground), 100, 'out of the crash it gives none from the front');
+  assert.equal(previewDamage(behind, 100, ground), 100, 'nor from the side its fixed yaw would call its back');
   setEngineTarget(null);
 });
 

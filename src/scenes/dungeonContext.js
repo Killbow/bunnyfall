@@ -280,7 +280,7 @@ import { seaPileMore } from '../systems/naval/sea/seaSpoils.js';   // SEA-SET: t
 import { elitesAllowed, pickDungeonElites, dungeonEliteClassLevel, promoteEliteFoe, grantEliteLoot, eliteGlow, setBatchEliteGlow, eliteSize, isEliteCorpse, markEliteCorpseBatch, eliteCorpseSize } from '../characters/eliteFoes.js';   // ELITE FOES: 3-4 champions in an Elite Dungeon
 import { ELITE_FOE_MULTIPLIER, ELITE_HEALTH_SCALE, ELITE_DAMAGE_SCALE, ELITE_LOOT_DROP_MULT, ELITE_LOOT_QUALITY_MULT } from '../world/spawnedDungeons.js';   // ELITE: an elite spawn's foe count and strength
 import { isDuskRun, duskProfIdentity } from '../world/dusk/duskLocation.js';   // Dusk Dungeons: a burned amulet's copy
-import { markDuskFoes, scaleDuskFoe, DUSK_LOOT_OPTS } from '../world/dusk/duskDungeon.js';
+import { markDuskFoes, scaleDuskFoe, DUSK_LOOT_OPTS, duskVeinMarkers } from '../world/dusk/duskDungeon.js';
 import { DUSK_FOE_COPIES, DUSK_ELITE_FOES, DUSK_LOOT_DROP_MULT, DUSK_LOOT_QUALITY_MULT } from '../net/dusk/duskLaw.js';
 import { superFoeLevel, scaleSuperFoe, SUPER_ELITE_FOES, SUPER_LOOT_OPTS, SUPER_LOOT_DROP_MULT, SUPER_LOOT_QUALITY_MULT, sdEndMarks, sdRiftPlace, sdReturnPlace, sdLandingPlace } from '../world/sdDungeon.js';   // SD4a: a Super dungeon's difficulty; SD4b: its end's place
 import { reachableEndOf, LAIR_WALK_WAIT_MS } from '../world/dungeonEnd.js';   // SD4b: RVN7d's lair law, lifted - the lair's stand and a Super dungeon's end read one law
@@ -1190,8 +1190,9 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
   const PROF_VEIN_WALL_M = 12, PROF_VEIN_OFF_M = 0.75, PROF_VEIN_CHEST_M = 0.9, PROF_VEIN_UP_M = 0;
   /** AUDIT 29 C3: the rays read the dungeon's own mesh (its 'dungeon' bucket), never a door's or a platform's */
   const PROF_VEIN_ONLY = Object.freeze({ only: Object.freeze(['dungeon']) });
-  function profVeinWall(marker, bearing) {
-    const list = _layoutEnemies;
+  let _duskVeinMarks = null;   // a Dusk Dungeon's veins stand by interior markers only (world/dusk/duskDungeon.js)
+  function profVeinWall(marker, bearing, inner = false) {
+    const list = inner ? (_duskVeinMarks ??= duskVeinMarkers(_layoutEnemies, dungeon.blocks)) : _layoutEnemies;
     if (!list?.length || !collider) return null;
     const first = Math.min(list.length - 1, Math.max(0, Math.floor(marker * list.length)));
     let close = null;   // AUDIT MINE-PERKS: the first foot found nearer its wall than PROF_VEIN_OFF_M, where none stands clear
@@ -10692,7 +10693,7 @@ export async function buildDungeonContext(deps, dfLocation, blocks, climateBaseT
      *  to the first near-vertical face within PROF_VEIN_WALL_M, the vein at its foot, PROF_VEIN_OFF_M off it on the floor
      *  under it (MINE-PERKS); the next eighths of a turn, then the next markers, where nothing is found. The elite
      *  foes' clearance rays are the precedent (expandEliteEnemies, above). Null when no wall answers. */
-    veinWall(marker, bearing) { return profVeinWall(marker, bearing); },
+    veinWall(marker, bearing, opts = null) { return profVeinWall(marker, bearing, !!opts?.inner); },
     /** PROF2: flats the professions stand here (a vein's ore), owned with the dungeon's own - freed by destroy() with the
      *  rest, or dropped first when the host re-stands them. VEIN-CRACKS (GATHER-FEEL II): `dynamic`, a blow's chunks - a
      *  batch the gathering host moves every frame (renderer.moveBillboardBatch). */

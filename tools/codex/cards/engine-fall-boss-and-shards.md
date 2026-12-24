@@ -25,6 +25,7 @@ related:
   - engine-fall-relay-and-receipts
 invariants:
   - "Boss phases run `arrive` 3 s, `sky` 28 s, `crash` 10 s, then `ground`; only `crash` and `ground` are hurtable (`engineBossHurts`); it rises to a new sky at 2/3 and 1/3 health, once each."
+  - "Backstabs: the Heart has no face (`ai.faceless`). Only during `crash` is every side its back (`allBack`, the host's `open`): a swing rolls a backstab and an ability's rear bonus applies from any side; in `ground` neither does (engineBossHits.js foeBody)."
   - "`stepEngineBoss` takes a `castsFor(sky, seed, nowMs)` hook; the law never imports `enginePatterns.js`."
   - "Patterns `ring`, `spiral`, `lanes`, `aimed`, `slam` fire `EF_WARN_MS` (900 ms) after their node lights; `skyCasts` is seeded, so every client sees the same shards."
   - "Health is solo health times the party factor of fighters in (`engineBossHp`)."
