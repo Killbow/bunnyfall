@@ -8195,7 +8195,7 @@ export async function bootWorld(canvas, renderer, params, status) { handHeroGend
       if (!gatherHost) return;
       const id = ctx?.profIdentity?.();
       gatherHost.enterDungeon({
-        id: id?.id ?? null, climate: id?.climate ?? null, region: id?.region ?? null, dusk: id?.dusk ?? null, own: id?.own ?? true, wall: (m, b) => ctx.veinWall(m, b),
+        id: id?.id ?? null, climate: id?.climate ?? null, region: id?.region ?? null, dusk: id?.dusk ?? null, own: id?.own ?? true, wall: (m, b, o) => ctx.veinWall(m, b, o),
         stand: (a, r, s, c, o) => ctx.standProfFlats(a, r, s, c, o), drop: (b) => ctx.dropProfFlats(b),
       });
     },
