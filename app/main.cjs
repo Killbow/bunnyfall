@@ -1040,6 +1040,10 @@ function openLauncherWindow() {
   });
   launcherContents.add(win.webContents);
   if (process.platform !== 'darwin') win.removeMenu();
+  // On a small screen the window opens smaller than asked, so trim it to the shape launcher.css scales the page to.
+  const [width, height] = win.getContentSize();
+  const fit = Math.min(width / 960, height / 600);
+  if (fit < 1) { win.setContentSize(Math.round(960 * fit), Math.round(600 * fit)); win.center(); }
   win.once('ready-to-show', () => { if (!win.isDestroyed()) win.show(); });
   win.on('closed', () => {
     if (launcher?.win !== win) return;

@@ -30,6 +30,8 @@ body {
 button { font: inherit; color: inherit; }
 img { image-rendering: pixelated; }
 
+/* The system shrinks this window on a screen smaller than 960x600, so the page scales down with it. */
+body { zoom: min(1, 100vw / 960px, 100vh / 600px); }
 .parchment { position: fixed; left: 0; top: 0; width: 960px; height: 600px; z-index: -1; }
 .launcher { position: relative; width: 960px; height: 600px; }
 

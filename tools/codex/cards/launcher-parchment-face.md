@@ -34,8 +34,9 @@ tags:
 
 # Desktop Launcher Face: Parchment, Wood Rail, Trinkets and Campfire
 
-The launcher (960x600, fixed) is a parchment sheet under a wooden rail, dressed with the game's own trinkets and the Bunnyfall rabbit; the site's front page wears the same look.
+The launcher is a parchment sheet under a wooden rail, dressed with the game's own trinkets and the Bunnyfall rabbit; the site's front page wears the same look.
 
+- **Size:** the page is laid out at 960x600. A smaller screen shrinks the window, so `launcher.css` scales the page down to fit and `openLauncherWindow` trims the window to the same shape.
 - **Layout:** the rail (logo, a shelf of spellbook, coins and quill, the site link, the gem that breathes while busy); the patch-notes panel and the options panel (bank icons: letter, chest, ship) with wax seals on their corners; the bar with the rabbit, the campfire, the status bubble and the PLAY badge.
 - **Art:** `public/art/bunnyfall-decor/README.md` lists every file and its source (GrimoireUI bank icons and seals cut out, spell-icon cells, currency, the generated `wood.png`).
 - **States:** `launcher.js` sets `data-ready` and `data-fire` from the shell's view (`app/lib/launcherState.cjs viewOf`); everything else it paints is unchanged.
