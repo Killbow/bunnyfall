@@ -10,7 +10,7 @@ import { dutyBossSpots, dutyLayoutFoes } from '../src/systems/duty/dutyFoes.js';
 import { createDutyHost } from '../src/systems/duty/dutyHost.js';
 import { registry } from '../src/bestiary/registry.js';
 import { spawnedMapId } from '../src/world/spawnedDungeons.js';
-import { dutyHall, hallSpaces, floorAt, hallOpening, HALL_SIDE, HALL_BLOCKS } from '../src/world/duty/dutyHall.js';
+import { dutyHall, hallSpaces, hallRoute, floorAt, hallOpening, HALL_SIDE, HALL_BLOCKS } from '../src/world/duty/dutyHall.js';
 import { dutyHallBlocks, dutyHallModel, dutyHallRows } from '../src/world/duty/dutyHallModel.js';
 import { createDutyStage, GATE_SHUT_DELAY_S, HAZARD_FIRST_S, GATE_BUCKET } from '../src/systems/duty/dutyStage.js';
 import { DUTY_STAGES } from '../src/systems/duty/dutyScripts.js';
@@ -95,19 +95,33 @@ test('a run builds the same dungeon on every client, keyed by its run number', (
   assert.equal(other.length, 5);
 });
 
-test('the hall is one straight way: every space meets the next on a shared wall, at the same floor, through an opening that fits both', () => {
-  const spaces = hallSpaces();
-  for (let i = 0; i + 1 < spaces.length; i++) {
-    const a = spaces[i], b = spaces[i + 1];
-    assert.ok(Math.abs(a.x1 - b.x0) < 1e-6, `${a.id} meets ${b.id}`);
-    assert.ok(Math.abs(floorAt(a, a.x1) - floorAt(b, b.x0)) < 1e-6, `${a.id} and ${b.id} share a floor`);
-    const o = hallOpening(a, b);
-    assert.ok(o.z1 - o.z0 >= 3.9 && o.h >= 3.5, `${a.id} to ${b.id} is wide and high enough to walk`);
-    for (const s of [a, b]) assert.ok(o.z0 >= s.z0 + s.chamfer - 1e-6 && o.z1 <= s.z1 - s.chamfer + 1e-6, `the opening fits ${s.id}'s straight wall`);
+test('each hall is one way with turns: every space meets the next on a shared wall, at the same floor, through an opening that fits both', () => {
+  for (const d of DUTIES) {
+    const spaces = hallSpaces(d.key), route = hallRoute(d.key);
+    assert.equal(new Set(route.map((r) => `${r.gx},${r.gz}`)).size, HALL_BLOCKS, `${d.key}: no two blocks in one cell`);
+    assert.ok(route.slice(1, 4).some((r) => r.exit !== 'E'), `${d.key} turns somewhere`);
+    for (let i = 0; i + 1 < spaces.length; i++) {
+      const a = spaces[i], b = spaces[i + 1], o = hallOpening(a, b);
+      const touch = o.axis === 'x' ? [a.x0, a.x1].includes(o.at) && [b.x0, b.x1].includes(o.at) : [a.z0, a.z1].includes(o.at) && [b.z0, b.z1].includes(o.at);
+      assert.ok(touch, `${d.key}: ${a.id} meets ${b.id}`);
+      const m = (o.lo + o.hi) / 2, pa = o.axis === 'x' ? [o.at, m] : [m, o.at];
+      assert.ok(Math.abs(floorAt(a, pa[0], pa[1]) - floorAt(b, pa[0], pa[1])) < 1e-6, `${d.key}: ${a.id} and ${b.id} share a floor`);
+      assert.ok(o.hi - o.lo >= 3.9 && o.h >= 3.5, `${d.key}: ${a.id} to ${b.id} is wide and high enough to walk`);
+      for (const s of [a, b]) {
+        const lo = o.axis === 'x' ? s.z0 : s.x0, hi = o.axis === 'x' ? s.z1 : s.x1;
+        assert.ok(o.lo >= lo + s.chamfer - 1e-6 && o.hi <= hi - s.chamfer + 1e-6, `the opening fits ${s.id}'s straight wall`);
+      }
+    }
+    for (const s of spaces) {
+      const r = route[s.block], x0 = r.gx * HALL_SIDE, z0 = r.gz * HALL_SIDE;
+      assert.ok(s.x0 >= x0 - 1e-6 && s.x1 <= x0 + HALL_SIDE + 1e-6 && s.z0 >= z0 - 1e-6 && s.z1 <= z0 + HALL_SIDE + 1e-6, `${d.key}: ${s.id} stays in its block`);
+    }
+    // No two spaces overlap.
+    for (let i = 0; i < spaces.length; i++) for (let j = i + 1; j < spaces.length; j++) {
+      const a = spaces[i], b = spaces[j];
+      assert.ok(Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) < 1e-6 || Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0) < 1e-6, `${d.key}: ${a.id} and ${b.id} overlap`);
+    }
   }
-  assert.equal(spaces[0].x0 > 0, true);
-  assert.ok(spaces.at(-1).x1 <= HALL_BLOCKS * HALL_SIDE);
-  for (const s of spaces) assert.ok(s.x0 >= s.block * HALL_SIDE - 1e-6 && s.x1 <= (s.block + 1) * HALL_SIDE + 1e-6, `${s.id} stays in its block`);
 });
 
 test('each duty\'s three arenas stand in the bosses\' blocks, with each boss inside its arena and clear of the pillars', () => {
@@ -116,10 +130,10 @@ test('each duty\'s three arenas stand in the bosses\' blocks, with each boss ins
     assert.deepEqual(hall.arenas.map((a) => a.block), d.bosses.map((b) => b.block), d.key);
     assert.deepEqual(hall.arenas.map((a) => a.slug), d.bosses.map((b) => b.slug));
     assert.equal(hall.arenas.filter((a) => a.last).length, 1);
-    assert.equal(hall.arenas.at(-1).east, null, 'the last arena is the end of the hall');
+    assert.equal(hall.arenas.at(-1).exit, null, 'the last arena is the end of the hall');
     for (const a of hall.arenas) {
       assert.ok(Math.abs(a.boss[0] - a.centre[0]) < a.half[0] - 2 && Math.abs(a.boss[2] - a.centre[2]) < a.half[1] - 2);
-      const s = hallSpaces().find((x) => x.kind === 'arena' && x.block === a.block);
+      const s = hallSpaces(d.key).find((x) => x.kind === 'arena' && x.block === a.block);
       for (const [x, z, w] of s.pillars) assert.ok(Math.hypot(a.boss[0] - x, a.boss[2] - z) > w + 3);
     }
     assert.ok(hall.foes.length >= 12, 'foes stand in the rooms between');
@@ -130,16 +144,18 @@ test('the hall\'s made blocks answer by name; block 0 holds the start and the wa
   const real = { getBlockIndex: () => -1, getBlock: () => null };
   const bf = dutyHallBlocks(real);
   for (const [k, d] of DUTIES.entries()) {
-    for (const row of dutyHallRows(d.key)) {
+    for (const [b, row] of dutyHallRows(d.key).entries()) {
       const blk = bf.getBlock(bf.getBlockIndex(row.blockName));
       assert.ok(blk?.rdbBlock, row.blockName);
       const objs = blk.rdbBlock.objectRootList[0].rdbObjects;
       const starts = objs.filter((o) => o.type === 3 && o.resources.flatResource.textureArchive === 199 && o.resources.flatResource.textureRecord === 10);
       const exits = objs.filter((o) => o.type === 1 && blk.rdbBlock.modelReferenceList[o.resources.modelResource.modelIndex].modelIdNum === 70300);
-      assert.equal(starts.length, row.x === 0 ? 1 : 0);
-      assert.equal(exits.length, row.x === 0 ? 1 : 0);
-      const m = dutyHallModel(d.key, row.x);
-      assert.ok(m.indices.length > 0 && m.subMeshes.every((sm) => [120, 122, 123].includes(sm.textureArchive)), `${d.key} block ${row.x} draws in the dungeon's own stone`);
+      assert.equal(starts.length, b === 0 ? 1 : 0);
+      assert.equal(exits.length, b === 0 ? 1 : 0);
+      const m = dutyHallModel(d.key, b);
+      const own = new Set(hallSpaces(d.key).flatMap((s) => [s.wall.a, s.floor.a, s.ceiling.a]));
+      assert.ok(m.indices.length > 0 && m.subMeshes.some((sm) => own.has(sm.textureArchive)), `${d.key} block ${b} draws in its duty's stone`);
+      assert.ok(m.subMeshes.every((sm) => ![119, 120, 122, 123, 124, 168].includes(sm.textureArchive)), 'no picture is swapped by the dungeon table');
     }
     assert.equal(bf.getBlockIndex('N0000001.RDB'), -1, 'any other name goes to the real file');
     void k;
@@ -301,11 +317,11 @@ test('the gate ahead stays shut while its boss stands and opens when it falls; t
   const S = stageWith({ me: [10, 0, 25.6] });
   for (let k = 0; k < 6; k++) S.frame();
   const st = S.stage.state();
-  assert.deepEqual(st.map((a) => a.east?.solid ?? null), [true, true, null]);
-  assert.deepEqual(st.map((a) => a.west.solid), [false, false, false], 'nothing behind you shuts before a fight');
+  assert.deepEqual(st.map((a) => a.exit?.solid ?? null), [true, true, null]);
+  assert.deepEqual(st.map((a) => a.entry.solid), [false, false, false], 'nothing behind you shuts before a fight');
   S.foes[0].entity.health = 0;
   for (let k = 0; k < 6; k++) S.frame();
-  assert.equal(S.stage.state()[0].east.solid, false);
+  assert.equal(S.stage.state()[0].exit.solid, false);
   assert.equal(S.stage.portalOpen(), false);
   S.foes[1].entity.health = 0; S.foes[2].entity.health = 0;
   for (let k = 0; k < 6; k++) S.frame();
@@ -323,9 +339,9 @@ test('a pulled boss with you inside shuts the gate behind you after a moment, pl
   assert.equal(S.shows[0].opened, 1, 'and its title card');
   S.foes[0].ai.target = {};
   S.frame(0.5);
-  assert.equal(S.stage.state()[0].west.solid, false, 'not shut at once');
+  assert.equal(S.stage.state()[0].entry.solid, false, 'not shut at once');
   for (let k = 0; k < Math.ceil(GATE_SHUT_DELAY_S / 0.5) + 4; k++) S.frame(0.5);
-  assert.equal(S.stage.state()[0].west.solid, true);
+  assert.equal(S.stage.state()[0].entry.solid, true);
   assert.ok(S.walls.n > 0, 'a shut gate is a wall');
   for (let k = 0; k < Math.ceil(HAZARD_FIRST_S / 0.5) + 2; k++) S.frame(0.5);
   assert.ok(S.zones.length > 0, 'the first hazard lands within the first seconds');
@@ -336,8 +352,8 @@ test('a pulled boss with you inside shuts the gate behind you after a moment, pl
   S.frame();
   assert.equal(S.shows[0].wins.length, 1);
   for (let k = 0; k < 6; k++) S.frame();
-  assert.equal(S.stage.state()[0].west.solid, false, 'the gate behind opens with the boss down');
-  assert.equal(S.stage.state()[0].east.solid, false);
+  assert.equal(S.stage.state()[0].entry.solid, false, 'the gate behind opens with the boss down');
+  assert.equal(S.stage.state()[0].exit.solid, false);
 });
 
 test('a player outside the arena is never shut out by someone else\'s fight', () => {
@@ -345,7 +361,7 @@ test('a player outside the arena is never shut out by someone else\'s fight', ()
   S.foes[0].ai.target = {};
   S.foes[0].entity.health = 90;
   for (let k = 0; k < 12; k++) S.frame(0.5);
-  assert.equal(S.stage.state()[0].west.solid, false);
+  assert.equal(S.stage.state()[0].entry.solid, false);
 });
 
 test('a hazard beat lays the same zones on every client, and the haven always leaves safe ground inside the arena', () => {

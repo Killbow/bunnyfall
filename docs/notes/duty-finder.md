@@ -12,10 +12,20 @@ Card: `tools/codex/cards/duty-finder.md`.
   ready". Entering counts one of the day's runs, once per run; going back into the same run is free.
 - The run's dungeon is a made location: map id `spawnedMapId(40, run % 1000, floor(run / 1000))`, so the relay room
   `dungeon:m<id>` holds only that run.
-- Since 2026-12-25 the dungeon is the duty's own hall (`src/world/duty/dutyHall.js`), one straight way west to east
-  over five blocks: an entrance room with the classic exit door, a corridor, a room of foes, a ramp down, the first boss
-  arena, two rooms of foes, a second ramp, the second arena, an antechamber with two guards and the last arena. Each
-  block is a registered model (`dutyHallModel.js`) in the dungeon's own texture table, so each duty wears its own stone.
+- Since 2026-12-25 the dungeon is the duty's own hall (`src/world/duty/dutyHall.js`): one way with no side passages
+  over five blocks, following the duty's route (`HALL_ROUTES`), which turns two or three times. In order: an entrance
+  room with the classic exit door, a corridor, a room of foes, a ramp down, the first boss arena, two rooms of foes, a
+  second ramp, the second arena, an antechamber with two guards and the last arena. Each block is written once in its
+  own frame (entering west, leaving east, north or south) and turned into place. Each block is a registered model
+  (`dutyHallModel.js`) in its duty's own pictures (`dutyLooks.js`), with built details from `dutyHallDress.js`:
+  - Sunken Barrow: mossy crypt stone, tomb slabs set in the walls (TEXTURE.073), carved keystones over doorways (125),
+    sarcophagi, bone piles and gravestones, candle wheels; near-round arenas (chamfer 12).
+  - Orcstone Hold: rough rock, timber frames in every corridor, beams and posts, cloth banners (211.43-46), weapons,
+    barrels, an anvil; square war halls with two rows of posts.
+  - Ember Vault: dark iron panels with a frieze, lava seams (157.1) along the foot of every wall, fire-crowned statues
+    (202), hanging fire orbs; octagonal arenas.
+  - The Breach: castle stone, heraldry (057) high on the walls, broken columns with rubble, lanterns on long chains,
+    fewer lights; square halls.
   Before, the row was five classic interior blocks picked by seed, joined only at their edges: each block was a maze
   and most of the row could not be walked to from the entrance (a flood from the entrance of the Sunken Barrow reached
   only the first boss).

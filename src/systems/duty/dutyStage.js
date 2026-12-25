@@ -39,9 +39,12 @@ export function gateModel(/** @type {number} */ w, /** @type {number} */ h) {
   return { ...m, subMeshes: m.subMeshes.map((/** @type {any} */ s) => ({ ...s, textureArchive: Math.floor(s.textureRecord / 100), textureRecord: s.textureRecord % 100 })), doors: [] };
 }
 
+/** A point in an opening's plane, `at` across the way and `t` along the opening. */
+const inPlane = (/** @type {{ axis: string }} */ o, /** @type {number} */ at, /** @type {number} */ t, /** @type {number} */ y) => (o.axis === 'x' ? [at, y, t] : [t, y, at]);
+
 /** The collider's wall for a shut gate: one quad across the opening, both faces. */
-function gateWall(/** @type {number} */ x, /** @type {{ z0: number, z1: number, y: number, h: number }} */ o) {
-  const a = [x, o.y, o.z0], b = [x, o.y, o.z1], c = [x, o.y + o.h, o.z1], d = [x, o.y + o.h, o.z0];
+function gateWall(/** @type {number} */ at, /** @type {{ axis: string, lo: number, hi: number, y: number, h: number }} */ o) {
+  const a = inPlane(o, at, o.lo, o.y), b = inPlane(o, at, o.hi, o.y), c = inPlane(o, at, o.hi, o.y + o.h), d = inPlane(o, at, o.lo, o.y + o.h);
   return { tris: new Float32Array([...a, ...b, ...c, ...a, ...c, ...d, ...a, ...c, ...b, ...a, ...d, ...c]), seq: Uint32Array.from({ length: 12 }, (_, k) => k) };
 }
 
@@ -62,7 +65,7 @@ export function createDutyStage(deps) {
     st = null;
     for (const a of s.arenas) {
       a.show?.close();
-      for (const g of [a.west, a.east]) if (g?.gpu) { try { deps.renderer?.destroyMesh?.(g.gpu); } catch { } }
+      for (const g of [a.entry, a.exit]) if (g?.gpu) { try { deps.renderer?.destroyMesh?.(g.gpu); } catch { } }
     }
     s.zones.clear();
     try { s.ctx.collider?.removeBucket?.(GATE_BUCKET); } catch { }
@@ -76,17 +79,19 @@ export function createDutyStage(deps) {
     const zones = makeZones({ now, onLand: (/** @type {any} */ z, /** @type {boolean} */ inside) => landed(z, inside) });
     const gate = (/** @type {any} */ o, /** @type {number} */ x, /** @type {boolean} */ shut) => {
       if (!o) return null;
-      const w = o.z1 - o.z0, model = gateModel(w, o.h);
+      const w = o.hi - o.lo, model = gateModel(w, o.h), [px, , pz] = inPlane(o, x, (o.lo + o.hi) / 2, 0);
+      // The model's frame has the opening along z: an opening in a z plane turns it a quarter.
+      const turn = o.axis === 'x' ? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] : [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0];
       let gpu = null;
       try { gpu = deps.renderer?.createMesh?.(model) ?? null; } catch { gpu = null; }
       const g = { o, x, shut, open: shut ? 0 : 1, gpu, solid: false, draw: /** @type {any} */ (null) };
-      if (gpu) { g.draw = { gpu, object: { matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, o.y, (o.z0 + o.z1) / 2, 1] }, hidden: false, noShadow: false, texRemap: null }; ctx.dynamicDraws?.push(g.draw); }
+      if (gpu) { g.draw = { gpu, object: { matrix: [...turn, px, o.y, pz, 1] }, hidden: false, noShadow: false, texRemap: null }; ctx.dynamicDraws?.push(g.draw); }
       return g;
     };
     const arenas = hall.arenas.map((a) => ({
       a, script: dutyStageOf(a.slug),
-      west: gate(a.west, a.west.x - SEAL_INSET_M, false),
-      east: a.east ? gate(a.east, a.east.x + SEAL_INSET_M, true) : null,
+      entry: gate(a.entry, a.entry.at - a.entry.dir * SEAL_INSET_M, false),
+      exit: a.exit ? gate(a.exit, a.exit.at + a.exit.dir * SEAL_INSET_M, true) : null,
       introduced: false, show: /** @type {any} */ (null), showUntil: 0, phase: 0, wasAlive: false, everAlive: false, fightAt: 0, fallen: false,
       beats: /** @type {Map<string, { next: number, n: number }>} */ (new Map()), phaseAt: 0,
     }));
@@ -103,8 +108,12 @@ export function createDutyStage(deps) {
 
   const bossOf = (/** @type {any} */ ctx, /** @type {string} */ slug) => (ctx.foes ?? []).find((/** @type {any} */ f) => f?.entity?.dutyBoss === slug) ?? null;
   const feetOf = (/** @type {any} */ f) => f?.ai?.feet ?? f?.feet ?? null;
-  const insideArena = (/** @type {any} */ a, /** @type {number[] | null | undefined} */ p, margin = 1.5) => !!p
-    && p[0] > a.a.west.x + margin && p[0] < a.a.centre[0] + a.a.half[0] - 0.2 && Math.abs(p[2] - a.a.centre[2]) < a.a.half[1];
+  // Inside the arena's square and at least `margin` past the doorway the players came in by.
+  const insideArena = (/** @type {any} */ a, /** @type {number[] | null | undefined} */ p, margin = 1.5) => {
+    if (!p) return false;
+    const e = a.a.entry, past = ((e.axis === 'x' ? p[0] : p[2]) - e.at) * e.dir;
+    return past > margin && Math.abs(p[0] - a.a.centre[0]) < a.a.half[0] - 0.2 && Math.abs(p[2] - a.a.centre[2]) < a.a.half[1] - 0.2;
+  };
 
   /** A gate's travel this frame, its drawing and its wall in the collider. */
   function moveGate(/** @type {any} */ g, /** @type {boolean} */ shut, /** @type {number} */ dt, /** @type {any} */ ctx) {
@@ -123,7 +132,7 @@ export function createDutyStage(deps) {
     const col = ctx.collider;
     if (!col?.addMesh) return;
     try { col.removeBucket?.(GATE_BUCKET); } catch { }
-    for (const a of st.arenas) for (const g of [a.west, a.east]) {
+    for (const a of st.arenas) for (const g of [a.entry, a.exit]) {
       if (!g?.solid) continue;
       const w = gateWall(g.x, g.o);
       try { col.addMesh(GATE_BUCKET, w.tris, w.seq, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); } catch { }
@@ -134,9 +143,10 @@ export function createDutyStage(deps) {
   function openPortal(/** @type {any} */ ctx) {
     if (st.portal) return;
     st.portal = true;
-    const [x, y, z] = st.hall.portal;
-    st.crack = sifritCrackOpen([x, y, z], -Math.PI / 2, { w: 3, h: 4.2 });
-    ctx.exitDoors?.push({ matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1], centre: { x: 0, y: 2.1, z: 0 }, size: { x: 0.6, y: 4.2, z: 3 }, normal: { x: -1, y: 0, z: 0 }, dutyPortal: true });
+    const [x, y, z] = st.hall.portal, [nx, , nz] = st.hall.portalNormal;
+    st.crack = sifritCrackOpen([x, y, z], Math.atan2(nx, nz), { w: 3, h: 4.2 });
+    const size = nx ? { x: 0.6, y: 4.2, z: 3 } : { x: 3, y: 4.2, z: 0.6 };
+    ctx.exitDoors?.push({ matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1], centre: { x: 0, y: 2.1, z: 0 }, size, normal: { x: nx, y: 0, z: nz }, dutyPortal: true });
     ctx.addActivationNamer?.((/** @type {any} */ key) => (typeof key === 'string' && key.startsWith('exit:') ? { title: DUTY_STAGE_TEXT.wayOut() } : null));
   }
 
@@ -205,14 +215,14 @@ export function createDutyStage(deps) {
         const someoneIn = insideArena(a, me) || peers.some((p) => insideArena(a, p));
         if (pulled && someoneIn) { if (!a.fightAt) a.fightAt = t; } else if (!alive || !someoneIn) a.fightAt = 0;
         const fightOn = a.fightAt > 0;
-        const westShut = fightOn && t - a.fightAt >= GATE_SHUT_DELAY_S && !!me && insideArena(a, me);
+        const behindShut = fightOn && t - a.fightAt >= GATE_SHUT_DELAY_S && !!me && insideArena(a, me);
         // The gate ahead: shut while its boss stands (or while it has not stood yet, if its file is on).
         const loaded = (ctx.foes ?? []).length > 0;
-        const eastShut = alive || (!boss && listed && !loaded);
-        const before = a.west?.solid;
-        moveGate(a.west, westShut, dt, ctx);
-        moveGate(a.east, eastShut, dt, ctx);
-        if (a.west && !before && a.west.solid && westShut) deps.say(DUTY_STAGE_TEXT.sealed());
+        const aheadShut = alive || (!boss && listed && !loaded);
+        const before = a.entry?.solid;
+        moveGate(a.entry, behindShut, dt, ctx);
+        moveGate(a.exit, aheadShut, dt, ctx);
+        if (a.entry && !before && a.entry.solid && behindShut) deps.say(DUTY_STAGE_TEXT.sealed());
         runShow(a, boss, me, t);
         if (fightOn && me && alive && insideArena(a, me, 0)) { fighting = true; st.floorY = a.a.centre[1]; st.tint = a.script.tint; runHazards(a, boss, me, t); }
         if (a.wasAlive && !alive) {
@@ -232,7 +242,7 @@ export function createDutyStage(deps) {
       }
     },
     /** Tests and probes: the arenas as this client sees them. */
-    state: () => (st ? st.arenas.map((/** @type {any} */ a) => ({ slug: a.a.slug, west: a.west ? { open: a.west.open, solid: a.west.solid } : null, east: a.east ? { open: a.east.open, solid: a.east.solid } : null, fightAt: a.fightAt, introduced: a.introduced, phase: a.phase, fallen: a.fallen })) : null),
+    state: () => (st ? st.arenas.map((/** @type {any} */ a) => ({ slug: a.a.slug, entry: a.entry ? { open: a.entry.open, solid: a.entry.solid } : null, exit: a.exit ? { open: a.exit.open, solid: a.exit.solid } : null, fightAt: a.fightAt, introduced: a.introduced, phase: a.phase, fallen: a.fallen })) : null),
     portalOpen: () => !!st?.portal,
     dispose: teardown,
   };

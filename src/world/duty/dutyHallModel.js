@@ -1,12 +1,14 @@
 // @ts-check
 // BUNNYFALL: a Duty Finder hall (dutyHall.js) as the dungeon builds it: one registered model per block (its floors,
-// walls, ceilings and pillars in classic dungeon pictures) and one made RDB block per block, holding that model, the
+// walls, ceilings, pillars and built details in its duty's pictures) and one made RDB block per block, holding that model, the
 // hall's torches and their lights, its foes' markers, the start marker and the classic way out. The blocks file a run
 // is built from answers these blocks by name (dutyHallBlocks). Card: tools/codex/cards/duty-finder.md.
 import { createMeshKit } from '../eliteGates/meshKit.js';
 import { registerCustomModel } from '../customModels.js';
 import { DUTIES, dutyOf } from '../../net/duty/dutyLaw.js';
-import { dutyHall, floorAt, hallOpening, HALL_SIDE, HALL_BLOCKS, HALL_REC, HALL_TILE_M } from './dutyHall.js';
+import { dutyHall, floorAt, hallOpening, hallRoute, HALL_SIDE, HALL_BLOCKS } from './dutyHall.js';
+import { dutyLook } from './dutyLooks.js';
+import { hallDress } from './dutyHallDress.js';
 
 const S = 0.025;                          // metres per RDB unit (world/meshReader.js GLOBAL_SCALE)
 const units = (/** @type {number} */ m) => Math.round(m / S);
@@ -18,68 +20,108 @@ export const dutyHallBlockName = (/** @type {number} */ k, /** @type {number} */
 export const dutyHallModelId = (/** @type {number} */ k, /** @type {number} */ b) => DUTY_HALL_MODEL_BASE + k * 8 + b;
 
 const sub = (/** @type {number[]} */ a, /** @type {number[]} */ b) => [a[0] - b[0], a[1] - b[1]];
+const key = (/** @type {{ a: number, r: number }} */ m) => m.a * 100 + m.r;
+const BAND_OFF = 0.02;                    // lava seams and friezes stand this far off their wall
+
+/** A block's corner in world metres. @param {string} k @param {number} block */
+const originOf = (k, block) => { const r = hallRoute(k)[block]; return [r.gx * HALL_SIDE, r.gz * HALL_SIDE]; };
 
 /**
  * One block's model, in that block's own metres. `tris` is every triangle unindexed (for tests and probes).
- * @param {string} key @param {number} block
+ * @param {string} dutyKey @param {number} block
  */
-export function dutyHallModel(key, block) {
-  const hall = dutyHall(key);
+export function dutyHallModel(dutyKey, block) {
+  const hall = dutyHall(dutyKey);
   const kit = createMeshKit();
   if (!hall) return finish(kit);
-  const ox = block * HALL_SIDE;
+  const look = /** @type {any} */ (dutyLook(dutyKey));
+  const [ox, oz] = originOf(dutyKey, block);
+  const L = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => [x - ox, y, z - oz];
   const { spaces } = hall;
+  /** A quad of one picture, tiled by its size in metres: u along the wall, v up it. */
+  const wallQuad = (/** @type {any} */ mat, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ la, /** @type {number} */ lb, /** @type {number} */ ha, /** @type {number} */ hb, /** @type {number[]} */ n, off = 0) => {
+    const d = sub(b, a), len = Math.hypot(d[0], d[1]), dir = [d[0] / len, d[1] / len];
+    const ua = (a[0] * dir[0] + a[1] * dir[1]) / mat.w, ub = (b[0] * dir[0] + b[1] * dir[1]) / mat.w;
+    const A = [a[0] + n[0] * off, a[1] + n[1] * off], B = [b[0] + n[0] * off, b[1] + n[1] * off];
+    kit.quad(key(mat), L(A[0], la, A[1]), L(B[0], lb, B[1]), L(B[0], hb, B[1]), L(A[0], ha, A[1]), [n[0], 0, n[1]], true,
+      [[ua, la / mat.h], [ub, lb / mat.h], [ub, hb / mat.h], [ua, ha / mat.h]]);
+  };
+  /** A box of one picture (a lid picture on top, whole, when given); faces named in `skip` are left out. */
+  const matBox = (/** @type {any} */ mat, /** @type {number[]} */ lo, /** @type {number[]} */ hi, /** @type {string[]} */ skip, /** @type {any} */ lid = null) => {
+    const [x0, y0, z0] = lo, [x1, y1, z1] = hi;
+    const side = (/** @type {string} */ nm, /** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ n) => { if (!skip.includes(nm)) wallQuad(mat, a, b, y0, y0, y1, y1, n); };
+    side('nz', [x0, z0], [x1, z0], [0, -1]); side('pz', [x0, z1], [x1, z1], [0, 1]);
+    side('nx', [x0, z0], [x0, z1], [-1, 0]); side('px', [x1, z0], [x1, z1], [1, 0]);
+    const cap = (/** @type {number} */ y, /** @type {number} */ up, /** @type {any} */ m, /** @type {boolean} */ whole) => {
+      const uv = (/** @type {number} */ x, /** @type {number} */ z) => (whole ? [(x - x0) / (x1 - x0), (z - z0) / (z1 - z0)] : [x / m.w, z / m.h]);
+      kit.quad(key(m), L(x0, y, z0), L(x1, y, z0), L(x1, y, z1), L(x0, y, z1), [0, up, 0], true, [uv(x0, z0), uv(x1, z0), uv(x1, z1), uv(x0, z1)]);
+    };
+    if (!skip.includes('top')) cap(y1, 1, lid ?? mat, !!lid);
+    if (!skip.includes('bottom')) cap(y0, -1, mat, false);
+  };
   spaces.forEach((s, i) => {
     if (s.block !== block) return;
     const prev = spaces[i - 1] ?? null, next = spaces[i + 1] ?? null;
-    const westOpen = prev ? hallOpening(prev, s) : null, eastOpen = next ? hallOpening(s, next) : null;
-    const wall = s.tex * 100 + (s.kind === 'corridor' ? HALL_REC.wall : HALL_REC.wallAlt);
-    const fl = (/** @type {number} */ x) => floorAt(s, x), ce = (/** @type {number} */ x) => floorAt(s, x) + s.h;
+    const opens = [prev && hallOpening(prev, s), next && hallOpening(s, next)].filter(Boolean);
+    const fl = (/** @type {number} */ x, /** @type {number} */ z) => floorAt(s, x, z), ce = (/** @type {number} */ x, /** @type {number} */ z) => floorAt(s, x, z) + s.h;
     const c = s.chamfer;
-    // The outline, counter-clockwise seen from above (x east, z south).
+    // The outline seen from above (x east, z south).
     const poly = c > 0
       ? [[s.x0, s.z0 + c], [s.x0 + c, s.z0], [s.x1 - c, s.z0], [s.x1, s.z0 + c], [s.x1, s.z1 - c], [s.x1 - c, s.z1], [s.x0 + c, s.z1], [s.x0, s.z1 - c]]
       : [[s.x0, s.z0], [s.x1, s.z0], [s.x1, s.z1], [s.x0, s.z1]];
     const mid = [(s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2];
-    const L = (/** @type {number[]} */ p, /** @type {number} */ y) => [p[0] - ox, y, p[1]];
-    /** A wall from `a` to `b` (outline points), from `lo(x)` to `hi(x)`, facing the room. */
-    const face = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {(x: number) => number} */ lo, /** @type {(x: number) => number} */ hi) => {
-      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.01 || (hi(a[0]) - lo(a[0]) < 0.01 && hi(b[0]) - lo(b[0]) < 0.01)) return;
-      const d = sub(b, a), len = Math.hypot(d[0], d[1]), dir = [d[0] / len, d[1] / len];
-      let n = [-dir[1], dir[0]];
+    /** A wall from `a` to `b` (outline points), from `lo` to `hi`, facing the room; `band` adds the look's seams. */
+    const face = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {(x: number, z: number) => number} */ lo, /** @type {(x: number, z: number) => number} */ hi, band = true) => {
+      const la = lo(a[0], a[1]), lb = lo(b[0], b[1]), ha = hi(a[0], a[1]), hb = hi(b[0], b[1]);
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.01 || (ha - la < 0.01 && hb - lb < 0.01)) return;
+      const d = sub(b, a), len = Math.hypot(d[0], d[1]);
+      let n = [-d[1] / len, d[0] / len];
       const toMid = sub(mid, a);
       if (n[0] * toMid[0] + n[1] * toMid[1] < 0) n = [-n[0], -n[1]];
-      const ua = (a[0] * dir[0] + a[1] * dir[1]) / HALL_TILE_M, ub = (b[0] * dir[0] + b[1] * dir[1]) / HALL_TILE_M;
-      const V = (/** @type {number} */ y) => y / HALL_TILE_M;
-      kit.quad(wall, L(a, lo(a[0])), L(b, lo(b[0])), L(b, hi(b[0])), L(a, hi(a[0])), [n[0], 0, n[1]], true,
-        [[ua, V(lo(a[0]))], [ub, V(lo(b[0]))], [ub, V(hi(b[0]))], [ua, V(hi(a[0]))]]);
+      wallQuad(s.wall, a, b, la, lb, ha, hb, n);
+      if (!band) return;
+      if (look.lava) wallQuad(look.lava.mat, a, b, la, lb, la + look.lava.band, lb + look.lava.band, n, BAND_OFF);
+      if (look.mat.frieze && s.kind !== 'corridor') wallQuad(look.mat.frieze, a, b, ha - 1.6, hb - 1.6, ha, hb, n, BAND_OFF);
     };
-    /** An end wall (west or east) with the doorway cut out of it. */
-    const endWall = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {{ z0: number, z1: number, y: number, h: number } | null} */ o) => {
+    /** A wall on one of the box's sides, with the doorway of an opening in that plane cut out of it. */
+    const sideWall = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {'x'|'z'} */ axis, /** @type {number} */ at) => {
+      const o = opens.find((q) => q && q.axis === axis && Math.abs(q.at - at) < 1e-6);
       if (!o) { face(a, b, fl, ce); return; }
-      const lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1]), x = a[0];
-      if (o.z0 > lo + 0.01) face([x, lo], [x, o.z0], fl, ce);
-      if (o.z1 < hi - 0.01) face([x, o.z1], [x, hi], fl, ce);
+      const t = axis === 'x' ? 1 : 0, lo = Math.min(a[t], b[t]), hi = Math.max(a[t], b[t]);
+      const P = (/** @type {number} */ v) => (axis === 'x' ? [at, v] : [v, at]);
+      if (o.lo > lo + 0.01) face(P(lo), P(o.lo), fl, ce);
+      if (o.hi < hi - 0.01) face(P(o.hi), P(hi), fl, ce);
       const top = o.y + o.h;
-      if (ce(x) > top + 0.01) face([x, Math.max(lo, o.z0)], [x, Math.min(hi, o.z1)], () => top, ce);
+      face(P(Math.max(lo, o.lo)), P(Math.min(hi, o.hi)), () => top, ce, false);
     };
     for (let k = 0; k < poly.length; k++) {
       const a = poly[k], b = poly[(k + 1) % poly.length];
-      if (a[0] === s.x0 && b[0] === s.x0) endWall(a, b, westOpen);
-      else if (a[0] === s.x1 && b[0] === s.x1) endWall(a, b, eastOpen);
+      if (a[0] === b[0] && (a[0] === s.x0 || a[0] === s.x1)) sideWall(a, b, 'x', a[0]);
+      else if (a[1] === b[1] && (a[1] === s.z0 || a[1] === s.z1)) sideWall(a, b, 'z', a[1]);
       else face(a, b, fl, ce);
     }
     // Floor and ceiling: fans over the outline.
-    const T = (/** @type {number[]} */ p) => [(p[0] - ox) / HALL_TILE_M, p[1] / HALL_TILE_M];
+    const T = (/** @type {number[]} */ p, /** @type {any} */ m) => [(p[0] - ox) / m.w, (p[1] - oz) / m.h];
     for (let k = 1; k + 1 < poly.length; k++) {
       const p0 = poly[0], p1 = poly[k], p2 = poly[k + 1];
-      kit.tri(s.tex * 100 + HALL_REC.floor, L(p0, fl(p0[0])), L(p1, fl(p1[0])), L(p2, fl(p2[0])), [0, 1, 0], true, T(p0), T(p1), T(p2));
-      kit.tri(s.tex * 100 + HALL_REC.ceiling, L(p0, ce(p0[0])), L(p1, ce(p1[0])), L(p2, ce(p2[0])), [0, -1, 0], true, T(p0), T(p1), T(p2));
+      kit.tri(key(s.floor), L(p0[0], fl(p0[0], p0[1]), p0[1]), L(p1[0], fl(p1[0], p1[1]), p1[1]), L(p2[0], fl(p2[0], p2[1]), p2[1]), [0, 1, 0], true, T(p0, s.floor), T(p1, s.floor), T(p2, s.floor));
+      kit.tri(key(s.ceiling), L(p0[0], ce(p0[0], p0[1]), p0[1]), L(p1[0], ce(p1[0], p1[1]), p1[1]), L(p2[0], ce(p2[0], p2[1]), p2[1]), [0, -1, 0], true, T(p0, s.ceiling), T(p1, s.ceiling), T(p2, s.ceiling));
     }
-    for (const [x, z, w] of s.pillars) {
-      kit.box(s.tex * 100 + HALL_REC.wall, [x - w - ox, fl(x), z - w], [x + w - ox, ce(x), z + w], { skip: ['top', 'bottom'], uvScale: 1 / HALL_TILE_M });
+    for (const [x, z, w, ph] of s.pillars) {
+      const y = fl(x, z);
+      matBox(look.mat.pillar, [x - w, y, z - w], [x + w, ph ? y + ph : y + s.h, z + w], ph ? ['bottom'] : ['top', 'bottom']);
     }
   });
+  // The look's built details (dutyHallDress.js) whose middle is in this block.
+  const inBlock = (/** @type {number} */ x, /** @type {number} */ z) => x >= ox && x < ox + HALL_SIDE && z >= oz && z < oz + HALL_SIDE;
+  const dress = hallDress(dutyKey, spaces);
+  for (const bx of dress.boxes) if (inBlock((bx.lo[0] + bx.hi[0]) / 2, (bx.lo[2] + bx.hi[2]) / 2)) matBox(bx.mat, bx.lo, bx.hi, bx.skip, bx.lid ?? null);
+  for (const p of dress.panels) {
+    const c = [(p.p[0][0] + p.p[2][0]) / 2, (p.p[0][2] + p.p[2][2]) / 2];
+    if (!inBlock(c[0], c[1])) continue;
+    const Q = (/** @type {number[]} */ q) => L(q[0], q[1], q[2]);
+    kit.quad(key(p.mat), Q(p.p[0]), Q(p.p[1]), Q(p.p[2]), Q(p.p[3]), p.n, true, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+  }
   return finish(kit);
 }
 
@@ -106,7 +148,7 @@ export function dutyHallBlock(key, block) {
   /** @type {any[]} */ const modelReferenceList = [];
   /** @type {any[]} */ const objects = [];
   let pos = 1;
-  const ox = block * HALL_SIDE;
+  const [ox, oz] = originOf(key, block);
   const ref = (/** @type {number} */ id) => {
     let i = modelReferenceList.findIndex((r) => r.modelIdNum === id);
     if (i < 0) { i = modelReferenceList.length; modelReferenceList.push({ modelId: String(id), modelIdNum: id, description: 'DTY' }); }
@@ -119,26 +161,27 @@ export function dutyHallBlock(key, block) {
     model(dutyHallModelId(k, block), 0, 0, 0);
     if (block === 0) {
       // The start marker is editor flat 199.10: soundIndex 0 means no water, magnitude 0 no castle.
-      flat(199, 10, hall.arrive[0], hall.arrive[1], hall.arrive[2]);
-      model(EXIT_DOOR_MODEL, hall.exitDoor[0] + 0.05, hall.exitDoor[1], hall.exitDoor[2]);
+      flat(199, 10, hall.arrive[0] - ox, hall.arrive[1], hall.arrive[2] - oz);
+      model(EXIT_DOOR_MODEL, hall.exitDoor[0] + 0.05 - ox, hall.exitDoor[1], hall.exitDoor[2] - oz);
     }
-    const inBlock = (/** @type {number} */ x) => x >= ox && x < ox + HALL_SIDE;
+    const inBlock = (/** @type {number} */ x, /** @type {number} */ z) => x >= ox && x < ox + HALL_SIDE && z >= oz && z < oz + HALL_SIDE;
     for (const f of hall.flats) {
-      if (!inBlock(f.x)) continue;
-      flat(f.archive, f.record, f.x - ox, f.y, f.z);
-      light(f.x - ox, f.y + f.half + 0.4, f.z, f.light);
+      if (!inBlock(f.x, f.z)) continue;
+      flat(f.archive, f.record, f.x - ox, f.y, f.z - oz);
+      // A light just over a standing flame, or at the foot of a hanging one (never up in the ceiling).
+      if (f.light) light(f.x - ox, f.hang ? f.y - f.half + 0.3 : f.y + f.half + 0.4, f.z - oz, f.light);
     }
     // Foes are fixed markers (editor flat 199.16) naming their own kind.
-    for (const e of hall.foes) if (inBlock(e.x)) flat(199, 16, e.x - ox, e.y, e.z, { factionOrMobileId: e.mobileType });
+    for (const e of hall.foes) if (inBlock(e.x, e.z)) flat(199, 16, e.x - ox, e.y, e.z - oz, { factionOrMobileId: e.mobileType });
   }
   return { name, position: 0, rdbBlock: { modelReferenceList, objectRootList: [{ rdbObjects: objects }] } };
 }
 
 /** The blocks of a duty's row, in the dungeon's own form (a location's `dungeon.blocks`). @param {string} key */
 export function dutyHallRows(key) {
-  const k = DUTIES.findIndex((d) => d.key === key);
+  const k = DUTIES.findIndex((d) => d.key === key), route = hallRoute(key);
   return Array.from({ length: HALL_BLOCKS }, (_, b) => ({
-    x: b, z: 0, blockName: dutyHallBlockName(k, b), isStartingBlock: b === 0, blockIndex: 0, blockNumber: 0, blockNumberStartIndexBitfield: 0,
+    x: route[b].gx, z: route[b].gz, blockName: dutyHallBlockName(k, b), isStartingBlock: b === 0, blockIndex: 0, blockNumber: 0, blockNumberStartIndexBitfield: 0,
   }));
 }
 
