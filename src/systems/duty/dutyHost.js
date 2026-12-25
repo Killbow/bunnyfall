@@ -22,7 +22,8 @@ export const DUTY_SPOILS_KEEP = 64;      // runs whose rewarded bosses are remem
  *   enter: (run: DutyRun) => boolean, leave: () => boolean, inRun: () => any, ctx: () => any,
  *   feet: () => number[]|null, present?: () => number, spoils: (duty: any, last: boolean) => number, store: { get: (k: string) => string|null, set: (k: string, v: string) => void },
  *   nameOf: (slug: string) => string, now?: () => number, on?: () => boolean, peers?: () => any[] | null,
- *   director?: { frame: (f: any, slug: string, ctx: any, me: number[]|null, puppet: boolean) => void, lights?: () => any[] } }} DutyDeps
+ *   director?: { frame: (f: any, slug: string, ctx: any, me: number[]|null, puppet: boolean) => void, lights?: () => any[] },
+ *   stage?: { frame: (loc: any, ctx: any, me: number[]|null, dt: number) => void, dispose?: () => void } }} DutyDeps
  */
 
 /** @param {DutyDeps} deps */
@@ -32,7 +33,7 @@ export function createDutyHost(deps) {
   let nextAsk = 0, asking = false, lastOffer = 0;
   /** @type {Set<() => void>} */ const watchers = new Set();
   const seen = new Map();   // per boss slug in the current run: { alive, met }
-  let seenRun = 0;
+  let seenRun = 0, lastFrame = 0;
   // A boss with a fight of its own beyond phases and adds (the Breach's Long Shadow): its frame on every client.
   const director = deps.director ?? longShadowDirector({ say: deps.say, peers: () => deps.peers?.() ?? null });
 
@@ -107,6 +108,10 @@ export function createDutyHost(deps) {
     if (!duty) return;
     if (seenRun !== run) { seen.clear(); seenRun = run; }
     const feet = deps.feet();
+    // The hall's gates, the fights' show and hazards, and the way out (systems/duty/dutyStage.js).
+    const t = now(), dt = lastFrame ? Math.min(0.25, Math.max(0, (t - lastFrame) / 1000)) : 1 / 60;
+    lastFrame = t;
+    deps.stage?.frame(loc, ctx, feet, dt);
     for (const f of ctx.foes ?? []) {
       const e = f?.entity, slug = e?.dutyBoss;
       if (!slug) continue;
@@ -213,6 +218,6 @@ export function createDutyHost(deps) {
     seen: () => new Map(seen),
     exteriorSim() { tick(); },
     indoorFrame() { tick(); },
-    dispose() { watchers.clear(); },
+    dispose() { watchers.clear(); deps.stage?.dispose?.(); },
   };
 }

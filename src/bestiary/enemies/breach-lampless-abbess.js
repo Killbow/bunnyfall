@@ -12,7 +12,7 @@ export default {
   gender: 'female',
   note: 'She keeps the dark behind the wall and puts out any light she passes. Stay close so she cannot throw freely, and spread out when she spins.',
   base: 128,   // Mage: her career, her row and her sprites
-  body: { level: [16, 16], health: [850, 950], damage: [10, 28], armor: 2, weight: 120 },
+  body: { level: [16, 16], health: [1280, 1420], damage: [12, 35], armor: 2, weight: 120 },
   fight: {
     combos: [
       { steps: [{ move: 'hurl', pattern: 'fan' }], recover: 0.9, weight: 3 },
@@ -21,7 +21,7 @@ export default {
     ],
     stance: 'circles',
     tactics: 'always',
-    cooldown: [2.2, 3.4],
+    cooldown: [1.8, 2.7],
   },
   pictures: { mode: 'base', wash: [0.6, 0.55, 0.75], dye: 0.6 },
   appears: [],
