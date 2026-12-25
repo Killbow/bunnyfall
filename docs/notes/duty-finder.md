@@ -26,6 +26,13 @@ Card: `tools/codex/cards/duty-finder.md`.
     (202), hanging fire orbs; octagonal arenas.
   - The Breach: castle stone, heraldry (057) high on the walls, broken columns with rubble, lanterns on long chains,
     fewer lights; square halls.
+  Set pieces (`look.rooms`, `pitParts`): the first room of each duty is sunk. Orcstone Hold and The Breach have a void
+  chasm (VOID_DEPTH 14 m, no floor, so a fall hits the dungeon void rescue) crossed by a walkway 3.2 m / 2.6 m wide;
+  the Ember Vault has a lava trench (0.9 m deep, steps at each end) beside a 4 m causeway, and `hall.burns` makes
+  `dutyStage` hurt LAVA_HURT (4% of top health) every LAVA_TICK_S (0.5 s) while the player stands in it; the Sunken
+  Barrow's is a 0.35 m flooded nave with tombs in the water. Rooms with `lantern` get a raised ceiling well over the
+  middle; rooms with `gallery` get a ledge, rail and posts round the walls (Orcstone and Breach halls). Room size and
+  height overrides per duty are in `dutyLooks.js` `rooms`. Lava numbers are placeholders for owner review.
   Before, the row was five classic interior blocks picked by seed, joined only at their edges: each block was a maze
   and most of the row could not be walked to from the entrance (a flood from the entrance of the Sunken Barrow reached
   only the first boss).

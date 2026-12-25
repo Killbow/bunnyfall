@@ -49,7 +49,7 @@ related:
   - bestiary-kit-overview
 invariants:
   - "A run is a made dungeon whose map id is spawnedMapId(DUTY_SALT 40, run % 1000, floor(run / 1000)), so its relay room holds that run alone."
-  - "A run is the duty's own hall (dutyHall.js): five made blocks DUTYH<k><b>.RDB laid on the duty's route (HALL_ROUTES, turning in blocks 1-3; every route starts east), each a registered model in its duty's pictures (dutyLooks.js, archives outside the dungeon texture table), with flats, lights and fixed foe markers. The template only lends the climate and record."
+  - "A run is the duty's own hall (dutyHall.js): five made blocks DUTYH<k><b>.RDB laid on the duty's route (HALL_ROUTES, turning in blocks 1-3; every route starts east), each a registered model in its duty's pictures (dutyLooks.js, archives outside the dungeon texture table), with flats, lights and fixed foe markers. The template only lends the climate and record. The first room is a set piece (pit: void, lava or water; pitParts gives landings and the walkway, foes stand only on those); lava rooms add hall.burns, which dutyStage turns into damage."
   - "Bosses are added to the layout list at their arena's spot (dutyHallFoes), before any foe stands, so the room's seat runs them; their corpses are empty."
   - "dutyStage.js reads only what every client sees (boss alive, wounded, target, kitPhase): the gate ahead is shut while its boss stands; the gate behind shuts GATE_SHUT_DELAY_S after a pull, and only for a player inside; hazards are seeded by run, boss, phase and beat and judged on each client's own player."
   - "After the last boss falls, a rift and an exit door stand at the hall's end; the entrance holds the classic exit door."

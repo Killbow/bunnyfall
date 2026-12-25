@@ -17,9 +17,10 @@ export const HALL_CORRIDOR_W = 4;
  * @typedef {{ axis: 'x'|'z', a: number, b: number, ya: number, yb: number }} HallRamp  the floor runs from ya at a to yb at b along the axis
  * @typedef {{ id: string, kind: 'corridor'|'room'|'arena', block: number, x0: number, x1: number, z0: number, z1: number,
  *   y0: number, ramp: HallRamp | null, h: number, chamfer: number, axis: 'x'|'z', dir: number[], wall: LookMat, floor: LookMat,
- *   ceiling: LookMat, pillars: number[][], boss?: number[] }} HallSpace
+ *   ceiling: LookMat, pillars: number[][], boss?: number[], lantern: number, gallery: import('./dutyLooks.js').LookGallery | null,
+ *   pit: import('./dutyLooks.js').LookPit | null }} HallSpace
  * World metres (block (0, 0)'s corner is the origin). `axis`/`dir` is the way through it; `pillars` are [x, z, half width,
- * height] (0 reaches the ceiling).
+ * height] (0 reaches the ceiling); `lantern` lifts the middle of the ceiling; `pit` sinks the floor between landings.
  * @typedef {{ axis: 'x'|'z', at: number, dir: number, lo: number, hi: number, y: number, h: number }} HallOpening
  * A doorway in the plane x = at (axis 'x') or z = at, from lo to hi on the other axis; `dir` is the way's sign across it.
  * @typedef {{ block: number, slug: string, centre: number[], half: number[], boss: number[], entry: HallOpening,
@@ -134,12 +135,16 @@ export function hallSpaces(key = 'barrow') {
     let last = null;
     for (const [id, kind, [x0, x1], hz, hh, pillars] of /** @type {any[]} */ (CANON[rb.block])) {
       const half = kind === 'corridor' ? HW : hz;
-      /** @type {any} */ const sp = { id, kind, x0, x1, z0: C - half, z1: C + half, y0: y, h: kind === 'corridor' ? 3.6 : hh, chamfer: 0, pillars: pillars ?? [] };
-      if (kind === 'room' && id !== 'start') sp.h = look.heights.room + (hh - 5.5);
+      const own = look.rooms?.[id] ?? {}, hzz = own.half ?? half;
+      /** @type {any} */ const sp = { id, kind, x0, x1, z0: C - hzz, z1: C + hzz, y0: y, h: kind === 'corridor' ? 3.6 : hh, chamfer: 0, pillars: pillars ?? [], lantern: own.lantern ?? 0, gallery: own.gallery ?? null, pit: own.pit ?? null };
+      if (kind === 'room' && id !== 'start') sp.h = own.h ?? look.heights.room + (hh - 5.5);
+      if (sp.pit) sp.pillars = [];
       let boss = null;
       if (kind === 'arena') {
         sp.h = look.arena.h + (id === 'a3' ? 2 : 0);
         sp.chamfer = look.arena.chamfer;
+        sp.lantern = look.arena.lantern ?? 0;
+        sp.gallery = look.arena.gallery ?? null;
         // Columns in the arena's own frame (u towards the boss, who waits towards the way out).
         const cx = (x0 + x1) / 2, tb = rb.exit === 'N' ? [0, -1] : rb.exit === 'S' ? [0, 1] : [1, 0];
         const ahead = BOSS_AHEAD[/** @type {keyof typeof BOSS_AHEAD} */ (id)];
@@ -153,7 +158,7 @@ export function hallSpaces(key = 'barrow') {
     }
     if (rb.exit && last) {
       // The exit corridor, from the block's last space to the edge the way leaves by, sloping to the next block's floor.
-      const y1 = BLOCK_FLOOR[rb.block + 1], id = `c${rb.block}x`, base = { id, kind: 'corridor', y0: y, h: 3.6, chamfer: 0 };
+      const y1 = BLOCK_FLOOR[rb.block + 1], id = `c${rb.block}x`, base = { id, kind: 'corridor', y0: y, h: 3.6, chamfer: 0, lantern: 0, gallery: null, pit: null };
       if (rb.exit === 'E') out.push(place({ ...base, x0: last.x1, x1: HALL_SIDE, z0: C - HW, z1: C + HW }, [1, 0], { ax: last.x1, az: C, bx: HALL_SIDE, bz: C, ya: y, yb: y1 }));
       else if (rb.exit === 'N') out.push(place({ ...base, x0: C - HW, x1: C + HW, z0: 0, z1: last.z0 }, [0, -1], { ax: C, az: last.z0, bx: C, bz: 0, ya: y, yb: y1 }));
       else out.push(place({ ...base, x0: C - HW, x1: C + HW, z0: last.z1, z1: HALL_SIDE }, [0, 1], { ax: C, az: last.z1, bx: C, bz: HALL_SIDE, ya: y, yb: y1 }));
@@ -181,8 +186,26 @@ export function tombSpots(/** @type {any} */ look, /** @type {HallSpace} */ s) {
   return [0.3, 0.7].flatMap((t) => [f.at(f.u0 + len * t, f.v0 + TOMB_SIZE[1] / 2 + 0.25), f.at(f.u0 + len * t, f.v1 - TOMB_SIZE[1] / 2 - 0.25)]);
 }
 
-/** Points inside a room for its foes, spread from the middle out, away from the pillars. */
+/** The firm ground of a room with a sunk floor: its two landings and the walkway between, in its frame [u0, u1, v0, v1]. */
+export function pitParts(/** @type {HallSpace} */ s) {
+  const p = s.pit, f = frameOf(s), cv = (f.v0 + f.v1) / 2;
+  if (!p) return null;
+  const a = f.u0 + p.land, b = f.u1 - p.land;
+  return {
+    landings: [[f.u0, a, f.v0, f.v1], [b, f.u1, f.v0, f.v1]],
+    walk: p.band > 0 ? [a, b, cv - p.band, cv + p.band] : null,
+    sunk: p.band > 0 ? [[a, b, f.v0, cv - p.band], [a, b, cv + p.band, f.v1]] : [[a, b, f.v0, f.v1]],
+  };
+}
+
+/** Points inside a room for its foes, spread from the middle out, away from the pillars; over a chasm, on the landings and the walkway. */
 function roomSpots(/** @type {HallSpace} */ s, /** @type {number} */ n) {
+  const parts = s.pit && s.pit.kind !== 'water' ? pitParts(s) : null;
+  if (parts) {
+    const f = frameOf(s), cv = (f.v0 + f.v1) / 2, [l0, l1] = parts.landings;
+    const spots = [[(l1[0] + l1[1]) / 2, cv - 1.5], [(l1[0] + l1[1]) / 2, cv + 1.5], [(f.u0 + f.u1) / 2, cv], [(l0[0] + l0[1]) / 2 + 0.5, cv + 2]];
+    return spots.slice(0, n).map(([u, v]) => f.at(u, v));
+  }
   const cx = (s.x0 + s.x1) / 2, cz = (s.z0 + s.z1) / 2, rx = (s.x1 - s.x0) / 2 - 2.2, rz = (s.z1 - s.z0) / 2 - 2.2;
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -244,7 +267,17 @@ export function dutyHall(key) {
         const du = u + L.corridorEvery / 2;
         if (look.dress.corridor.length && du < fr.u1 - 1 && rand() < 0.6) { const f = pick(look.dress.corridor); flat(f, fr.at(du, f.hang ? cv + (k % 2 ? 1.1 : -1.1) : k % 2 ? fr.v1 - 0.5 : fr.v0 + 0.5), s); }
       }
-    } else if (s.kind === 'room') {
+    }
+    if (s.gallery) {
+      // Fire along the walk round the walls, standing on it.
+      const g = s.gallery;
+      for (const t of [0.25, 0.75]) for (const side of [-1, 1]) {
+        const u = fr.u0 + len * t, inset = insetAt(s, u);
+        flat({ ...L.arena, raise: g.y + 0.4 }, fr.at(u, side < 0 ? fr.v0 + inset + g.depth / 2 : fr.v1 - inset - g.depth / 2), s, 14);
+      }
+    }
+    if (s.kind === 'corridor') continue;
+    if (s.kind === 'room') {
       for (const [u, v] of [[fr.u0 + 1, fr.v0 + 1], [fr.u1 - 1, fr.v0 + 1], [fr.u0 + 1, fr.v1 - 1], [fr.u1 - 1, fr.v1 - 1]]) flat(L.room, fr.at(u, v), s, 12);
       if (s.id === 'start') { flat(FIRE_PIT, fr.at(fr.u0 + 5, cv), s, 14); continue; }
       if (L.hang) flat(L.hang, fr.at(cu, cv), s, 14);
@@ -253,6 +286,7 @@ export function dutyHall(key) {
       for (const t of [0.15, 0.5, 0.85]) for (const side of [-1, 1]) {
         const u = fr.u0 + len * t, v = side < 0 ? fr.v0 + 1.1 : fr.v1 - 1.1;
         if (tombs.some((tu) => Math.abs(tu - u) < 1.8) || rand() < 0.25) continue;
+        if (s.pit && s.pit.kind !== 'water' && u > fr.u0 + s.pit.land && u < fr.u1 - s.pit.land) continue;
         const d = pick(look.dress.room);
         flat(d, fr.at(u, d.hang ? v - side * 0.6 : v), s);
       }
@@ -275,11 +309,16 @@ export function dutyHall(key) {
     }
   }
 
+  // Lava burns whoever stands in it: the sunk parts of a lava room, [x0, x1, z0, z1, top].
+  const burns = spaces.filter((s) => s.pit?.kind === 'lava').flatMap((s) => {
+    const f = frameOf(s), parts = /** @type {any} */ (pitParts(s));
+    return parts.sunk.map((/** @type {number[]} */ [u0, u1, v0, v1]) => { const [ax, az] = f.at(u0, v0), [bx, bz] = f.at(u1, v1); return [Math.min(ax, bx), Math.max(ax, bx), Math.min(az, bz), Math.max(az, bz), s.y0 - 0.3]; });
+  });
   const start = at('start'), end = at('a3'), ed = end.dir;
   const endU = ed[0] > 0 ? end.x1 : ed[0] < 0 ? end.x0 : ed[1] > 0 ? end.z1 : end.z0;
   const ec = [(end.x0 + end.x1) / 2, (end.z0 + end.z1) / 2];
   return {
-    key: duty.key, spaces, arenas, foes, flats, route: hallRoute(key),
+    key: duty.key, spaces, arenas, foes, flats, burns, route: hallRoute(key),
     arrive: [start.x0 + 3, start.y0 + 0.3, (start.z0 + start.z1) / 2],
     exitDoor: [start.x0, start.y0, (start.z0 + start.z1) / 2],
     // The rift at the far wall of the last arena, facing back the way the players came.

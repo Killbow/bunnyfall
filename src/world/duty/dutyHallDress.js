@@ -3,7 +3,7 @@
 // timber frames, tomb slabs and carved keystones, sarcophagi, hung heraldry. Pure: boxes and wall panels in world
 // metres, drawn by dutyHallModel.js with the hall's walls. Notes: docs/notes/duty-finder.md.
 import { dutyLook, TOMB_SIZE } from './dutyLooks.js';
-import { floorAt, insetAt, frameOf, hallOpening, tombSpots } from './dutyHall.js';
+import { floorAt, insetAt, frameOf, hallOpening, tombSpots, pitParts } from './dutyHall.js';
 
 /**
  * @typedef {import('./dutyLooks.js').LookMat} LookMat
@@ -99,8 +99,27 @@ export function hallDress(key, spaces) {
       }
     }
     for (const [x, z] of tombSpots(look, s)) {
-      const [l, w, h] = TOMB_SIZE, hx = ax ? l / 2 : w / 2, hz = ax ? w / 2 : l / 2;
-      boxes.push({ mat: look.tombs.side, lid: look.tombs.lid[n++ % look.tombs.lid.length], lo: [x - hx, y, z - hz], hi: [x + hx, y + h, z + hz], skip: ['bottom'] });
+      // In a flooded hall the sarcophagi stand on the drowned floor.
+      const [l, w, h] = TOMB_SIZE, hx = ax ? l / 2 : w / 2, hz = ax ? w / 2 : l / 2, base = s.pit?.kind === 'water' ? y - (s.pit.depth ?? 0) : y;
+      boxes.push({ mat: look.tombs.side, lid: look.tombs.lid[n++ % look.tombs.lid.length], lo: [x - hx, base, z - hz], hi: [x + hx, base + h, z + hz], skip: ['bottom'] });
+    }
+    if (s.gallery) {
+      // A walk round the side walls: a ledge with a rail, held up by posts.
+      const g = s.gallery, a = f.u0 + Math.max(s.chamfer, 0.5), b = f.u1 - Math.max(s.chamfer, 0.5);
+      for (const [vw, sg] of /** @type {Array<[number, number]>} */ ([[f.v0, 1], [f.v1, -1]])) {
+        const vIn = vw + sg * g.depth, lo = Math.min(vw, vIn), hi = Math.max(vw, vIn), wall = sg > 0 ? 'v0' : 'v1';
+        box(look.mat.rib, a, b, lo, hi, y + g.y, y + g.y + 0.4, [wall]);
+        if (g.rail) box(look.mat.rib, a, b, Math.min(vIn, vIn - sg * 0.15), Math.max(vIn, vIn - sg * 0.15), y + g.y + 0.4, y + g.y + 1.3, []);
+        for (let u = a + 1.5; u < b - 1; u += 6) if (Math.abs(u - (f.u0 + f.u1) / 2) > 3.2) box(look.mat.rib, u - 0.2, u + 0.2, Math.min(vIn - sg * 0.5, vIn - sg * 0.1), Math.max(vIn - sg * 0.5, vIn - sg * 0.1), y, y + g.y, ['top']);
+      }
+    }
+    if (s.pit?.kind === 'lava') {
+      // Two steps out of the lava at each end of each trench.
+      const parts = /** @type {any} */ (pitParts(s)), bot = y - (s.pit.depth ?? 0.9);
+      for (const [u0, u1, v0, v1] of parts.sunk) {
+        box(look.mat.pillar, u0, u0 + 1.2, v0, v1, bot, bot + 0.45, ['bottom']);
+        box(look.mat.pillar, u1 - 1.2, u1, v0, v1, bot, bot + 0.45, ['bottom']);
+      }
     }
     void ce;
   });

@@ -12,7 +12,8 @@ const F = (/** @type {number} */ archive, /** @type {number} */ record, /** @typ
 /**
  * @typedef {{ a: number, r: number, w: number, h: number }} LookMat
  * @typedef {{ archive: number, record: number, half: number, hang?: boolean }} LookFlat
- * @typedef {{ chamfer: number, pillars: 'ring'|'rows'|'broken', h: number }} LookArena
+ * @typedef {{ kind: 'void'|'water'|'lava', depth?: number, band: number, land: number, mat?: LookMat }} LookPit  a sunk floor between landings; `band` is half the walkway's width (0: none)
+ * @typedef {{ y: number, depth: number, rail: number }} LookGallery  a walk along the side walls, `y` above the floor
  */
 
 // Flats used by more than one duty.
@@ -24,7 +25,9 @@ export const DUTY_LOOKS = Object.freeze({
   barrow: Object.freeze({
     mat: { corridor: M(151, 0, 64, 128), room: M(156, 0, 64, 128), arena: M(135, 0, 64, 128), floor: M(19, 2, 64, 64), arenaFloor: M(147, 0, 64, 64), ceiling: M(145, 0, 64, 64), pillar: M(129, 0, 64, 32), rib: M(129, 2, 64, 32) },
     heights: { room: 5.5, arena: 9 },
-    arena: { chamfer: 12, pillars: 'ring', h: 9 },
+    arena: { chamfer: 12, pillars: 'ring', h: 9, lantern: 4, gallery: null },
+    // The first hall is a flooded nave (shallow, walkable); the last before the vault is a tall burial gallery.
+    rooms: { r1: { half: 7, h: 6.5, pit: { kind: 'water', depth: 0.35, band: 0, land: 3, mat: M(35, 2, 64, 128) } }, r3: { half: 6, h: 8, lantern: 3 } },
     ribEvery: 4, beams: true, frames: false,
     loculi: [M(73, 0, 64, 64), M(73, 1, 64, 64), M(73, 2, 64, 64), M(73, 3, 64, 64)],
     keystones: [M(125, 0, 56, 59), M(125, 2, 48, 58), M(125, 3, 47, 59)],
@@ -37,7 +40,9 @@ export const DUTY_LOOKS = Object.freeze({
   orcstone: Object.freeze({
     mat: { corridor: M(29, 0, 64, 32), room: M(29, 0, 64, 32), arena: M(164, 0, 64, 128), floor: M(47, 0, 64, 64), arenaFloor: M(45, 0, 64, 64), ceiling: M(157, 3, 64, 64), pillar: M(157, 3, 64, 64), rib: M(157, 3, 64, 64) },
     heights: { room: 6, arena: 8 },
-    arena: { chamfer: 3, pillars: 'rows', h: 8 },
+    arena: { chamfer: 3, pillars: 'rows', h: 8, lantern: 0, gallery: { y: 3.8, depth: 2.2, rail: 1 } },
+    // A rope-and-plank bridge over a bottomless chasm, then wide low mess halls.
+    rooms: { r1: { half: 8, h: 7, pit: { kind: 'void', band: 1.6, land: 3 } }, r2: { half: 7, h: 4.6 }, r3: { half: 7, h: 5.4, gallery: { y: 3.6, depth: 1.6, rail: 1 } } },
     ribEvery: 3.2, beams: true, frames: true,
     loculi: null, keystones: null, tombs: null, lava: null,
     banners: [F(211, 43, 64, { hang: true }), F(211, 44, 63, { hang: true }), F(211, 45, 64, { hang: true }), F(211, 46, 63, { hang: true })],
@@ -48,7 +53,9 @@ export const DUTY_LOOKS = Object.freeze({
   ember: Object.freeze({
     mat: { corridor: M(167, 0, 64, 64), room: M(167, 0, 64, 64), arena: M(167, 0, 64, 64), floor: M(145, 1, 64, 64), arenaFloor: M(145, 0, 64, 64), ceiling: M(45, 0, 64, 64), pillar: M(167, 2, 32, 112), rib: M(167, 3, 32, 128), frieze: M(167, 1, 96, 32) },
     heights: { room: 6.5, arena: 10 },
-    arena: { chamfer: 8, pillars: 'ring', h: 10 },
+    arena: { chamfer: 8, pillars: 'ring', h: 10, lantern: 6, gallery: null },
+    // A causeway over a river of lava (it burns), then tall narrow forge halls.
+    rooms: { r1: { half: 8, h: 8, pit: { kind: 'lava', depth: 0.9, band: 2, land: 3 } }, r2: { half: 5, h: 8 }, r3: { half: 6, h: 9, lantern: 5 } },
     ribEvery: 6.4, beams: false, frames: false,
     loculi: null, keystones: null, tombs: null, banners: null,
     lava: { mat: M(157, 1, 64, 64), band: 0.55 },
@@ -59,7 +66,9 @@ export const DUTY_LOOKS = Object.freeze({
   breach: Object.freeze({
     mat: { corridor: M(154, 0, 64, 128), room: M(155, 0, 64, 128), arena: M(154, 0, 64, 128), floor: M(155, 2, 64, 64), arenaFloor: M(155, 3, 64, 64), ceiling: M(145, 0, 64, 64), pillar: M(155, 0, 64, 128), rib: M(154, 0, 64, 128) },
     heights: { room: 6.5, arena: 9 },
-    arena: { chamfer: 0, pillars: 'broken', h: 9 },
+    arena: { chamfer: 0, pillars: 'broken', h: 9, lantern: 3, gallery: { y: 4.4, depth: 2, rail: 1 } },
+    // A broken bridge over the dark where the keep's floor fell in, then a high courtyard with a walk round it.
+    rooms: { r1: { half: 8, h: 9, pit: { kind: 'void', band: 1.3, land: 3 } }, r3: { half: 7, h: 11, gallery: { y: 4.6, depth: 1.8, rail: 1 } } },
     ribEvery: 6.4, beams: true, frames: false,
     loculi: null, tombs: null, lava: null,
     keystones: [M(137, 1, 64, 64)],

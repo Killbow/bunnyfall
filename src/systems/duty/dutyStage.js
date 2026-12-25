@@ -23,6 +23,8 @@ export const GATE_SHUT_DELAY_S = 2.5;     // the gate behind shuts this long aft
 export const HAZARD_FIRST_S = 6;          // the first hazard of a fight, after the title card
 export const HAZARD_PHASE_S = 3;          // the first hazard of a new phase
 export const PORTAL_REACH_M = 1.8;
+export const LAVA_TICK_S = 0.5;          // the Ember Vault's lava river burns this often
+export const LAVA_HURT = 0.04;            // of top health a burn
 const GATE_TEX = 120 * 100 + 3;           // the hall's corridor stone, darker ceiling picture, as iron
 const SEAL_INSET_M = 0.4;                 // a gate stands this far into the corridor from the arena's wall
 
@@ -235,6 +237,11 @@ export function createDutyStage(deps) {
         if (alive) a.everAlive = true;
       });
       if (!fighting && st.zones.count) st.zones.clear();
+      // Lava burns a share of top health every half second while you stand in it.
+      if (me && st.hall.burns?.some((/** @type {number[]} */ [x0, x1, z0, z1, top]) => me[0] > x0 && me[0] < x1 && me[2] > z0 && me[2] < z1 && me[1] < top)) {
+        st.burnT = (st.burnT ?? 0) + dt;
+        if (st.burnT >= LAVA_TICK_S) { st.burnT -= LAVA_TICK_S; deps.hurt?.(LAVA_HURT); }
+      } else st.burnT = 0;
       st.zones.frame(me);
       if (st.portal && me && !st.walked) {
         const [x, , z] = st.hall.portal;

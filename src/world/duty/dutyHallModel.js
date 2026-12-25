@@ -6,7 +6,7 @@
 import { createMeshKit } from '../eliteGates/meshKit.js';
 import { registerCustomModel } from '../customModels.js';
 import { DUTIES, dutyOf } from '../../net/duty/dutyLaw.js';
-import { dutyHall, floorAt, hallOpening, hallRoute, HALL_SIDE, HALL_BLOCKS } from './dutyHall.js';
+import { dutyHall, floorAt, hallOpening, hallRoute, frameOf, pitParts, HALL_SIDE, HALL_BLOCKS } from './dutyHall.js';
 import { dutyLook } from './dutyLooks.js';
 import { hallDress } from './dutyHallDress.js';
 
@@ -22,6 +22,7 @@ export const dutyHallModelId = (/** @type {number} */ k, /** @type {number} */ b
 const sub = (/** @type {number[]} */ a, /** @type {number[]} */ b) => [a[0] - b[0], a[1] - b[1]];
 const key = (/** @type {{ a: number, r: number }} */ m) => m.a * 100 + m.r;
 const BAND_OFF = 0.02;                    // lava seams and friezes stand this far off their wall
+const VOID_DEPTH = 14;                    // a chasm's walls go this far down, with no floor (a fall is a fall)
 
 /** A block's corner in world metres. @param {string} k @param {number} block */
 const originOf = (k, block) => { const r = hallRoute(k)[block]; return [r.gx * HALL_SIDE, r.gz * HALL_SIDE]; };
@@ -64,7 +65,9 @@ export function dutyHallModel(dutyKey, block) {
     const prev = spaces[i - 1] ?? null, next = spaces[i + 1] ?? null;
     const opens = [prev && hallOpening(prev, s), next && hallOpening(s, next)].filter(Boolean);
     const fl = (/** @type {number} */ x, /** @type {number} */ z) => floorAt(s, x, z), ce = (/** @type {number} */ x, /** @type {number} */ z) => floorAt(s, x, z) + s.h;
-    const c = s.chamfer;
+    const c = s.chamfer, pit = s.pit;
+    const bottom = pit ? s.y0 - (pit.kind === 'void' ? VOID_DEPTH : pit.depth ?? 0.5) : 0;
+    const wlo = pit ? () => bottom : fl;   // a room with a sunk floor has its walls go down to the bottom
     // The outline seen from above (x east, z south).
     const poly = c > 0
       ? [[s.x0, s.z0 + c], [s.x0 + c, s.z0], [s.x1 - c, s.z0], [s.x1, s.z0 + c], [s.x1, s.z1 - c], [s.x1 - c, s.z1], [s.x0 + c, s.z1], [s.x0, s.z1 - c]]
@@ -86,11 +89,11 @@ export function dutyHallModel(dutyKey, block) {
     /** A wall on one of the box's sides, with the doorway of an opening in that plane cut out of it. */
     const sideWall = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {'x'|'z'} */ axis, /** @type {number} */ at) => {
       const o = opens.find((q) => q && q.axis === axis && Math.abs(q.at - at) < 1e-6);
-      if (!o) { face(a, b, fl, ce); return; }
+      if (!o) { face(a, b, wlo, ce); return; }
       const t = axis === 'x' ? 1 : 0, lo = Math.min(a[t], b[t]), hi = Math.max(a[t], b[t]);
       const P = (/** @type {number} */ v) => (axis === 'x' ? [at, v] : [v, at]);
-      if (o.lo > lo + 0.01) face(P(lo), P(o.lo), fl, ce);
-      if (o.hi < hi - 0.01) face(P(o.hi), P(hi), fl, ce);
+      if (o.lo > lo + 0.01) face(P(lo), P(o.lo), wlo, ce);
+      if (o.hi < hi - 0.01) face(P(o.hi), P(hi), wlo, ce);
       const top = o.y + o.h;
       face(P(Math.max(lo, o.lo)), P(Math.min(hi, o.hi)), () => top, ce, false);
     };
@@ -98,15 +101,50 @@ export function dutyHallModel(dutyKey, block) {
       const a = poly[k], b = poly[(k + 1) % poly.length];
       if (a[0] === b[0] && (a[0] === s.x0 || a[0] === s.x1)) sideWall(a, b, 'x', a[0]);
       else if (a[1] === b[1] && (a[1] === s.z0 || a[1] === s.z1)) sideWall(a, b, 'z', a[1]);
-      else face(a, b, fl, ce);
+      else face(a, b, wlo, ce);
     }
-    // Floor and ceiling: fans over the outline.
+    // Floor and ceiling: fans over the outline, or the pieces of a sunk floor and a lifted ceiling.
     const T = (/** @type {number[]} */ p, /** @type {any} */ m) => [(p[0] - ox) / m.w, (p[1] - oz) / m.h];
-    for (let k = 1; k + 1 < poly.length; k++) {
-      const p0 = poly[0], p1 = poly[k], p2 = poly[k + 1];
-      kit.tri(key(s.floor), L(p0[0], fl(p0[0], p0[1]), p0[1]), L(p1[0], fl(p1[0], p1[1]), p1[1]), L(p2[0], fl(p2[0], p2[1]), p2[1]), [0, 1, 0], true, T(p0, s.floor), T(p1, s.floor), T(p2, s.floor));
-      kit.tri(key(s.ceiling), L(p0[0], ce(p0[0], p0[1]), p0[1]), L(p1[0], ce(p1[0], p1[1]), p1[1]), L(p2[0], ce(p2[0], p2[1]), p2[1]), [0, -1, 0], true, T(p0, s.ceiling), T(p1, s.ceiling), T(p2, s.ceiling));
-    }
+    const fan = (/** @type {number[][]} */ pts, /** @type {any} */ m, /** @type {(p: number[]) => number} */ yAt, /** @type {number} */ up) => {
+      const q = pts.filter((p, j) => j === 0 || Math.hypot(p[0] - pts[j - 1][0], p[1] - pts[j - 1][1]) > 1e-6);
+      for (let k = 1; k + 1 < q.length; k++) kit.tri(key(m), L(q[0][0], yAt(q[0]), q[0][1]), L(q[k][0], yAt(q[k]), q[k][1]), L(q[k + 1][0], yAt(q[k + 1]), q[k + 1][1]), [0, up, 0], true, T(q[0], m), T(q[k], m), T(q[k + 1], m));
+    };
+    const fr = frameOf(s);
+    const rect = (/** @type {number[]} */ [u0, u1, v0, v1]) => [fr.at(u0, v0), fr.at(u1, v0), fr.at(u1, v1), fr.at(u0, v1)];
+    if (pit) {
+      const parts = /** @type {any} */ (pitParts(s)), sunkMat = pit.mat ?? look.lava?.mat ?? s.floor;
+      for (const r of [...parts.landings, ...(parts.walk ? [parts.walk] : [])]) fan(rect(r), s.floor, () => s.y0, 1);
+      if (pit.kind !== 'void') for (const r of parts.sunk) fan(rect(r), sunkMat, () => bottom, 1);
+      // The sides of the sunk parts: the landings' edges and the walkway's sides, from the bottom up to the floor.
+      const side = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ n) => wallQuad(s.wall, a, b, bottom, bottom, s.y0, s.y0, n);
+      const vn = (/** @type {number} */ sg) => (s.axis === 'x' ? [0, sg] : [sg, 0]), un = (/** @type {number} */ sg) => (s.axis === 'x' ? [sg, 0] : [0, sg]);
+      for (const [u0, u1, v0, v1] of parts.sunk) {
+        side(fr.at(u0, v0), fr.at(u0, v1), un(1));
+        side(fr.at(u1, v0), fr.at(u1, v1), un(-1));
+      }
+      if (parts.walk) {
+        const [u0, u1, v0, v1] = parts.walk;
+        side(fr.at(u0, v0), fr.at(u1, v0), vn(-1));
+        side(fr.at(u0, v1), fr.at(u1, v1), vn(1));
+      }
+    } else fan(poly, s.floor, (p) => fl(p[0], p[1]), 1);
+    if (s.lantern > 0) {
+      // A lifted middle: the ceiling round it, a shaft up and a higher ceiling (a vault or a lantern).
+      const m = Math.max(c, 3), ix0 = s.x0 + m, ix1 = s.x1 - m, iz0 = s.z0 + m, iz1 = s.z1 - m, top = s.y0 + s.h, hi = top + s.lantern;
+      const yc = () => top;
+      fan([[ix0, s.z0], [ix1, s.z0], [ix1, iz0], [ix0, iz0]], s.ceiling, yc, -1);
+      fan([[ix0, iz1], [ix1, iz1], [ix1, s.z1], [ix0, s.z1]], s.ceiling, yc, -1);
+      fan([[s.x0, iz0], [ix0, iz0], [ix0, iz1], [s.x0, iz1]], s.ceiling, yc, -1);
+      fan([[ix1, iz0], [s.x1, iz0], [s.x1, iz1], [ix1, iz1]], s.ceiling, yc, -1);
+      fan([[s.x0, s.z0 + c], [s.x0 + c, s.z0], [ix0, s.z0], [ix0, iz0], [s.x0, iz0]], s.ceiling, yc, -1);
+      fan([[s.x1 - c, s.z0], [s.x1, s.z0 + c], [s.x1, iz0], [ix1, iz0], [ix1, s.z0]], s.ceiling, yc, -1);
+      fan([[s.x1, s.z1 - c], [s.x1 - c, s.z1], [ix1, s.z1], [ix1, iz1], [s.x1, iz1]], s.ceiling, yc, -1);
+      fan([[s.x0 + c, s.z1], [s.x0, s.z1 - c], [s.x0, iz1], [ix0, iz1], [ix0, s.z1]], s.ceiling, yc, -1);
+      const shaft = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number[]} */ n) => wallQuad(s.wall, a, b, top, top, hi, hi, n);
+      shaft([ix0, iz0], [ix1, iz0], [0, 1]); shaft([ix0, iz1], [ix1, iz1], [0, -1]);
+      shaft([ix0, iz0], [ix0, iz1], [1, 0]); shaft([ix1, iz0], [ix1, iz1], [-1, 0]);
+      fan([[ix0, iz0], [ix1, iz0], [ix1, iz1], [ix0, iz1]], s.ceiling, () => hi, -1);
+    } else fan(poly, s.ceiling, (p) => ce(p[0], p[1]), -1);
     for (const [x, z, w, ph] of s.pillars) {
       const y = fl(x, z);
       matBox(look.mat.pillar, [x - w, y, z - w], [x + w, ph ? y + ph : y + s.h, z + w], ph ? ['bottom'] : ['top', 'bottom']);

@@ -385,3 +385,25 @@ test('every duty boss has a stage whose phases cover its file\'s phases and name
     for (const ph of st.phases) for (const [p, every] of ph.hazards) assert.ok(HAZARDS[p] && every >= 6, `${b.slug}: ${p}`);
   }
 });
+
+test('each duty has its own set piece: a sunk first hall (water, lava or a chasm) with firm ground from door to door; only lava burns', async () => {
+  const { pitParts } = await import('../src/world/duty/dutyHall.js');
+  const kinds = {};
+  for (const d of DUTIES) {
+    const hall = dutyHall(d.key), r1 = hall.spaces.find((s) => s.id === 'r1');
+    assert.ok(r1.pit, `${d.key} has a set piece`);
+    kinds[d.key] = r1.pit.kind;
+    const parts = pitParts(r1);
+    if (r1.pit.kind !== 'water') {
+      assert.ok(parts.walk && parts.walk[3] - parts.walk[2] >= 2.4, `${d.key}: a walkway at least 2.4 m wide crosses the ${r1.pit.kind}`);
+      assert.equal(parts.walk[0], parts.landings[0][1]); assert.equal(parts.walk[1], parts.landings[1][0]);
+      for (const f of hall.foes) {
+        const u = r1.axis === 'x' ? f.x : f.z, v = r1.axis === 'x' ? f.z : f.x, [a, b] = [parts.walk[0], parts.walk[1]];
+        if (u > a && u < b && (r1.axis === 'x' ? f.z > r1.z0 && f.z < r1.z1 : f.x > r1.x0 && f.x < r1.x1)) assert.ok(v >= parts.walk[2] && v <= parts.walk[3], `${d.key}: no foe stands over the ${r1.pit.kind}`);
+      }
+    }
+    assert.equal(hall.burns.length > 0, r1.pit.kind === 'lava');
+    assert.ok(hall.spaces.some((s) => s.lantern > 0 || s.gallery), `${d.key} has a lifted vault or a gallery`);
+  }
+  assert.deepEqual(kinds, { barrow: 'water', orcstone: 'void', ember: 'lava', breach: 'void' });
+});
