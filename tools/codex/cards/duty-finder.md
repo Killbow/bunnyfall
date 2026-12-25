@@ -7,6 +7,11 @@ files:
   - src/net/duty/dutyLaw.js
   - server-account/src/duty.js
   - src/world/duty/dutyLocation.js
+  - src/world/duty/dutyHall.js
+  - src/world/duty/dutyHallModel.js
+  - src/systems/duty/dutyStage.js
+  - src/systems/duty/dutyScripts.js
+  - src/systems/duty/dutyHazards.js
   - src/systems/duty/dutyFoes.js
   - src/systems/duty/dutyHost.js
   - src/systems/duty/dutyWiring.js
@@ -42,8 +47,10 @@ related:
   - bestiary-kit-overview
 invariants:
   - "A run is a made dungeon whose map id is spawnedMapId(DUTY_SALT 40, run % 1000, floor(run / 1000)), so its relay room holds that run alone."
-  - "Every client builds the same blocks: the template reads the classic rows (never replaced locations) and picks blocks by a fixed seed per duty."
-  - "Bosses are layout enemies (dutyFoes.js), placed before any foe stands, so the room's seat runs them; their corpses are empty."
+  - "A run is the duty's own straight hall (dutyHall.js): five made blocks DUTYH<k><b>.RDB, each a registered model in archives 120/122/123 (so the dungeon's texture table dresses it), torches, lights and fixed foe markers. The template only lends the climate and record."
+  - "Bosses are added to the layout list at their arena's spot (dutyHallFoes), before any foe stands, so the room's seat runs them; their corpses are empty."
+  - "dutyStage.js reads only what every client sees (boss alive, wounded, target, kitPhase): the gate ahead is shut while its boss stands; the gate behind shuts GATE_SHUT_DELAY_S after a pull, and only for a player inside; hazards are seeded by run, boss, phase and beat and judged on each client's own player."
+  - "After the last boss falls, a rift and an exit door stand at the hall's end; the entrance holds the classic exit door."
   - "Entering a run counts one of DUTY_DAILY_RUNS per character and day, once per run; re-entry is free. The service refuses a ninth."
   - "Drops are paid on each client, once per boss per run, only to a player who saw the boss standing and is within DUTY_LOOT_REACH_M."
   - "A boss stands at the matched size until it is pulled (a target or a first wound); the runner then sets dutyBossHealth for the players in the room (deps.present) and locks it (entity.dutyN). A copy run elsewhere only marks the lock and follows kitPhase, so a hand-over neither rescales nor replays adds."
@@ -51,10 +58,11 @@ invariants:
 traps:
   - "Boss kit files use boss.kind 'duty' (phases only). A move fires one pattern across every phase, or bestiaryCheck refuses the file."
   - "dungeonSizeFor returns 'full' for a run, so the online small/medium re-layout never touches its row."
+  - "Spaces must meet on a shared wall at the same floor, through an opening inside both straight walls (tools/duty.test.mjs checks); a chamfer narrows an arena's west and east walls."
 tags:
   - dungeon
   - party
   - boss
 ---
 
-The Hunters' Lodge clerk's D opens the window: duties on the left with their banner art, the chosen duty's banner, encounters and party seats on the right. A matched run opens the Duty ready call with a countdown. The Breach's mouth outside Cromwark's seal (breachMouth.js, carried by cromwarkHost.js) opens the same window with `open({ pick: 'breach' })`; offline it only says so. The art is SVG painted from theme tokens, one tone per duty. Balance numbers and the trust model are in docs/notes/duty-finder.md.
+The Hunters' Lodge clerk's D opens the window: duties on the left with their banner art, the chosen duty's banner, encounters and party seats on the right. A matched run opens the Duty ready call with a countdown. The Breach's mouth outside Cromwark's seal (breachMouth.js, carried by cromwarkHost.js) opens the same window with `open({ pick: 'breach' })`; offline it only says so. The art is SVG painted from theme tokens, one tone per duty. Inside, each arena's fight plays the Legend show (legendShow.js `kicker`/`line`) with a song, phase lines and hazards from dutyScripts.js. Balance numbers and the trust model are in docs/notes/duty-finder.md.

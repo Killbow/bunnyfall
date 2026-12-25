@@ -16,6 +16,9 @@ import { contentOn } from '../../mods/contentOff.js';
 import { toast } from '../../ui/kit/kit.js';
 import { openDutyReady } from '../../ui/duty/dutyReady.js';
 import { openDutyFinderWindow } from '../../ui/dutyFinderWindow.js';
+import { createDutyStage } from './dutyStage.js';
+import { hurtPlayer } from '../../characters/playerEntity.js';
+import { flashPlayerDamage } from '../../ui/damageFlash.js';
 
 /**
  * A boss's drops: one elite roll at the duty's level (or the player's, if higher), two for the last boss, which also
@@ -31,7 +34,8 @@ export function dutySpoilItems(duty, last, who, rolls = Math.random) {
 
 /**
  * @param {{ townTalk: any, playerEntity: any, modes: () => any, social: () => any, templates: Map<string, any> | null,
- *   feet: () => number[]|null, present?: () => number, peers?: () => any[] | null, saved?: () => void }} w
+ *   feet: () => number[]|null, present?: () => number, peers?: () => any[] | null, saved?: () => void,
+ *   renderer?: any, shake?: (k: number) => void, hidden?: () => boolean }} w
  */
 export function createDutyWiring(w) {
   const storage = appStorage();
@@ -44,7 +48,21 @@ export function createDutyWiring(w) {
     return { leads: s.leads(), members: s.party.members.map((/** @type {any} */ m) => String(m.acct)) };
   };
   /** @type {any} */ let host = null;
+  const nameOf = (/** @type {string} */ slug) => kitEnemyName(slug) ?? slug;
+  const stage = createDutyStage({
+    renderer: w.renderer, say: (text) => { if (text) w.townTalk.say(text); }, shake: w.shake, hidden: w.hidden, nameOf,
+    peers: () => (w.peers?.() ?? []).map((/** @type {any} */ p) => p?.feet ?? null),
+    hurt: (share) => {
+      const e = w.playerEntity;
+      if (!(e.health > 0)) return;
+      const dmg = Math.max(1, Math.round((e.maxHealth || 50) * share));
+      hurtPlayer(e, dmg);
+      flashPlayerDamage(dmg);
+    },
+    leave: () => { w.modes()?.leaveDutyRun?.(); },
+  });
   host = createDutyHost({
+    stage,
     api,
     me: () => api.me(),
     party,
@@ -73,7 +91,7 @@ export function createDutyWiring(w) {
       return items.length;
     },
     store: { get: (k) => storage?.getItem(k) ?? null, set: (k, v) => { try { storage?.setItem(k, v); } catch { } } },
-    nameOf: (slug) => kitEnemyName(slug) ?? slug,
+    nameOf,
     on: () => contentOn('dutyFinder'),
   });
   return {
@@ -86,6 +104,8 @@ export function createDutyWiring(w) {
     },
     exteriorSim() { host.tick(); },
     indoorFrame() { host.tick(); },
+    /** Probes: the run's arenas as this client stages them (systems/duty/dutyStage.js). */
+    stageState: () => stage.state(),
     /** The run's own lights, for the dungeon's light channel (scenes/world.js modeLights). */
     lights: () => host.lights(),
     dispose() { host.dispose(); },
@@ -93,10 +113,12 @@ export function createDutyWiring(w) {
 }
 
 
-/** Shot probe (?shot): `__dutyRun('barrow', run, n)` enters a run's dungeon offline; `__dutyRun('bosses')` lists them.
- *  @param {{ modes: () => any, templates: Map<string, any> | null }} o */
-export function dutyProbe({ modes, templates }) {
+/** Shot probe (?shot): `__dutyRun('barrow', run, n)` enters a run's dungeon offline; `__dutyRun('bosses')` lists them;
+ *  `__dutyRun('stage')` shows the arenas' gates and fights.
+ *  @param {{ modes: () => any, templates: Map<string, any> | null, stage?: () => any }} o */
+export function dutyProbe({ modes, templates, stage = () => null }) {
   return (/** @type {string} */ what, /** @type {any} */ run = 1, n = 4) => {
+    if (what === 'stage') return stage();
     if (what === 'bosses') {
       return (modes()?.dungeonCtx?.foes ?? []).filter((/** @type {any} */ f) => f?.entity?.dutyBoss)
         .map((/** @type {any} */ f) => ({ i: modes().dungeonCtx.foes.indexOf(f), slug: f.entity.dutyBoss, feet: f.ai?.feet ? [...f.ai.feet] : null, health: f.entity.health, maxHealth: f.entity.maxHealth, phase: f.entity.kitPhase ?? 0 }));

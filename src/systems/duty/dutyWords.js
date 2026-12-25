@@ -70,7 +70,7 @@ export const DUTY_TEXT = Object.freeze({
   phase: (/** @type {string} */ name) => t('duty.phase', '{name} changes how it fights.', { name }),
   falls: (/** @type {string} */ name) => t('duty.falls', '{name} falls.', { name }),
   spoils: (/** @type {number} */ n) => t('duty.spoils', '{n} spoils are added to your pack.', { n }),
-  complete: (/** @type {string} */ key) => t('duty.complete', '{name} is cleared. Leave by the entrance, or from the Duty Finder.', { name: dutyName(key) }),
+  complete: (/** @type {string} */ key) => t('duty.complete', '{name} is cleared. Walk into the way out past the last boss, or use the door at the entrance.', { name: dutyName(key) }),
   /** A refusal from the service or the host, in words. @param {string | undefined} code */
   refusal: (code) => ({
     'duty-spent': t('duty.no.spent', 'You have used all your runs for today. Come back tomorrow.'),

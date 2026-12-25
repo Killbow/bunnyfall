@@ -3,6 +3,15 @@
 Newest first. One line a change, in plain words, for players. The desktop app's patch notes show the lines added since
 the last release (scripts/changelogNotes.mjs).
 
+## 2026-12-25
+
+- Changed: Every Duty Finder run (Sunken Barrow, Orcstone Hold, Ember Vault and The Breach) is now one straight hall walked from west to east instead of five classic dungeon blocks joined at random. You go entrance room, a room of foes, the first boss arena, two rooms of foes, the second boss arena, one more room, then the last boss arena. Before, the blocks often did not connect, so the second and third bosses could be impossible to reach.
+- New: Each boss arena has iron gates. The gate ahead stays shut until that boss dies. The gate behind you slams shut 2.5 seconds after the fight starts while you are inside the arena, and both gates open when the boss falls. If you are still outside the arena when the fight starts, the gate does not shut in front of you.
+- New: Duty Finder bosses now get a title card with a name and epithet when you walk into their arena, a health bar across the top, their own music during the fight, a line on screen when they change phase and a "falls" card when they die. The last boss shows "Duty complete".
+- New: Duty Finder bosses now mark the floor with red warnings before an attack lands: graves, rings, lanes, crosses, quarters, meteor showers and more, one set per boss. Standing in a red patch when it lands costs 20% to 30% of your maximum health. The final boss of each duty also calls "haven" circles in its last phase: everything outside three safe circles takes 60% of your maximum health.
+- Changed: Duty Finder bosses are tougher. Health is 1.5 times what it was, damage 1.25 times, and they use their special attacks 20% more often. Morrow the Grave-Warden 480-560 -> 720-840 health, 6-18 -> 8-22 damage. The Weeping Bride 460-540 -> 690-810, 6-16 -> 8-20. Ossric the Unburied 700-800 -> 1050-1200, 8-22 -> 10-28. Gutrak Ironjaw 800-900 -> 1200-1350, 10-28 -> 12-35. Shaman Vrask 760-860 -> 1140-1290, 10-26 -> 12-32. Warlord Brugash 1100-1200 -> 1650-1800, 12-34 -> 15-42. The Cinder Matron 1100-1200 -> 1650-1800, 14-36 -> 18-45. The Ashen Seducer 1050-1150 -> 1580-1720, 14-34 -> 18-42. Kragh, Lord of Embers 1500-1650 -> 2250-2480, 16-44 -> 20-55. The Wall Warden 900-1000 -> 1350-1500, 12-32 -> 15-40. The Lampless Abbess 850-950 -> 1280-1420, 10-28 -> 12-35. The Long Shadow 1150-1300 -> 1720-1950, 12-30 -> 15-38. Morrow, Gutrak and the Cinder Matron gain a third phase at a quarter of their health.
+- New: You can leave a Duty Finder run from inside it. The entrance room has an exit door, and after the last boss dies a rift opens at the far end of the hall: walk into it to leave. Before, there was no way out from inside a run.
+
 ## 2026-12-24
 
 - Fixed: The desktop launcher now shrinks to fit a small screen, so the Play button is no longer cut off.

@@ -1,4 +1,4 @@
-// Duty Finder: the matchmaker, the member list, the run's dungeon, its bosses and the drops each fall pays.
+// Duty Finder: the matchmaker, the member list, the run's hall, its bosses, the stage of each fight and the drops each fall pays.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -10,6 +10,11 @@ import { dutyBossSpots, dutyLayoutFoes } from '../src/systems/duty/dutyFoes.js';
 import { createDutyHost } from '../src/systems/duty/dutyHost.js';
 import { registry } from '../src/bestiary/registry.js';
 import { spawnedMapId } from '../src/world/spawnedDungeons.js';
+import { dutyHall, hallSpaces, floorAt, hallOpening, HALL_SIDE, HALL_BLOCKS } from '../src/world/duty/dutyHall.js';
+import { dutyHallBlocks, dutyHallModel, dutyHallRows } from '../src/world/duty/dutyHallModel.js';
+import { createDutyStage, GATE_SHUT_DELAY_S, HAZARD_FIRST_S, GATE_BUCKET } from '../src/systems/duty/dutyStage.js';
+import { DUTY_STAGES } from '../src/systems/duty/dutyScripts.js';
+import { hazardZones, hazardRand, hazardSeed, HAZARDS } from '../src/systems/duty/dutyHazards.js';
 
 const tk = (id, duty, size, fill, at) => ({ id, duty, size, fill, at });
 
@@ -79,8 +84,9 @@ test('a run builds the same dungeon on every client, keyed by its run number', (
   assert.equal(a.mapTableData.mapId, spawnedMapId(40, 321, 4));
   assert.ok(isDutyRun(a));
   assert.equal(a.duty.n, 3);
-  const inner = a.dungeon.blocks.slice(0, 5).map((x) => x.blockName);
-  assert.equal(new Set(inner).size, 5, 'each interior block once');
+  assert.ok(a.duty.hall);
+  assert.deepEqual(a.dungeon.blocks.map((x) => x.blockName), dutyHallRows('barrow').map((x) => x.blockName));
+  assert.equal(new Set(a.dungeon.blocks.map((x) => x.blockName)).size, HALL_BLOCKS, 'each hall block once');
   assert.ok(a.dungeon.blocks[0].isStartingBlock);
   assert.equal(dutyLocation({ duty: 'barrow', run: 0, template }), null);
   assert.equal(dutyLocation({ duty: 'nope', run: 5, template }), null);
@@ -89,38 +95,77 @@ test('a run builds the same dungeon on every client, keyed by its run number', (
   assert.equal(other.length, 5);
 });
 
-test('each boss takes the hostile layout foe nearest its own block', () => {
-  const loc = dutyLocation({ duty: 'barrow', run: 99, n: 4, template });
-  const list = [];
-  for (let blk = 0; blk < 5; blk++) {
-    list.push({ x: blk * 2048 + 100, z: 100, blockIndex: blk, mobileType: 1 });
-    list.push({ x: blk * 2048 + 1024, z: 1024, blockIndex: blk, mobileType: 1 });
-    list.push({ x: blk * 2048 + 1030, z: 1024, blockIndex: blk, mobileType: 1, reaction: 'passive' });
+test('the hall is one straight way: every space meets the next on a shared wall, at the same floor, through an opening that fits both', () => {
+  const spaces = hallSpaces();
+  for (let i = 0; i + 1 < spaces.length; i++) {
+    const a = spaces[i], b = spaces[i + 1];
+    assert.ok(Math.abs(a.x1 - b.x0) < 1e-6, `${a.id} meets ${b.id}`);
+    assert.ok(Math.abs(floorAt(a, a.x1) - floorAt(b, b.x0)) < 1e-6, `${a.id} and ${b.id} share a floor`);
+    const o = hallOpening(a, b);
+    assert.ok(o.z1 - o.z0 >= 3.9 && o.h >= 3.5, `${a.id} to ${b.id} is wide and high enough to walk`);
+    for (const s of [a, b]) assert.ok(o.z0 >= s.z0 + s.chamfer - 1e-6 && o.z1 <= s.z1 - s.chamfer + 1e-6, `the opening fits ${s.id}'s straight wall`);
   }
-  const spots = dutyBossSpots(loc, list, loc.dungeon.blocks);
-  const bosses = dutyOf('barrow').bosses.filter((b) => registry.on(registry.bySlug(b.slug)));
-  assert.equal(spots.length, bosses.length);
-  for (const s of spots) assert.equal(list[s.at].reaction, undefined);
-  dutyLayoutFoes(loc, list);
-  const marked = list.filter((e) => e.dutyBoss);
-  assert.equal(marked.length, bosses.length);
-  for (const e of marked) assert.equal(e.mobileType, registry.bySlug(e.dutyBoss).id);
+  assert.equal(spaces[0].x0 > 0, true);
+  assert.ok(spaces.at(-1).x1 <= HALL_BLOCKS * HALL_SIDE);
+  for (const s of spaces) assert.ok(s.x0 >= s.block * HALL_SIDE - 1e-6 && s.x1 <= (s.block + 1) * HALL_SIDE + 1e-6, `${s.id} stays in its block`);
 });
 
-test('the Breach stands its three bosses, each in its own block', () => {
-  const loc = dutyLocation({ duty: 'breach', run: 4242, n: 4, template });
-  assert.ok(isDutyRun(loc));
-  const list = [];
-  for (let blk = 0; blk < 5; blk++) {
-    list.push({ x: blk * 2048 + 300, z: 300, blockIndex: blk, mobileType: 1 });
-    list.push({ x: blk * 2048 + 1000, z: 1000, blockIndex: blk, mobileType: 1 });
+test('each duty\'s three arenas stand in the bosses\' blocks, with each boss inside its arena and clear of the pillars', () => {
+  for (const d of DUTIES) {
+    const hall = dutyHall(d.key);
+    assert.deepEqual(hall.arenas.map((a) => a.block), d.bosses.map((b) => b.block), d.key);
+    assert.deepEqual(hall.arenas.map((a) => a.slug), d.bosses.map((b) => b.slug));
+    assert.equal(hall.arenas.filter((a) => a.last).length, 1);
+    assert.equal(hall.arenas.at(-1).east, null, 'the last arena is the end of the hall');
+    for (const a of hall.arenas) {
+      assert.ok(Math.abs(a.boss[0] - a.centre[0]) < a.half[0] - 2 && Math.abs(a.boss[2] - a.centre[2]) < a.half[1] - 2);
+      const s = hallSpaces().find((x) => x.kind === 'arena' && x.block === a.block);
+      for (const [x, z, w] of s.pillars) assert.ok(Math.hypot(a.boss[0] - x, a.boss[2] - z) > w + 3);
+    }
+    assert.ok(hall.foes.length >= 12, 'foes stand in the rooms between');
   }
-  const spots = dutyBossSpots(loc, list, loc.dungeon.blocks);
-  assert.deepEqual(spots.map((s) => s.slug), ['breach-wall-warden', 'breach-lampless-abbess', 'breach-long-shadow']);
-  assert.deepEqual(spots.map((s) => list[s.at].blockIndex), dutyOf('breach').bosses.map((b) => b.block));
-  for (const s of spots) assert.equal(s.level, registry.bySlug(s.slug).body.level[1]);
+});
+
+test('the hall\'s made blocks answer by name; block 0 holds the start and the way out; every block draws', () => {
+  const real = { getBlockIndex: () => -1, getBlock: () => null };
+  const bf = dutyHallBlocks(real);
+  for (const [k, d] of DUTIES.entries()) {
+    for (const row of dutyHallRows(d.key)) {
+      const blk = bf.getBlock(bf.getBlockIndex(row.blockName));
+      assert.ok(blk?.rdbBlock, row.blockName);
+      const objs = blk.rdbBlock.objectRootList[0].rdbObjects;
+      const starts = objs.filter((o) => o.type === 3 && o.resources.flatResource.textureArchive === 199 && o.resources.flatResource.textureRecord === 10);
+      const exits = objs.filter((o) => o.type === 1 && blk.rdbBlock.modelReferenceList[o.resources.modelResource.modelIndex].modelIdNum === 70300);
+      assert.equal(starts.length, row.x === 0 ? 1 : 0);
+      assert.equal(exits.length, row.x === 0 ? 1 : 0);
+      const m = dutyHallModel(d.key, row.x);
+      assert.ok(m.indices.length > 0 && m.subMeshes.every((sm) => [120, 122, 123].includes(sm.textureArchive)), `${d.key} block ${row.x} draws in the dungeon's own stone`);
+    }
+    assert.equal(bf.getBlockIndex('N0000001.RDB'), -1, 'any other name goes to the real file');
+    void k;
+  }
+});
+
+test('in a hall run each boss is added at its arena\'s spot; the older row put it on the layout foe nearest its block', () => {
+  const loc = dutyLocation({ duty: 'barrow', run: 99, n: 4, template });
+  const list = [{ x: 1, z: 1, blockIndex: 0, mobileType: 1 }];
   dutyLayoutFoes(loc, list);
-  assert.deepEqual(list.filter((e) => e.dutyBoss).map((e) => e.mobileType), [3250, 3251, 3252]);
+  const bosses = list.filter((e) => e.dutyBoss);
+  assert.equal(list.length, 1 + bosses.length);
+  assert.deepEqual(bosses.map((e) => [e.x, e.z, e.blockIndex]), dutyHall('barrow').arenas.map((a) => [a.boss[0], a.boss[2], a.block]));
+  for (const e of bosses) assert.equal(e.mobileType, registry.bySlug(e.dutyBoss).id);
+  assert.equal(new Set(bosses.map((e) => e.loadID)).size, bosses.length);
+
+  const old = { ...loc, duty: { ...loc.duty, hall: false }, dungeon: { ...loc.dungeon, blocks: dutyBlocks(template, dutyOf('barrow')) } };
+  const rows = [];
+  for (let blk = 0; blk < 5; blk++) {
+    rows.push({ x: blk * HALL_SIDE + 2, z: 2, blockIndex: blk, mobileType: 1 });
+    rows.push({ x: blk * HALL_SIDE + 25, z: 25, blockIndex: blk, mobileType: 1 });
+    rows.push({ x: blk * HALL_SIDE + 25.2, z: 25, blockIndex: blk, mobileType: 1, reaction: 'passive' });
+  }
+  const spots = dutyBossSpots(old, rows, old.dungeon.blocks);
+  assert.deepEqual(spots.map((s) => rows[s.at].blockIndex), dutyOf('barrow').bosses.map((b) => b.block));
+  for (const s of spots) assert.equal(rows[s.at].reaction, undefined);
 });
 
 test('every duty boss is a shipped bestiary file', () => {
@@ -207,7 +252,7 @@ test('a copy handed over mid-fight keeps its health and does not replay the adds
   const { host, boss, top, spawned, who } = runnerWith({ n: 2, present: 3 });
   who.puppet = true;
   host.indoorFrame();
-  boss.entity.health = Math.round(boss.entity.maxHealth * 0.6);
+  boss.entity.health = Math.round(boss.entity.maxHealth * 0.55);
   const before = boss.entity.maxHealth;
   host.indoorFrame();
   assert.equal(boss.entity.kitPhase, 1, 'the copy followed the runner into phase one');
@@ -228,4 +273,99 @@ test('a duty boss takes blows whole: its health already follows the players in t
   applyFoeDamage(boss, 100, blow, door);
   assert.equal(1e5 - plain.entity.health, 40, 'a shared foe fought by four takes 100 / 2.5');
   assert.equal(1e5 - boss.entity.health, 100, 'a duty boss takes the blow whole');
+});
+
+// The stage: gates, the show and the hazards, with a made boss and the show and zones written down.
+function stageWith({ slug = 'duty-grave-warden', me = [70, -1.6, 25.6] } = {}) {
+  const loc = dutyLocation({ duty: 'barrow', run: 31, n: 4, template });
+  const hall = dutyHall('barrow');
+  const said = [], hurts = [], shows = [], zones = [], walls = { n: 0 };
+  let t = 100;
+  const foes = hall.arenas.map((a) => ({ entity: { dutyBoss: a.slug, health: 100, maxHealth: 100, kitPhase: 0 }, ai: { feet: [...a.boss], target: null }, dead: false }));
+  const ctx = {
+    foes, dynamicDraws: [], exitDoors: [], addTeardown: () => {}, addActivationNamer: () => {},
+    collider: { addMesh: (b) => { if (b === GATE_BUCKET) walls.n++; }, removeBucket: (b) => { if (b === GATE_BUCKET) walls.n = 0; } },
+  };
+  const who = { me };
+  const stage = createDutyStage({
+    say: (x) => said.push(x), hurt: (k) => hurts.push(k), nameOf: (s) => s, now: () => t, leave: () => said.push('LEFT'),
+    show: (o) => { const s = { o, opened: 0, moments: [], wins: [], closed: false, open() { this.opened++; }, moment(_t, m) { this.moments.push(m.main); }, win(_t, m) { this.wins.push(m.main); }, frame() {}, close() { this.closed = true; } }; shows.push(s); return s; },
+    zones: ({ onLand }) => ({ add: (z) => zones.push(z), frame() {}, clear() { zones.length = 0; }, get count() { return zones.length; }, onLand }),
+  });
+  const frame = (dt = 0.5) => { t += dt; stage.frame(loc, ctx, who.me, dt); };
+  void slug;
+  return { stage, frame, foes, ctx, said, hurts, shows, zones, walls, who, hall, advance: (s) => { t += s; } };
+}
+
+test('the gate ahead stays shut while its boss stands and opens when it falls; the last boss opens the way out', () => {
+  const S = stageWith({ me: [10, 0, 25.6] });
+  for (let k = 0; k < 6; k++) S.frame();
+  const st = S.stage.state();
+  assert.deepEqual(st.map((a) => a.east?.solid ?? null), [true, true, null]);
+  assert.deepEqual(st.map((a) => a.west.solid), [false, false, false], 'nothing behind you shuts before a fight');
+  S.foes[0].entity.health = 0;
+  for (let k = 0; k < 6; k++) S.frame();
+  assert.equal(S.stage.state()[0].east.solid, false);
+  assert.equal(S.stage.portalOpen(), false);
+  S.foes[1].entity.health = 0; S.foes[2].entity.health = 0;
+  for (let k = 0; k < 6; k++) S.frame();
+  assert.ok(S.stage.portalOpen());
+  assert.equal(S.ctx.exitDoors.length, 1, 'the way out is an exit door at the end of the hall');
+  S.who.me = [...S.hall.portal];
+  S.frame();
+  assert.ok(S.said.includes('LEFT'), 'walking into the rift leaves the duty');
+});
+
+test('a pulled boss with you inside shuts the gate behind you after a moment, plays its title card once, and throws its hazards on time', () => {
+  const S = stageWith();
+  S.frame();
+  assert.equal(S.shows.length, 1, 'walking in brings the show');
+  assert.equal(S.shows[0].opened, 1, 'and its title card');
+  S.foes[0].ai.target = {};
+  S.frame(0.5);
+  assert.equal(S.stage.state()[0].west.solid, false, 'not shut at once');
+  for (let k = 0; k < Math.ceil(GATE_SHUT_DELAY_S / 0.5) + 4; k++) S.frame(0.5);
+  assert.equal(S.stage.state()[0].west.solid, true);
+  assert.ok(S.walls.n > 0, 'a shut gate is a wall');
+  for (let k = 0; k < Math.ceil(HAZARD_FIRST_S / 0.5) + 2; k++) S.frame(0.5);
+  assert.ok(S.zones.length > 0, 'the first hazard lands within the first seconds');
+  S.foes[0].entity.health = 40; S.foes[0].entity.kitPhase = 1;
+  S.frame();
+  assert.equal(S.shows[0].moments.length, 1, 'a new phase has its line');
+  S.foes[0].entity.health = 0;
+  S.frame();
+  assert.equal(S.shows[0].wins.length, 1);
+  for (let k = 0; k < 6; k++) S.frame();
+  assert.equal(S.stage.state()[0].west.solid, false, 'the gate behind opens with the boss down');
+  assert.equal(S.stage.state()[0].east.solid, false);
+});
+
+test('a player outside the arena is never shut out by someone else\'s fight', () => {
+  const S = stageWith({ me: [40, 0, 25.6] });
+  S.foes[0].ai.target = {};
+  S.foes[0].entity.health = 90;
+  for (let k = 0; k < 12; k++) S.frame(0.5);
+  assert.equal(S.stage.state()[0].west.solid, false);
+});
+
+test('a hazard beat lays the same zones on every client, and the haven always leaves safe ground inside the arena', () => {
+  const a = dutyHall('barrow').arenas[2];
+  for (const p of Object.keys(HAZARDS)) {
+    const one = hazardZones(p, a, a.boss, { me: null, peers: [] }, hazardRand(hazardSeed(7, a.slug, 1, 3, p)));
+    const two = hazardZones(p, a, a.boss, { me: null, peers: [] }, hazardRand(hazardSeed(7, a.slug, 1, 3, p)));
+    assert.deepEqual(one, two, p);
+  }
+  const zs = hazardZones('haven', a, a.boss, { me: null, peers: [] }, hazardRand(5));
+  const safe = zs.filter((z) => z.id.startsWith('safe'));
+  assert.equal(safe.length, HAZARDS.haven.n);
+  for (const z of safe) assert.ok(Math.abs(z.at[0] - a.centre[0]) < a.half[0] && Math.abs(z.at[1] - a.centre[2]) < a.half[1]);
+});
+
+test('every duty boss has a stage whose phases cover its file\'s phases and name only known hazards', () => {
+  for (const d of DUTIES) for (const b of d.bosses) {
+    const st = DUTY_STAGES[b.slug], file = registry.bySlug(b.slug);
+    assert.ok(st, b.slug);
+    assert.ok(st.phases.length >= 1 + (file.boss?.phases?.length ?? 0), `${b.slug} has a stage for every phase`);
+    for (const ph of st.phases) for (const [p, every] of ph.hazards) assert.ok(HAZARDS[p] && every >= 6, `${b.slug}: ${p}`);
+  }
 });

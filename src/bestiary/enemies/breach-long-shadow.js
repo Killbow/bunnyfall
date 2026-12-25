@@ -14,7 +14,7 @@ export default {
   family: 'humans',
   note: 'It hunts you by your shadow. When your shadow starts to move, step sideways out of it. Standing near the light keeps your shadow short.',
   base: 133,   // Nightblade: its career, its row and its sprites
-  body: { level: [17, 17], health: [1150, 1300], damage: [12, 30], armor: 4, weight: 160 },
+  body: { level: [17, 17], health: [1720, 1950], damage: [15, 38], armor: 4, weight: 160 },
   fight: {
     combos: [
       { steps: [{ move: 'cleave' }], recover: 0.9, weight: 3, when: { near: 1 } },
@@ -23,7 +23,7 @@ export default {
     ],
     stance: 'stalks',
     tactics: 'always',
-    cooldown: [2.4, 3.6],
+    cooldown: [1.9, 2.9],
   },
   pictures: { mode: 'base', wash: [0.42, 0.36, 0.6], dye: 0.8 },
   appears: [],

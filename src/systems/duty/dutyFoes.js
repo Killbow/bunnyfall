@@ -1,12 +1,17 @@
 // @ts-check
 // BUNNYFALL: a Duty Finder run's bosses stand in the dungeon's own enemy list (scenes/dungeonContext.js), so the room's
 // seat runs them and every client sees the same fight, as an elite dungeon's enemies do (eliteDungeons/edFoes.js).
-// Each boss takes the place of the layout enemy nearest its block's centre. Its corpse is empty: each fighter's drops
+// In a hall (world/duty/dutyHall.js) each boss is added at its arena's spot; in the older classic row it took the place
+// of the layout enemy nearest its block's centre. Its corpse is empty: each fighter's drops
 // come from systems/duty/dutyHost.js. Card: tools/codex/cards/duty-finder.md.
 import { registry } from '../../bestiary/registry.js';
 import { dutyOf, dutyBossHealth } from '../../net/duty/dutyLaw.js';
 import { isDutyRun } from '../../world/duty/dutyLocation.js';
 import { RDB_SIDE } from '../../world/rdbLayout.js';
+import { dutyHall } from '../../world/duty/dutyHall.js';
+
+// A hall boss's LoadID: past any the hall's own markers take (world/duty/dutyHallModel.js numbers them from 1).
+export const DUTY_BOSS_LOAD_ID = 0x7d0000;
 
 /** The bosses of a run, by the layout index each stands at, in the order of the duty's list. Pure: every client
  *  gets the same answer from the same list. @param {any} dfLocation @param {any[]} list @param {any[]} blocks */
@@ -34,9 +39,26 @@ export function dutyBossSpots(dfLocation, list, blocks) {
   return out;
 }
 
+/** A hall's bosses as layout entries: each at its arena's spot, in its arena's block. @param {any} dfLocation */
+export function dutyHallFoes(dfLocation) {
+  const hall = isDutyRun(dfLocation) && dfLocation.duty.hall ? dutyHall(dfLocation.duty.key) : null;
+  if (!hall) return [];
+  const out = [];
+  hall.arenas.forEach((a, i) => {
+    const file = registry.bySlug(a.slug);
+    if (!file || !registry.on(file)) return;
+    out.push({
+      x: a.boss[0], y: a.boss[1] + 0.3, z: a.boss[2], mobileType: file.id, level: file.body.level[1], fixed: true, reaction: 'hostile',
+      gender: 'unspecified', spawnDistanceType: 0, loadID: DUTY_BOSS_LOAD_ID + i, blockIndex: a.block, dutyBoss: file.slug, eliteFoe: false,
+    });
+  });
+  return out;
+}
+
 /** Puts the run's bosses into the layout list (after the list is built, before any foe stands), at their files' level.
  *  @param {any} dfLocation @param {any[]} list */
 export function dutyLayoutFoes(dfLocation, list) {
+  if (isDutyRun(dfLocation) && dfLocation.duty.hall) { list.push(...dutyHallFoes(dfLocation)); return; }
   for (const s of dutyBossSpots(dfLocation, list, dfLocation?.dungeon?.blocks)) {
     list[s.at] = { ...list[s.at], mobileType: s.id, level: s.level, fixed: true, reaction: 'hostile', dutyBoss: s.slug, eliteFoe: false };
   }

@@ -12,7 +12,7 @@ export default {
   gender: 'male',
   note: 'The last watchman of the wall, still at his post. He is slow and hits very hard: step out of his slams, and kill the dead he calls.',
   base: 145,   // Knight: his career, his row and his sprites
-  body: { level: [16, 16], health: [900, 1000], damage: [12, 32], armor: 6, weight: 450 },
+  body: { level: [16, 16], health: [1350, 1500], damage: [15, 40], armor: 6, weight: 450 },
   fight: {
     combos: [
       { steps: [{ move: 'slam' }], recover: 1.2, weight: 3 },
@@ -21,7 +21,7 @@ export default {
     ],
     stance: 'presses',
     tactics: 'always',
-    cooldown: [2.6, 3.8],
+    cooldown: [2.1, 3.0],
   },
   pictures: { mode: 'base', wash: [0.72, 0.68, 0.85], dye: 0.55 },
   appears: [],

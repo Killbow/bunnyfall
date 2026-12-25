@@ -23,24 +23,25 @@ export const SHOW_TEXT = Object.freeze({
 });
 
 /** The bar's look: the game's boss bar in one of its themes, with the phase ticks a Legend fight has. */
-export function legendBarModel(/** @type {{ name: string, title: string, theme: string, ring: string, chapter: number, frac: number, ticks?: number[], callout?: { text: string, t?: number, color?: string } | null, fallen?: boolean, fallenText?: string, now: number }} */ b) {
+export function legendBarModel(/** @type {{ name: string, title: string, theme: string, ring: string, chapter: number, line?: string, frac: number, ticks?: number[], callout?: { text: string, t?: number, color?: string } | null, fallen?: boolean, fallenText?: string, now: number }} */ b) {
   const frac = Math.max(0, Math.min(1, b.frac)), ticks = b.ticks?.length === 2 ? b.ticks : [2 / 3, 1 / 3];
   return {
     theme: b.theme, ringCss: b.ring, name: b.name, title: b.title, epithet: '', epithetColor: null, marksView: null, trials: '',
     frac, marks: ticks, phase: 1 + ticks.filter((k) => frac < k).length, spent: ticks.map((k) => frac < k),
     warded: false, fallen: !!b.fallen, fallenText: b.fallenText, callout: b.callout ? { text: b.callout.text, color: b.callout.color ?? b.ring, t: b.callout.t ?? 0 } : null,
-    wrath: null, wrathNear: false, fighters: 0, fightersLine: SHOW_TEXT.rank(b.chapter), host: null, reckonIn: null,
+    wrath: null, wrathNear: false, fighters: 0, fightersLine: b.line ?? SHOW_TEXT.rank(b.chapter), host: null, reckonIn: null,
     alpha: 1, now: b.now, low: frac > 0 && frac < 0.2,
   };
 }
 
 /**
- * @param {{ chapter: number, name: string, epithet: string, theme: string, ring: string,
+ * `kicker` and `line` stand in for the chapter's words on the cards and under the bar (the Duty Finder's bosses).
+ * @param {{ chapter: number, name: string, epithet: string, theme: string, ring: string, kicker?: string, line?: string,
  *   shake?: (k: number) => void, hidden?: () => boolean, sound?: (id: number, vol?: number) => void, flash?: (colour: string, o?: any) => void,
  *   bar?: (model: any, o: any) => void, card?: (model: any, o: any) => void, score?: (key: any) => void, letterbox?: () => { set: (v: boolean) => void, dispose: () => void } }} o
  */
 export function createLegendShow({
-  chapter, name, epithet, theme, ring,
+  chapter, name, epithet, theme, ring, kicker = undefined, line = undefined,
   shake = () => {}, hidden = () => false,
   sound = (id, vol = 1) => { try { audio.playOneShot(id, vol); } catch { } },
   flash = (colour, fo) => { try { screenFlash(colour, fo); } catch { } },
@@ -65,7 +66,7 @@ export function createLegendShow({
     _start(t) {
       pendingOpen = false;
       openUntil = t + SHOW_OPEN_MS; boxUntil = openUntil; stingUntil = t + LEGEND_STING_MS.open; sting = 'open';
-      beat = { kind: 'legend-open', at: t + 600, until: t + SHOW_OPEN_MS, kicker: SHOW_TEXT.kicker(chapter), main: name, sub: epithet };
+      beat = { kind: 'legend-open', at: t + 600, until: t + SHOW_OPEN_MS, kicker: kicker ?? SHOW_TEXT.kicker(chapter), main: name, sub: epithet };
     },
     /** True while the opening plays: the fight holds its first move. */
     opening: (/** @type {number} */ t) => t < openUntil,
@@ -84,7 +85,7 @@ export function createLegendShow({
     },
     /** The boss beaten. */
     win(/** @type {number} */ t, /** @type {{ main: string, sub?: string, sound?: number }} */ m) {
-      beat = { kind: 'legend-win', at: t + 400, until: t + SHOW_WIN_MS, kicker: SHOW_TEXT.kicker(chapter), main: m.main, sub: m.sub ?? '' };
+      beat = { kind: 'legend-win', at: t + 400, until: t + SHOW_WIN_MS, kicker: kicker ?? SHOW_TEXT.kicker(chapter), main: m.main, sub: m.sub ?? '' };
       flash('rgba(255,244,214,0.95)', { ms: 900, peak: 0.75, shape: 'ring' });
       shake(2.5);
       if (m.sound != null) sound(m.sound, 1);
@@ -92,7 +93,7 @@ export function createLegendShow({
     },
     /** The fight lost. */
     lose(/** @type {number} */ t, /** @type {{ main: string, sub?: string }} */ m) {
-      beat = { kind: 'legend-lose', at: t, until: t + SHOW_CARD_MS + 800, kicker: SHOW_TEXT.kicker(chapter), main: m.main, sub: m.sub ?? '' };
+      beat = { kind: 'legend-lose', at: t, until: t + SHOW_CARD_MS + 800, kicker: kicker ?? SHOW_TEXT.kicker(chapter), main: m.main, sub: m.sub ?? '' };
       flash('rgba(60,0,0,0.85)', { ms: 900, peak: 0.6 });
       stingUntil = t + LEGEND_STING_MS.lose; sting = 'lose';
     },
@@ -106,7 +107,7 @@ export function createLegendShow({
       if (pendingOpen) show._start(t);
       const hide = hidden();
       const opening = t < openUntil;
-      const model = opening || v.barOff ? null : legendBarModel({ name, title: v.title ?? epithet, theme, ring, chapter, frac: v.frac, ticks: v.ticks, callout: v.callout ?? null, fallen: v.fallen, fallenText: v.fallenText, now: t });
+      const model = opening || v.barOff ? null : legendBarModel({ name, title: v.title ?? epithet, theme, ring, chapter, line, frac: v.frac, ticks: v.ticks, callout: v.callout ?? null, fallen: v.fallen, fallenText: v.fallenText, now: t });
       if (model || barUp) { bar(model, { hidden: hide }); barUp = !!model; }
       card(titleCardModel(beat, t), { hidden: hide });
       if (beat && t >= beat.until) beat = null;
